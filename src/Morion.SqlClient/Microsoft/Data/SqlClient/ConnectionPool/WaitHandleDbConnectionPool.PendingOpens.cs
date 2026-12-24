@@ -1,0 +1,355 @@
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for more information.
+
+using System;
+using System.Diagnostics;
+using System.Threading;
+using System.Transactions;
+using Microsoft.Data.Common;
+using Microsoft.Data.ProviderBase;
+
+namespace Microsoft.Data.SqlClient.ConnectionPool
+{
+    internal sealed partial class WaitHandleDbConnectionPool
+    {
+        private void EnsurePendingOpenWorker()
+        {
+            int limit = (MaxPoolSize == 0 || Count + Volatile.Read(ref _creatingCount) < MaxPoolSize)
+                ? s_maxConcurrentCreates
+                : 1;
+
+            if (Volatile.Read(ref _parkedPendingWorkers) > 0)
+            {
+                _waitHandles.PendingOpenWakeup.Set();
+                if (Volatile.Read(ref _pendingOpenWorkers) >= 1 && _pendingOpens.Count <= 1)
+                {
+                    return;
+                }
+            }
+
+            while (true)
+            {
+                int current = Volatile.Read(ref _pendingOpenWorkers);
+                if (current >= limit)
+                {
+                    return;
+                }
+
+                if (Interlocked.CompareExchange(ref _pendingOpenWorkers, current + 1, current) != current)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    Thread waitOpenThread = new Thread(WaitForPendingOpen)
+                    {
+                        IsBackground = true
+                    };
+                    waitOpenThread.Start();
+                    return;
+                }
+                catch
+                {
+                    Interlocked.Decrement(ref _pendingOpenWorkers);
+                    throw;
+                }
+            }
+        }
+
+        private void WaitForPendingOpen()
+        {
+            Debug.Assert(!Thread.CurrentThread.IsThreadPoolThread, "This thread may block for a long time.  Threadpool threads should not be used.");
+
+            try
+            {
+                while (true)
+                {
+                    if (!_pendingOpens.TryPeek(out PendingGetConnection head))
+                    {
+                        if (!IsRunning || Volatile.Read(ref _pendingOpenWorkers) > 1)
+                        {
+                            break;
+                        }
+
+                        Interlocked.Increment(ref _parkedPendingWorkers);
+                        try
+                        {
+                            // Dekker re-check after advertising parked state to EnsurePendingOpenWorker.
+                            if (!_pendingOpens.IsEmpty || !IsRunning)
+                            {
+                                continue;
+                            }
+
+                            _waitHandles.PendingOpenWakeup.WaitOne(PendingWorkerIdleLingerMs);
+                        }
+                        finally
+                        {
+                            Interlocked.Decrement(ref _parkedPendingWorkers);
+                        }
+
+                        if (!_pendingOpens.IsEmpty)
+                        {
+                            continue;
+                        }
+                        break;
+                    }
+
+                    if (MaxPoolSize != 0 && Count + Volatile.Read(ref _creatingCount) >= MaxPoolSize)
+                    {
+                        if (Volatile.Read(ref _pendingOpenWorkers) > 1)
+                        {
+                            break;
+                        }
+
+                        HandleSaturatedPendingHead(head);
+                        continue;
+                    }
+
+                    if (!_pendingOpens.TryDequeue(out PendingGetConnection next))
+                    {
+                        continue;
+                    }
+
+                    ProcessDequeuedPendingOpen(next);
+                }
+            }
+            finally
+            {
+                Interlocked.Decrement(ref _pendingOpenWorkers);
+                if (!_pendingOpens.IsEmpty && IsRunning)
+                {
+                    try
+                    {
+                        EnsurePendingOpenWorker();
+                    }
+                    catch
+                    {
+                        // Best-effort respawn; next request or PoolCreateRequest will retry.
+                    }
+                }
+            }
+        }
+
+        private void HandleSaturatedPendingHead(PendingGetConnection head)
+        {
+            if (head.Completion.Task.IsCompleted)
+            {
+                if (_pendingOpens.TryDequeue(out PendingGetConnection dequeued))
+                {
+                    if (dequeued.Completion.Task.IsCompleted)
+                    {
+                        if (dequeued.TryClaim())
+                        {
+                            dequeued.ReleaseLease();
+                        }
+                    }
+                    else
+                    {
+                        ProcessDequeuedPendingOpen(dequeued);
+                    }
+                }
+                return;
+            }
+
+            if (ErrorOccurred)
+            {
+                if (_pendingOpens.TryDequeue(out PendingGetConnection dequeued) && dequeued.TryClaim())
+                {
+                    try
+                    {
+                        _errorState.ThrowIfActive();
+                    }
+                    catch (Exception ex)
+                    {
+                        dequeued.Completion.TrySetException(ex);
+                        dequeued.ReleaseLease();
+                        return;
+                    }
+
+                    // Error period cleared concurrently; fulfill normally.
+                    ProcessClaimedPendingOpen(dequeued);
+                }
+                return;
+            }
+
+            if (head.DueTime != Timeout.Infinite && ADP.TimerRemainingMilliseconds(head.DueTime) <= 0)
+            {
+                if (_pendingOpens.TryDequeue(out PendingGetConnection dequeued))
+                {
+                    if (dequeued.DueTime != Timeout.Infinite && ADP.TimerRemainingMilliseconds(dequeued.DueTime) <= 0)
+                    {
+                        if (dequeued.TryClaim())
+                        {
+                            dequeued.Completion.TrySetException(ADP.ExceptionWithStackTrace(ADP.PooledOpenTimeout()));
+                            dequeued.ReleaseLease();
+                        }
+                    }
+                    else
+                    {
+                        ProcessDequeuedPendingOpen(dequeued);
+                    }
+                }
+                return;
+            }
+
+            if (ReclaimEmancipatedObjects())
+            {
+                return;
+            }
+
+            int waitResult = WaitHandle.WaitTimeout;
+            bool kernelWaitRegistered = false;
+            try
+            {
+                Volatile.Write(ref _watchedDueTime, head.DueTime);
+                Interlocked.Increment(ref _kernelPoolWaiters);
+                kernelWaitRegistered = true;
+
+                // Dekker re-check after advertising waiter visibility to PutNewObject.
+                if (TryPopHealthyFromGeneralPool(out DbConnectionInternal popped))
+                {
+                    Volatile.Write(ref _watchedDueTime, Timeout.Infinite);
+                    Interlocked.Decrement(ref _kernelPoolWaiters);
+                    kernelWaitRegistered = false;
+                    HandOffOrReturnPoppedConnection(popped);
+                    return;
+                }
+
+                if ((MaxPoolSize != 0 && Count + Volatile.Read(ref _creatingCount) < MaxPoolSize) ||
+                    head.Completion.Task.IsCompleted ||
+                    ErrorOccurred)
+                {
+                    return;
+                }
+
+                int remainingMs = head.DueTime == Timeout.Infinite
+                    ? Timeout.Infinite
+                    : (int)Math.Max(ADP.TimerRemainingMilliseconds(head.DueTime), 0);
+                if (remainingMs == 0)
+                {
+                    return;
+                }
+
+                int waitSliceMs = remainingMs == Timeout.Infinite
+                    ? SaturatedPeekSliceMs
+                    : Math.Min(remainingMs, SaturatedPeekSliceMs);
+
+                waitResult = WaitHandle.WaitAny(_waitHandles.HandlesSaturatedPeek, waitSliceMs);
+            }
+            finally
+            {
+                if (kernelWaitRegistered)
+                {
+                    Volatile.Write(ref _watchedDueTime, Timeout.Infinite);
+                    Interlocked.Decrement(ref _kernelPoolWaiters);
+                }
+            }
+
+            if (waitResult == SEMAPHORE_HANDLE)
+            {
+                DecrementSemaphorePermits();
+                if (TryPopHealthyFromGeneralPool(out DbConnectionInternal popped))
+                {
+                    HandOffOrReturnPoppedConnection(popped);
+                }
+            }
+        }
+
+        private void HandOffOrReturnPoppedConnection(DbConnectionInternal popped)
+        {
+            if (!_pendingOpens.IsEmpty && TryHandoffToPendingOpen(popped))
+            {
+                return;
+            }
+
+            if (!LocalAppContextSwitches.UseLegacyIdleTimeoutBehavior &&
+                PoolGroupOptions.IdleTimeout != TimeSpan.Zero)
+            {
+                popped.SetReturnedTime();
+            }
+            _stackNew.Push(popped);
+            Interlocked.MemoryBarrier();
+            if (Volatile.Read(ref _kernelPoolWaiters) > 0)
+            {
+                ReleasePoolSemaphoreSafe();
+            }
+        }
+
+        private void ProcessDequeuedPendingOpen(PendingGetConnection next)
+        {
+            if (!next.TryClaim())
+            {
+                // Abandoned after a scheduling failure; its lease is already released.
+                return;
+            }
+
+            ProcessClaimedPendingOpen(next);
+        }
+
+        private void ProcessClaimedPendingOpen(PendingGetConnection next)
+        {
+            if (next.Completion.Task.IsCompleted)
+            {
+                next.ReleaseLease();
+                return;
+            }
+
+            uint delay;
+            if (next.DueTime == Timeout.Infinite)
+            {
+                delay = unchecked((uint)Timeout.Infinite);
+            }
+            else
+            {
+                delay = (uint)Math.Max(ADP.TimerRemainingMilliseconds(next.DueTime), 0);
+            }
+
+            DbConnectionInternal connection = null;
+            bool timeout = false;
+            Exception caughtException = null;
+
+            try
+            {
+                ADP.SetCurrentTransaction(next.Completion.Task.AsyncState as Transaction);
+                timeout = !TryGetConnection(
+                    next.Owner,
+                    delay,
+                    allowCreate: true,
+                    onlyOneCheckConnection: false,
+                    next.Timeout,
+                    out connection);
+            }
+            catch (Exception e)
+            {
+                caughtException = e;
+            }
+
+            try
+            {
+                if (caughtException != null)
+                {
+                    next.Completion.TrySetException(caughtException);
+                }
+                else if (timeout)
+                {
+                    next.Completion.TrySetException(ADP.ExceptionWithStackTrace(ADP.PooledOpenTimeout()));
+                }
+                else
+                {
+                    Debug.Assert(connection != null, "connection should never be null in success case");
+                    if (!next.Completion.TrySetResult(connection))
+                    {
+                        // if the completion was cancelled, lets try and get this connection back for the next try
+                        ReturnInternalConnection(connection, next.Owner);
+                    }
+                }
+            }
+            finally
+            {
+                next.ReleaseLease();
+            }
+        }
+    }
+}

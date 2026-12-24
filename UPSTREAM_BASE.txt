@@ -1,0 +1,8 @@
+Repository: https://github.com/dotnet/SqlClient.git
+Branch: release/8.0
+Commit: 701685e0215e3fec7beb35242de89ea3c2a43aea
+Details: 701685e Quarantine intermittent pool worker-start timing test (#5105) (#5107)
+Synced Fixes (OPT-9):
+- release/8.0 (8.0.1 through 2026-12-17): 4523605a (#5147), 5ccb2714 (#5161), 53eb8140 (#5163), 7944cf5d (#5138), 483e1d59 (#5164), 2f41591a (#5167/#5278), 6d5b3c25 (#4973)
+- main cherry-picks: eb37509c (#5252), ab9d9805 (#5178), 3b375b93 (#5247), c9d65b5c (#5092/#5115), 2bdbbff6 (#4921/#4993), c2af6fca (#4851), 458b7741 (#5249), 5623eb7d (#5166)
+- ConnectionEncryptionInfo (Slices A–C): d8a60de2, 8d330f18, 0a46e011, ce73774d

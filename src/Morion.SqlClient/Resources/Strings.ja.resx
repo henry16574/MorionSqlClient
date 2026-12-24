@@ -1,0 +1,2232 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!--
+    Microsoft ResX Schema
+
+    Version 2.0
+
+    The primary goals of this format is to allow a simple XML format
+    that is mostly human readable. The generation and parsing of the
+    various data types are done through the TypeConverter classes
+    associated with the data types.
+
+    Example:
+
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+
+    There are any number of "resheader" rows that contain simple
+    name/value pairs.
+
+    Each data row contains a name, and value. The row also contains a
+    type or mimetype. Type corresponds to a .NET class that support
+    text/value conversion through the TypeConverter architecture.
+    Classes that don't support this are serialized and stored with the
+    mimetype set.
+
+    The mimetype is used for serialized objects, and tells the
+    ResXResourceReader how to depersist the object. This is currently not
+    extensible. For a given mimetype the value must be set accordingly:
+
+    Note - application/x-microsoft.net.object.binary.base64 is the format
+    that the ResXResourceWriter will generate, however the reader can
+    read any of the formats listed below.
+
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ADP_CollectionIndexInt32" xml:space="preserve">
+    <value>Count={2} を持つこの {1} のインデックス {0} は無効です。</value>
+  </data>
+  <data name="ADP_CollectionIndexString" xml:space="preserve">
+    <value>{1} '{2}' を持つ {0} は、この {3} に含まれていません。</value>
+  </data>
+  <data name="ADP_CollectionInvalidType" xml:space="preserve">
+    <value>{0} は、{2} オブジェクトではなく、Null でない {1} 型オブジェクトのみ受け入れます。</value>
+  </data>
+  <data name="ADP_CollectionIsNotParent" xml:space="preserve">
+    <value>{0} は、既に別の {1} に含まれています。</value>
+  </data>
+  <data name="ADP_CollectionNullValue" xml:space="preserve">
+    <value>{0} は Null でない {1} 型オブジェクトのみ受け入れます。</value>
+  </data>
+  <data name="ADP_CollectionRemoveInvalidObject" xml:space="preserve">
+    <value>この {1} に含まれない {0} を削除しようとしました。</value>
+  </data>
+  <data name="ADP_ConnectionAlreadyOpen" xml:space="preserve">
+    <value>接続が閉じられていません。{0}。</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg_Closed" xml:space="preserve">
+    <value>現在の接続の状態は '終了" です。</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg_Connecting" xml:space="preserve">
+    <value>現在の接続の状態は '接続中" です。</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg_Open" xml:space="preserve">
+    <value>現在の接続の状態は 'オープン" です。</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg_OpenExecuting" xml:space="preserve">
+    <value>現在の接続の状態は '実行中" です。</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg_OpenFetching" xml:space="preserve">
+    <value>現在の接続の状態は 'フェッチ中" です。</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg" xml:space="preserve">
+    <value>接続の現在の状態は {0} です。</value>
+  </data>
+  <data name="ADP_ConnectionStringSyntax" xml:space="preserve">
+    <value>初期化文字列の形式が使用に適合しません。index {0} で始まっています。</value>
+  </data>
+  <data name="ADP_DataReaderClosed" xml:space="preserve">
+    <value>リーダーが閉じている場合は、{0} の呼び出しは無効です。</value>
+  </data>
+  <data name="ADP_EmptyString" xml:space="preserve">
+    <value>'{0}' パラメーターには空でない文字列が必要です。</value>
+  </data>
+  <data name="ADP_InternalConnectionError" xml:space="preserve">
+    <value>内部 DbConnection エラー : {0}</value>
+  </data>
+  <data name="ADP_InvalidDataDirectory" xml:space="preserve">
+    <value>DataDirectory の代入値が文字列ではありません。</value>
+  </data>
+  <data name="ADP_InvalidEnumerationValue" xml:space="preserve">
+    <value>{0} 列挙値 {1} は無効です。</value>
+  </data>
+  <data name="ADP_InvalidKey" xml:space="preserve">
+    <value>キーワードが無効です。'no characters'、'control characters'、'leading or trailing whitespace'、'leading semicolons' のいずれかが 1 つ以上使用されています。</value>
+  </data>
+  <data name="ADP_InvalidOffsetValue" xml:space="preserve">
+    <value>パラメーター Offset 値 '{0}' が無効です。値は 0 に等しいか、またはそれより大きくなければなりません。</value>
+  </data>
+  <data name="ADP_InvalidValue" xml:space="preserve">
+    <value>埋め込まれた Null (\u0000) が値に含まれています。</value>
+  </data>
+  <data name="ADP_InvalidXMLBadVersion" xml:space="preserve">
+    <value>Xml が無効です。解析できるのはバージョン 1 の要素のみです。</value>
+  </data>
+  <data name="ADP_NoConnectionString" xml:space="preserve">
+    <value>ConnectionString プロパティが初期化されていません。</value>
+  </data>
+  <data name="ADP_NotAPermissionElement" xml:space="preserve">
+    <value>指定されたセキュリティ要素は、アクセス許可要素ではありません。</value>
+  </data>
+  <data name="ADP_OpenConnectionPropertySet" xml:space="preserve">
+    <value>'{0}' プロパティを変更することはできません。{1}</value>
+  </data>
+  <data name="ADP_PendingAsyncOperation" xml:space="preserve">
+    <value>保留中の非同期操作があるときには、別の操作を開始できません。</value>
+  </data>
+  <data name="ADP_PermissionTypeMismatch" xml:space="preserve">
+    <value>型が一致しません。</value>
+  </data>
+  <data name="ADP_PooledOpenTimeout" xml:space="preserve">
+    <value>タイムアウトに達しました。プールから接続を取得する前にタイムアウト期間が過ぎました。プールされた接続がすべて使用中で、プール サイズの制限値に達した可能性があります。</value>
+  </data>
+  <data name="ADP_IsolationLevelResetTimeout" xml:space="preserve">
+    <value>タイムアウトの期限が切れました。 プール済み接続のトランザクション分離レベルがリセット可能になる前に、接続タイムアウトの期間が経過しました。</value>
+  </data>
+  <data name="ADP_NonPooledOpenTimeout" xml:space="preserve">
+    <value>接続を開く試行がタイムアウトしました。接続を開く試行を行う前にタイムアウト期間が過ぎました。非プールの同時の接続試行が多すぎた可能性があります。</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfSecureAndClearCredential" xml:space="preserve">
+    <value>UserID、UID、Password、または PWD の接続文字列キーワードを含む Credential は使用できません。</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfSecureCredentialAndIntegratedSecurity" xml:space="preserve">
+    <value>Integrated Security 接続文字列キーワードを含む Credential は使用できません。</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenAndUserIDPassword" xml:space="preserve">
+    <value>接続文字列で 'UserID'、'UID'、'Password'、または 'PWD' が指定されている場合は、AccessToken プロパティを設定できません。</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenAndIntegratedSecurity" xml:space="preserve">
+    <value>'Integrated Security' 接続文字列キーワードが 'true' または 'SSPI' に設定されている場合は、AccessToken プロパティを設定できません。</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenAndCredential" xml:space="preserve">
+    <value>Credential プロパティが既に設定されている場合は、AccessToken プロパティを設定できません。</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfCredentialAndAccessToken" xml:space="preserve">
+    <value>AccessToken プロパティが既に設定されている場合は、Credential プロパティを設定できません。</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenAndAuthentication" xml:space="preserve">
+    <value>接続文字列で 'Authentication' が指定されている場合は、AccessToken プロパティを設定できません。</value>
+  </data>
+  <data name="ADP_MustBeReadOnly" xml:space="preserve">
+    <value>{0} は読み取り専用として設定されている必要があります。</value>
+  </data>
+  <data name="DataCategory_Data" xml:space="preserve">
+    <value>データ</value>
+  </data>
+  <data name="DataCategory_Update" xml:space="preserve">
+    <value>更新</value>
+  </data>
+  <data name="DbCommand_CommandTimeout" xml:space="preserve">
+    <value>コマンドが実行するまでの待ち時間です。</value>
+  </data>
+  <data name="DbConnection_State" xml:space="preserve">
+    <value>接続中であるか切断されているかを示す ConnectionState です。</value>
+  </data>
+  <data name="MDF_QueryFailed" xml:space="preserve">
+    <value>SQL クエリの実行に失敗したため、'{0}' コレクションをビルドできません。詳細については、内部例外を参照してください。</value>
+  </data>
+  <data name="MDF_TooManyRestrictions" xml:space="preserve">
+    <value>要求されたスキーマ ('{0}') がサポートしているよりも多くの制約が指定されています。</value>
+  </data>
+  <data name="MDF_UndefinedCollection" xml:space="preserve">
+    <value>要求されたコレクション ({0}) は定義されていません。</value>
+  </data>
+  <data name="MDF_UndefinedPopulationMechanism" xml:space="preserve">
+    <value>ポピュレーション機構 '{0}' が定義されていません。</value>
+  </data>
+  <data name="MDF_UnsupportedVersion" xml:space="preserve">
+    <value>要求されたコレクション ({0}) は、プロバイダーのこのバージョンではサポートされていません。</value>
+  </data>
+  <data name="MDF_MissingRestrictionRow" xml:space="preserve">
+    <value>制約コレクション内の行に一致しない制約があります。</value>
+  </data>
+  <data name="MDF_NoColumns" xml:space="preserve">
+    <value>スキーマ テーブルに列がありません。</value>
+  </data>
+  <data name="MDF_UnableToBuildCollection" xml:space="preserve">
+    <value>スキーマ コレクション '{0}' を構築できません。</value>
+  </data>
+  <data name="MDF_AmbiguousCollectionName" xml:space="preserve">
+    <value>コレクション名 '{0}' と同じ名前のコレクションが少なくとも 2 つありますが、大文字と小文字が一致しておらず、このどちらとも完全には名前が一致していません。</value>
+  </data>
+  <data name="MDF_CollectionNameISNotUnique" xml:space="preserve">
+    <value>'{0}' という名前のコレクションが複数あります。</value>
+  </data>
+  <data name="MDF_DataTableDoesNotExist" xml:space="preserve">
+    <value>メタデータ XML に '{0}' がありません。</value>
+  </data>
+  <data name="MDF_InvalidXmlInvalidValue" xml:space="preserve">
+    <value>メタデータの XML が無効です。{0} コレクションの {1} 列には、空でない文字列が設定されている必要があります。</value>
+  </data>
+  <data name="DataCategory_Fill" xml:space="preserve">
+    <value>塗りつぶし</value>
+  </data>
+  <data name="DataCategory_InfoMessage" xml:space="preserve">
+    <value>情報メッセージ</value>
+  </data>
+  <data name="DataCategory_StatementCompleted" xml:space="preserve">
+    <value>StatementCompleted</value>
+  </data>
+  <data name="DataCategory_Notification" xml:space="preserve">
+    <value>通知</value>
+  </data>
+  <data name="DataCategory_Xml" xml:space="preserve">
+    <value>XML</value>
+  </data>
+  <data name="DataCategory_Advanced" xml:space="preserve">
+    <value>詳細</value>
+  </data>
+  <data name="DataCategory_Context" xml:space="preserve">
+    <value>コンテキスト</value>
+  </data>
+  <data name="DataCategory_Initialization" xml:space="preserve">
+    <value>初期化</value>
+  </data>
+  <data name="DataCategory_Pooling" xml:space="preserve">
+    <value>プーリング</value>
+  </data>
+  <data name="DataCategory_Security" xml:space="preserve">
+    <value>セキュリティ</value>
+  </data>
+  <data name="DataCategory_Source" xml:space="preserve">
+    <value>ソース</value>
+  </data>
+  <data name="DataCategory_Replication" xml:space="preserve">
+    <value>レプリケーション</value>
+  </data>
+  <data name="DataCategory_ConnectionResiliency" xml:space="preserve">
+    <value>接続の復元性</value>
+  </data>
+  <data name="Data_InvalidOffsetLength" xml:space="preserve">
+    <value>配列のオフセットおよび長さが制限を超えているか、カウンターがソース コレクションのインデックスから最後までの要素の数より大きい値です。</value>
+  </data>
+  <data name="SqlConvert_ConvertFailed" xml:space="preserve">
+    <value>型 '{0}' のオブジェクトを型 '{1}' のオブジェクトに変換できません。</value>
+  </data>
+  <data name="ADP_SingleValuedProperty" xml:space="preserve">
+    <value>プロパティ '{0}' に使用できる値は '{1}' のみです。</value>
+  </data>
+  <data name="ADP_DoubleValuedProperty" xml:space="preserve">
+    <value>プロパティ '{0}' に使用できる値は '{1}' または '{2}' です。</value>
+  </data>
+  <data name="ADP_InvalidPrefixSuffix" xml:space="preserve">
+    <value>指定された QuotePrefix の値と QuoteSuffix の値が一致しません。</value>
+  </data>
+  <data name="ADP_InvalidArgumentLength" xml:space="preserve">
+    <value>引数 '{0}' の長さが、上限の '{1}' を超えています。</value>
+  </data>
+  <data name="ADP_InvalidConnectionOptionValue" xml:space="preserve">
+    <value>キー '{0}' の値が無効です。</value>
+  </data>
+  <data name="ADP_MissingConnectionOptionValue" xml:space="preserve">
+    <value>'{0}' キーを使用するには、キーとして '{1}' が指定されている必要があります。</value>
+  </data>
+  <data name="ADP_InvalidConnectionOptionValueLength" xml:space="preserve">
+    <value>キー '{0}' の値の長さが、制限 '{1}' を超えています。</value>
+  </data>
+  <data name="ADP_KeywordNotSupported" xml:space="preserve">
+    <value>キーワード '{0}' はサポートされていません。</value>
+  </data>
+  <data name="ADP_InternalProviderError" xml:space="preserve">
+    <value>.NET Framework Data Provider の内部エラー {0} です。</value>
+  </data>
+  <data name="ADP_InvalidMultipartName" xml:space="preserve">
+    <value>{0} "{1}"。</value>
+  </data>
+  <data name="ADP_InvalidMultipartNameQuoteUsage" xml:space="preserve">
+    <value>{0} "{1}"。引用符の使い方に誤りがあります。</value>
+  </data>
+  <data name="ADP_InvalidMultipartNameToManyParts" xml:space="preserve">
+    <value>{0} "{1}"。現在の制限値 "{2}" は十分ではありません。</value>
+  </data>
+  <data name="SQL_BulkCopyDestinationTableName" xml:space="preserve">
+    <value>SqlBulkCopy.DestinationTableName は無効なマルチパート名のため、SqlBulkCopy.WriteToServer が失敗しました。</value>
+  </data>
+  <data name="SQL_TDSParserTableName" xml:space="preserve">
+    <value>マルチパート名が無効なため、SQL Server からの結果を処理することができませんでした。</value>
+  </data>
+  <data name="SQL_UDTTypeName" xml:space="preserve">
+    <value>SqlParameter.UdtTypeName は、無効なマルチパート名です。</value>
+  </data>
+  <data name="SQL_TypeName" xml:space="preserve">
+    <value>SqlParameter.TypeName が無効なマルチパート名です</value>
+  </data>
+  <data name="SQL_SqlCommandCommandText" xml:space="preserve">
+    <value>SqlCommand.CommandText プロパティの値が無効なマルチパート名のため、SqlCommand.DeriveParameters が失敗しました。</value>
+  </data>
+  <data name="SQLMSF_FailoverPartnerNotSupported" xml:space="preserve">
+    <value>ミラー化された SQL Server インスタンスへの MultiSubnetFailover 接続オプションを使用した接続はサポートされていません。</value>
+  </data>
+  <data name="ADP_NotSupportedEnumerationValue" xml:space="preserve">
+    <value>{0} 列挙値 {1} は、{2} メソッドではサポートされていません。</value>
+  </data>
+  <data name="SQL_NotSupportedEnumerationValue" xml:space="preserve">
+    <value>{0} の列挙値 {1} は、.NET Framework SqlClient データ プロバイダーではサポートされていません。</value>
+  </data>
+  <data name="ADP_CommandTextRequired" xml:space="preserve">
+    <value>{0}: CommandText プロパティは初期化されていません。</value>
+  </data>
+  <data name="ADP_ConnectionRequired" xml:space="preserve">
+    <value>{0}: Connection プロパティは初期化されていません。</value>
+  </data>
+  <data name="ADP_OpenConnectionRequired" xml:space="preserve">
+    <value>{0} には Connection が開かれていて使用可能なことが必要です。{1}</value>
+  </data>
+  <data name="ADP_NoStoredProcedureExists" xml:space="preserve">
+    <value>ストアド プロシージャ '{0}' は存在しません。</value>
+  </data>
+  <data name="ADP_TransactionConnectionMismatch" xml:space="preserve">
+    <value>トランザクションが、現在の接続に関連付けられていないか、完了していません。</value>
+  </data>
+  <data name="ADP_TransactionCompletedButNotDisposed" xml:space="preserve">
+    <value>現在の接続と関連付けられているトランザクションは完了しましたが、破棄されていません。トランザクションは、接続が SQL ステートメントの実行に使用される前に破棄されなければなりません。</value>
+  </data>
+  <data name="ADP_TransactionRequired" xml:space="preserve">
+    <value>{0} は、コマンドに割り当てられた接続が保留状態であるローカルのトランザクションにあるとき、トランザクション オブジェクトを持つコマンドが必要です。コマンドの Transaction プロパティがまだ初期化されていません。</value>
+  </data>
+  <data name="ADP_OpenReaderExists" xml:space="preserve">
+    <value>この {0} に関連付けられている DataReader が既に開かれています。これを最初に閉じる必要があります。</value>
+  </data>
+  <data name="ADP_DeriveParametersNotSupported" xml:space="preserve">
+    <value>{0} DeriveParameters は、CommandType.{1} ではなく、 CommandType.StoredProcedure のみサポートします。</value>
+  </data>
+  <data name="ADP_CalledTwice" xml:space="preserve">
+    <value>同じ実行操作に対して、メソッド '{0}' を複数回呼び出すことはできません。</value>
+  </data>
+  <data name="ADP_InvalidCommandTimeout" xml:space="preserve">
+    <value>CommandTimeout 値 {0} が無効です。値は 0 以上でなければなりません。</value>
+  </data>
+  <data name="ADP_UninitializedParameterSize" xml:space="preserve">
+    <value>'{1}[{0}]: Size プロパティのサイズが 0 です。これは無効です。</value>
+  </data>
+  <data name="ADP_PrepareParameterType" xml:space="preserve">
+    <value>{0}.Prepare メソッドは、パラメーターはすべて明示的に設定された型を持つことを要求します。</value>
+  </data>
+  <data name="ADP_PrepareParameterSize" xml:space="preserve">
+    <value>{0}.Prepare メソッドは、可変長のパラメーターはすべて明示的に設定された non-zero Size を持つことを要求します。</value>
+  </data>
+  <data name="ADP_PrepareParameterScale" xml:space="preserve">
+    <value>{0}.Prepare メソッドは明示的に設定された Precision および Scale を持つ型 '{1}' のパラメーターが必要です。</value>
+  </data>
+  <data name="ADP_MismatchedAsyncResult" xml:space="preserve">
+    <value>asyncResult の end メソッド呼び出しが適切ではありません。{0} を呼び出す必要がありますが、{1} が呼び出されました。</value>
+  </data>
+  <data name="ADP_ClosedConnectionError" xml:space="preserve">
+    <value>操作が無効です。接続は閉じています。</value>
+  </data>
+  <data name="ADP_LocalTransactionPresent" xml:space="preserve">
+    <value>接続上でローカル トランザクションが実行中のため、トランザクションに参加できません。ローカル トランザクションを終了して、再試行してください。</value>
+  </data>
+  <data name="ADP_TransactionPresent" xml:space="preserve">
+    <value>接続には現在参加しているトランザクションがあります。現在のトランザクションを終了して、再試行してください。</value>
+  </data>
+  <data name="ADP_EmptyDatabaseName" xml:space="preserve">
+    <value>データベースを Null、空の文字列またはスペースのみを含む文字列にすることはできません。</value>
+  </data>
+  <data name="ADP_InvalidSourceBufferIndex" xml:space="preserve">
+    <value>ソース バッファー (サイズ {0}) オフセットが無効です : {1}</value>
+  </data>
+  <data name="ADP_InvalidDestinationBufferIndex" xml:space="preserve">
+    <value>ターゲット バッファー (サイズ {0}) オフセット : {1} が無効です。</value>
+  </data>
+  <data name="ADP_StreamClosed" xml:space="preserve">
+    <value>ストリームが閉じているときに {0} を実行しようとしましたが無効です。</value>
+  </data>
+  <data name="ADP_InvalidSeekOrigin" xml:space="preserve">
+    <value>指定した SeekOrigin の値は無効です。</value>
+  </data>
+  <data name="ADP_NonSequentialColumnAccess" xml:space="preserve">
+    <value>列番号 '{0}' から読み取ろうとしました。これは無効な処理です。CommandBehavior.SequentialAccess を使う場合、序数値 '{1}' 以上の列からのみ読み取ることができます。</value>
+  </data>
+  <data name="ADP_InvalidDataType" xml:space="preserve">
+    <value>{0} のパラメーター データ型が無効です。</value>
+  </data>
+  <data name="ADP_UnknownDataType" xml:space="preserve">
+    <value>オブジェクトの型 {0} から既知のマネージ プロバイダーのネイティブ型へのマップがありません。</value>
+  </data>
+  <data name="ADP_UnknownDataTypeCode" xml:space="preserve">
+    <value>型 {1} によって返された不明な TypeCode {0} を処理できません。</value>
+  </data>
+  <data name="ADP_DbTypeNotSupported" xml:space="preserve">
+    <value>DbType {0} から周知の型 {1} へのマッピングは存在しません。</value>
+  </data>
+  <data name="ADP_VersionDoesNotSupportDataType" xml:space="preserve">
+    <value>使用されている SQL Server のバージョンでは、データ型 '{0}' がサポートされていません。</value>
+  </data>
+  <data name="ADP_ParameterValueOutOfRange" xml:space="preserve">
+    <value>パラメーター値 '{0}' が範囲外です。</value>
+  </data>
+  <data name="ADP_BadParameterName" xml:space="preserve">
+    <value>指定したパラメーター名 '{0}' は無効です。</value>
+  </data>
+  <data name="ADP_InvalidSizeValue" xml:space="preserve">
+    <value>パラメーター Size の値 '{0}' が無効です。値は 0 に等しいか、またはそれより大きくなければなりません。</value>
+  </data>
+  <data name="ADP_NegativeParameter" xml:space="preserve">
+    <value>引数 '{0}' は無効な値です。0 以上の値を指定してください。</value>
+  </data>
+  <data name="ADP_InvalidMetaDataValue" xml:space="preserve">
+    <value>このメタデータの値は無効です。</value>
+  </data>
+  <data name="ADP_ParameterConversionFailed" xml:space="preserve">
+    <value>パラメーター値を {0} から {1} に変換できませんでした。</value>
+  </data>
+  <data name="ADP_ParallelTransactionsNotSupported" xml:space="preserve">
+    <value>{0} はパラレル トランザクションをサポートしません。</value>
+  </data>
+  <data name="ADP_TransactionZombied" xml:space="preserve">
+    <value>この {0} は完了しています。再度使用することはできません。</value>
+  </data>
+  <data name="ADP_InvalidDataLength2" xml:space="preserve">
+    <value>指定された長さ '{0}' は有効範囲外です。</value>
+  </data>
+  <data name="ADP_NonSeqByteAccess" xml:space="preserve">
+    <value>dataIndex '{0}' での操作 {2} は無効です。CommandBehavior.SequentialAccess を使用する読み取りは、dataIndex '{1}' またはそれ以上のみ可能です</value>
+  </data>
+  <data name="ADP_InvalidMinMaxPoolSizeValues" xml:space="preserve">
+    <value>プール サイズの最小値または最大値が無効です。最小プール サイズを最大プール サイズより大きい値に設定することはできません。</value>
+  </data>
+  <data name="SQL_CannotGetDTCAddress" xml:space="preserve">
+    <value>サーバーに対する分散トランザクション コーディネーターのアドレスをサーバーから取得することができません。サーバーで DTC が有効になっているかどうかを確認してください。</value>
+  </data>
+  <data name="SQL_InvalidPacketSizeValue" xml:space="preserve">
+    <value>'Packet Size' が無効です。値は 512 以上 32768 以下の整数でなければなりません。</value>
+  </data>
+  <data name="SQL_NullEmptyTransactionName" xml:space="preserve">
+    <value>トランザクションが無効か、トランザクション内で保存するポイントの名前が無効です。</value>
+  </data>
+  <data name="SQL_UserInstanceFailoverNotCompatible" xml:space="preserve">
+    <value>User Instance と Failover は、互換性のないオプションです。接続文字列でどちらか一方のみを選択してください。</value>
+  </data>
+  <data name="SQL_AuthenticationAndIntegratedSecurity" xml:space="preserve">
+    <value>'Authentication' と 'Integrated Security' を一緒に使用することはできません。</value>
+  </data>
+  <data name="SQL_IntegratedWithPassword" xml:space="preserve">
+    <value>'Authentication=Active Directory Integrated' と接続文字列キーワード 'Password' または 'PWD' を一緒に使用することはできません。</value>
+  </data>
+  <data name="SQL_InteractiveWithPassword" xml:space="preserve">
+    <value>'Authentication=Active Directory Interactive' と接続文字列キーワード 'Password'、'PWD' を一緒に使用することはできません。</value>
+  </data>
+  <data name="SQL_DeviceFlowWithUsernamePassword" xml:space="preserve">
+    <value>'Authentication=Active Directory Device Code Flow' と接続文字列キーワード 'User ID'、'UID'、'Password'、'PWD' を一緒に使用することはできません。</value>
+  </data>
+  <data name="SQL_NonInteractiveWithPassword" xml:space="preserve">
+    <value>'Authentication={0}' と接続文字列キーワード 'Password'、'PWD' を一緒に使用することはできません。</value>
+  </data>
+  <data name="SQL_SettingIntegratedWithCredential" xml:space="preserve">
+    <value>Credential プロパティが設定されている場合は、'Authentication=Active Directory Integrated' を使用できません。</value>
+  </data>
+  <data name="SQL_SettingCredentialWithIntegrated" xml:space="preserve">
+    <value>接続文字列で 'Authentication=Active Directory Integrated' が指定されている場合は、Credential プロパティを設定できません。</value>
+  </data>
+  <data name="SQL_EncryptionNotSupportedByClient" xml:space="preserve">
+    <value>接続しようとした SQL Server インスタンスでは暗号化が必要とされていますが、このコンピューターは暗号化をサポートしていません。</value>
+  </data>
+  <data name="SQL_EncryptionNotSupportedByServer" xml:space="preserve">
+    <value>接続しようとした SQL Server インスタンスは暗号化をサポートしていません。</value>
+  </data>
+  <data name="SQL_InvalidSQLServerVersionUnknown" xml:space="preserve">
+    <value>サポートされない SQL Server バージョンです。.NET Framework SqlClient データ プロバイダーは、SQL Server バージョン 7.0 以降でのみ使用できます。</value>
+  </data>
+  <data name="SQL_CannotModifyPropertyAsyncOperationInProgress" xml:space="preserve">
+    <value>非同期操作の実行中は、{0} を変更することはできません。</value>
+  </data>
+  <data name="SQL_ConnectTimeout" xml:space="preserve">
+    <value>接続試行がタイムアウトしました。</value>
+  </data>
+  <data name="SQL_InstanceFailure" xml:space="preserve">
+    <value>インスタンス エラーです。</value>
+  </data>
+  <data name="SQL_CredentialsNotProvided" xml:space="preserve">
+    <value>'Authentication={0}' の場合は、接続文字列キーワード Credential か、'User ID' と 'Password' (または 'UID' と 'PWD') の両方を指定する必要があります。</value>
+  </data>
+  <data name="SQL_ChangePasswordArgumentMissing" xml:space="preserve">
+    <value>'{0}' の引数は、Null や空にすることはできません。</value>
+  </data>
+  <data name="SQL_ChangePasswordConflictsWithSSPI" xml:space="preserve">
+    <value>ChangePassword が使用できるのは SQL 認証のみです。統合セキュリティでは使用できません。</value>
+  </data>
+  <data name="SQL_ChangePasswordUseOfUnallowedKey" xml:space="preserve">
+    <value>キーワード '{0}' は、ChangePassword への connectionString 引数には指定できません。</value>
+  </data>
+  <data name="SQL_UnknownSysTxIsolationLevel" xml:space="preserve">
+    <value>System.Transactions.IsolationLevel 列挙値 {0} は認識されていない値です。</value>
+  </data>
+  <data name="SQL_InvalidPartnerConfiguration" xml:space="preserve">
+    <value>サーバー {0} のデータベース {1} は、データベース ミラーを行うようには構成されていません。</value>
+  </data>
+  <data name="SQL_MarsUnsupportedOnConnection" xml:space="preserve">
+    <value>接続が MultipleActiveResultSets をサポートしていません。</value>
+  </data>
+  <data name="SQL_MSALFailure" xml:space="preserve">
+    <value>ユーザー {0} を Active Directory (Authentication={1}) で認証できませんでした。</value>
+  </data>
+  <data name="SQL_MSALInnerException" xml:space="preserve">
+    <value>エラー コード 0x{0}</value>
+  </data>
+  <data name="SQL_NonLocalSSEInstance" xml:space="preserve">
+    <value>非ローカル ユーザーのインスタンスでは、SSE インスタンスのリダイレクトを行うことはできません。</value>
+  </data>
+  <data name="SQL_CannotFindAuthProvider" xml:space="preserve">
+    <value>'{0}' の認証プロバイダーが見つかりません。</value>
+  </data>
+  <data name="SQL_CannotFindActiveDirectoryAuthProvider" xml:space="preserve">
+    <value>'{0}' の認証プロバイダーが見つかりません。SqlAuthenticationProvider.SetProvider を使用してプロバイダーを登録するか、自動検出を有効にした互換性のある 'Microsoft.Data.SqlClient.Extensions.Azure' NuGet パッケージを使用してください。発行時に自動検出を無効にすると、自動検出は使用できません。トリミングされた JIT アプリケーションでは、リフレクション コントラクトを保持する必要があります。NativeAOT アプリケーションでは、発行時にリフレクションによるブートストラップ パスを無効にし、プロバイダーを明示的に登録する必要があります。Microsoft.Data.SqlClient.EventSource のトレース (情報レベル、トレース キーワード 0x2) を確認し、構成または Azure 拡張機能の読み込みに関するエラーを調べてください。</value>
+  </data>
+  <data name="SQL_ParameterCannotBeEmpty" xml:space="preserve">
+    <value>パラメーター '{0}' を null や空にすることはできません。</value>
+  </data>
+  <data name="SQL_PendingBeginXXXExists" xml:space="preserve">
+    <value>既に実行中の非同期操作が保留されているため、コマンドの実行を行えません。</value>
+  </data>
+  <data name="SQL_NonXmlResult" xml:space="preserve">
+    <value>無効なコマンドが ExecuteXmlReader に送られました。このコマンドは Xml 結果を返さなければなりません。</value>
+  </data>
+  <data name="SQL_InvalidUdt3PartNameFormat" xml:space="preserve">
+    <value>UdtTypeName では 3 パート名のフォーマットは無効です。</value>
+  </data>
+  <data name="SQL_InvalidParameterTypeNameFormat" xml:space="preserve">
+    <value>TypeName の 3 部構成の名前形式が無効です。</value>
+  </data>
+  <data name="SQL_InvalidParameterNameLength" xml:space="preserve">
+    <value>パラメーター '{0}' の長さが、上限の 128 文字を超えています。</value>
+  </data>
+  <data name="SQL_PrecisionValueOutOfRange" xml:space="preserve">
+    <value>桁数値 '{0}' が 0 未満か、許可されている桁数の最大値 38 を超えています。</value>
+  </data>
+  <data name="SQL_ScaleValueOutOfRange" xml:space="preserve">
+    <value>スケール値 '{0}' が 0 未満か、許可されているスケールの最大値 38 を超えています。</value>
+  </data>
+  <data name="SQL_TimeScaleValueOutOfRange" xml:space="preserve">
+    <value>小数点以下桁数値 '{0}' が 0 未満であるか、許可されている小数点以下桁数の最大値 7 を超えています。</value>
+  </data>
+  <data name="SQL_ParameterInvalidVariant" xml:space="preserve">
+    <value>パラメーター '{0}' が sql_variant データ型のサイズ制限を超えています。</value>
+  </data>
+  <data name="SQL_ParameterTypeNameRequired" xml:space="preserve">
+    <value>{0} 型パラメーター '{1}' には、有効な型名が必要です。</value>
+  </data>
+  <data name="SQL_InvalidInternalPacketSize" xml:space="preserve">
+    <value>無効な内部パケット サイズ:</value>
+  </data>
+  <data name="SQL_InvalidTDSVersion" xml:space="preserve">
+    <value>ログインのネゴシエーション中に、無効なまたはサポートされていないプロトコル バージョンが SQL Server インスタンスから返されました。</value>
+  </data>
+  <data name="SQL_InvalidTDSPacketSize" xml:space="preserve">
+    <value>無効なパケット サイズです。</value>
+  </data>
+  <data name="SQL_ParsingError" xml:space="preserve">
+    <value>内部接続の致命的なエラーです。</value>
+  </data>
+  <data name="SQL_ParsingErrorWithState" xml:space="preserve">
+    <value>内部接続の致命的なエラーです。エラー状態: {0}</value>
+  </data>
+  <data name="SQL_ParsingErrorValue" xml:space="preserve">
+    <value>内部接続の致命的なエラーです。エラー状態: {0}、値: {1}</value>
+  </data>
+  <data name="SQL_ParsingErrorOffset" xml:space="preserve">
+    <value>内部接続の致命的なエラーです。エラー状態: {0}、オフセット: {1}</value>
+  </data>
+  <data name="SQL_ParsingErrorFeatureId" xml:space="preserve">
+    <value>内部接続の致命的なエラーです。エラー状態: {0}、機能 ID: {1}</value>
+  </data>
+  <data name="SQL_ParsingErrorToken" xml:space="preserve">
+    <value>内部接続の致命的なエラーです。エラー状態: {0}、トークン: {1}</value>
+  </data>
+  <data name="SQL_ParsingErrorLength" xml:space="preserve">
+    <value>内部接続の致命的なエラーです。エラー状態: {0}、長さ: {1}</value>
+  </data>
+  <data name="SQL_ParsingErrorStatus" xml:space="preserve">
+    <value>内部接続の致命的なエラーです。エラー状態: {0}、状況: {1}</value>
+  </data>
+  <data name="SQL_ParsingErrorAuthLibraryType" xml:space="preserve">
+    <value>内部接続の致命的なエラーです。エラー状態: {0}、認証ライブラリの種類: {1}</value>
+  </data>
+  <data name="SQL_ConnectionLockedForBcpEvent" xml:space="preserve">
+    <value>終了する必要がある操作がまだ実行されているため、この接続を使用できません。</value>
+  </data>
+  <data name="SQL_SNIPacketAllocationFailure" xml:space="preserve">
+    <value>内部接続のメモリ割り当てが失敗しました。</value>
+  </data>
+  <data name="SQL_SmallDateTimeOverflow" xml:space="preserve">
+    <value>SqlDbType.SmallDateTime のオーバーフローです。 値 '{0}' は領域を越えています。値は 1/1/1900 12:00:00 AM と 6/6/2079 11:59:59 PM の間でなければなりません。</value>
+  </data>
+  <data name="SQL_TimeOverflow" xml:space="preserve">
+    <value>SqlDbType.Time がオーバーフローしています。値 '{0}' が有効範囲を超えています。00:00:00.0000000 から 23:59:59.9999999 までの値を指定してください。</value>
+  </data>
+  <data name="SQL_MoneyOverflow" xml:space="preserve">
+    <value>SqlDbType.SmallMoney のオーバーフローです。値 '{0}' は範囲外にあります。値は -214,748.3648 と 214,748.3647 の間になければなりません。</value>
+  </data>
+  <data name="SQL_CultureIdError" xml:space="preserve">
+    <value>SQL Server で指定された Collation はサポートさていません。</value>
+  </data>
+  <data name="SQL_OperationCancelled" xml:space="preserve">
+    <value>操作はユーザーによって取り消されました。</value>
+  </data>
+  <data name="SQL_SevereError" xml:space="preserve">
+    <value>現在のコマンドで重大なエラーが発生しました。結果があれば、破棄する必要があります。</value>
+  </data>
+  <data name="SQL_SSPIGenerateError" xml:space="preserve">
+    <value>対象のプリンシパル名が間違っています。SSPI コンテキストを生成できません。</value>
+  </data>
+  <data name="SQL_InvalidSSPIPacketSize" xml:space="preserve">
+    <value>無効な SSPI パケット サイズです。</value>
+  </data>
+  <data name="SQL_SSPIInitializeError" xml:space="preserve">
+    <value>SSPI パッケージを初期化できません。</value>
+  </data>
+  <data name="SQL_Timeout_PreLogin_Begin" xml:space="preserve">
+    <value>接続がタイムアウトしました。ログイン前フェーズの開始時にタイムアウト期間が過ぎました。接続タイムアウトに指定されている時間が短すぎる可能性があります。</value>
+  </data>
+  <data name="SQL_Timeout_PreLogin_InitializeConnection" xml:space="preserve">
+    <value>接続がタイムアウトしました。サーバーへのソケットを作成および初期化している間にタイムアウト期間が過ぎました。サーバーに到達できなかったか、サーバーが時間内に応答できなかった可能性があります。</value>
+  </data>
+  <data name="SQL_Timeout_PreLogin_SendHandshake" xml:space="preserve">
+    <value>接続がタイムアウトしました。ログイン前のハンドシェイクを要求している間にタイムアウト期間が過ぎました。サーバーが時間内に応答できなかった可能性があります。</value>
+  </data>
+  <data name="SQL_Timeout_PreLogin_ConsumeHandshake" xml:space="preserve">
+    <value>接続がタイムアウトしました。ログイン前のハンドシェイクの確認を実行しようとしている間にタイムアウト期間が過ぎました。ログイン前のハンドシェイクに失敗したか、サーバーが時間内に応答できなかった可能性があります。</value>
+  </data>
+  <data name="SQL_Timeout_Login_Begin" xml:space="preserve">
+    <value>接続がタイムアウトしました。ログイン フェーズの開始時にタイムアウト期間が過ぎました。接続タイムアウトに指定されている時間が短すぎる可能性があります。</value>
+  </data>
+  <data name="SQL_Timeout_Login_ProcessConnectionAuth" xml:space="preserve">
+    <value>接続がタイムアウトしました。ログインの認証中にタイムアウト期間が過ぎました。サーバーがユーザーを認証できなかったか、時間内に応答できなかった可能性があります。</value>
+  </data>
+  <data name="SQL_Timeout_PostLogin" xml:space="preserve">
+    <value>接続がタイムアウトしました。ログイン後フェーズの間にタイムアウト期間が過ぎました。サーバーがログイン プロセスを完了して応答するまでの間、またはアクティブな接続を複数作成している間にタイムアウトした可能性があります。</value>
+  </data>
+  <data name="SQL_Timeout_FailoverInfo" xml:space="preserve">
+    <value>このエラーは、{0} サーバーに接続しようとしているときに発生しました。</value>
+  </data>
+  <data name="SQL_Timeout_RoutingDestinationInfo" xml:space="preserve">
+    <value>このエラーは、ルーティング先に接続しているときに発生しました。元のサーバーへの接続の試行に費やされた時間 - [ログイン前] 初期化 ={0}; ハンドシェイク ={1}; [ログイン] 初期化 ={2}; 認証={3}; [ログイン後] 完了={4};  </value>
+  </data>
+  <data name="SQL_Duration_PreLogin_Begin" xml:space="preserve">
+    <value>このサーバーへの接続の試行に費やされた時間 - [ログイン前] 初期化 ={0};</value>
+  </data>
+  <data name="SQL_Duration_PreLoginHandshake" xml:space="preserve">
+    <value>このサーバーへの接続の試行に費やされた時間 - [ログイン前] 初期化 ={0}; ハンドシェイク ={1}; </value>
+  </data>
+  <data name="SQL_Duration_Login_Begin" xml:space="preserve">
+    <value>このサーバーへの接続の試行に費やされた時間 - [ログイン前] 初期化 ={0}; ハンドシェイク ={1}; [ログイン] 初期化 ={2}; </value>
+  </data>
+  <data name="SQL_Duration_Login_ProcessConnectionAuth" xml:space="preserve">
+    <value>このサーバーへの接続の試行に費やされた時間 - [ログイン前] 初期化 ={0}; ハンドシェイク ={1}; [ログイン] 初期化 ={2}; 認証={3}; </value>
+  </data>
+  <data name="SQL_Duration_PostLogin" xml:space="preserve">
+    <value>このサーバーへの接続の試行に費やされた時間 - [ログイン前] 初期化 ={0}; ハンドシェイク ={1}; [ログイン] 初期化 ={2}; 認証={3}; [ログイン後] 完了={4}; </value>
+  </data>
+  <data name="SQL_UserInstanceFailure" xml:space="preserve">
+    <value>接続文字列でユーザー インスタンスが要求されましたが、指定されたサーバーではこのオプションをサポートしていません。</value>
+  </data>
+  <data name="SQL_InvalidRead" xml:space="preserve">
+    <value>データが存在しない場合、データの読み取りは無効です。</value>
+  </data>
+  <data name="SQL_NonBlobColumn" xml:space="preserve">
+    <value>'{0}' で無効な GetBytes を実行しようとしました。GetBytes 関数は Text、NText、または Image 型の列上でのみ使用できます。</value>
+  </data>
+  <data name="SQL_NonCharColumn" xml:space="preserve">
+    <value>'{0}' で無効な GetChars を実行しようとしました。GetChars 関数は Text、NText、Xml、VarChar、または NVarChar 型の列上でのみ使用できます。</value>
+  </data>
+  <data name="SQL_StreamNotSupportOnColumnType" xml:space="preserve">
+    <value>'{0}' で無効な GetStream を実行しようとしました。GetStream 関数は Binary、Image、Udt、または VarBinary 型の列上でのみ使用できます。</value>
+  </data>
+  <data name="SQL_TextReaderNotSupportOnColumnType" xml:space="preserve">
+    <value>'{0}' で無効な GetTextReader を実行しようとしました。GetTextReader 関数は Char、NChar、NText、NVarChar、Text、または VarChar 型の列上でのみ使用できます。</value>
+  </data>
+  <data name="SQL_XmlReaderNotSupportOnColumnType" xml:space="preserve">
+    <value>'{0}' で無効な GetXmlReader を実行しようとしました。GetXmlReader 関数は Xml 型の列上でのみ使用できます。</value>
+  </data>
+  <data name="SQL_InvalidBufferSizeOrIndex" xml:space="preserve">
+    <value>バッファー オフセット '{1}' と使用できるバイト数 '{0}' の合計が、バッファーに渡された長さを超えています。</value>
+  </data>
+  <data name="SQL_InvalidDataLength" xml:space="preserve">
+    <value>データの長さ '{0}' が 0 未満です。</value>
+  </data>
+  <data name="SQL_BulkLoadMappingInaccessible" xml:space="preserve">
+    <value>マップされているコレクションは使用中であるため、現在アクセスできません。</value>
+  </data>
+  <data name="SQL_BulkLoadMappingsNamesOrOrdinalsOnly" xml:space="preserve">
+    <value>マッピングは、すべて名前ベースまたはすべて序数ベースのどちらかになります。</value>
+  </data>
+  <data name="SQL_BulkLoadCannotConvertValue" xml:space="preserve">
+    <value>データ ソースを元とし、型 {1} を持つ、指定された値 {0} は、列 {3} [{4}] 行 {5} の型 {2} に変換することができません。</value>
+  </data>
+  <data name="SQL_BulkLoadCannotConvertValueWithoutRowNo" xml:space="preserve">
+    <value>データ ソースを元とし、型 {1} を持つ、指定された値 {0} は、列 {3} [{4}] の型 {2} に変換することができません。</value>
+  </data>
+  <data name="SQL_BulkLoadNonMatchingColumnMapping" xml:space="preserve">
+    <value>指定された ColumnMapping はソースまたはターゲットのいずれの列とも一致しません。</value>
+  </data>
+  <data name="SQL_BulkLoadNonMatchingColumnName" xml:space="preserve">
+    <value>指定された ColumnName '{0}' はデータ ソースのいずれの列とも一致しません。</value>
+  </data>
+  <data name="SQL_BulkLoadStringTooLong" xml:space="preserve">
+    <value>文字列またはバイナリ データがテーブル '{0}'、列 '{1}' で切り捨てられます。切り捨てられた値: '{2}'。</value>
+  </data>
+  <data name="SQL_BulkLoadInvalidTimeout" xml:space="preserve">
+    <value>Timeout 値 '{0}' が 0 未満です。</value>
+  </data>
+  <data name="SQL_BulkLoadInvalidVariantValue" xml:space="preserve">
+    <value>値は SqlVariant に変換できません。</value>
+  </data>
+  <data name="SQL_BulkLoadExistingTransaction" xml:space="preserve">
+    <value>既存のトランザクションは予期しないものです。</value>
+  </data>
+  <data name="SQL_BulkLoadNoCollation" xml:space="preserve">
+    <value>目的のテーブルに対する列の照合順序情報を取得できませんでした。テーブルが現在のデータベースにない場合は、名前についてデータベース名の使用を制限する必要があります(例 : [mydb]..[mytable](e.g. [mydb]..[mytable]);。これはまた一時テーブルにも適用します (例 : #mytable は tempdb..#mytable としても指定されます)。</value>
+  </data>
+  <data name="SQL_BulkLoadConflictingTransactionOption" xml:space="preserve">
+    <value>SqlBulkCopyOption.UseInternalTransaction を指定しているときは、外部 Transaction を渡すことはできません。</value>
+  </data>
+  <data name="SQL_BulkLoadInvalidOperationInsideEvent" xml:space="preserve">
+    <value>イベントの処理中は関数を呼び出せません。</value>
+  </data>
+  <data name="SQL_BulkLoadMissingDestinationTable" xml:space="preserve">
+    <value>このメソッドを呼び出すには、DestinationTableName プロパティが設定されている必要があります。</value>
+  </data>
+  <data name="SQL_BulkLoadInvalidDestinationTable" xml:space="preserve">
+    <value>目的のテーブル '{0}' にアクセスできません。</value>
+  </data>
+  <data name="SQL_BulkLoadNotAllowDBNull" xml:space="preserve">
+    <value>列 '{0}' で DBNull.Value を使用できません。</value>
+  </data>
+  <data name="Sql_BulkLoadLcidMismatch" xml:space="preserve">
+    <value>ソース列 '{1}' のロケール ID '{0}' とターゲット列 '{3}' のロケール ID '{2}' は一致していません。</value>
+  </data>
+  <data name="SQL_BulkLoadPendingOperation" xml:space="preserve">
+    <value>保留中の操作があるオブジェクトで一括コピーを呼び出そうとしました。</value>
+  </data>
+  <data name="SQL_ConnectionDoomed" xml:space="preserve">
+    <value>接続が切断されているため、要求された操作を完了できません。</value>
+  </data>
+  <data name="SQL_OpenResultCountExceeded" xml:space="preserve">
+    <value>開く結果の数が上限を超えました。</value>
+  </data>
+  <data name="GT_Disabled" xml:space="preserve">
+    <value>この Azure SQL Database では、グローバル トランザクションは有効ではありません。Azure SQL Database サポートにお問い合わせください。</value>
+  </data>
+  <data name="GT_UnsupportedSysTxVersion" xml:space="preserve">
+    <value>現在読み込まれている System.Transactions.dll では、グローバル トランザクションはサポートされていません。.NET Framework 4.6.2 またはそれ以降にアップグレードしてください。</value>
+  </data>
+  <data name="SQL_ContextConnectionIsUnsupported" xml:space="preserve">
+    <value>Microsoft.Data.SqlClient を使用したコンテキスト接続への接続はサポートされていません。</value>
+  </data>
+  <data name="SQL_StreamWriteNotSupported" xml:space="preserve">
+    <value>Stream は書き込みをサポートしていません。</value>
+  </data>
+  <data name="SQL_StreamReadNotSupported" xml:space="preserve">
+    <value>Stream は読み取りをサポートしていません。</value>
+  </data>
+  <data name="SQL_StreamSeekNotSupported" xml:space="preserve">
+    <value>Stream は検索をサポートしていません。</value>
+  </data>
+  <data name="SQL_ExClientConnectionId" xml:space="preserve">
+    <value>ClientConnectionId:{0}</value>
+  </data>
+  <data name="SQL_ExErrorNumberStateClass" xml:space="preserve">
+    <value>Error Number: {0}、State: {1}、Class: {2}</value>
+  </data>
+  <data name="SQL_ExOriginalClientConnectionId" xml:space="preserve">
+    <value>ルーティング前の ClientConnectionId:{0}</value>
+  </data>
+  <data name="SQL_ExRoutingDestination" xml:space="preserve">
+    <value>ルーティング先:{0}</value>
+  </data>
+  <data name="SqlMisc_NullString" xml:space="preserve">
+    <value>NULL</value>
+  </data>
+  <data name="SqlMisc_DateTimeOverflowMessage" xml:space="preserve">
+    <value>SqlDateTime のオーバーフローです。1/1/1753 12:00:00 AM から 12/31/9999 11:59:59 PM までの間でなければなりません。</value>
+  </data>
+  <data name="SqlMisc_ConversionOverflowMessage" xml:space="preserve">
+    <value>変換オーバーフローです。</value>
+  </data>
+  <data name="SqlMisc_InvalidArraySizeMessage" xml:space="preserve">
+    <value>配列サイズが無効です。</value>
+  </data>
+  <data name="SqlMisc_InvalidPrecScaleMessage" xml:space="preserve">
+    <value>数値の総桁数/小数点以下桁数が無効です。</value>
+  </data>
+  <data name="SqlMisc_StreamErrorMessage" xml:space="preserve">
+    <value>読み取り中にエラーが発生しました。</value>
+  </data>
+  <data name="SqlMisc_TruncationMaxDataMessage" xml:space="preserve">
+    <value>返されたデータのサイズが 2Gb を超えています。すべてのデータを取得するには、SequentialAccess command behavior を使用してください。</value>
+  </data>
+  <data name="SQL_CannotCreateNormalizer" xml:space="preserve">
+    <value>'{0}' のノーマライザーを作成できません。</value>
+  </data>
+  <data name="Sql_InternalError" xml:space="preserve">
+    <value>内部エラー</value>
+  </data>
+  <data name="ADP_OperationAborted" xml:space="preserve">
+    <value>操作は中止されました。</value>
+  </data>
+  <data name="ADP_OperationAbortedExceptionMessage" xml:space="preserve">
+    <value>例外が発生したため、操作は中止されました。詳細については、InnerException を確認してください。</value>
+  </data>
+  <data name="DbDataAdapter_DeleteCommand" xml:space="preserve">
+    <value>DataSet の削除された行の更新中に使用されます。</value>
+  </data>
+  <data name="DbDataAdapter_InsertCommand" xml:space="preserve">
+    <value>DataSet の新しい行の更新時に使用されます。</value>
+  </data>
+  <data name="DbDataAdapter_SelectCommand" xml:space="preserve">
+    <value>Fill/FillSchema 時に使用されます。</value>
+  </data>
+  <data name="DbDataAdapter_UpdateCommand" xml:space="preserve">
+    <value>DataSet の変更された行の更新時に使用されます。</value>
+  </data>
+  <data name="DbDataAdapter_RowUpdated" xml:space="preserve">
+    <value>更新中のすべての DataRowRow の前にイベントが発生します。</value>
+  </data>
+  <data name="DbDataAdapter_RowUpdating" xml:space="preserve">
+    <value>更新中のすべての DataRowRow の後にイベントが発生します。</value>
+  </data>
+  <data name="DbConnectionString_ApplicationName" xml:space="preserve">
+    <value>アプリケーションの名前。</value>
+  </data>
+  <data name="DbConnectionString_AttachDBFilename" xml:space="preserve">
+    <value>完全なパス名を含む、接続可能なデータベースのプライマリ ファイル名です。</value>
+  </data>
+  <data name="DbConnectionString_ConnectTimeout" xml:space="preserve">
+    <value>サーバーに接続を試みてから、接続試行を終了し、エラーを生成するまでの待機時間の長さ (秒)。</value>
+  </data>
+  <data name="DbConnectionString_ConnectionReset" xml:space="preserve">
+    <value>True の場合は、プールから削除されるときに接続の状態がリセットされることを示します。</value>
+  </data>
+  <data name="DbConnectionString_CurrentLanguage" xml:space="preserve">
+    <value>SQL Server Language レコード名です。</value>
+  </data>
+  <data name="DbConnectionString_DataSource" xml:space="preserve">
+    <value>接続先のデータ ソースの名前を示します。</value>
+  </data>
+  <data name="DbConnectionString_Encrypt" xml:space="preserve">
+    <value>True の場合、SQL Server は、サーバーに証明書がインストールされている場合は、クライアントとサーバー間で送信されるすべてのデータに SSL 暗号化を使用します。</value>
+  </data>
+  <data name="DbConnectionString_HostNameInCertificate" xml:space="preserve">
+    <value>Addr/Address/Server から派生した既定値と異なる場合、暗号化がネゴシエートされるときにサーバーの証明書で期待されるホスト名。</value>
+  </data>
+  <data name="DbConnectionString_ServerCertificate" xml:space="preserve">
+    <value>SQL Server TLS/SSL 証明書と照合する証明書ファイルへのパス。</value>
+  </data>
+  <data name="DbConnectionString_Enlist" xml:space="preserve">
+    <value>必要に応じ、Component Services (Microsoft Windows NT を使用している場合は MTS) 環境内のセッションをグローバル トランザクションに含める必要があります。</value>
+  </data>
+  <data name="DbConnectionString_InitialCatalog" xml:space="preserve">
+    <value>データ ソース内の初期カタログまたはデータベースの名前。</value>
+  </data>
+  <data name="DbConnectionString_FailoverPartner" xml:space="preserve">
+    <value>フェールオーバー パートナーとして機能する SQL Server のインスタンスの名前かネットワーク アドレスです。</value>
+  </data>
+  <data name="DbConnectionString_IntegratedSecurity" xml:space="preserve">
+    <value>接続をセキュリティで保護された接続にするかどうか。</value>
+  </data>
+  <data name="DbConnectionString_LoadBalanceTimeout" xml:space="preserve">
+    <value>この接続が破棄されるまでにプールに存在できる最低限の時間 (秒) です。</value>
+  </data>
+  <data name="DbConnectionString_IdleTimeout" xml:space="preserve">
+    <value>レガシのアイドル タイムアウト動作が無効になっている場合に、未使用 (アイドル) 状態の接続をプール内に保持できる最大時間 (秒単位) を指定します。値を 0 にすると、アイドルの有効期限が無効になります。</value>
+  </data>
+  <data name="DbConnectionString_MaxPoolSize" xml:space="preserve">
+    <value>プールに保持できる最大接続数です。</value>
+  </data>
+  <data name="DbConnectionString_MinPoolSize" xml:space="preserve">
+    <value>プール内で行える接続の最小数です。</value>
+  </data>
+  <data name="DbConnectionString_MultipleActiveResultSets" xml:space="preserve">
+    <value>True の場合は、1 つの接続から複数の結果セットが返され、これらを読み取ることができます。</value>
+  </data>
+  <data name="DbConnectionString_MultiSubnetFailover" xml:space="preserve">
+    <value>別のサブネットにある高可用ディザスター リカバリー (AlwaysOn) 可用性グループ (AG) にアプリケーションが接続する場合は、MultiSubnetFailover=Yes を使用すると、SqlConnection による (現在) アクティブなサーバーの検出およびそのサーバーへの接続が高速化されます。</value>
+  </data>
+  <data name="DbConnectionString_TransparentNetworkIPResolution" xml:space="preserve">
+    <value>別のネットワークにアプリケーションが接続した場合、ネットワーク IP トポロジに関係なく、現在アクティブなサーバーに透過的な接続の解決を提供するため、SqlConnection が TransparentNetworkIPResolution=Yes により構成されます。</value>
+  </data>
+  <data name="DbConnectionString_NetworkLibrary" xml:space="preserve">
+    <value>SQL Server のインスタンスへの接続を確立するために使われるネットワーク ライブラリです。</value>
+  </data>
+  <data name="DbConnectionString_PacketSize" xml:space="preserve">
+    <value>SQL Server との通信に使われるネットワーク パケットのサイズ (バイト) です。</value>
+  </data>
+  <data name="DbConnectionString_Password" xml:space="preserve">
+    <value>データ ソースへの接続時に使用するパスワードを示します。</value>
+  </data>
+  <data name="DbConnectionString_PersistSecurityInfo" xml:space="preserve">
+    <value>False のときは、接続が開かれるか、既に開かれた状態の場合に、接続の一環として、パスワードなどのセキュリティ関連の情報が返されません。</value>
+  </data>
+  <data name="DbConnectionString_Pooling" xml:space="preserve">
+    <value>True の場合、接続オブジェクトが適切なプールから取得されるか、または、必要に応じて接続オブジェクトが作成され、適切なプールに追加されます。</value>
+  </data>
+  <data name="DbConnectionString_Replication" xml:space="preserve">
+    <value>レプリケーション時に SQL Server によって使用されます。</value>
+  </data>
+  <data name="DbConnectionString_TransactionBinding" xml:space="preserve">
+    <value>System.Transactions Transaction への接続の、参加時のバインド動作を示します。</value>
+  </data>
+  <data name="DbConnectionString_TrustServerCertificate" xml:space="preserve">
+    <value>True の場合 (および encrypt=true)、SQL Server は、サーバー認証を検証せずにクライアントとサーバーの間で送信されるすべてのデータに対し、SSL 暗号化を使用します。</value>
+  </data>
+  <data name="DbConnectionString_TypeSystemVersion" xml:space="preserve">
+    <value>DataReader を通してプロバイダーが公開するサーバー タイプのシステムを示します。</value>
+  </data>
+  <data name="DbConnectionString_UserID" xml:space="preserve">
+    <value>データ ソースへの接続時に使用するユーザー ID を示します。</value>
+  </data>
+  <data name="DbConnectionString_UserInstance" xml:space="preserve">
+    <value>ユーザーのアカウントを使用して実行されている SQL Server のインスタンスに接続するために、接続がリダイレクトされるかどうかを示します。</value>
+  </data>
+  <data name="DbConnectionString_WorkstationID" xml:space="preserve">
+    <value>SQL Server に接続しているワークステーションの名前です。</value>
+  </data>
+  <data name="DbConnectionString_ApplicationIntent" xml:space="preserve">
+    <value>サーバーに接続するときにアプリケーションのワークロードの種類を宣言します。</value>
+  </data>
+  <data name="DbConnectionString_ConnectRetryCount" xml:space="preserve">
+    <value>接続を復元するための試行回数です。</value>
+  </data>
+  <data name="DbConnectionString_ConnectRetryInterval" xml:space="preserve">
+    <value>接続を復元するための試行間の遅延です。</value>
+  </data>
+  <data name="DbConnectionString_Authentication" xml:space="preserve">
+    <value>SQL Server での認証方法を指定します。</value>
+  </data>
+  <data name="SqlConnection_AccessToken" xml:space="preserve">
+    <value>認証に使用するアクセス トークンです。</value>
+  </data>
+  <data name="SqlConnection_ConnectionString" xml:space="preserve">
+    <value>'Data Source=x;Initial Catalog=x;Integrated Security=SSPI' などのように、DataSource への接続に使われる情報です。</value>
+  </data>
+  <data name="SqlConnection_ConnectionTimeout" xml:space="preserve">
+    <value>現在の接続 timeout 値、ConnectionString 内の 'Connect Timeout=X' です。</value>
+  </data>
+  <data name="SqlConnection_Database" xml:space="preserve">
+    <value>現在の SQL Server データベースは、接続文字列内の 'Initial Catalog=X' です。</value>
+  </data>
+  <data name="SqlConnection_DataSource" xml:space="preserve">
+    <value>接続している現在の SqlServer データ ソースは、接続文字列内の 'Data Source=X' です。</value>
+  </data>
+  <data name="SqlConnection_PacketSize" xml:space="preserve">
+    <value>ネットワーク パケット サイズ、接続文字列内の 'Packet Size=x' です。</value>
+  </data>
+  <data name="SqlConnection_ServerVersion" xml:space="preserve">
+    <value>SqlConnection によってアクセスされる SQL Server のバージョンです。</value>
+  </data>
+  <data name="SqlConnection_WorkstationId" xml:space="preserve">
+    <value>接続文字列内の、ワークステーション ID 'Workstation ID=x' です。</value>
+  </data>
+  <data name="SqlConnection_StatisticsEnabled" xml:space="preserve">
+    <value>この接続の統計情報を収集します。</value>
+  </data>
+  <data name="SqlConnection_ClientConnectionId" xml:space="preserve">
+    <value>物理的な接続を表す GUID。</value>
+  </data>
+  <data name="SqlConnection_Credential" xml:space="preserve">
+    <value>認証に使用するユーザー ID とセキュリティで保護されたパスワード。</value>
+  </data>
+  <data name="DbConnection_InfoMessage" xml:space="preserve">
+    <value>DataSource からメッセージが届いたときに、イベントが発生します。</value>
+  </data>
+  <data name="DbCommand_CommandText" xml:space="preserve">
+    <value>実行するコマンド テキストです。</value>
+  </data>
+  <data name="DbCommand_CommandType" xml:space="preserve">
+    <value>CommandText の変換方法です。</value>
+  </data>
+  <data name="DbCommand_Connection" xml:space="preserve">
+    <value>コマンドが使用する接続です。</value>
+  </data>
+  <data name="DbCommand_Parameters" xml:space="preserve">
+    <value>パラメーターのコレクションです。</value>
+  </data>
+  <data name="DbCommand_Transaction" xml:space="preserve">
+    <value>コマンドで使用されるトランザクションです。</value>
+  </data>
+  <data name="DbCommand_UpdatedRowSource" xml:space="preserve">
+    <value>DataAdapter.Update で使用された場合に、コマンドの結果がどのように現在の DataRow に適用されるかを示します。</value>
+  </data>
+  <data name="DbCommand_StatementCompleted" xml:space="preserve">
+    <value>コマンドの実行により、指定されたステートメントによってレコードが影響を受けた時点を表します。</value>
+  </data>
+  <data name="SqlCommand_Notification" xml:space="preserve">
+    <value>Microsoft SQL Server が使用する通知の値です。</value>
+  </data>
+  <data name="SqlCommand_NotificationAutoEnlist" xml:space="preserve">
+    <value>Microsoft SQL Server が使用する通知に自動的に組み込まれるデータです。</value>
+  </data>
+  <data name="SqlCommandBuilder_DataAdapter" xml:space="preserve">
+    <value>SqlCommands を自動的に生成する DataAdapter です。</value>
+  </data>
+  <data name="SqlParameter_UnsupportedTVPOutputParameter" xml:space="preserve">
+    <value>パラメーター '{1}' に指定された ParameterDirection '{0}' はサポートされていません。Table-valued parameters では、ParameterDirection.Input だけがサポートされています。</value>
+  </data>
+  <data name="SqlParameter_DBNullNotSupportedForTVP" xml:space="preserve">
+    <value>パラメーター '{0}' では DBNull 値はサポートされていません。Table-valued parameters に DBNull を指定することはできません。</value>
+  </data>
+  <data name="SqlParameter_InvalidTableDerivedPrecisionForTvp" xml:space="preserve">
+    <value>列 '{1}' のすべての値を送信するために必要な Precision '{0}' が、サポートされている最大有効桁数 '{2}' を超えています。値は、単一の有効桁数に適合する必要があります。</value>
+  </data>
+  <data name="SqlParameter_UnexpectedTypeNameForNonStruct" xml:space="preserve">
+    <value>パラメーター '{0}' に TypeName が指定されました。TypeName は Structured パラメーターだけに設定してください。</value>
+  </data>
+  <data name="NullSchemaTableDataTypeNotSupported" xml:space="preserve">
+    <value>スキーマ テーブルのフィールド '{0}' に対する DateType 列が Null です。DataType は、null 以外でなければなりません。</value>
+  </data>
+  <data name="InvalidSchemaTableOrdinals" xml:space="preserve">
+    <value>スキーマ テーブルの列序数が無効です。ColumnOrdinals を設定する場合、重複やギャップがあってはいけません。</value>
+  </data>
+  <data name="SQL_EnumeratedRecordMetaDataChanged" xml:space="preserve">
+    <value>レコード '{1}' のフィールド '{0}' のメタデータが、元のレコードのメタデータと一致しませんでした。</value>
+  </data>
+  <data name="SQL_EnumeratedRecordFieldCountChanged" xml:space="preserve">
+    <value>レコード '{0}' のフィールド数が、元のレコードでの数と一致しません。</value>
+  </data>
+  <data name="SQLUDT_Unexpected" xml:space="preserve">
+    <value>SqlClient データ プロバイダーに予期しないエラーが発生しました。{0}</value>
+  </data>
+  <data name="SQLUDT_InvalidUdtTypeName" xml:space="preserve">
+    <value>UDT パラメーターには、UdtTypeName プロパティを設定する必要があります。</value>
+  </data>
+  <data name="SQLUDT_UnexpectedUdtTypeName" xml:space="preserve">
+    <value>UdtTypeName プロパティは、UDT パラメーターに対してのみ設定する必要があります。</value>
+  </data>
+  <data name="SQLUDT_InvalidSqlType" xml:space="preserve">
+    <value>指定された型は、対象サーバー {0} に登録されていません。</value>
+  </data>
+  <data name="SqlUdtReason_NoUdtAttribute" xml:space="preserve">
+    <value>UDT 属性がありません</value>
+  </data>
+  <data name="SqlFileStream_InvalidPath" xml:space="preserve">
+    <value>パス名が無効です。</value>
+  </data>
+  <data name="SqlFileStream_InvalidParameter" xml:space="preserve">
+    <value>無効なパラメーターが関数に渡されました。</value>
+  </data>
+  <data name="SqlFileStream_FileAlreadyInTransaction" xml:space="preserve">
+    <value>指定されたファイルは、別のトランザクションで開かれているため、プロセスがアクセスできません。</value>
+  </data>
+  <data name="SqlFileStream_PathNotValidDiskResource" xml:space="preserve">
+    <value>パス名が無効であるか、ディスク上のファイルを指していません。</value>
+  </data>
+  <data name="SqlDelegatedTransaction_PromotionFailed" xml:space="preserve">
+    <value>トランザクションを進めるときにエラーが発生しました。</value>
+  </data>
+  <data name="SqlDependency_HasChanges" xml:space="preserve">
+    <value>この依存関係が無効であるかどうかを示すプロパティです。</value>
+  </data>
+  <data name="SqlDependency_Id" xml:space="preserve">
+    <value>この従属オブジェクトを一意に識別する文字列です。</value>
+  </data>
+  <data name="SqlDependency_OnChange" xml:space="preserve">
+    <value>変更通知の定期受信に使用できるイベントです。</value>
+  </data>
+  <data name="SqlDependency_AddCommandDependency" xml:space="preserve">
+    <value>既存の従属オブジェクトにコマンドを追加します。</value>
+  </data>
+  <data name="SQLNotify_AlreadyHasCommand" xml:space="preserve">
+    <value>この SqlCommand オブジェクトは、既に別の SqlDependency オブジェクトに関連付けられています。</value>
+  </data>
+  <data name="SqlDependency_DatabaseBrokerDisabled" xml:space="preserve">
+    <value>現在のデータベースの SQL Server Service Broker は有効になっていません。このため、クエリ通知はサポートされません。通知を利用する場合は、このデータベースの Service Broker を有効にしてください。</value>
+  </data>
+  <data name="SqlDependency_DefaultOptionsButNoStart" xml:space="preserve">
+    <value>オプション値を指定せずに SqlDependency を使用する場合は、SqlDependency インスタンスに追加されたコマンドを実行する前に、SqlDependency.Start() を呼び出す必要があります。</value>
+  </data>
+  <data name="SqlDependency_EventNoDuplicate" xml:space="preserve">
+    <value>SqlDependency.OnChange は、同一の委任に対する複数のイベント登録をサポートしていません。</value>
+  </data>
+  <data name="SqlDependency_DuplicateStart" xml:space="preserve">
+    <value>SqlDependency では、同一アプリケーション ドメイン内の同一のサーバー、ユーザー、およびデータベースを持つ、異なる接続文字列と共に Start() を呼び出すことはできません。</value>
+  </data>
+  <data name="SqlDependency_IdMismatch" xml:space="preserve">
+    <value>キーには SqlDependency がありません。</value>
+  </data>
+  <data name="SqlDependency_NoMatchingServerStart" xml:space="preserve">
+    <value>オプション値を指定せずに SqlDependency を使用する場合は、SqlDependency.Start() を、実行対象のサーバーごとに呼び出す必要があります。</value>
+  </data>
+  <data name="SqlDependency_NoMatchingServerDatabaseStart" xml:space="preserve">
+    <value>コマンドを再度実行しようとしたサーバーで SqlDependency.Start が呼び出されましたが、現在のコマンドを呼び出しているサーバー、ユーザー、およびデータベースの Start() に一致しません。</value>
+  </data>
+  <data name="SqlDependency_InvalidTimeout" xml:space="preserve">
+    <value>指定された Timeout 値が無効です。タイムアウトには 0 より小さい数値は指定できません。</value>
+  </data>
+  <data name="SqlMetaData_InvalidSqlDbTypeForConstructorFormat" xml:space="preserve">
+    <value>このコンストラクターに対し、dbType {0} は無効です。</value>
+  </data>
+  <data name="SqlMetaData_NameTooLong" xml:space="preserve">
+    <value>名前が長すぎます。</value>
+  </data>
+  <data name="SqlMetaData_SpecifyBothSortOrderAndOrdinal" xml:space="preserve">
+    <value>並べ替え順序と序数は、両方指定するか、両方指定しないようにする (SortOrder.Unspecified と -1 にする) 必要があります。指定された値 : 順序 = {0}、序数 = {1}。</value>
+  </data>
+  <data name="SqlProvider_InvalidDataColumnType" xml:space="preserve">
+    <value>列 '{0}' の型はサポートされていません。型は '{1}' です。</value>
+  </data>
+  <data name="SqlProvider_InvalidDataColumnMaxLength" xml:space="preserve">
+    <value>列 '{0}' のサイズはサポートされていません。サイズは {1} です。</value>
+  </data>
+  <data name="SqlProvider_NotEnoughColumnsInStructuredType" xml:space="preserve">
+    <value>Structured 型に十分なフィールドがありません。Structured 型には、少なくとも 1 つのフィールドが必要です。</value>
+  </data>
+  <data name="SqlProvider_DuplicateSortOrdinal" xml:space="preserve">
+    <value>並べ替えの序数 {0} が 2 回指定されました。</value>
+  </data>
+  <data name="SqlProvider_MissingSortOrdinal" xml:space="preserve">
+    <value>並べ替えの序数 {0} が指定されませんでした。</value>
+  </data>
+  <data name="SqlProvider_SortOrdinalGreaterThanFieldCount" xml:space="preserve">
+    <value>フィールド {1} の並べ替えの序数 {0} がフィールドの総数を超えています。</value>
+  </data>
+  <data name="IEnumerableOfSqlDataRecordHasNoRows" xml:space="preserve">
+    <value>SqlDataRecord 列挙にレコードがありません。行のない table-valued parameter を送信したい場合は、代わりにその値の null 参照を使用します。</value>
+  </data>
+  <data name="SNI_PN0" xml:space="preserve">
+    <value>HTTP プロバイダー</value>
+  </data>
+  <data name="SNI_PN1" xml:space="preserve">
+    <value>名前付きパイプのプロバイダー</value>
+  </data>
+  <data name="SNI_PN2" xml:space="preserve">
+    <value>セッション プロバイダー</value>
+  </data>
+  <data name="SNI_PN3" xml:space="preserve">
+    <value>署名プロバイダー</value>
+  </data>
+  <data name="SNI_PN4" xml:space="preserve">
+    <value>共有メモリ プロバイダー</value>
+  </data>
+  <data name="SNI_PN5" xml:space="preserve">
+    <value>SMux プロバイダー</value>
+  </data>
+  <data name="SNI_PN6" xml:space="preserve">
+    <value>SSL プロバイダー</value>
+  </data>
+  <data name="SNI_PN7" xml:space="preserve">
+    <value>TCP プロバイダー</value>
+  </data>
+  <data name="SNI_PN8" xml:space="preserve">
+    <value>VIA プロバイダー</value>
+  </data>
+  <data name="SNI_PN9" xml:space="preserve">
+    <value>CTAIP プロバイダー</value>
+  </data>
+  <data name="SNI_PN10" xml:space="preserve">
+    <value />
+  </data>
+  <data name="SNI_PN11" xml:space="preserve">
+    <value>SQL ネットワーク インターフェイス</value>
+  </data>
+  <data name="SNI_ERROR_1" xml:space="preserve">
+    <value>読み取りまたは書き込み操作で I/O エラーが検出されました</value>
+  </data>
+  <data name="SNI_ERROR_2" xml:space="preserve">
+    <value>接続は解除されました</value>
+  </data>
+  <data name="SNI_ERROR_3" xml:space="preserve">
+    <value>非同期操作はサポートされていません</value>
+  </data>
+  <data name="SNI_ERROR_4" xml:space="preserve">
+    <value />
+  </data>
+  <data name="SNI_ERROR_5" xml:space="preserve">
+    <value>無効なパラメーターが検出されました</value>
+  </data>
+  <data name="SNI_ERROR_6" xml:space="preserve">
+    <value>サポートされていないプロトコルが指定されました</value>
+  </data>
+  <data name="SNI_ERROR_7" xml:space="preserve">
+    <value>新規のセッション プロトコルを設定中に無効な接続が検出されました</value>
+  </data>
+  <data name="SNI_ERROR_8" xml:space="preserve">
+    <value>プロトコルはサポートされていません</value>
+  </data>
+  <data name="SNI_ERROR_9" xml:space="preserve">
+    <value>ポートと I/O 完了メカニズムの関連付けに失敗しました</value>
+  </data>
+  <data name="SNI_ERROR_10" xml:space="preserve">
+    <value>ソケットは null です</value>
+  </data>
+  <data name="SNI_ERROR_11" xml:space="preserve">
+    <value>タイムアウト エラー</value>
+  </data>
+  <data name="SNI_ERROR_12" xml:space="preserve">
+    <value>サーバー名が指定されていません</value>
+  </data>
+  <data name="SNI_ERROR_13" xml:space="preserve">
+    <value>TerminateListener() が呼び出されました</value>
+  </data>
+  <data name="SNI_ERROR_14" xml:space="preserve">
+    <value>Win9x はサポートされていません</value>
+  </data>
+  <data name="SNI_ERROR_15" xml:space="preserve">
+    <value>関数はサポートされていません</value>
+  </data>
+  <data name="SNI_ERROR_16" xml:space="preserve">
+    <value>Shared-Memory heap エラー</value>
+  </data>
+  <data name="SNI_ERROR_17" xml:space="preserve">
+    <value>接続先の IP/IPv6 アドレスが見つかりません</value>
+  </data>
+  <data name="SNI_ERROR_18" xml:space="preserve">
+    <value>ピアによって接続が閉じられました</value>
+  </data>
+  <data name="SNI_ERROR_19" xml:space="preserve">
+    <value>物理的な接続は使用できません</value>
+  </data>
+  <data name="SNI_ERROR_20" xml:space="preserve">
+    <value>接続が閉じられました</value>
+  </data>
+  <data name="SNI_ERROR_21" xml:space="preserve">
+    <value>暗号化が強制されましたが有効な証明書がありません</value>
+  </data>
+  <data name="SNI_ERROR_22" xml:space="preserve">
+    <value>ライブラリを読み込めませんでした</value>
+  </data>
+  <data name="SNI_ERROR_23" xml:space="preserve">
+    <value>サーバー プロセスで新規のスレッドを開けません</value>
+  </data>
+  <data name="SNI_ERROR_24" xml:space="preserve">
+    <value>完了ポートにイベントを通知できません</value>
+  </data>
+  <data name="SNI_ERROR_25" xml:space="preserve">
+    <value>接続文字列が有効ではありません</value>
+  </data>
+  <data name="SNI_ERROR_26" xml:space="preserve">
+    <value>指定された Server/Instance の位置を特定しているときにエラーが発生しました</value>
+  </data>
+  <data name="SNI_ERROR_27" xml:space="preserve">
+    <value>レジストリからプロトコル一覧を有効化しているときにエラーが発生しました</value>
+  </data>
+  <data name="SNI_ERROR_28" xml:space="preserve">
+    <value>サーバーは要求されたプロトコルをサポートしていません</value>
+  </data>
+  <data name="SNI_ERROR_29" xml:space="preserve">
+    <value>クラスター化されたサーバーとの接続では共有メモリはサポートされていません</value>
+  </data>
+  <data name="SNI_ERROR_30" xml:space="preserve">
+    <value>共有メモリ セグメントに対する無効なバインドです</value>
+  </data>
+  <data name="SNI_ERROR_31" xml:space="preserve">
+    <value>暗号化 (SSL/TLS) のハンドシェイクに失敗しました</value>
+  </data>
+  <data name="SNI_ERROR_32" xml:space="preserve">
+    <value>SSL Encrypt/Decrypt 操作に対するパケット サイズが大きすぎます</value>
+  </data>
+  <data name="SNI_ERROR_33" xml:space="preserve">
+    <value>SSRP エラー</value>
+  </data>
+  <data name="SNI_ERROR_34" xml:space="preserve">
+    <value>共有メモリ パイプに接続できませんでした</value>
+  </data>
+  <data name="SNI_ERROR_35" xml:space="preserve">
+    <value>内部の例外が発生しました</value>
+  </data>
+  <data name="SNI_ERROR_36" xml:space="preserve">
+    <value>SQL Server 2000 に接続するために使用されている共有メモリ DLL が見つかりませんでした</value>
+  </data>
+  <data name="SNI_ERROR_37" xml:space="preserve">
+    <value>SQL Server 2000 共有メモリ クライアント DLL が無効であるか、または壊れています</value>
+  </data>
+  <data name="SNI_ERROR_38" xml:space="preserve">
+    <value>SQL Server 2000 への共有メモリによる接続を開けません</value>
+  </data>
+  <data name="SNI_ERROR_39" xml:space="preserve">
+    <value>SQL Server 2000 への共有メモリによる接続は無効であるか、またはこのコンピューターでは利用できなくなっています</value>
+  </data>
+  <data name="SNI_ERROR_40" xml:space="preserve">
+    <value>SQL Server への接続を開けませんでした</value>
+  </data>
+  <data name="SNI_ERROR_41" xml:space="preserve">
+    <value>リモート SQL server への Shared Memory 接続を開くことができません</value>
+  </data>
+  <data name="SNI_ERROR_42" xml:space="preserve">
+    <value>既定のポートで DAC (専用管理者接続) を確立できませんでした。DAC が有効であることを確認してください</value>
+  </data>
+  <data name="SNI_ERROR_43" xml:space="preserve">
+    <value>DAC (専用管理者接続) のポートの取得中に、エラーが発生しました。SQL Browser が実行中であることを確認してください。または、エラー ログでポート番号を確認してください。</value>
+  </data>
+  <data name="SNI_ERROR_44" xml:space="preserve">
+    <value>Windows 統合認証のための SPN (Service Principal Name) を作成できませんでした。サーバーの接続 API 呼び出しの間違い、DNS (Domain Name System) の参照の失敗、メモリ不足などの原因が考えられます。</value>
+  </data>
+  <data name="SNI_ERROR_47" xml:space="preserve">
+    <value>64 個を超える IP アドレスが構成された SQL Server インスタンスへの MultiSubnetFailover 接続オプションを使用した接続はサポートされていません。</value>
+  </data>
+  <data name="SNI_ERROR_48" xml:space="preserve">
+    <value>MultiSubnetFailover 接続オプションを使用して名前付き SQL Server インスタンスに接続することはできません。</value>
+  </data>
+  <data name="SNI_ERROR_49" xml:space="preserve">
+    <value>SQL Server インスタンスへの MultiSubnetFailover 接続オプションを使用した接続がサポートされるのは、TCP プロトコルを使用している場合のみです。</value>
+  </data>
+  <data name="SNI_ERROR_50" xml:space="preserve">
+    <value>Local Database Runtime エラーが発生しました。</value>
+  </data>
+  <data name="SNI_ERROR_51" xml:space="preserve">
+    <value>Local Database Runtime に接続するときにインスタンス名が指定されませんでした。(localdb)\instance_name の形式でインスタンス名を指定してください。</value>
+  </data>
+  <data name="SNI_ERROR_52" xml:space="preserve">
+    <value>Local Database Runtime のインストールが見つかりません。SQL Server Express が正しくインストールされていること、および Local Database Runtime 機能が有効になっていることを確認してください。</value>
+  </data>
+  <data name="SNI_ERROR_53" xml:space="preserve">
+    <value>無効な Local Database Runtime レジストリ構成が見つかりました。SQL Server Express が正しくインストールされていることを確認してください。</value>
+  </data>
+  <data name="SNI_ERROR_54" xml:space="preserve">
+    <value>SQLUserInstance.dll ファイル パスのレジストリ エントリが見つかりません。SQL Server Express の Local Database Runtime 機能が正しくインストールされていることを確認してください。</value>
+  </data>
+  <data name="SNI_ERROR_55" xml:space="preserve">
+    <value>レジストリ値に含まれている SQLUserInstance.dll ファイル パスが無効です。SQL Server Express の Local Database Runtime 機能が正しくインストールされていることを確認してください。</value>
+  </data>
+  <data name="SNI_ERROR_56" xml:space="preserve">
+    <value>レジストリに指定されている場所から SQLUserInstance.dll を読み込むことができません。SQL Server Express の Local Database Runtime 機能が正しくインストールされていることを確認してください。</value>
+  </data>
+  <data name="SNI_ERROR_57" xml:space="preserve">
+    <value>レジストリに指定されている場所で無効な SQLUserInstance.dll が見つかりました。SQL Server Express の Local Database Runtime 機能が正しくインストールされていることを確認してください。</value>
+  </data>
+  <data name="Snix_Connect" xml:space="preserve">
+    <value>SQL Server への接続を確立しているときにネットワーク関連またはインスタンス固有のエラーが発生しました。サーバーが見つからないかアクセスできません。インスタンス名が正しいこと、および SQL Server がリモート接続を許可するように構成されていることを確認してください。</value>
+  </data>
+  <data name="Snix_PreLoginBeforeSuccessfulWrite" xml:space="preserve">
+    <value>ログイン前の接続初期化処理中にエラーが発生したため、クライアントは接続を確立できませんでした。エラーの原因として、サポートされていないバージョンの SQL Server にクライアントが接続しようとした、サーバーがビジーで新しい接続を受け入れられなかった、サーバーのリソースが制限されていた (メモリ不足や最大接続許可数) などの可能性があります。</value>
+  </data>
+  <data name="Snix_PreLogin" xml:space="preserve">
+    <value>サーバーとの接続を正常に確立しましたが、ログイン前のハンドシェイク中にエラーが発生しました。</value>
+  </data>
+  <data name="Snix_LoginSspi" xml:space="preserve">
+    <value>サーバーとの接続を正常に確立しましたが、統合セキュリティ ログインで必要な security/SSPI コンテキストの情報を取得しているときにエラーが発生しました。</value>
+  </data>
+  <data name="Snix_Login" xml:space="preserve">
+    <value>サーバーとの接続を正常に確立しましたが、ログイン中にエラーが発生しました。</value>
+  </data>
+  <data name="Snix_EnableMars" xml:space="preserve">
+    <value>接続とログインに成功しましたが、この接続に必要な MARS を有効にしているときにエラーが発生しました。</value>
+  </data>
+  <data name="Snix_AutoEnlist" xml:space="preserve">
+    <value>接続とログインに成功しましたが、現在の分散トランザクションへの参加中にエラーが発生しました。</value>
+  </data>
+  <data name="Snix_GetMarsSession" xml:space="preserve">
+    <value>サーバーに要求を送信する準備段階で、MARS セッションを確立できませんでした。</value>
+  </data>
+  <data name="Snix_Execute" xml:space="preserve">
+    <value>サーバーに要求を送信しているときに、トランスポート レベルのエラーが発生しました。</value>
+  </data>
+  <data name="Snix_Read" xml:space="preserve">
+    <value>サーバーから結果を受信しているときに、トランスポート レベルのエラーが発生しました。</value>
+  </data>
+  <data name="Snix_Close" xml:space="preserve">
+    <value>接続のクリーンアップ中にトランスポート レベルのエラーが発生しました。</value>
+  </data>
+  <data name="Snix_SendRows" xml:space="preserve">
+    <value>サーバーに情報を送信しているときに、トランスポート レベルのエラーが発生しました。</value>
+  </data>
+  <data name="Snix_ProcessSspi" xml:space="preserve">
+    <value>SSPI ハンドシェイク中に、トランスポート レベルのエラーが発生しました。</value>
+  </data>
+  <data name="LocalDB_CreateFailed" xml:space="preserve">
+    <value>Local Database Runtime: 名前付きインスタンスを作成できません。</value>
+  </data>
+  <data name="LocalDB_BadConfigSectionType" xml:space="preserve">
+    <value>Local Database Runtime: system.data.localdb 構成ファイル セクションの型が不明です。</value>
+  </data>
+  <data name="LocalDB_FailedGetDLLHandle" xml:space="preserve">
+    <value>Local Database Runtime: SQLUserInstance.dll を読み込むことができません。</value>
+  </data>
+  <data name="LocalDB_MethodNotFound" xml:space="preserve">
+    <value>レジストリに指定されている場所で無効な SQLUserInstance.dll が見つかりました。SQL Server Express の Local Database Runtime 機能が正しくインストールされていることを確認してください。</value>
+  </data>
+  <data name="LocalDB_UnobtainableMessage" xml:space="preserve">
+    <value>Local Database Runtime エラー メッセージを取得できません</value>
+  </data>
+  <data name="LocalDB_InvalidVersion" xml:space="preserve">
+    <value>Local Database Runtime: 構成ファイルで無効なインスタンス バージョンの指定が見つかりました。</value>
+  </data>
+  <data name="TCE_InvalidKeyEncryptionAlgorithm" xml:space="preserve">
+    <value>指定したキー暗号化アルゴリズム '{0}' は無効です。期待されている値は '{1}' です。</value>
+  </data>
+  <data name="TCE_InvalidKeyEncryptionAlgorithmSysErr" xml:space="preserve">
+    <value>内部エラー。指定されたキー暗号化アルゴリズム '{0}' は無効です。値 '{1}' が必要です。</value>
+  </data>
+  <data name="TCE_NullKeyEncryptionAlgorithm" xml:space="preserve">
+    <value>キー暗号化アルゴリズムを Null にすることはできません。</value>
+  </data>
+  <data name="TCE_NullKeyEncryptionAlgorithmSysErr" xml:space="preserve">
+    <value>内部エラー。キー暗号化アルゴリズムを Null にすることはできません。</value>
+  </data>
+  <data name="TCE_EmptyColumnEncryptionKey" xml:space="preserve">
+    <value>空の列暗号化キーが指定されています。</value>
+  </data>
+  <data name="TCE_NullColumnEncryptionKey" xml:space="preserve">
+    <value>列暗号化キーを Null にすることはできません。</value>
+  </data>
+  <data name="TCE_EmptyEncryptedColumnEncryptionKey" xml:space="preserve">
+    <value>内部エラー。指定された暗号化済みの列暗号化キーが空です。</value>
+  </data>
+  <data name="TCE_NullEncryptedColumnEncryptionKey" xml:space="preserve">
+    <value>内部エラー。暗号化された列暗号化キーを Null にすることはできません。</value>
+  </data>
+  <data name="TCE_LargeCertificatePathLength" xml:space="preserve">
+    <value>指定された証明書のパスは {0} バイトで、最大長 {1} バイトを超えています。</value>
+  </data>
+  <data name="TCE_LargeCertificatePathLengthSysErr" xml:space="preserve">
+    <value>内部エラー。指定された証明書のパスは {0} バイトで、最大長 {1} バイトを超えています。</value>
+  </data>
+  <data name="TCE_NullCertificatePath" xml:space="preserve">
+    <value>証明書パスを Null にすることはできません。次の形式を使用してください: &lt;certificate location&gt;{2}&lt;certificate store&gt;{2}&lt;certificate thumbprint&gt;。ここで &lt;certificate location&gt; は '{0}' または '{1}' のいずれかです。</value>
+  </data>
+  <data name="TCE_NullCertificatePath_Unix" xml:space="preserve">
+    <value>証明書のパスを null 値にすることはできません。次の形式を使用してください: &lt;certificate location&gt;{1}&lt;certificate store&gt;{1}&lt;certificate thumbprint&gt;。なお、&lt;certificate location&gt; は '{0}' です。</value>
+  </data>
+  <data name="TCE_NullCertificatePathSysErr" xml:space="preserve">
+    <value>内部エラー。証明書パスを Null にすることはできません。次の形式を使用してください: &lt;certificate location&gt;{2}&lt;certificate store&gt;{2}&lt;certificate thumbprint&gt;。ここで &lt;certificate location&gt; は '{0}' または '{1}' のいずれかです。</value>
+  </data>
+  <data name="TCE_NullCertificatePathSysErr_Unix" xml:space="preserve">
+    <value>内部エラー。証明書のパスを null 値にすることはできません。次の形式を使用してください: &lt;certificate location&gt;{1}&lt;certificate store&gt;{1}&lt;certificate thumbprint&gt;。なお、&lt;certificate location&gt; は '{0}' です。</value>
+  </data>
+  <data name="TCE_NullCspPath" xml:space="preserve">
+    <value>列マスター キーのパスを null にすることはできません。Microsoft 暗号化サービス プロバイダー (CSP) に保存されるキーには、次の形式を使用してください: &lt;CSP プロバイダー名&gt;{0}&lt;キー識別子&gt;。</value>
+  </data>
+  <data name="TCE_NullCspPathSysErr" xml:space="preserve">
+    <value>内部エラー。列マスター キーのパスを null にすることはできません。Microsoft 暗号化サービス プロバイダー (CSP) に保存されるキーには、次の形式を使用してください: &lt;CSP プロバイダー名&gt;{0}&lt;キー識別子&gt;。</value>
+  </data>
+  <data name="TCE_NullCngPath" xml:space="preserve">
+    <value>列マスター キーのパスを null にすることはできません。Microsoft Cryptography API: Next Generation (CNG) プロバイダーに保存されるキーには、次の形式を使用してください: &lt;CNG プロバイダー名&gt;{0}&lt;キー識別子&gt;。</value>
+  </data>
+  <data name="TCE_NullCngPathSysErr" xml:space="preserve">
+    <value>内部エラー。列マスター キーのパスを null にすることはできません。Microsoft Cryptography API: Next Generation (CNG) プロバイダーに保存されるキーには、次の形式を使用してください: &lt;CNG プロバイダー名&gt;{0}&lt;キー識別子&gt;。</value>
+  </data>
+  <data name="TCE_InvalidCertificatePath" xml:space="preserve">
+    <value>証明書パス '{0}' が無効です。次の形式を使用してください: &lt;certificate location&gt;{3}&lt;certificate store&gt;{3}&lt;certificate thumbprint&gt;。ここで &lt;certificate location&gt; は '{1}' または '{2}' のいずれかです。</value>
+  </data>
+  <data name="TCE_InvalidCertificatePath_Unix" xml:space="preserve">
+    <value>証明書パスが無効です: '{0}'。次の形式を使用してください: &lt;certificate location&gt;{2}&lt;certificate store&gt;{2}&lt;certificate thumbprint&gt;。なお &lt;certificate location&gt; は '{1}' です。</value>
+  </data>
+  <data name="TCE_InvalidCertificatePathSysErr" xml:space="preserve">
+    <value>内部エラー。証明書パス '{0}' が無効です。次の形式を使用してください: &lt;certificate location&gt;{3}&lt;certificate store&gt;{3}&lt;certificate thumbprint&gt;。ここで &lt;certificate location&gt; は '{1}' または '{2}' のいずれかです。</value>
+  </data>
+  <data name="TCE_InvalidCertificatePathSysErr_Unix" xml:space="preserve">
+    <value>内部エラー。証明書パスが無効です: '{0}'。次の形式を使用してください: &lt;certificate location&gt;{2}&lt;certificate store&gt;{2}&lt;certificate thumbprint&gt;。なお &lt;certificate location&gt; は '{1}' です。</value>
+  </data>
+  <data name="TCE_InvalidCspPath" xml:space="preserve">
+    <value>列マスター キーのパス: '{0}' が無効です。Microsoft 暗号化サービス プロバイダー (CSP) に保存されるキーには、次の形式を使用してください: &lt;CSP プロバイダー名&gt;{1}&lt;キー識別子&gt;。</value>
+  </data>
+  <data name="TCE_InvalidCspPathSysErr" xml:space="preserve">
+    <value>内部エラー。列マスター キーのパス: '{0}' が無効です。Microsoft 暗号化サービス プロバイダー (CSP) に保存されるキーには、次の形式を使用してください: &lt;CSP プロバイダー名&gt;{1}&lt;キー識別子&gt;。</value>
+  </data>
+  <data name="TCE_InvalidCngPath" xml:space="preserve">
+    <value>列マスター キーのパス: '{0}' が無効です。Microsoft Cryptography API: Next Generation (CNG) プロバイダーに保存されるキーには、次の形式を使用してください: &lt;CNG プロバイダー名&gt;{1}&lt;キー識別子&gt;。</value>
+  </data>
+  <data name="TCE_InvalidCngPathSysErr" xml:space="preserve">
+    <value>内部エラー。列マスター キーのパス: '{0}' が無効です。Microsoft Cryptography API: Next Generation (CNG) プロバイダーに保存されるキーには、次の形式を使用してください: &lt;CNG プロバイダー名&gt;{1}&lt;キー識別子&gt;。</value>
+  </data>
+  <data name="TCE_InvalidCertificateLocation" xml:space="preserve">
+    <value>証明書パス '{1}' の証明書の場所 '{0}' が無効です。次の形式を使用してください: &lt;certificate location&gt;{4}&lt;certificate store&gt;{4}&lt;certificate thumbprint&gt;。ここで &lt;certificate location&gt; は '{2}' または '{3}' のいずれかです。</value>
+  </data>
+  <data name="TCE_InvalidCertificateLocation_Unix" xml:space="preserve">
+    <value>証明書パス {1}'' の証明書の場所 '{0}' が無効です。次の形式を使用してください: &lt;certificate location&gt;{3}&lt;certificate store&gt;{3}&lt;certificate thumbprint&gt;。なお &lt;certificate location&gt; は '{2}' です。</value>
+  </data>
+  <data name="TCE_InvalidCertificateLocationSysErr" xml:space="preserve">
+    <value>内部エラー。証明書パス '{1}' の証明書の場所 '{0}' が無効です。次の形式を使用してください: &lt;certificate location&gt;{4}&lt;certificate store&gt;{4}&lt;certificate thumbprint&gt;。ここで &lt;certificate location&gt; は '{2}' または '{3}' のいずれかです。</value>
+  </data>
+  <data name="TCE_InvalidCertificateLocationSysErr_Unix" xml:space="preserve">
+    <value>内部エラー。証明書パス {1}'' の証明書の場所 '{0}' が無効です。次の形式を使用してください: &lt;certificate location&gt;{3}&lt;certificate store&gt;{3}&lt;certificate thumbprint&gt;。なお &lt;certificate location&gt; は '{2}' です。</value>
+  </data>
+  <data name="TCE_InvalidCertificateStore" xml:space="preserve">
+    <value>証明書パス '{1}' で指定された証明書ストア '{0}' が無効です。予期されている値は '{2}' です。</value>
+  </data>
+  <data name="TCE_InvalidCertificateStoreSysErr" xml:space="preserve">
+    <value>内部エラー。証明書パス '{1}' で指定されている証明書ストア '{0}' が無効です。想定される値は '{2}' です。</value>
+  </data>
+  <data name="TCE_EmptyCertificateThumbprint" xml:space="preserve">
+    <value>証明書パス '{0}' で指定された証明書の拇印が空です。</value>
+  </data>
+  <data name="TCE_EmptyCertificateThumbprintSysErr" xml:space="preserve">
+    <value>内部エラー。証明書パス '{0}' で指定された証明書の拇印が空です。</value>
+  </data>
+  <data name="TCE_EmptyCspName" xml:space="preserve">
+    <value>空の Microsoft 暗号化サービス プロバイダー (CSP) 名が列マスター キーのパス: '{0}' で指定されています。Microsoft 暗号化サービス プロバイダー (CSP) に保存されるキーには、次の形式を使用してください: &lt;CSP プロバイダー名&gt;{1}&lt;キー識別子&gt;。</value>
+  </data>
+  <data name="TCE_EmptyCspNameSysErr" xml:space="preserve">
+    <value>内部エラー。空の Microsoft 暗号化サービス プロバイダー (CSP) 名が列マスター キーのパス: '{0}' で指定されています。Microsoft 暗号化サービス プロバイダー (CSP) に保存されるキーには、次の形式を使用してください: &lt;CSP プロバイダー名&gt;{1}&lt;キー識別子&gt;。</value>
+  </data>
+  <data name="TCE_EmptyCngName" xml:space="preserve">
+    <value>空の Microsoft Cryptography API: Next Generation (CNG) プロバイダー名が列マスター キーのパス: '{0}' で指定されています。Microsoft Cryptography API: Next Generation (CNG) プロバイダーに保存されるキーには、次の形式を使用してください: &lt;CNG プロバイダー名&gt;{1}&lt;キー識別子&gt;。</value>
+  </data>
+  <data name="TCE_EmptyCngNameSysErr" xml:space="preserve">
+    <value>内部エラー。空の Microsoft Cryptography API: Next Generation (CNG) プロバイダー名が列マスター キーのパス: '{0}' で指定されています。Microsoft Cryptography API: Next Generation (CNG) プロバイダーに保存されるキーには、次の形式を使用してください: &lt;CNG プロバイダー名&gt;{1}&lt;キー識別子&gt;。</value>
+  </data>
+  <data name="TCE_EmptyCspKeyId" xml:space="preserve">
+    <value>空のキー識別子が列マスター キーのパス: '{0}' で指定されています。Microsoft 暗号化サービス プロバイダー (CSP) に保存されるキーには、次の形式を使用してください: &lt;CSP プロバイダー名&gt;{1}&lt;キー識別子&gt;。</value>
+  </data>
+  <data name="TCE_EmptyCspKeyIdSysErr" xml:space="preserve">
+    <value>内部エラー。空のキー識別子が列マスター キーのパス: '{0}' で指定されています。Microsoft 暗号化サービス プロバイダー (CSP) に保存されるキーには、次の形式を使用してください: &lt;CSP プロバイダー名&gt;{1}&lt;キー識別子&gt;。</value>
+  </data>
+  <data name="TCE_EmptyCngKeyId" xml:space="preserve">
+    <value>空のキー識別子が列マスター キーのパス: '{0}' で指定されています。Microsoft Cryptography API: Next Generation (CNG) プロバイダーに保存されるキーには、次の形式を使用してください: &lt;CNG プロバイダー名&gt;{1}&lt;キー識別子&gt;。</value>
+  </data>
+  <data name="TCE_EmptyCngKeyIdSysErr" xml:space="preserve">
+    <value>内部エラー。空のキー識別子が列マスター キーのパス: '{0}' で指定されています。Microsoft Cryptography API: Next Generation (CNG) プロバイダーに保存されるキーには、次の形式を使用してください: &lt;CNG プロバイダー名&gt;{1}&lt;キー識別子&gt;。</value>
+  </data>
+  <data name="TCE_InvalidCspName" xml:space="preserve">
+    <value>Microsoft 暗号化サービス プロバイダー (CSP) 名: '{0}' が無効です。列マスター キーのパス: '{1}' の CSP プロバイダー名が有効であり、コンピューターにインストールされていることを確認してください。</value>
+  </data>
+  <data name="TCE_InvalidCspNameSysErr" xml:space="preserve">
+    <value>内部エラー。Microsoft 暗号化サービス プロバイダー (CSP) 名: '{0}' が無効です。列マスター キーのパス: '{1}' の CSP プロバイダー名が有効であり、コンピューターにインストールされていることを確認してください。</value>
+  </data>
+  <data name="TCE_InvalidCspKeyId" xml:space="preserve">
+    <value>キー識別子: '{0}' が無効です。列マスター キーのパス: '{1}' のキー識別子が有効であり、CSP に存在することを確認してください。</value>
+  </data>
+  <data name="TCE_InvalidCspKeyIdSysErr" xml:space="preserve">
+    <value>内部エラー。キー識別子: '{0}' が無効です。列マスター キーのパス: '{1}' のキー識別子が有効であり、CSP に存在することを確認してください。</value>
+  </data>
+  <data name="TCE_InvalidCngKey" xml:space="preserve">
+    <value>Microsoft Cryptography API: Next Generation (CNG) キー: '{0}' を開いているときにエラーが発生しました。CNG プロバイダー名 '{1}' が有効で、コンピューターにインストールされており、キー '{2}' が存在することを確認してください。</value>
+  </data>
+  <data name="TCE_InvalidCngKeySysErr" xml:space="preserve">
+    <value>内部エラー。Microsoft Cryptography API: Next Generation (CNG) キー: '{0}' を開いているときにエラーが発生しました。CNG プロバイダー名 '{1}' が有効で、コンピューターにインストールされており、キー '{2}' が存在することを確認してください。</value>
+  </data>
+  <data name="TCE_CertificateNotFound" xml:space="preserve">
+    <value>拇印 '{0}' 付きの証明書が、証明書の場所 '{2}' の証明書ストア '{1}' に見つかりませんでした。</value>
+  </data>
+  <data name="TCE_CertificateNotFoundSysErr" xml:space="preserve">
+    <value>拇印 '{0}' 付きの証明書が、証明書の場所 '{2}' の証明書ストア '{1}' に見つかりませんでした。データベースにある列マスター キー定義の証明書パスが正しいことと、証明書が証明書の場所/ストアに正しくインポートされていることを確認してください。</value>
+  </data>
+  <data name="TCE_InvalidAlgorithmVersionInEncryptedCEK" xml:space="preserve">
+    <value>指定した方法で暗号化された列暗号化キーに、無効な暗号化アルゴリズムのバージョン '{0}' が含まれています。期待されているバージョンは '{1}' です。</value>
+  </data>
+  <data name="TCE_InvalidCiphertextLengthInEncryptedCEK" xml:space="preserve">
+    <value>指定された列暗号化キーの暗号文の長さ ({0}) が、'{3}' において列マスター キー ({2}) を使用した場合の暗号文の長さ ({1}) と一致しません。暗号化された列暗号化キーが壊れているか、指定された {4} パスが正しくない可能性があります。</value>
+  </data>
+  <data name="TCE_InvalidSignatureInEncryptedCEK" xml:space="preserve">
+    <value>指定された列暗号化キーの署名の長さ ({0}) が、'{3}' において列マスター キー ({2}) を使用した場合の署名の長さ ({1}) と一致しません。暗号化された列暗号化キーが壊れているか、指定された {4} パスが正しくない可能性があります。</value>
+  </data>
+  <data name="TCE_InvalidSignature" xml:space="preserve">
+    <value>指定された列暗号化キーの署名が、'{1}' にある列マスター キー ({0}) を使用して計算された署名と一致しません。暗号化された列暗号化キーが破損したか、指定されたパスが正しくない可能性があります。</value>
+  </data>
+  <data name="TCE_CertificateWithNoPrivateKey" xml:space="preserve">
+    <value>キーのパス '{0}' で指定された証明書には、列暗号化キーを暗号化する秘密キーがありません。証明書が正常にインポートされていることを確認してください。</value>
+  </data>
+  <data name="TCE_CertificateWithNoPrivateKeySysErr" xml:space="preserve">
+    <value>キーのパス '{0}' で指定された証明書には、列暗号化キーを暗号化解除する秘密キーがありません。証明書が正常にインポートされていることを確認してください。</value>
+  </data>
+  <data name="TCE_NullColumnEncryptionKeySysErr" xml:space="preserve">
+    <value>内部エラー。列暗号化キーを Null にすることはできません。</value>
+  </data>
+  <data name="TCE_InvalidKeySize" xml:space="preserve">
+    <value>列暗号化キーは正常に暗号化解除されましたが、その長さ {1} がアルゴリズム '{0}' の長さ {2} と一致しません。データベースにある列暗号化キーの暗号化された値を確認してください。</value>
+  </data>
+  <data name="TCE_InvalidEncryptionType" xml:space="preserve">
+    <value>データベースの列に指定された暗号化の種類 '{1}' は、無効か破損しています。アルゴリズム '{0}' に対して有効な暗号化の種類は {2} です。</value>
+  </data>
+  <data name="TCE_NullPlainText" xml:space="preserve">
+    <value>内部エラー。プレーンテキストの値を Null にすることはできません。</value>
+  </data>
+  <data name="TCE_NullCipherText" xml:space="preserve">
+    <value>内部エラー。暗号化テキストの値を Null にすることはできません。</value>
+  </data>
+  <data name="TCE_InvalidCipherTextSize" xml:space="preserve">
+    <value>指定された暗号化テキストのサイズが {0} バイトであり、暗号化解除に最低限必要な {1} バイトを下回っています。これは無効です。</value>
+  </data>
+  <data name="TCE_InvalidAlgorithmVersion" xml:space="preserve">
+    <value>指定された暗号化テキストの暗号化アルゴリズム バージョン '{0}' は、予期されているバージョン '{1}' と一致しません。</value>
+  </data>
+  <data name="TCE_InvalidAuthenticationTag" xml:space="preserve">
+    <value>指定された暗号化テキストに無効な認証タグが含まれています。</value>
+  </data>
+  <data name="TCE_NullColumnEncryptionAlgorithm" xml:space="preserve">
+    <value>内部エラー。暗号化アルゴリズムを Null にすることはできません。有効なアルゴリズムは {0} です。</value>
+  </data>
+  <data name="TCE_UnexpectedDescribeParamFormatParameterMetadata" xml:space="preserve">
+    <value>内部エラーです。'{0}' によって返された結果が無効です。パラメーター メタデータの結果セットが見つかりません。</value>
+  </data>
+  <data name="TCE_UnexpectedDescribeParamFormatAttestationInfo" xml:space="preserve">
+    <value>内部エラーです。'{0}' によって返された結果が無効です。エンクレーブ型 '{1}' に対する構成証明情報の結果セットが見つかりません。</value>
+  </data>
+  <data name="TCE_InvalidEncryptionKeyOrdinalEnclaveMetadata" xml:space="preserve">
+    <value>内部エラーです。エンクレーブのメタデータに値を設定するときにエラーが発生しました。参照されている列暗号化キーの序数 '{0}' が、SQL Server から返された暗号化メタデータの中に存在しません。最大の序数は '{1}' です。 </value>
+  </data>
+  <data name="TCE_InvalidEncryptionKeyOrdinalParameterMetadata" xml:space="preserve">
+    <value>内部エラーです。パラメーターのメタデータに値を設定するときにエラーが発生しました。参照されている列暗号化キーの序数 '{0}' が、SQL Server から返された暗号化メタデータの中に存在しません。最大の序数は '{1}' です。 </value>
+  </data>
+  <data name="TCE_MultipleRowsReturnedForAttestationInfo" xml:space="preserve">
+    <value>内部エラーです。'{0}' の結果を解析しているときにエラーが発生しました。構成証明情報の結果セットには行が 1 つだけ含まれている必要がありますが、複数の行が含まれています。</value>
+  </data>
+  <data name="TCE_ParamEncryptionMetaDataMissing" xml:space="preserve">
+    <value>内部エラー。{0} から返された結果セットに、ステートメントのパラメーター '{1}' またはプロシージャ '{2}' のメタデータがありません。</value>
+  </data>
+  <data name="TCE_ProcEncryptionMetaDataMissing" xml:space="preserve">
+    <value>内部エラー。{0} から返された結果セットに、バッチ内のコマンド '{1}' のパラメーターのメタデータがありません。</value>
+  </data>
+  <data name="TCE_ColumnMasterKeySignatureVerificationFailed" xml:space="preserve">
+    <value>キー パス '{0}' で指定された列マスター キーに対して SQL Server から返された署名が無効です (計算された署名と一致しません)。メタデータで参照されている列マスター キーを使用してメタデータ内の署名が計算されていることを確認し、列マスター キーのメタデータを再作成してください。このエラーが解決しない場合は、Microsoft にお問い合わせください。</value>
+  </data>
+  <data name="TCE_ColumnMasterKeySignatureNotFound" xml:space="preserve">
+    <value>内部エラーです。エンクレーブが有効な列マスター キー (キー パス '{0}' によって指定) に対して SQL Server から返される署名は、null や空であってはなりません。</value>
+  </data>
+  <data name="TCE_UnableToVerifyColumnMasterKeySignature" xml:space="preserve">
+    <value>列マスター キーの署名を検証できません。エラー メッセージ: {0} </value>
+  </data>
+  <data name="TCE_ParamEncryptionFailed" xml:space="preserve">
+    <value>パラメーター '{0}' を暗号化できませんでした。</value>
+  </data>
+  <data name="TCE_ColumnDecryptionFailed" xml:space="preserve">
+    <value>列 '{0}' を暗号化解除できませんでした。</value>
+  </data>
+  <data name="TCE_ParamDecryptionFailed" xml:space="preserve">
+    <value>パラメーター '{0}' を暗号化解除できませんでした。</value>
+  </data>
+  <data name="TCE_UnknownColumnEncryptionAlgorithm" xml:space="preserve">
+    <value>データベース内の列の暗号化アルゴリズム '{0}' が無効か破損しています。有効なアルゴリズムは {1} です。</value>
+  </data>
+  <data name="TCE_UnknownColumnEncryptionAlgorithmId" xml:space="preserve">
+    <value>データーベースの列の暗号化アルゴリズム ID '{0}' が無効か破損しています。有効な暗号化アルゴリズム ID は {1} です。</value>
+  </data>
+  <data name="TCE_UnsupportedNormalizationVersion" xml:space="preserve">
+    <value>{2} から受け取った正規化バージョン '{0}' はサポートされていません。有効な正規化バージョンは {1} です。</value>
+  </data>
+  <data name="TCE_UnrecognizedKeyStoreProviderName" xml:space="preserve">
+    <value>列暗号化キーを暗号化解除できませんでした。キー ストア プロバイダー名 '{0}' が無効です。キー ストア プロバイダー名は、システム キー ストア プロバイダーまたは登録されたカスタム キー ストア プロバイダーを表している必要があります。有効なシステム キー ストア プロバイダー名は {1} です。有効な (現時点で登録済みの) カスタム キー ストア プロバイダー名は {2} です。データベースにある列マスター キー定義のキー ストア プロバイダー情報を確認し、アプリケーションで使用されているすべてのカスタム キー ストア プロバイダーが正しく登録されていることを確認してください。</value>
+  </data>
+  <data name="TCE_KeyDecryptionFailedCertStore" xml:space="preserve">
+    <value>キー ストア プロバイダー '{0}' を使用して列暗号化キーを暗号化解除できませんでした。暗号化された列暗号化キーの最後の 10 バイトは '{1}' です。</value>
+  </data>
+  <data name="TCE_UntrustedKeyPath" xml:space="preserve">
+    <value>サーバー '{1}' から受け取った列マスター キーのパス '{0}' は、信頼されたキーのパスではありません。</value>
+  </data>
+  <data name="TCE_KeyDecryptionFailed" xml:space="preserve">
+    <value>キー ストア プロバイダー '{0}' を使用して列暗号化キーを暗号化解除できませんでした。データーベースにある列暗号化キーのプロパティと列マスター キーを確認してください。暗号化された列暗号化キーの最後の 10 バイトは '{1}' です。</value>
+  </data>
+  <data name="TCE_UnsupportedDatatype" xml:space="preserve">
+    <value>データ型 '{0}' の暗号化と暗号化解除はサポートされていません。</value>
+  </data>
+  <data name="TCE_DecryptionFailed" xml:space="preserve">
+    <value>暗号化解除に失敗しました。暗号化された列暗号化キーの最後の 10 バイトは '{0}' です。暗号化テキストの最初の 10 バイトは '{1}' です。</value>
+  </data>
+  <data name="TCE_ExceptionWhenGeneratingEnclavePackage" xml:space="preserve">
+    <value>エンクレーブに送信するパッケージを生成中にエラーが発生しました。エラー メッセージ: {0}</value>
+  </data>
+  <data name="TCE_InvalidKeyIdUnableToCastToUnsignedShort" xml:space="preserve">
+    <value>内部エラーです。指定されたキー ID '{0}' が無効です。キー ID を unsigned short に変換するときにエラーが発生しました。エラー メッセージ: {1}</value>
+  </data>
+  <data name="TCE_InvalidDatabaseIdUnableToCastToUnsignedInt" xml:space="preserve">
+    <value>内部エラーです。指定したデータベース ID '{0}' が無効です。データベース ID を unsigned int に変換するときにエラーが発生しました。エラー メッセージ: {1}</value>
+  </data>
+  <data name="TCE_InvalidAttestationParameterUnableToConvertToUnsignedInt" xml:space="preserve">
+    <value>エンクレーブ プロバイダーによってエンクレーブ型 '{0}' に指定された構成証明パラメーターが無効です。パラメーター '{2}' の値 '{1}' を unsigned int に変換しているときにエラーが発生しました。エラー メッセージ: {3}</value>
+  </data>
+  <data name="TCE_InvalidKeyStoreProviderName" xml:space="preserve">
+    <value>キー ストア プロバイダー名 '{0}' が無効です。キー ストア プロバイダー名は、システム キー ストア プロバイダーまたは登録されたカスタム キー ストア プロバイダーを表している必要があります。有効なシステム キー ストア プロバイダー名は {1} です。有効な (現時点で登録済みの) カスタム キー ストア プロバイダー名は {2} です。データベースにある列マスター キー定義のキー ストア プロバイダー情報を確認し、アプリケーションで使用されているすべてのカスタム キー ストア プロバイダーが正しく登録されていることをご確認ください。</value>
+  </data>
+  <data name="TCE_FailedToEncryptRegisterRulesBytePackage" xml:space="preserve">
+    <value>内部エラーです。エンクレーブに送信するバイト パッケージを暗号化できませんでした。エラー メッセージ: {0} </value>
+  </data>
+  <data name="TCE_OffsetOutOfBounds" xml:space="preserve">
+    <value>内部エラーです。エンクレーブに送信するキーをシリアル化できませんでした。メソッド {1}.{2} に対して引数 '{0}' で指定した開始オフセットが範囲外です。</value>
+  </data>
+  <data name="TCE_InsufficientBuffer" xml:space="preserve">
+    <value>内部エラーです。メソッド '{1}.{2}' に対する引数 '{0}' で指定したバッファーに十分な領域がありません。</value>
+  </data>
+  <data name="TCE_ColumnEncryptionKeysNotFound" xml:space="preserve">
+    <value>内部エラーです。エンクレーブにキーを送信しようとしましたが、暗号化された列暗号化キーが見つかりませんでした。</value>
+  </data>
+  <data name="TCE_NullEnclaveSessionDuringQueryExecution" xml:space="preserve">
+    <value>内部エラーです。クエリの実行中にエンクレーブ セッションが null です。エンクレーブ型は '{0}' で、enclaveAttestationUrl は '{1}' です。</value>
+  </data>
+  <data name="TCE_NullEnclavePackageForEnclaveBasedQuery" xml:space="preserve">
+    <value>内部エラーです。エンクレーブに基づくクエリの実行中に、エンクレーブ パッケージが null です。エンクレーブ型は '{0}' で、enclaveAttestationUrl は '{1}' です。</value>
+  </data>
+  <data name="TCE_AttestationInfoNotReturnedFromSQLServer" xml:space="preserve">
+    <value>構成証明情報が SQL Server によって返されませんでした。エンクレーブ型は '{0}' で、エンクレーブ構成証明 URL は '{1}' です。</value>
+  </data>
+  <data name="TCE_NullArgumentInConstructorInternal" xml:space="preserve">
+    <value>内部エラーです。型 '{1}' のオブジェクトを構築するときに null の引数 '{0}' が指定されました。'{0}' を null にすることはできません。</value>
+  </data>
+  <data name="TCE_EmptyArgumentInConstructorInternal" xml:space="preserve">
+    <value>内部エラーです。'{1}' 型のオブジェクトを構築するときに指定された引数 '{0}' が空です。'{0}' を空にすることはできません。</value>
+  </data>
+  <data name="TCE_NullArgumentInternal" xml:space="preserve">
+    <value>内部エラーです。メソッド '{1}.{2}' を実行するときに引数 '{0}' を null にすることはできません。</value>
+  </data>
+  <data name="TCE_EmptyArgumentInternal" xml:space="preserve">
+    <value>内部エラーです。メソッド '{1}.{2}' を実行するとき、引数 '{0}' を空にすることはできません。</value>
+  </data>
+  <data name="TCE_DbConnectionString_EnclaveAttestationUrl" xml:space="preserve">
+    <value>エンクレーブ構成証明サービスのエンドポイントを指定します。このエンドポイントは、Always Encrypted を使用して暗号化されたデータベース列に対する計算のために SQL Server インスタンス内で構成されたエンクレーブが有効であり、セキュリティで保護されているかどうかを確認するために使用されます。</value>
+  </data>
+  <data name="TCE_NoAttestationUrlSpecifiedForEnclaveBasedQuerySpDescribe" xml:space="preserve">
+    <value>'{0}' 結果セットの読み取り中にエラーが発生しました。接続文字列の中では構成証明の URL が指定されていませんが、クエリではエンクレーブ計算が必要です。エンクレーブの種類は '{1}' です。 </value>
+  </data>
+  <data name="TCE_NoAttestationUrlSpecifiedForEnclaveBasedQueryGeneratingEnclavePackage" xml:space="preserve">
+    <value>エンクレーブ パッケージの生成中にエラーが発生しました。接続文字列の中では構成証明の URL が指定されていませんが、クエリではエンクレーブ計算が必要です。エンクレーブの種類は '{0}' です。 </value>
+  </data>
+  <data name="TCE_EnclaveTypeNullForEnclaveBasedQuery" xml:space="preserve">
+    <value>内部エラーです。エンクレーブ計算が必要なクエリを実行するときに SQL Server から受信したエンクレーブ型が null または空です。</value>
+  </data>
+  <data name="TCE_AzureAttestationExtensionNotFound" xml:space="preserve">
+    <value>構成証明プロトコル 'AAS' には、Microsoft.Data.SqlClient と同じバージョンの Microsoft.Data.SqlClient.Extensions.Azure パッケージが必要です。そのパッケージへの参照を追加または更新するか、接続文字列で別の構成証明プロトコルを指定してください。</value>
+  </data>
+  <data name="TCE_EnclaveProviderNotFound" xml:space="preserve">
+    <value>エンクレーブの種類 '{0}' および構成証明プロトコル '{1}' に対して、エンクレーブ プロバイダーが見つかりませんでした。接続文字列に正しい構成証明プロトコルを指定してください。</value>
+  </data>
+  <data name="TCE_NullEnclaveSessionReturnedFromProvider" xml:space="preserve">
+    <value>エンクレーブと通信できません。エンクレーブ プロバイダーから受信したエンクレーブ セッション情報が null です。エンクレーブ型は '{0}' で、エンクレーブ構成証明 URL は '{1}' です。</value>
+  </data>
+  <data name="TCE_ParamInvalidForceColumnEncryptionSetting" xml:space="preserve">
+    <value>ステートメントまたはプロシージャ '{2}' の暗号化が有効ではないため、{0} を {3} '{1}' に設定できません。</value>
+  </data>
+  <data name="TCE_ParamUnExpectedEncryptionMetadata" xml:space="preserve">
+    <value>{2} が {3} '{0}' として設定されており、データベースはこのパラメーターがプレーン テキストとして送信されることを想定しているので、ステートメントまたはプロシージャ '{1}' を実行することはできません。これは構成エラーが原因と考えられます。</value>
+  </data>
+  <data name="TCE_NotSupportedByServer" xml:space="preserve">
+    <value>使用中の {0} インスタンスは列暗号化をサポートしていません。</value>
+  </data>
+  <data name="TCE_EnclaveComputationsNotSupported" xml:space="preserve">
+    <value>接続文字列の中でエンクレーブ構成証明の URL と構成証明プロトコルが指定されていますが、使用中の SQL Server ではエンクレーブに基づく計算はサポートされていません。詳細については、https://go.microsoft.com/fwlink/?linkid=2157649 を参照してください。</value>
+  </data>
+  <data name="TCE_AttestationURLNotSupported" xml:space="preserve">
+    <value>接続文字列の中でエンクローブ構成証明の URLが指定されていますが、使用中の SQL Server ではエンクレーブに基づく計算はサポートされていません。詳細については、https://go.microsoft.com/fwlink/?linkid=2157649 を参照してください。</value>
+  </data>
+  <data name="TCE_AttestationProtocolNotSupported" xml:space="preserve">
+    <value>接続文字列の中で構成証明プロトコルが指定されていますが、使用中の SQL Server ではエンクレーブに基づく計算はサポートされていません。詳細については、https://go.microsoft.com/fwlink/?linkid=2157649 を参照してください。</value>
+  </data>
+  <data name="TCE_EnclaveTypeNotReturned" xml:space="preserve">
+    <value>接続文字列の中でエンクレーブ構成証明 URL が指定されていますが、SQL Server からはエンクレーブ型が返されませんでした。お使いのインスタンスでエンクレーブ型が正しく構成されていることをご確認ください。詳細については、https://go.microsoft.com/fwlink/?linkid=2157649 を参照してください。</value>
+  </data>
+  <data name="TCE_BatchedUpdateColumnEncryptionSettingMismatch" xml:space="preserve">
+    <value>バッチ更新を実行する際は、{0} を全コマンド ({1}、{2}、{3}、{4}) 上で一致させる必要があります。</value>
+  </data>
+  <data name="TCE_StreamNotSupportOnEncryptedColumn" xml:space="preserve">
+    <value>暗号化列 '{0}' を {1} として取得することはサポートされていません。</value>
+  </data>
+  <data name="TCE_SequentialAccessNotSupportedOnEncryptedColumn" xml:space="preserve">
+    <value>{1} による暗号化列 '{0}' の取得はサポートされていません。</value>
+  </data>
+  <data name="TCE_CanOnlyCallOnce" xml:space="preserve">
+    <value>キー ストア プロバイダーを複数回設定することはできません。</value>
+  </data>
+  <data name="TCE_NullCustomKeyStoreProviderDictionary" xml:space="preserve">
+    <value>列暗号化キー ストア プロバイダー ディクショナリを Null にすることはできません。Null 以外の値が必要です。</value>
+  </data>
+  <data name="TCE_InvalidCustomKeyStoreProviderName" xml:space="preserve">
+    <value>キー ストア プロバイダー名 '{0}' が無効です。'{1}' プレフィックスは、システム キー ストア プロバイダー用に予約されています。</value>
+  </data>
+  <data name="TCE_NullProviderValue" xml:space="preserve">
+    <value>キー ストア プロバイダー '{0}' に Null 参照が指定されています。 Null 以外の値が必要です。</value>
+  </data>
+  <data name="TCE_EmptyProviderName" xml:space="preserve">
+    <value>指定されたキー ストア プロバイダー名が無効です。キー ストア プロバイダー名を Null または空にすることはできません。</value>
+  </data>
+  <data name="TCE_SqlCommand_ColumnEncryptionSetting" xml:space="preserve">
+    <value>コマンドの列暗号化設定です。接続レベルの既定を上書きします。</value>
+  </data>
+  <data name="TCE_DbConnectionString_ColumnEncryptionSetting" xml:space="preserve">
+    <value>接続上のすべてのコマンドの既定の列暗号化設定です。</value>
+  </data>
+  <data name="TCE_SqlConnection_TrustedColumnMasterKeyPaths" xml:space="preserve">
+    <value>SQL Server 名を格納しているディクショナリ オブジェクトと信頼された列マスター キーのパス。</value>
+  </data>
+  <data name="SQLROR_RecursiveRoutingNotSupported" xml:space="preserve">
+    <value>発生したリダイレクトが多すぎます。ログインごとに {0} 回のリダイレクトのみが許可されます。</value>
+  </data>
+  <data name="SQLROR_FailoverNotSupported" xml:space="preserve">
+    <value>ApplicationIntent ReadOnly 接続オプションを使用して SQL Server のミラー化されたインスタンスに接続することはできません。</value>
+  </data>
+  <data name="SQLROR_InvalidRoutingInfo" xml:space="preserve">
+    <value>無効なルーティング情報を受信しました。</value>
+  </data>
+  <data name="SQLROR_InvalidEnhancedRoutingInfo" xml:space="preserve">
+    <value>無効な拡張ルーティング情報を受信しました。</value>
+  </data>
+  <data name="SQLROR_TimeoutAfterRoutingInfo" xml:space="preserve">
+    <value>サーバーからルーティング情報が提供されましたが、既にタイムアウトしています。</value>
+  </data>
+  <data name="SQLCR_InvalidConnectRetryCountValue" xml:space="preserve">
+    <value>無効な ConnectRetryCount 値です (有効な値は 0 ～ 255)。</value>
+  </data>
+  <data name="SQLCR_InvalidConnectRetryIntervalValue" xml:space="preserve">
+    <value>無効な ConnectRetryInterval 値です (有効な値は 1 ～ 60)。</value>
+  </data>
+  <data name="SQLCR_NextAttemptWillExceedQueryTimeout" xml:space="preserve">
+    <value>次の再接続の試行はクエリ タイムアウトを超過します。再接続は終了しました。</value>
+  </data>
+  <data name="SQLCR_EncryptionChanged" xml:space="preserve">
+    <value>回復の試行中、SSL 暗号化をサーバーが保持しませんでした。接続を回復できません。</value>
+  </data>
+  <data name="SQLCR_TDSVersionNotPreserved" xml:space="preserve">
+    <value>回復の試行中、要求された正確なクライアントの TDS のバージョンをサーバーが保持しませんでした。接続を回復できません。</value>
+  </data>
+  <data name="SQLCR_AllAttemptsFailed" xml:space="preserve">
+    <value>接続が中断されたため復元できません。クライアント ドライバーは接続の復元を 1 回以上試みましたが、すべての試行は失敗しました。ConnectRetryCount の値を増やして、復元の試行回数を増やしてください。</value>
+  </data>
+  <data name="SQLCR_UnrecoverableServer" xml:space="preserve">
+    <value>接続が中断されたため復元できません。接続はサーバーによって復元不可能とマークされました。接続を復元する試行は行われません。</value>
+  </data>
+  <data name="SQLCR_UnrecoverableClient" xml:space="preserve">
+    <value>接続が中断されたため復元できません。接続はクライアント ドライバーによって復元不可能とマークされました。接続を復元する試行は行われません。</value>
+  </data>
+  <data name="SQLCR_NoCRAckAtReconnection" xml:space="preserve">
+    <value>サーバーが回復の試行を認めませんでした。接続を回復できません。</value>
+  </data>
+  <data name="DbConnectionString_VectorTypeSupport" xml:space="preserve">
+    <value>サーバーとネゴシエートするベクター型サポートのレベル。</value>
+  </data>
+  <data name="DbConnectionString_PoolBlockingPeriod" xml:space="preserve">
+    <value>接続プールのためのブロック期間ビヘイビアーを定義します。</value>
+  </data>
+  <data name="TCE_SqlConnection_ColumnEncryptionQueryMetadataCacheEnabled" xml:space="preserve">
+    <value>クエリ メタデータ キャッシュが有効であるかどうかを定義します。</value>
+  </data>
+  <data name="TCE_SqlConnection_ColumnEncryptionKeyCacheTtl" xml:space="preserve">
+    <value>列暗号化キー キャッシュのエントリの Time to Live を定義します。</value>
+  </data>
+  <data name="SQL_Timeout_Execution" xml:space="preserve">
+    <value>実行タイムアウトの期限が切れました。操作完了前にタイムアウト期間が過ぎたか、サーバーが応答していません。</value>
+  </data>
+  <data name="AttestationTokenSignatureValidationFailed" xml:space="preserve">
+    <value>構成証明トークンの検証に失敗しました。トークン署名は、'{0}' の構成証明公開キーのエンドポイントから取得された公開キーを使用して計算された署名と一致しません。エンドポイントの DNS マッピングを確認します。詳細については、https://go.microsoft.com/fwlink/?linkid=2157649 を参照してください。正しい場合は、カスタマー サポート サービスにお問い合わせください。</value>
+  </data>
+  <data name="EnclaveRetrySleepInSecondsValueException" xml:space="preserve">
+    <value>最初の要求が失敗した後に、HGS ルート証明書のダウンロードを再試行しているときに内部エラーが発生しました。カスタマー サポート サービスにお問い合わせください。</value>
+  </data>
+  <data name="EnclaveSessionInvalidationFailed" xml:space="preserve">
+    <value>内部エラーが発生しました。要求されたエンクレーブ セッションを無効にできません。キャッシュに存在しません。カスタマー サポート サービスにお問い合わせください。</value>
+  </data>
+  <data name="ExpiredAttestationToken" xml:space="preserve">
+    <value>構成証明トークンの検証に失敗しました。SQL Server から受信したトークンの有効期限が切れています。カスタマー サポート サービスにお問い合わせください。</value>
+  </data>
+  <data name="FailToCreateEnclaveSession" xml:space="preserve">
+    <value>構成証明サーバーがビジー状態のため、エンクレーブ セッションを作成できませんでした。</value>
+  </data>
+  <data name="FailToParseAttestationInfo" xml:space="preserve">
+    <value>構成証明情報の検証に失敗しました。構成証明情報の形式が無効です。カスタマー サポート サービスにお問い合わせください。エラーの詳細: '{0}'。</value>
+  </data>
+  <data name="FailToParseAttestationToken" xml:space="preserve">
+    <value>構成証明トークンの検証に失敗しました。トークンの形式が無効です。カスタマー サポート サービスにお問い合わせください。エラーの詳細: '{0}'。</value>
+  </data>
+  <data name="GetAttestationSigningCertificateFailedInvalidCertificate" xml:space="preserve">
+    <value>構成証明サービスは、構成証明 URL '{0}' の期限切れの HGS ルート証明書を返しました。HGS インスタンス用に構成された HGS ルート証明書を確認します。詳細については、https://go.microsoft.com/fwlink/?linkid=2160553 を参照してください。</value>
+  </data>
+  <data name="GetAttestationSigningCertificateRequestFailedFormat" xml:space="preserve">
+    <value>構成証明 URL '{0}' に対して取得された HGS ルート証明書の形式が無効です。構成証明 URL が正しく、HGS サーバーがオンラインで完全に初期化されていることを確認します。詳細については https://go.microsoft.com/fwlink/?linkid=2160553 を参照してください。その他のサポートについては、カスタマー サポート サービスにお問い合わせください。エラーの詳細: '{1}'。</value>
+  </data>
+  <data name="GetAttestationTokenSigningKeysFailed" xml:space="preserve">
+    <value>構成証明トークンの検証に失敗しました。構成証明の公開キー エンドポイントから公開キーを取得できないか、取得したキーの形式が無効です。エラーの詳細: '{0}'。</value>
+  </data>
+  <data name="GetSharedSecretFailed" xml:space="preserve">
+    <value>エンクレーブの Diffie-Hellman キーの署名の検証に失敗しました。カスタマー サポート サービスにお問い合わせください。</value>
+  </data>
+  <data name="InvalidArgumentToBase64UrlDecoder" xml:space="preserve">
+    <value>SQL Server から取得したエンクレーブ公開キーをデコード中にエラーが発生したため、構成証明トークンの検証に失敗しました。カスタマー サポート サービスにお問い合わせください。</value>
+  </data>
+  <data name="InvalidArgumentToSHA256" xml:space="preserve">
+    <value>SQL Server から取得したエンクレーブ公開キーのハッシュを計算中にエラーが発生したため、構成証明トークンの検証に失敗しました。カスタマー サポート サービスにお問い合わせください。</value>
+  </data>
+  <data name="InvalidAttestationToken" xml:space="preserve">
+    <value>署名の検証中に、構成証明トークンの検証に失敗しました。例外: '{0}'。</value>
+  </data>
+  <data name="InvalidClaimInAttestationToken" xml:space="preserve">
+    <value>構成証明トークンの検証に失敗しました。トークン内の要求 '{0}' の値 '{1}' が無効です。構成証明ポリシーを確認します。詳細については、https://go.microsoft.com/fwlink/?linkid=2157649 を参照してください。ポリシーが正しい場合は、カスタマー サポート サービスにお問い合わせください。</value>
+  </data>
+  <data name="MissingClaimInAttestationToken" xml:space="preserve">
+    <value>構成証明トークンの検証に失敗しました。要求 '{0}' がトークンにありません。構成証明ポリシーを確認します。詳細については、https://go.microsoft.com/fwlink/?linkid=2157649 を参照してください。ポリシーが正しい場合は、カスタマー サポート サービスにお問い合わせください。</value>
+  </data>
+  <data name="VerifyEnclaveDebuggable" xml:space="preserve">
+    <value>エンクレーブが運用モードで実行されているかどうかを確認できませんでした。カスタマー サポート サービスにお問い合わせください。</value>
+  </data>
+  <data name="VerifyEnclavePolicyFailedFormat" xml:space="preserve">
+    <value>プロパティ '{0}' のポリシーの必要な値と実際の値の違いにより、エンクレーブ ポリシーを確認できませんでした。実際: '{1}'、必要な値: '{2}' - 詳細については https://go.microsoft.com/fwlink/?linkid=2160553 を参照してください。</value>
+  </data>
+  <data name="VerifyEnclaveReportFailed" xml:space="preserve">
+    <value>エンクレーブ レポートの署名の検証に失敗しました。レポートの署名が、HGS ルート証明書を使用して計算された署名と一致しません。エンドポイントの DNS マッピングをご確認ください。詳細については、https://go.microsoft.com/fwlink/?linkid=2160553 を参照してください。適切である場合、カスタマー サポート サービスにお問い合わせください。</value>
+  </data>
+  <data name="VerifyEnclaveKeyBindingFailed" xml:space="preserve">
+    <value>署名付きエンクレーブ レポートが、セッションの確立に使用されたエンクレーブ公開キーにバインドされていなかったため、エンクレーブの構成証明に失敗しました。エンクレーブ公開キーは、署名付きレポートでコミットされた値と一致している必要があります。詳細については、https://go.microsoft.com/fwlink/?linkid=2160553 を参照してください。正しい場合は、カスタマー サポート サービスにお問い合わせください。</value>
+  </data>
+  <data name="VerifyEnclaveReportFormatFailed" xml:space="preserve">
+    <value>SQL Server から受信したエンクレーブ レポートの形式が適切ではありません。カスタマー サポート サービスにお問い合わせください。</value>
+  </data>
+  <data name="VerifyHealthCertificateChainFormat" xml:space="preserve">
+    <value>エンクレーブ ホストの正常性レポートと構成証明 URL '{0}' の HGS ルート証明書との間で信頼チェーンを構築できませんでした。状態は '{1}' です。構成証明 URL が SQL Server で構成されている URL と一致していることをご確認ください。詳細については、https://go.microsoft.com/fwlink/?linkid=2160553 を参照してください。クライアントと SQL Server の両方で同じ構成証明サービスが使用されている場合は、カスタマー サポート サービスにお問い合わせください。</value>
+  </data>
+  <data name="TCE_DbConnectionString_AttestationProtocol" xml:space="preserve">
+    <value>対応するエンクレーブ構成証明サービスに対して構成証明プロトコルを指定します。</value>
+  </data>
+  <data name="TCE_DbConnectionString_IPAddressPreference" xml:space="preserve">
+    <value>SQL インスタンスに接続するときの IP アドレスの設定を指定します。</value>
+  </data>
+  <data name="TCE_EnclaveTypeNotSupported" xml:space="preserve">
+    <value>サーバーから返されたエンクレーブの種類 '{0}' はサポートされていません。</value>
+  </data>
+  <data name="TCE_AttestationProtocolNotSupportEnclaveType" xml:space="preserve">
+    <value>接続を初期化できませんでした。構成証明プロトコル '{0}' は、エンクレーブの種類 '{1}' をサポートしていません。</value>
+  </data>
+  <data name="TCE_AttestationProtocolNotSpecifiedForGeneratingEnclavePackage" xml:space="preserve">
+    <value>エンクレーブ パッケージの生成中にエラーが発生しました。接続文字列の中では構成証明プロトコルが指定されていませんが、クエリではエンクレーブ計算が必要です。</value>
+  </data>
+  <data name="SQLUDT_InvalidSize" xml:space="preserve">
+    <value>UDT のサイズは {1} より小さくなければなりません。サイズ: {0}</value>
+  </data>
+  <data name="SEC_ProtocolWarning" xml:space="preserve">
+    <value>セキュリティ警告: ネゴシエートされた {0} はセキュリティで保護されていないプロトコルであり、下位互換性でのみサポートされます。推奨されるプロトコル バージョンは、TLS 1.2 以降です。</value>
+  </data>
+  <data name="net_invalid_enum" xml:space="preserve">
+    <value>指定された値は '{0}' 列挙で有効ではありません。</value>
+  </data>
+  <data name="SQL_BulkLoadInvalidOrderHint" xml:space="preserve">
+    <value>指定された列の順序のヒントが無効です。</value>
+  </data>
+  <data name="SQL_BulkLoadOrderHintDuplicateColumn" xml:space="preserve">
+    <value>列 '{0}' が 2 回以上指定されました。</value>
+  </data>
+  <data name="SQL_BulkLoadOrderHintInvalidColumn" xml:space="preserve">
+    <value>並べ替えられた列 '{0}' は対象のテーブルで無効です。</value>
+  </data>
+  <data name="SQL_BulkLoadUnspecifiedSortOrder" xml:space="preserve">
+    <value>列の順序のヒントに未指定の並べ替え順序を含めることができません。</value>
+  </data>
+  <data name="SQL_UnsupportedAuthenticationSpecified" xml:space="preserve">
+    <value>このコンテキストでサポートされていない認証が指定されています: {0}</value>
+  </data>
+  <data name="SQL_SettingInteractiveWithCredential" xml:space="preserve">
+    <value>Credential プロパティが設定されている場合は、'Authentication=Active Directory Interactive' を使用できません。</value>
+  </data>
+  <data name="SQL_SettingCredentialWithInteractive" xml:space="preserve">
+    <value>接続文字列で 'Authentication=Active Directory Interactive' が指定されている場合は、Credential プロパティを設定できません。</value>
+  </data>
+  <data name="SqlConnection_ServerProcessId" xml:space="preserve">
+    <value>アクティブな接続のサーバー プロセス ID (SPID)。</value>
+  </data>
+  <data name="SQL_SettingCredentialWithDeviceFlow" xml:space="preserve">
+    <value>接続文字列で 'Authentication=Active Directory Device Code Flow' が指定されている場合は、Credential プロパティを設定できません。</value>
+  </data>
+  <data name="SQL_SettingCredentialWithNonInteractive" xml:space="preserve">
+    <value>接続文字列で 'Authentication={0}' が指定されている場合は、Credential プロパティを設定できません。</value>
+  </data>
+  <data name="SQL_SettingDeviceFlowWithCredential" xml:space="preserve">
+    <value>Credential プロパティが設定されている場合は、'Authentication=Active Directory Device Code Flow' を使用できません。</value>
+  </data>
+  <data name="SQL_SettingNonInteractiveWithCredential" xml:space="preserve">
+    <value>Credential プロパティが設定されている場合は、'Authentication={0}' を使用できません。</value>
+  </data>
+  <data name="SqlDependency_UnexpectedValueOnDeserialize" xml:space="preserve">
+    <value>逆シリアル化で予期しない型が検出されました。</value>
+  </data>
+  <data name="SqlRetryLogic_InvalidRange" xml:space="preserve">
+    <value>値 '{0}' は範囲外です。{1} と {2} の間でなければなりません。</value>
+  </data>
+  <data name="SqlRetryLogic_RetryCanceled" xml:space="preserve">
+    <value>再試行は {0} 回目にキャンセルされました。</value>
+  </data>
+  <data name="SqlRetryLogic_RetryExceeded" xml:space="preserve">
+    <value>再試行の数が上限の {0} 回を超えました。</value>
+  </data>
+  <data name="SqlRetryLogic_InvalidMinMaxPair" xml:space="preserve">
+    <value>'{0}' が '{1}' 未満ではありません。'{2}' は '{3}' よりも大きくできません。</value>
+  </data>
+  <data name="Arg_ArrayPlusOffTooSmall" xml:space="preserve">
+    <value>ターゲット配列の長さが不足しているため、コレクション内のすべての項目をコピーできません。配列のインデックスと長さをご確認ください。</value>
+  </data>
+  <data name="Arg_RankMultiDimNotSupported" xml:space="preserve">
+    <value>要求されたアクションに対しては、1 次元配列のみがサポートされます。</value>
+  </data>
+  <data name="ArgumentOutOfRange_NeedNonNegNum" xml:space="preserve">
+    <value>負でない数値が必要です。</value>
+  </data>
+  <data name="SQL_ParameterDirectionInvalidForOptimizedBinding" xml:space="preserve">
+    <value>親コマンドで EnableOptimizedParameterBinding が有効になっている場合、パラメーター '{0}' に Direction 出力または InputOutput は指定できません。</value>
+  </data>
+  <data name="SQL_PrepareNotSupportedForOptimizedBinding" xml:space="preserve">
+    <value>EnableOptimizedParameterBinding が有効な場合、準備はサポートされません。新しい SqlCommand を作成し、最初の実行前に EnableOptimizedParameterBinding を false に設定するか、Prepare を呼び出さずに実行します。</value>
+  </data>
+  <data name="AAD_Token_Retrieving_Timeout" xml:space="preserve">
+    <value>認証方法 '{0}' によるアクセス トークンの取得中に接続がタイムアウトしました。前回のエラー: {1}: {2}</value>
+  </data>
+  <data name="DbConnectionString_FailoverPartnerSPN" xml:space="preserve">
+    <value>フェールオーバー パートナーのサービス プリンシパル名 (SPN)。</value>
+  </data>
+  <data name="DbConnectionString_ServerSPN" xml:space="preserve">
+    <value>サーバーのサービス プリンシパル名 (SPN)。</value>
+  </data>
+  <data name="SNI_PlatformNotSupportedNetFx" xml:space="preserve">
+    <value>.NET Framework を対象とする場合、'{0}' プラットフォームはサポートされません。</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenAndTokenCallback" xml:space="preserve">
+    <value>AccessTokenCallback が設定されている場合は、AccessToken プロパティを設定できません。</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenCallbackAndIntegratedSecurity" xml:space="preserve">
+    <value>'Integrated Security' 接続文字列キーワードが 'true' または 'SSPI' に設定されている場合、AccessTokenCallback プロパティを設定できません。</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenProperties" xml:space="preserve">
+    <value>AccessToken、AccessTokenCallback、 SspiContextProvider のプロパティを 2 つ以上設定することはできません。</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAuthenticationAndTokenCallback" xml:space="preserve">
+    <value>接続文字列に 'Authentication=Active Directory Default' が指定されている場合、AccessTokenCallback プロパティを設定できません。</value>
+  </data>
+  <data name="net_MethodNotImplementedException" xml:space="preserve">
+    <value>このメソッドは、このクラスで実装されていません。</value>
+  </data>
+  <data name="SNI_IncorrectPhysicalConnectionType" xml:space="preserve">
+    <value>physicalConnection の種類が正しくありません。</value>
+  </data>
+  <data name="SqlAppContextSwitchManager_InvalidValue" xml:space="preserve">
+    <value>AppContext スイッチ '{0}'={1} の設定中に例外が発生しました。</value>
+  </data>
+  <data name="SQL_GlobalizationInvariantModeRequiresLcid" xml:space="preserve">
+    <value>グローバリゼーション インバリアント モードが有効な場合、文字型またはテキスト型を表す SqlMetaData インスタンスでは、LCID を指定する必要があります。</value>
+  </data>
+  <data name="SQL_GlobalizationInvariantModeNotSupported" xml:space="preserve">
+    <value>グローバリゼーション インバリアント モードはサポートされていません。</value>
+  </data>
+  <data name="SQL_NetworkLibraryNotSupported" xml:space="preserve">
+    <value>キーワード 'Network Library' はこのプラットフォームでサポートされていません。代わりに 'Data Source' の前に必要なプロトコルを付けてください (TCP 接続の場合は 'tcp:'、名前付きパイプ接続の場合は 'np:')。</value>
+  </data>
+  <data name="SQL_SocketDidNotThrow" xml:space="preserve">
+    <value>ソケットは予期された '{0}' をスローしませんでした。エラー コード '{1}'。</value>
+  </data>
+  <data name="SQL_UnsupportedKeyword" xml:space="preserve">
+    <value>キーワード '{0}' はこのプラットフォームでサポートされていません。</value>
+  </data>
+  <data name="SQL_UnsupportedSysTxVersion" xml:space="preserve">
+    <value>現在読み込まれている System.Transactions.dll では、グローバル トランザクションはサポートされていません。</value>
+  </data>
+  <data name="SqlFileStream_NotSupported" xml:space="preserve">
+    <value>SqlFileStream はこのプラットフォームでサポートされていません。</value>
+  </data>
+  <data name="LocalDBNotSupported" xml:space="preserve">
+    <value>LocalDB はこのプラットフォームでサポートされていません。</value>
+  </data>
+  <data name="SqlParameter_SourceColumnNullMapping" xml:space="preserve">
+    <value>DataAdapter.Update が使用する場合、パラメーター値は DBNull.Value から (Int32)1 または (Int32)0 (非 Null の場合) に変更されます。</value>
+  </data>
+  <data name="SQL_RemoteCertificateChainErrors" xml:space="preserve">
+    <value>証明書のチェーン検証に失敗しました。エラー: '{0}'。</value>
+  </data>
+  <data name="SQL_RemoteCertificateNameMismatch" xml:space="preserve">
+    <value>証明書名が一致しません。指定された 'DataSource' または 'HostNameInCertificate' が証明書内の名前と一致しません。</value>
+  </data>
+  <data name="SQL_RemoteCertificateNotAvailable" xml:space="preserve">
+    <value>証明書の検証中は証明書を使用できません。</value>
+  </data>
+  <data name="SQL_RemoteCertificateDoesNotMatchServerCertificate" xml:space="preserve">
+    <value>サーバーによって提供された証明書が、ServerCertificate オプションで指定された証明書と一致しません。</value>
+  </data>
+  <data name="SQL_ServerCertificateFileLoadFailed" xml:space="preserve">
+    <value>'ServerCertificate' オプションで指定された証明書ファイルを読み込むことも解析することもできませんでした: '{0}'。</value>
+  </data>
+  <data name="SQL_ServerCertificateNotAvailable" xml:space="preserve">
+    <value>'ServerCertificate' オプションが指定されましたが、サーバーから、このオプションと照合できる証明書が提示されませんでした。</value>
+  </data>
+  <data name="SQL_JsonDocumentNotSupportedOnColumnType" xml:space="preserve">
+    <value>列 '{0}' で JsonDocument を取得しようとしましたが無効です。JsonDocument は json 型の列でのみサポートされています。</value>
+  </data>
+  <data name="ArrayBufferWriterAdvancedTooFar" xml:space="preserve">
+    <value>バッファーの進行が過剰です: {0}</value>
+  </data>
+  <data name="ArrayBufferWriterMaximumSizeExceeded" xml:space="preserve">
+    <value>バッファーの最大サイズを超えました: {0}</value>
+  </data>
+  <data name="ADP_NoSqlBatchCommandList" xml:space="preserve">
+    <value>SqlBatchCommand リストが初期化されていません。</value>
+  </data>
+  <data name="SQL_VectorNotSupportedOnColumnType" xml:space="preserve">
+    <value>列 '{0}' からベクター データを取得しようとしましたが無効です。ベクターは、ベクター型の列でのみサポートされます。</value>
+  </data>
+  <data name="SQL_VectorTypeNotSupported" xml:space="preserve">
+    <value>サポートされていないベクター型 '{0}'。</value>
+  </data>
+  <data name="ADP_NullOutputParameterValueForVector" xml:space="preserve">
+    <value>SqlDbtype ベクターの出力パラメーター '{0}' では、'null' 値はサポートされていません。</value>
+  </data>
+  <data name="ADP_InvalidVectorHeader" xml:space="preserve">
+    <value>無効なベクター ヘッダーを受信しました。</value>
+  </data>
+  <data name="ADP_InvalidJsonStringForVector" xml:space="preserve">
+    <value>{0} ベクターの JSON 文字列が無効です。</value>
+  </data>
+  <data name="SQL_ConnectionPoolNoEmptySlot" xml:space="preserve">
+    <value>接続プールに空きスロットが見つかりませんでした。</value>
+  </data>
+  <data name="SQL_ConnectionPoolReplaceConnectionFailed" xml:space="preserve">
+    <value>接続プールに存在しなくなったため、接続を置き換えることができませんでした。</value>
+  </data>
+  <data name="SQL_ConnectionPoolShutDown" xml:space="preserve">
+    <value>接続プールはシャットダウンされています。</value>
+  </data>
+  <data name="SQL_Packet_RequiredLengthUnavailable" xml:space="preserve">
+    <value>HasDataLength が false の場合、RequiredLength を取得できません。</value>
+  </data>
+  <data name="SQL_Multiplexer_PartialPacketNotNull" xml:space="preserve">
+    <value>null 以外に設定する場合、部分パケットを null 以外にすることはできません。</value>
+  </data>
+  <data name="SQL_Multiplexer_ConflictingConsumeModes" xml:space="preserve">
+    <value>MultiplexPackets は、consumePartialPacket と consumeInputDirectly の両方を返すことはできません。</value>
+  </data>
+  <data name="SQL_FailAsyncPendsEnabled" xml:space="preserve">
+    <value>失敗した非同期保留テスト フックが有効な状態で、読み取りを保留しようとしました。</value>
+  </data>
+  <data name="SQL_PacketHashNullWithNonNullBuffer" xml:space="preserve">
+    <value>パケットの変更が検出されました。ハッシュは null ですが、パケットには null 以外のバッファーが含まれています。</value>
+  </data>
+  <data name="SQL_PacketHashMismatch" xml:space="preserve">
+    <value>パケットの変更が検出されました。パケット作成時のハッシュとパケット チェック時のハッシュが一致しません。</value>
+  </data>
+  <data name="SQL_ActiveDirectoryInvalidStateTransition" xml:space="preserve">
+    <value>状態 '{0}' から '{1}' へ移行できません。</value>
+  </data>
+  <data name="SQL_ActiveDirectoryUnsupportedState" xml:space="preserve">
+    <value>サポートされていない状態: '{0}'。</value>
+  </data>
+  <data name="SQLCR_RetryMethodNullOrEmpty" xml:space="preserve">
+    <value>retryMethod の値が null または空であるため、SqlRetryLogicBaseProvider オブジェクトを作成できませんでした。</value>
+  </data>
+  <data name="SQLCR_RetryMethodException" xml:space="preserve">
+    <value>'{0}.{1}()' メソッドの実行中に例外が発生しました。</value>
+  </data>
+  <data name="SQLCR_ResolveMethodFailed" xml:space="preserve">
+    <value>'{1}' 型から '{0}' メソッドを解決できませんでした。</value>
+  </data>
+  <data name="SQLCR_InvalidReturnType" xml:space="preserve">
+    <value>戻り値の型が無効です。戻り値の型は '{0}' 型である必要があります。</value>
+  </data>
+  <data name="SQLCR_InvalidRetryParameters" xml:space="preserve">
+    <value>無効な '{0}' パラメーターのため、SqlRetryLogicBaseProvider オブジェクトを作成できませんでした。{1}関数には 'SqlRetryLogicOption' 型のパラメーターが必要です。</value>
+  </data>
+  <data name="SQLCR_InvalidParameterNoDefault" xml:space="preserve">
+    <value>無効な retryMethod パラメーターのため、SqlRetryLogicBaseProvider オブジェクトを作成できませんでした。{0}パラメーター '{1} {2}' に既定値がありません。</value>
+  </data>
+  <data name="SQLCR_SequenceMoreThanOneMatch" xml:space="preserve">
+    <value>シーケンスに複数の一致する要素が含まれています。</value>
+  </data>
+  <data name="SQLCR_SequenceNoMatch" xml:space="preserve">
+    <value>シーケンスに、一致する要素は含まれてません。</value>
+  </data>
+  <data name="SQL_ObjectPoolNoCreateDelegate" xml:space="preserve">
+    <value>onCreate デリゲートが利用可能な場合にのみ、プールからレンタルできます。</value>
+  </data>
+  <data name="SQL_InvalidUdtSize" xml:space="preserve">
+    <value>型 '{0}' のサイズが無効です。</value>
+  </data>
+</root>

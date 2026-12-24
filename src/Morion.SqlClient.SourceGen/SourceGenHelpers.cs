@@ -1,0 +1,109 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using Microsoft.CodeAnalysis;
+
+namespace Morion.SqlClient.SourceGen;
+
+internal static class SourceGenHelpers
+{
+    internal static string EscapeStringLiteral(string value)
+    {
+        var sb = new StringBuilder(value.Length + 4);
+        sb.Append('"');
+        foreach (char c in value)
+        {
+            switch (c)
+            {
+                case '\\': sb.Append("\\\\"); break;
+                case '"': sb.Append("\\\""); break;
+                case '\r': sb.Append("\\r"); break;
+                case '\n': sb.Append("\\n"); break;
+                case '\t': sb.Append("\\t"); break;
+                case '\0': sb.Append("\\0"); break;
+                default: sb.Append(c); break;
+            }
+        }
+        sb.Append('"');
+        return sb.ToString();
+    }
+
+    internal static string MakeSafeIdentifier(string name)
+    {
+        var sb = new StringBuilder(name.Length);
+        foreach (char c in name)
+        {
+            sb.Append(char.IsLetterOrDigit(c) || c == '_' ? c : '_');
+        }
+        return sb.Length == 0 || char.IsDigit(sb[0]) ? "_" + sb : sb.ToString();
+    }
+
+    internal static string GetHintFileName(INamedTypeSymbol typeSymbol, string suffix)
+    {
+        string full = typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+            .Replace("global::", string.Empty)
+            .Replace('<', '_')
+            .Replace('>', '_')
+            .Replace('.', '_')
+            .Replace(',', '_')
+            .Replace(' ', '_');
+        return $"{full}.{suffix}.g.cs";
+    }
+
+    internal static bool HasAccessibleParameterlessCtor(INamedTypeSymbol typeSymbol)
+    {
+        if (typeSymbol.IsValueType)
+        {
+            return true;
+        }
+
+        foreach (IMethodSymbol ctor in typeSymbol.InstanceConstructors)
+        {
+            if (ctor.Parameters.Length == 0 &&
+                ctor.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    internal static ITypeSymbol UnwrapNullable(ITypeSymbol typeSymbol, out bool isNullableValueType)
+    {
+        if (typeSymbol is INamedTypeSymbol named &&
+            named.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T &&
+            named.TypeArguments.Length == 1)
+        {
+            isNullableValueType = true;
+            return named.TypeArguments[0];
+        }
+
+        isNullableValueType = false;
+        return typeSymbol;
+    }
+
+    internal static bool HasAttribute(ISymbol symbol, string metadataName)
+    {
+        foreach (AttributeData attr in symbol.GetAttributes())
+        {
+            if (attr.AttributeClass?.ToDisplayString() == metadataName)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    internal static AttributeData? FindAttribute(ISymbol symbol, string metadataName)
+    {
+        foreach (AttributeData attr in symbol.GetAttributes())
+        {
+            if (attr.AttributeClass?.ToDisplayString() == metadataName)
+            {
+                return attr;
+            }
+        }
+        return null;
+    }
+}

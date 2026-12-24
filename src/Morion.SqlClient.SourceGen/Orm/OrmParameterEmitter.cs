@@ -1,0 +1,472 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Operations;
+using Morion.SqlClient.SourceGen;
+
+namespace Morion.SqlClient.SourceGen.Orm;
+
+internal static class OrmParameterEmitter
+{
+    internal static ITypeSymbol? ExtractParamArgumentType(IInvocationOperation invOp)
+    {
+        IArgumentOperation? target = null;
+        foreach (IArgumentOperation arg in invOp.Arguments)
+        {
+            if (arg.Parameter?.Name == "param") { target = arg; break; }
+            if (target is null && arg.Parameter?.Type.SpecialType == SpecialType.System_Object) target = arg;
+        }
+        if (target is null || target.ArgumentKind == ArgumentKind.DefaultValue) return null;
+        IOperation expr = target.Value;
+        while (expr is IConversionOperation conv && conv.IsImplicit && conv.Type?.SpecialType == SpecialType.System_Object)
+            expr = conv.Operand;
+        if (expr is IDefaultValueOperation || expr.ConstantValue is { HasValue: true, Value: null }) return null;
+        return expr.Type;
+    }
+
+    internal static ParamTypeModel? AnalyzeParamType(
+        ITypeSymbol type, Compilation compilation, LocationInfo location, out OrmDiagnosticItem? error)
+    {
+        error = null;
+        string display = type.ToDisplayString(OrmTypeAnalyzer.FqNullableFormat);
+
+        if (type.SpecialType == SpecialType.System_Object || type.TypeKind == TypeKind.Dynamic)
+        {
+            error = new OrmDiagnosticItem("MSQL004", location, display,
+                "opaque 'object' or 'dynamic' parameter is not supported at compile time; use a strongly-typed object, anonymous type, ValueTuple, SqlDynamicParameters, or IDictionary<string, object?>");
+            return null;
+        }
+        if (!OrmTypeAnalyzer.IsAccessibleFromInterceptors(type, compilation, out string accessReason))
+        {
+            error = new OrmDiagnosticItem("MSQL004", location, display, accessReason);
+            return null;
+        }
+
+        ITypeSymbol unwrapped = SourceGenHelpers.UnwrapNullable(type, out _);
+        string nonNullDisplay = unwrapped.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(OrmTypeAnalyzer.FqNullableFormat);
+
+        if (IsOrInherits(unwrapped, "Morion.SqlClient.SqlDynamicParameters"))
+            return new ParamTypeModel(nonNullDisplay, ParamBindingKind.DynamicParameters, nonNullDisplay, OrmTypeAnalyzer.MakeSafeTypeKey(nonNullDisplay), false, EquatableArray<ParamMemberModel>.Empty);
+        if (unwrapped is INamedTypeSymbol sn && OrmTypeAnalyzer.GetMetadataFullName(sn) == "Microsoft.Data.SqlClient.SqlParameter")
+            return new ParamTypeModel(nonNullDisplay, ParamBindingKind.SingleSqlParameter, nonNullDisplay, OrmTypeAnalyzer.MakeSafeTypeKey(nonNullDisplay), false, EquatableArray<ParamMemberModel>.Empty);
+        if (OrmTypeAnalyzer.ImplementsEnumerableOf(unwrapped, out ITypeSymbol? elemType) &&
+            elemType is INamedTypeSymbol elemNamed && OrmTypeAnalyzer.GetMetadataFullName(elemNamed) == "Microsoft.Data.SqlClient.SqlParameter")
+            return new ParamTypeModel(nonNullDisplay, ParamBindingKind.SqlParametersEnumerable, nonNullDisplay, OrmTypeAnalyzer.MakeSafeTypeKey(nonNullDisplay), false, EquatableArray<ParamMemberModel>.Empty);
+        if (ImplementsStringObjectDictionary(unwrapped))
+            return new ParamTypeModel(nonNullDisplay, ParamBindingKind.Dictionary, nonNullDisplay, OrmTypeAnalyzer.MakeSafeTypeKey(nonNullDisplay), false, EquatableArray<ParamMemberModel>.Empty);
+
+        if (unwrapped is INamedTypeSymbol anon && anon.IsAnonymousType)
+        {
+            var members = new List<ParamMemberModel>();
+            foreach (IPropertySymbol prop in anon.GetMembers().OfType<IPropertySymbol>())
+            {
+                if (!TryAnalyzeParamMember(prop, prop.Name, prop.Type, false, false, compilation, location, display, out ParamMemberModel? pm, out error))
+                    return null;
+                members.Add(pm!);
+            }
+            return new ParamTypeModel("anon:" + display, ParamBindingKind.AnonymousType, display, OrmTypeAnalyzer.MakeSafeTypeKey("anon_" + display), false, EquatableArray<ParamMemberModel>.FromList(members));
+        }
+
+        if (unwrapped is INamedTypeSymbol tupleNamed && tupleNamed.IsTupleType)
+        {
+            var members = new List<ParamMemberModel>();
+            foreach (IFieldSymbol elem in tupleNamed.TupleElements)
+            {
+                string accessName = elem.CorrespondingTupleField?.Name ?? elem.Name;
+                if (!TryAnalyzeParamMember(elem, elem.Name, elem.Type, false, false, compilation, location, nonNullDisplay, out ParamMemberModel? pm, out error))
+                    return null;
+                members.Add(pm! with { MemberName = accessName });
+            }
+            return new ParamTypeModel("tuple:" + nonNullDisplay, ParamBindingKind.ValueTuple, nonNullDisplay, OrmTypeAnalyzer.MakeSafeTypeKey("tuple_" + nonNullDisplay), true, EquatableArray<ParamMemberModel>.FromList(members));
+        }
+
+        if (OrmTypeAnalyzer.TryAnalyzeScalar(unwrapped, out _))
+        {
+            error = new OrmDiagnosticItem("MSQL004", location, display,
+                "scalar type cannot be passed directly as 'param'; wrap it in an anonymous object or named parameter type");
+            return null;
+        }
+
+        if (unwrapped is not INamedTypeSymbol objNamed || objNamed.IsAbstract || objNamed.TypeKind is not (TypeKind.Class or TypeKind.Struct))
+        {
+            error = new OrmDiagnosticItem("MSQL004", location, display,
+                "parameter type must be a supported class, struct, record, anonymous type, ValueTuple, SqlDynamicParameters, SqlParameter, or dictionary");
+            return null;
+        }
+
+        var objMembers = new Dictionary<string, ParamMemberModel>(StringComparer.Ordinal);
+        var order = new List<string>();
+        foreach (INamedTypeSymbol layer in OrmTypeAnalyzer.GetHierarchyBaseToDerived(objNamed))
+        {
+            foreach (ISymbol member in layer.GetMembers())
+            {
+                if (member.IsStatic || member.IsImplicitlyDeclared) continue;
+                ITypeSymbol memberType;
+                bool writable;
+                if (member is IPropertySymbol prop && !prop.IsIndexer)
+                {
+                    if (SourceGenHelpers.HasAttribute(prop, OrmTypeAnalyzer.SqlColumnIgnoreAttr)) { objMembers.Remove(prop.Name); continue; }
+                    if (prop.GetMethod is null || !compilation.IsSymbolAccessibleWithin(prop.GetMethod, compilation.Assembly)) continue;
+                    IMethodSymbol? setter = OrmTypeAnalyzer.GetEffectiveSetter(prop);
+                    writable = !objNamed.IsValueType && setter is { IsInitOnly: false } && compilation.IsSymbolAccessibleWithin(setter, compilation.Assembly);
+                    memberType = prop.Type;
+                }
+                else if (member is IFieldSymbol field && !field.IsConst)
+                {
+                    if (SourceGenHelpers.HasAttribute(field, OrmTypeAnalyzer.SqlColumnIgnoreAttr)) { objMembers.Remove(field.Name); continue; }
+                    if (!compilation.IsSymbolAccessibleWithin(field, compilation.Assembly)) continue;
+                    writable = !objNamed.IsValueType && !field.IsReadOnly;
+                    memberType = field.Type;
+                }
+                else continue;
+
+                if (!TryAnalyzeParamMember(member, member.Name, memberType, writable, objNamed.IsValueType, compilation, location, nonNullDisplay, out ParamMemberModel? pm, out error))
+                    return null;
+                if (!objMembers.ContainsKey(member.Name)) order.Add(member.Name);
+                objMembers[member.Name] = pm!;
+            }
+        }
+
+        var finalList = new List<ParamMemberModel>(order.Count);
+        foreach (string k in order) if (objMembers.TryGetValue(k, out ParamMemberModel? pm)) finalList.Add(pm);
+        return new ParamTypeModel(nonNullDisplay, ParamBindingKind.Object, nonNullDisplay, OrmTypeAnalyzer.MakeSafeTypeKey(nonNullDisplay), objNamed.IsValueType, EquatableArray<ParamMemberModel>.FromList(finalList));
+    }
+
+    private static bool TryAnalyzeParamMember(
+        ISymbol memberSymbol, string defaultName, ITypeSymbol memberType, bool writableRefMember, bool parentIsValueType,
+        Compilation compilation, LocationInfo location, string ownerDisplay, out ParamMemberModel? model, out OrmDiagnosticItem? error)
+    {
+        model = null; error = null;
+        string cleanName = defaultName.TrimStart('@');
+        bool hasDbType = false, hasSize = false, hasPrec = false, hasScale = false, hasDir = false;
+        int dbType = 0, size = 0; byte prec = 0, scale = 0;
+        ParamDirectionKind dir = ParamDirectionKind.Input;
+        string? typeName = null;
+
+        AttributeData? pAttr = SourceGenHelpers.FindAttribute(memberSymbol, OrmTypeAnalyzer.SqlParamAttr);
+        if (pAttr is not null)
+        {
+            if (pAttr.ConstructorArguments.Length > 0 && pAttr.ConstructorArguments[0].Value is string cn && !string.IsNullOrWhiteSpace(cn))
+                cleanName = cn.Trim().TrimStart('@');
+            foreach (KeyValuePair<string, TypedConstant> kv in pAttr.NamedArguments)
+            {
+                switch (kv.Key)
+                {
+                    case "Name": if (kv.Value.Value is string n && !string.IsNullOrWhiteSpace(n)) cleanName = n.Trim().TrimStart('@'); break;
+                    case "DbType": if (kv.Value.Value is int dt) { hasDbType = true; dbType = dt; } break;
+                    case "Size": if (kv.Value.Value is int sz) { hasSize = true; size = sz; } break;
+                    case "Precision": if (kv.Value.Value is byte pr) { hasPrec = true; prec = pr; } break;
+                    case "Scale": if (kv.Value.Value is byte sc) { hasScale = true; scale = sc; } break;
+                    case "Direction": if (kv.Value.Value is int dr) { hasDir = true; dir = (ParamDirectionKind)dr; } break;
+                    case "TypeName": if (kv.Value.Value is string tn && !string.IsNullOrWhiteSpace(tn)) typeName = tn; break;
+                }
+            }
+        }
+
+        if (dir != ParamDirectionKind.Input && !writableRefMember && (parentIsValueType || hasDir))
+        {
+            error = new OrmDiagnosticItem("MSQL006", location, ownerDisplay,
+                $"parameter member '{memberSymbol.Name}' specifies Direction={dir} but cannot be written back (must be a non-init settable property or non-readonly field on a reference type)");
+            return false;
+        }
+
+        string typeDisplay = memberType.ToDisplayString(OrmTypeAnalyzer.FqNullableFormat);
+        ITypeSymbol core = SourceGenHelpers.UnwrapNullable(memberType, out bool isNullVal);
+        string nonNullFq = core.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(OrmTypeAnalyzer.FqNullableFormat);
+        bool isRef = !memberType.IsValueType;
+        bool isNullRef = isRef && memberType.NullableAnnotation == NullableAnnotation.Annotated;
+
+        if (OrmTypeAnalyzer.TryAnalyzeScalar(memberType, out ResultScalarModel? scalar))
+        {
+            ParamPropertyKind pKind = scalar!.Kind switch
+            {
+                ScalarKind.SqlVectorFloat or ScalarKind.SqlVectorHalf => ParamPropertyKind.Vector,
+                ScalarKind.SqlUdt => ParamPropertyKind.Udt,
+                ScalarKind.Enum => hasDbType ? ParamPropertyKind.TypedExplicit : ParamPropertyKind.Enum,
+                _ => hasDbType ? ParamPropertyKind.TypedExplicit : ParamPropertyKind.Scalar
+            };
+            string? enumUnder = scalar.Kind == ScalarKind.Enum ? MapEnumUnderlyingForParam(scalar.EnumUnderlyingFq!) : null;
+            string? udtName = scalar.Kind == ScalarKind.SqlUdt ? (typeName ?? ResolveUdtSqlName(core as INamedTypeSymbol)) : null;
+
+            model = new ParamMemberModel(
+                memberSymbol.Name, cleanName, pKind, scalar.Kind, typeDisplay, nonNullFq, isNullVal, isRef, isNullRef,
+                enumUnder, udtName, null, typeName, null,
+                hasDbType, dbType, hasSize, size, hasPrec, prec, hasScale, scale, hasDir, dir,
+                dir != ParamDirectionKind.Input && writableRefMember);
+            return true;
+        }
+
+        if (OrmTypeAnalyzer.ImplementsEnumerableOf(core, out ITypeSymbol? elem) && elem is not null)
+        {
+            if (elem is INamedTypeSymbol elemNamed && SourceGenHelpers.HasAttribute(elemNamed, OrmTypeAnalyzer.SqlRowSourceAttr))
+            {
+                if (string.IsNullOrWhiteSpace(typeName))
+                {
+                    error = new OrmDiagnosticItem("MSQL006", location, ownerDisplay,
+                        $"TVP parameter member '{memberSymbol.Name}' of element type '{elemNamed.ToDisplayString()}' must specify [SqlParam(TypeName = \"...\")]");
+                    return false;
+                }
+                if (elemNamed.IsAbstract || elemNamed.IsGenericType || elemNamed.ContainingType is not null ||
+                    !compilation.IsSymbolAccessibleWithin(elemNamed, compilation.Assembly))
+                {
+                    error = new OrmDiagnosticItem("MSQL006", location, ownerDisplay,
+                        $"TVP element type '{elemNamed.ToDisplayString()}' is not a valid accessible [SqlRowSource] type");
+                    return false;
+                }
+                string nsPrefix = elemNamed.ContainingNamespace is { IsGlobalNamespace: false } cns ? cns.ToDisplayString() + "." : string.Empty;
+                string extFq = $"global::{nsPrefix}{SourceGenHelpers.MakeSafeIdentifier(elemNamed.Name)}SqlRowSourceExtensions";
+                model = new ParamMemberModel(
+                    memberSymbol.Name, cleanName, ParamPropertyKind.Tvp, ScalarKind.ByteArray, typeDisplay, nonNullFq, false, isRef, isNullRef,
+                    null, null, extFq, typeName, null, false, 0, false, 0, false, 0, false, 0, false, ParamDirectionKind.Input, false);
+                return true;
+            }
+            if (TryGetInListElementFq(elem, out string? inElemFq))
+            {
+                model = new ParamMemberModel(
+                    memberSymbol.Name, cleanName, ParamPropertyKind.InList, ScalarKind.Int32, typeDisplay, nonNullFq, false, isRef, isNullRef,
+                    null, null, null, null, inElemFq, false, 0, false, 0, false, 0, false, 0, false, ParamDirectionKind.Input, false);
+                return true;
+            }
+        }
+
+        error = new OrmDiagnosticItem("MSQL004", location, ownerDisplay,
+            $"parameter member '{memberSymbol.Name}' of type '{memberType.ToDisplayString()}' is not a supported SQL parameter, IN-list, or TVP type");
+        return false;
+    }
+
+    internal static bool NeedsReadBack(ParamTypeModel? model)
+        => model is not null && model.Members.Any(static m => m.CanReadBack);
+
+    internal static bool HasTvp(ParamTypeModel? model)
+        => model is not null && model.Members.Any(static m => m.Kind == ParamPropertyKind.Tvp);
+
+    internal static string? BuildBindStatement(string? paramVar, ParamTypeModel? pt, int? paramIdx)
+        => paramVar is null || pt is null ? null : pt.Kind switch
+        {
+            ParamBindingKind.DynamicParameters => $"global::Morion.SqlClient.SqlOrmRuntime.BindDynamicParameters(__orm_cmd, {paramVar});",
+            ParamBindingKind.SingleSqlParameter => $"global::Morion.SqlClient.SqlOrmRuntime.BindSingleSqlParameter(__orm_cmd, {paramVar});",
+            ParamBindingKind.SqlParametersEnumerable => $"global::Morion.SqlClient.SqlOrmRuntime.BindSqlParameters(__orm_cmd, {paramVar});",
+            ParamBindingKind.Dictionary => $"global::Morion.SqlClient.SqlOrmRuntime.BindDictionary(__orm_cmd, {paramVar});",
+            ParamBindingKind.AnonymousType or ParamBindingKind.ValueTuple or ParamBindingKind.Object => HasTvp(pt)
+                ? $"if ({paramVar} is not null) Bind_P{paramIdx!.Value}(__orm_cmd, {paramVar}, ref __orm_tvpReaders); else global::Morion.SqlClient.SqlOrmRuntime.TrimParameters(__orm_cmd, 0);"
+                : $"if ({paramVar} is not null) Bind_P{paramIdx!.Value}(__orm_cmd, {paramVar}); else global::Morion.SqlClient.SqlOrmRuntime.TrimParameters(__orm_cmd, 0);",
+            _ => null
+        };
+
+    internal static string BuildReadBackStatement(string? paramVar, ParamTypeModel? pt, int? paramIdx)
+        => paramVar is null || pt is null ? string.Empty
+        : pt.Kind == ParamBindingKind.DynamicParameters ? $"global::Morion.SqlClient.SqlOrmRuntime.ReadBackDynamicParameters(__orm_cmd, {paramVar});"
+        : NeedsReadBack(pt) ? $"if ({paramVar} is not null) ReadBack_P{paramIdx!.Value}(__orm_cmd, {paramVar});"
+        : string.Empty;
+
+    internal static void EmitHelpers(StringBuilder sb, List<(ParamTypeModel Model, int Index)> paramModels, HashSet<int>? unbufferedParamIndices = null)
+    {
+        if (paramModels.Any(static p => p.Model.Kind == ParamBindingKind.AnonymousType))
+        {
+            sb.AppendLine();
+            sb.AppendLine("        private static T CastAs<T>(object value, global::System.Func<T> _) => (T)value;");
+        }
+        foreach (var (model, idx) in paramModels)
+        {
+            sb.AppendLine();
+            EmitBindMethod(sb, model, idx);
+            if (unbufferedParamIndices is not null && unbufferedParamIndices.Contains(idx))
+            {
+                sb.AppendLine();
+                EmitUnbufBindWrapper(sb, model, idx);
+            }
+            if (NeedsReadBack(model)) { sb.AppendLine(); EmitReadBackMethod(sb, model, idx); }
+        }
+    }
+
+    private static void EmitUnbufBindWrapper(StringBuilder sb, ParamTypeModel model, int idx)
+    {
+        sb.AppendLine($"        private static void BindUnbuf_P{idx}(global::Microsoft.Data.SqlClient.SqlCommand cmd, object? param, ref global::System.Collections.Generic.List<global::System.Data.Common.DbDataReader>? tvpReaders)");
+        sb.AppendLine("        {");
+        sb.AppendLine("            if (param is null) { global::Morion.SqlClient.SqlOrmRuntime.TrimParameters(cmd, 0); return; }");
+        sb.AppendLine(HasTvp(model) ? $"            Bind_P{idx}(cmd, param, ref tvpReaders);" : $"            Bind_P{idx}(cmd, param);");
+        sb.AppendLine("        }");
+    }
+
+    private static void EmitBindMethod(StringBuilder sb, ParamTypeModel model, int idx)
+    {
+        if (model.Members.Length <= 8)
+            sb.AppendLine("        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]");
+        sb.AppendLine(HasTvp(model)
+            ? $"        private static void Bind_P{idx}(global::Microsoft.Data.SqlClient.SqlCommand cmd, object param, ref global::System.Collections.Generic.List<global::System.Data.Common.DbDataReader>? tvpReaders)"
+            : $"        private static void Bind_P{idx}(global::Microsoft.Data.SqlClient.SqlCommand cmd, object param)");
+        sb.AppendLine("        {");
+        if (model.Members.Length == 0)
+        {
+            sb.AppendLine("            global::Morion.SqlClient.SqlOrmRuntime.TrimParameters(cmd, 0);");
+            sb.AppendLine("        }");
+            return;
+        }
+        if (model.Kind == ParamBindingKind.AnonymousType)
+        {
+            sb.Append("            var p = CastAs(param, static () => new {");
+            for (int i = 0; i < model.Members.Length; i++)
+            {
+                ParamMemberModel m = model.Members[i];
+                if (i > 0) sb.Append(',');
+                sb.Append($" {EscapeIdent(m.MemberName)} = default({m.TypeDisplayFq}){(m.IsReferenceType && !m.IsNullableAnnotatedRef ? "!" : "")}");
+            }
+            sb.AppendLine(" });");
+        }
+        else sb.AppendLine($"            var p = ({model.TypeDisplayFq})param;");
+
+        sb.AppendLine("            int __orm_slot = 0;");
+        foreach (ParamMemberModel m in model.Members)
+        {
+            string acc = "p." + EscapeIdent(m.MemberName);
+            string pNameLit = SourceGenHelpers.EscapeStringLiteral("@" + m.CleanParamName);
+            switch (m.Kind)
+            {
+                case ParamPropertyKind.Tvp:
+                    string readerExpr = m.IsReferenceType ? $"{acc} is null ? null : {m.TvpExtensionClassFq}.ToSqlDataReader({acc})" : $"{m.TvpExtensionClassFq}.ToSqlDataReader({acc})";
+                    sb.AppendLine($"            global::Morion.SqlClient.SqlOrmRuntime.SetTvpParam(cmd, __orm_slot++, {pNameLit}, {SourceGenHelpers.EscapeStringLiteral(m.TvpTypeName!)}, {readerExpr}, ref tvpReaders);");
+                    break;
+                case ParamPropertyKind.InList:
+                    sb.AppendLine($"            global::Morion.SqlClient.SqlOrmRuntime.ExpandInClause(cmd, ref __orm_slot, {pNameLit}, {acc});");
+                    break;
+                case ParamPropertyKind.Vector:
+                    string vecTail = m.HasExplicitDirection && m.Direction != ParamDirectionKind.Input ? $", (global::System.Data.ParameterDirection){(int)m.Direction}" : "";
+                    sb.AppendLine($"            global::Morion.SqlClient.SqlOrmRuntime.SetVectorParam(cmd, __orm_slot++, {pNameLit}, {acc}{vecTail});");
+                    break;
+                case ParamPropertyKind.Udt:
+                    string udtLit = SourceGenHelpers.EscapeStringLiteral(m.UdtTypeName ?? m.NonNullTypeFq);
+                    string udtTail = m.HasExplicitDirection && m.Direction != ParamDirectionKind.Input ? $", (global::System.Data.ParameterDirection){(int)m.Direction}" : "";
+                    sb.AppendLine($"            global::Morion.SqlClient.SqlOrmRuntime.SetUdtParam(cmd, __orm_slot++, {pNameLit}, {acc}, {udtLit}{udtTail});");
+                    break;
+                case ParamPropertyKind.TypedExplicit:
+                    string tnLit = m.TvpTypeName is not null ? SourceGenHelpers.EscapeStringLiteral(m.TvpTypeName) : "null";
+                    sb.AppendLine($"            global::Morion.SqlClient.SqlOrmRuntime.SetTypedParam(cmd, __orm_slot++, {pNameLit}, {BuildBoxedTypedExpr(m, acc)}, (global::System.Data.SqlDbType){m.ExplicitDbType}, {(m.HasExplicitSize ? m.ExplicitSize : -1)}, (byte){(m.HasExplicitPrecision ? m.ExplicitPrecision : (byte)0)}, (byte){(m.HasExplicitScale ? m.ExplicitScale : (byte)0)}, (global::System.Data.ParameterDirection){(int)m.Direction}, {tnLit});");
+                    break;
+                default:
+                    EmitSetParamCall(sb, pNameLit, BuildAddParamValueExpr(m, acc), m);
+                    break;
+            }
+        }
+        sb.AppendLine("            global::Morion.SqlClient.SqlOrmRuntime.TrimParameters(cmd, __orm_slot);");
+        sb.AppendLine("        }");
+    }
+
+    private static string BuildBoxedTypedExpr(ParamMemberModel m, string acc)
+    {
+        if (m.ScalarKind != ScalarKind.Enum) return $"(object?){acc}";
+        if (m.ExplicitDbType is 3 or 10 or 11 or 12 or 18 or 22)
+            return m.IsNullableValueType ? $"(object?)({acc}.HasValue ? {acc}.Value.ToString() : null)" : $"(object?){acc}.ToString()";
+        return m.IsNullableValueType
+            ? $"({acc}.HasValue ? (object)(({m.EnumUnderlyingNonNullFq}){acc}.Value) : null)"
+            : $"(object)(({m.EnumUnderlyingNonNullFq}){acc})";
+    }
+
+    private static string BuildAddParamValueExpr(ParamMemberModel m, string acc)
+    {
+        if (m.Kind == ParamPropertyKind.Enum)
+        {
+            string u = m.EnumUnderlyingNonNullFq!;
+            return m.IsNullableValueType ? $"({acc}.HasValue ? ({u}?)(({u}){acc}.Value) : ({u}?)null)" : $"({u}){acc}";
+        }
+        string? cast = m.ScalarKind switch { ScalarKind.SByte => "short", ScalarKind.UInt16 => "int", ScalarKind.UInt32 => "long", ScalarKind.UInt64 => "decimal", _ => null };
+        if (cast is null) return acc;
+        return m.IsNullableValueType ? $"({acc}.HasValue ? ({cast}?)(({cast}){acc}.Value) : ({cast}?)null)" : $"({cast}){acc}";
+    }
+
+    private static void EmitSetParamCall(StringBuilder sb, string pNameLit, string valExpr, ParamMemberModel m)
+    {
+        var args = new StringBuilder();
+        if (m.HasExplicitSize && m.ScalarKind is ScalarKind.String or ScalarKind.ByteArray)
+            args.Append($", size: {m.ExplicitSize}");
+        if (m.HasExplicitPrecision && m.ScalarKind == ScalarKind.Decimal)
+            args.Append($", precision: (byte){m.ExplicitPrecision}");
+        if (m.HasExplicitScale && m.ScalarKind == ScalarKind.Decimal)
+            args.Append($", scale: (byte){m.ExplicitScale}");
+        if (m.HasExplicitDirection)
+            args.Append($", dir: (global::System.Data.ParameterDirection){(int)m.Direction}");
+        sb.AppendLine($"            global::Morion.SqlClient.SqlOrmRuntime.SetParam(cmd, __orm_slot++, {pNameLit}, {valExpr}{args});");
+    }
+
+    private static void EmitReadBackMethod(StringBuilder sb, ParamTypeModel model, int idx)
+    {
+        sb.AppendLine($"        private static void ReadBack_P{idx}(global::Microsoft.Data.SqlClient.SqlCommand cmd, object? param)");
+        sb.AppendLine("        {");
+        sb.AppendLine("            if (param is null) return;");
+        sb.AppendLine($"            var p = ({model.TypeDisplayFq})param;");
+        foreach (ParamMemberModel m in model.Members)
+        {
+            if (!m.CanReadBack) continue;
+            string pNameLit = SourceGenHelpers.EscapeStringLiteral("@" + m.CleanParamName);
+            string target = "p." + EscapeIdent(m.MemberName);
+            sb.AppendLine($"            if (cmd.Parameters.Contains({pNameLit}))");
+            sb.AppendLine("            {");
+            if (m.ScalarKind == ScalarKind.Enum)
+            {
+                string convUnder = m.EnumUnderlyingNonNullFq == "decimal" ? "ulong" : "long";
+                sb.AppendLine($"                object? __raw = cmd.Parameters[{pNameLit}].Value;");
+                sb.AppendLine(m.IsNullableValueType
+                    ? $"                {target} = (__raw is null || __raw is global::System.DBNull) ? null : ({m.NonNullTypeFq})global::Morion.SqlClient.SqlOrmRuntime.ConvertScalar<{convUnder}>(__raw);"
+                    : $"                if (__raw is not null && __raw is not global::System.DBNull) {target} = ({m.NonNullTypeFq})global::Morion.SqlClient.SqlOrmRuntime.ConvertScalar<{convUnder}>(__raw);");
+            }
+            else
+            {
+                string bang = m.IsReferenceType && !m.IsNullableAnnotatedRef ? "!" : string.Empty;
+                sb.AppendLine($"                {target} = global::Morion.SqlClient.SqlOrmRuntime.ConvertScalar<{m.TypeDisplayFq}>(cmd.Parameters[{pNameLit}].Value){bang};");
+            }
+            sb.AppendLine("            }");
+        }
+        sb.AppendLine("        }");
+    }
+
+    private static bool TryGetInListElementFq(ITypeSymbol elem, out string? inElemFq)
+    {
+        inElemFq = elem.SpecialType switch
+        {
+            SpecialType.System_Int32 => "int", SpecialType.System_Int64 => "long", SpecialType.System_Int16 => "short",
+            SpecialType.System_Byte => "byte", SpecialType.System_String => "string?", SpecialType.System_Decimal => "decimal",
+            _ => elem is INamedTypeSymbol n && OrmTypeAnalyzer.GetMetadataFullName(n) == "System.Guid" ? "global::System.Guid" : null
+        };
+        return inElemFq is not null;
+    }
+
+    private static string MapEnumUnderlyingForParam(string underFq) => underFq switch
+    {
+        "sbyte" => "short", "ushort" => "int", "uint" => "long", "ulong" => "decimal", _ => underFq
+    };
+
+    private static string? ResolveUdtSqlName(INamedTypeSymbol? udt)
+    {
+        if (udt is null) return null;
+        AttributeData? a = SourceGenHelpers.FindAttribute(udt, OrmTypeAnalyzer.SqlUdtAttr)
+            ?? SourceGenHelpers.FindAttribute(udt, OrmTypeAnalyzer.SqlUserDefinedTypeAttr);
+        if (a is not null)
+            foreach (KeyValuePair<string, TypedConstant> kv in a.NamedArguments)
+                if (kv.Key is "SqlName" or "Name" && kv.Value.Value is string s && !string.IsNullOrWhiteSpace(s)) return s;
+        return udt.Name;
+    }
+
+    private static bool ImplementsStringObjectDictionary(ITypeSymbol type)
+    {
+        if (type is not INamedTypeSymbol named) return false;
+        return IsStringObjectDictInterface(named) || named.AllInterfaces.Any(IsStringObjectDictInterface);
+    }
+
+    private static bool IsStringObjectDictInterface(INamedTypeSymbol iface)
+        => iface.IsGenericType && iface.TypeArguments.Length == 2 &&
+           iface.TypeArguments[0].SpecialType == SpecialType.System_String &&
+           iface.TypeArguments[1].SpecialType == SpecialType.System_Object &&
+           OrmTypeAnalyzer.GetMetadataFullName(iface.OriginalDefinition) is "System.Collections.Generic.IDictionary" or "System.Collections.Generic.IReadOnlyDictionary";
+
+    private static bool IsOrInherits(ITypeSymbol type, string metadataFullName)
+    {
+        for (INamedTypeSymbol? cur = type as INamedTypeSymbol; cur is not null; cur = cur.BaseType)
+            if (OrmTypeAnalyzer.GetMetadataFullName(cur) == metadataFullName) return true;
+        return false;
+    }
+
+    internal static string EscapeIdent(string name)
+        => SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None ? "@" + name : name;
+}

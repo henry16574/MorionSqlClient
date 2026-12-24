@@ -1,0 +1,18 @@
+# Build & IDE outputs
+bin/
+obj/
+out/
+x64/
+.vs/
+.vscode/
+.idea/
+TestResults/
+*.user
+*.suo
+*.pdb
+*.log
+*.tmp
+logs/
+local-nupkgs/
+artifacts/
+BenchmarkDotNet.Artifacts/

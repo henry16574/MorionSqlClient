@@ -1,0 +1,2232 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!--
+    Microsoft ResX Schema
+
+    Version 2.0
+
+    The primary goals of this format is to allow a simple XML format
+    that is mostly human readable. The generation and parsing of the
+    various data types are done through the TypeConverter classes
+    associated with the data types.
+
+    Example:
+
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+
+    There are any number of "resheader" rows that contain simple
+    name/value pairs.
+
+    Each data row contains a name, and value. The row also contains a
+    type or mimetype. Type corresponds to a .NET class that support
+    text/value conversion through the TypeConverter architecture.
+    Classes that don't support this are serialized and stored with the
+    mimetype set.
+
+    The mimetype is used for serialized objects, and tells the
+    ResXResourceReader how to depersist the object. This is currently not
+    extensible. For a given mimetype the value must be set accordingly:
+
+    Note - application/x-microsoft.net.object.binary.base64 is the format
+    that the ResXResourceWriter will generate, however the reader can
+    read any of the formats listed below.
+
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ADP_CollectionIndexInt32" xml:space="preserve">
+    <value>Index {0} pro {1} je neplatný (Count={2}).</value>
+  </data>
+  <data name="ADP_CollectionIndexString" xml:space="preserve">
+    <value>{3} neobsahuje {0} s {1} {2}.</value>
+  </data>
+  <data name="ADP_CollectionInvalidType" xml:space="preserve">
+    <value>{0} přijímá pouze objekty typu {1}, které nejsou null, nikoli objekty {2}.</value>
+  </data>
+  <data name="ADP_CollectionIsNotParent" xml:space="preserve">
+    <value>{0} už obsahuje jiná kolekce {1}.</value>
+  </data>
+  <data name="ADP_CollectionNullValue" xml:space="preserve">
+    <value>{0} přijímá pouze objekty typu {1}, které nejsou null.</value>
+  </data>
+  <data name="ADP_CollectionRemoveInvalidObject" xml:space="preserve">
+    <value>Došlo k pokusu o odebrání objektu {0}, který není obsažen v této kolekci {1}.</value>
+  </data>
+  <data name="ADP_ConnectionAlreadyOpen" xml:space="preserve">
+    <value>Připojení nebylo zavřeno. {0}</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg_Closed" xml:space="preserve">
+    <value>Aktuální stav připojení je Zavřeno.</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg_Connecting" xml:space="preserve">
+    <value>Aktuální stav připojení je Připojování.</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg_Open" xml:space="preserve">
+    <value>Aktuální stav připojení je Otevřeno.</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg_OpenExecuting" xml:space="preserve">
+    <value>Aktuální stav připojení je Provádění.</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg_OpenFetching" xml:space="preserve">
+    <value>Aktuální stav připojení je Načítání.</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg" xml:space="preserve">
+    <value>Aktuální stav připojení: {0}</value>
+  </data>
+  <data name="ADP_ConnectionStringSyntax" xml:space="preserve">
+    <value>Formát inicializačního řetězce nevyhovuje specifikaci počínaje indexem {0}.</value>
+  </data>
+  <data name="ADP_DataReaderClosed" xml:space="preserve">
+    <value>Pokus o volání {0} je neplatný, je-li zavřeno čtecí zařízení.</value>
+  </data>
+  <data name="ADP_EmptyString" xml:space="preserve">
+    <value>Byl očekáván neprázdný řetězec pro parametr {0}.</value>
+  </data>
+  <data name="ADP_InternalConnectionError" xml:space="preserve">
+    <value>Vnitřní chyba DbConnection: {0}</value>
+  </data>
+  <data name="ADP_InvalidDataDirectory" xml:space="preserve">
+    <value>Náhrada za objekt DataDirectory není řetězec.</value>
+  </data>
+  <data name="ADP_InvalidEnumerationValue" xml:space="preserve">
+    <value>Hodnota výčtu {0}, {1}, je neplatná.</value>
+  </data>
+  <data name="ADP_InvalidKey" xml:space="preserve">
+    <value>Neplatné klíčové slovo obsahuje jeden nebo více prázdných znaků, řídicích znaků, mezer na začátku či na konci nebo středníků na začátku.</value>
+  </data>
+  <data name="ADP_InvalidOffsetValue" xml:space="preserve">
+    <value>Neplatná hodnota posunu parametru {0}. Hodnota musí být větší nebo rovna 0.</value>
+  </data>
+  <data name="ADP_InvalidValue" xml:space="preserve">
+    <value>Hodnota obsahuje vložené znaky null (\u0000).</value>
+  </data>
+  <data name="ADP_InvalidXMLBadVersion" xml:space="preserve">
+    <value>Kód Xml je neplatný. Analyzovat lze pouze elementy verze jedna.</value>
+  </data>
+  <data name="ADP_NoConnectionString" xml:space="preserve">
+    <value>Vlastnost ConnectionString nebyla inicializována.</value>
+  </data>
+  <data name="ADP_NotAPermissionElement" xml:space="preserve">
+    <value>Daný element zabezpečení není elementem oprávnění.</value>
+  </data>
+  <data name="ADP_OpenConnectionPropertySet" xml:space="preserve">
+    <value>Změna vlastnosti {0} není povolena. {1}</value>
+  </data>
+  <data name="ADP_PendingAsyncOperation" xml:space="preserve">
+    <value>Nelze zahájit další operaci, dokud existuje nedokončená asynchronní operace.</value>
+  </data>
+  <data name="ADP_PermissionTypeMismatch" xml:space="preserve">
+    <value>Neshoda typů</value>
+  </data>
+  <data name="ADP_PooledOpenTimeout" xml:space="preserve">
+    <value>Časový limit vypršel.  Časový limit vypršel před získáním připojení od fondu.  Pravděpodobným důvodem je využití všech připojení fondu a dosažení maximální velikosti fondu.</value>
+  </data>
+  <data name="ADP_IsolationLevelResetTimeout" xml:space="preserve">
+    <value>Vypršel časový limit.  Časový limit připojení uplynul před resetováním úrovně izolace transakce připojení ve fondu.</value>
+  </data>
+  <data name="ADP_NonPooledOpenTimeout" xml:space="preserve">
+    <value>Při pokusu o otevření připojení vypršel časový limit.  Byl překročen časový interval, který vypršel před pokusem o otevření připojení.  Tato situace pravděpodobně nastala z důvodu příliš velkého počtu souběžných pokusů o otevření připojení, které nejsou získávány z fondu.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfSecureAndClearCredential" xml:space="preserve">
+    <value>Nelze použít pověření (Credential) s klíčovými slovy UserID, UID, Password nebo PWD, která mohou být součástí připojovacího řetězce.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfSecureCredentialAndIntegratedSecurity" xml:space="preserve">
+    <value>Nelze použít pověření (Credential) s klíčovým slovem Integrated Security, které může být součástí připojovacího řetězce.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenAndUserIDPassword" xml:space="preserve">
+    <value>Pokud je v připojovacím řetězci zadané UserID, UID, Password nebo PWD, nejde vlastnost AccessToken nastavit.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenAndIntegratedSecurity" xml:space="preserve">
+    <value>Pokud je klíčové slovo Integrated Security připojovacího řetězce nastavené na hodnotu true nebo SSPI, nejde vlastnost AccessToken nastavit.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenAndCredential" xml:space="preserve">
+    <value>Pokud už je nastavená vlastnost Credential, nejde vlastnost AccessToken nastavit.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfCredentialAndAccessToken" xml:space="preserve">
+    <value>Pokud je vlastnost AccessToken už nastavená, nejde vlastnost Credential nastavit.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenAndAuthentication" xml:space="preserve">
+    <value>Pokud je v připojovacím řetězci zadané klíčové slovo Authentication, nejde vlastnost AccessToken nastavit.</value>
+  </data>
+  <data name="ADP_MustBeReadOnly" xml:space="preserve">
+    <value>Objekt {0} musí být označen jako jen pro čtení.</value>
+  </data>
+  <data name="DataCategory_Data" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="DataCategory_Update" xml:space="preserve">
+    <value>Aktualizovat</value>
+  </data>
+  <data name="DbCommand_CommandTimeout" xml:space="preserve">
+    <value>Časová prodleva provedení příkazu.</value>
+  </data>
+  <data name="DbConnection_State" xml:space="preserve">
+    <value>Vlastnost ConnectionState udávající, zda je připojení otevřeno nebo zavřeno.</value>
+  </data>
+  <data name="MDF_QueryFailed" xml:space="preserve">
+    <value>Kolekci {0} se nepovedlo sestavit, protože se nepovedlo spustit příkaz jazyka SQL. Podrobnosti naleznete v popisu vnitřní výjimky.</value>
+  </data>
+  <data name="MDF_TooManyRestrictions" xml:space="preserve">
+    <value>Bylo zadáno více omezení, než podporuje požadované schéma ({0}).</value>
+  </data>
+  <data name="MDF_UndefinedCollection" xml:space="preserve">
+    <value>Požadovaná kolekce ({0}) není definována.</value>
+  </data>
+  <data name="MDF_UndefinedPopulationMechanism" xml:space="preserve">
+    <value>Mechanismus populace dat {0} není definován.</value>
+  </data>
+  <data name="MDF_UnsupportedVersion" xml:space="preserve">
+    <value>Požadovaná kolekce ({0}) není podporována touto verzí zprostředkovatele.</value>
+  </data>
+  <data name="MDF_MissingRestrictionRow" xml:space="preserve">
+    <value>Existuje omezení, pro které v kolekci omezení neexistuje odpovídající řádek.</value>
+  </data>
+  <data name="MDF_NoColumns" xml:space="preserve">
+    <value>Tabulka schématu neobsahuje žádné sloupce.</value>
+  </data>
+  <data name="MDF_UnableToBuildCollection" xml:space="preserve">
+    <value>Nelze vytvořit kolekci schématu {0};</value>
+  </data>
+  <data name="MDF_AmbiguousCollectionName" xml:space="preserve">
+    <value>Název kolekce {0} odpovídá nejméně dvěma kolekcím, pokud nejsou rozlišována malá a velká písmena, ale neodpovídá ani jedné z nich, pokud malá a velká písmena rozlišována jsou.</value>
+  </data>
+  <data name="MDF_CollectionNameISNotUnique" xml:space="preserve">
+    <value>Existuje několik kolekcí s názvem {0}.</value>
+  </data>
+  <data name="MDF_DataTableDoesNotExist" xml:space="preserve">
+    <value>V kódu XML metadat chybí kolekce {0}.</value>
+  </data>
+  <data name="MDF_InvalidXmlInvalidValue" xml:space="preserve">
+    <value>Jazyk XML metadat je neplatný. Sloupec {1} kolekce {0} musí obsahovat neprázdný řetězec.</value>
+  </data>
+  <data name="DataCategory_Fill" xml:space="preserve">
+    <value>Výplň</value>
+  </data>
+  <data name="DataCategory_InfoMessage" xml:space="preserve">
+    <value>InfoMessage</value>
+  </data>
+  <data name="DataCategory_StatementCompleted" xml:space="preserve">
+    <value>StatementCompleted</value>
+  </data>
+  <data name="DataCategory_Notification" xml:space="preserve">
+    <value>Oznámení</value>
+  </data>
+  <data name="DataCategory_Xml" xml:space="preserve">
+    <value>XML</value>
+  </data>
+  <data name="DataCategory_Advanced" xml:space="preserve">
+    <value>Rozšířené</value>
+  </data>
+  <data name="DataCategory_Context" xml:space="preserve">
+    <value>Kontext</value>
+  </data>
+  <data name="DataCategory_Initialization" xml:space="preserve">
+    <value>Inicializace</value>
+  </data>
+  <data name="DataCategory_Pooling" xml:space="preserve">
+    <value>Sdružování</value>
+  </data>
+  <data name="DataCategory_Security" xml:space="preserve">
+    <value>Zabezpečení</value>
+  </data>
+  <data name="DataCategory_Source" xml:space="preserve">
+    <value>Zdroj</value>
+  </data>
+  <data name="DataCategory_Replication" xml:space="preserve">
+    <value>Replikace</value>
+  </data>
+  <data name="DataCategory_ConnectionResiliency" xml:space="preserve">
+    <value>Odolnost připojení</value>
+  </data>
+  <data name="Data_InvalidOffsetLength" xml:space="preserve">
+    <value>Posun a délka byly mimo rozsah pro dané pole nebo je počet vyšší než počet elementů z indexu do konce zdrojové kolekce.</value>
+  </data>
+  <data name="SqlConvert_ConvertFailed" xml:space="preserve">
+    <value>Objekt typu {0} není možné převést na objekt typu {1}.</value>
+  </data>
+  <data name="ADP_SingleValuedProperty" xml:space="preserve">
+    <value>Jedinou platnou hodnotu pro vlastnost {0} je {1}.</value>
+  </data>
+  <data name="ADP_DoubleValuedProperty" xml:space="preserve">
+    <value>Povolené hodnoty pro vlastnost {0} jsou {1} nebo {2}.</value>
+  </data>
+  <data name="ADP_InvalidPrefixSuffix" xml:space="preserve">
+    <value>Zadané hodnoty QuotePrefix a QuoteSuffix nejsou stejné.</value>
+  </data>
+  <data name="ADP_InvalidArgumentLength" xml:space="preserve">
+    <value>Délka argumentu {0} překračuje limit {1}.</value>
+  </data>
+  <data name="ADP_InvalidConnectionOptionValue" xml:space="preserve">
+    <value>Hodnota klíče {0} není platná.</value>
+  </data>
+  <data name="ADP_MissingConnectionOptionValue" xml:space="preserve">
+    <value>Aby bylo možné použít klíč {0}, musí existovat klíč {1}.</value>
+  </data>
+  <data name="ADP_InvalidConnectionOptionValueLength" xml:space="preserve">
+    <value>Délka hodnoty pro klíč {0} překračuje limit délky {1}.</value>
+  </data>
+  <data name="ADP_KeywordNotSupported" xml:space="preserve">
+    <value>Klíčové slovo není podporované: {0}.</value>
+  </data>
+  <data name="ADP_InternalProviderError" xml:space="preserve">
+    <value>Došlo k vnitřní chybě zprostředkovatele dat .NET Framework {0}.</value>
+  </data>
+  <data name="ADP_InvalidMultipartName" xml:space="preserve">
+    <value>{0} "{1}".</value>
+  </data>
+  <data name="ADP_InvalidMultipartNameQuoteUsage" xml:space="preserve">
+    <value>{0} "{1}", nesprávné použití uvozovek</value>
+  </data>
+  <data name="ADP_InvalidMultipartNameToManyParts" xml:space="preserve">
+    <value>{0} "{1}", aktuální limit {2} je nedostatečný.</value>
+  </data>
+  <data name="SQL_BulkCopyDestinationTableName" xml:space="preserve">
+    <value>Metoda SqlBulkCopy.WriteToServer se nezdařila, protože SqlBulkCopy.DestinationTableName je neplatný název s více částmi.</value>
+  </data>
+  <data name="SQL_TDSParserTableName" xml:space="preserve">
+    <value>Zpracování výsledků ze systému SQL Server se nezdařilo kvůli neplatnému názvu s více částmi.</value>
+  </data>
+  <data name="SQL_UDTTypeName" xml:space="preserve">
+    <value>SqlParameter.UdtTypeName je neplatný název s více částmi.</value>
+  </data>
+  <data name="SQL_TypeName" xml:space="preserve">
+    <value>SqlParameter.TypeName je neplatný název více součástí.</value>
+  </data>
+  <data name="SQL_SqlCommandCommandText" xml:space="preserve">
+    <value>Metoda SqlCommand.DeriveParameters se nezdařila, protože hodnota vlastnosti SqlCommand.CommandText představuje neplatný název s více částmi.</value>
+  </data>
+  <data name="SQLMSF_FailoverPartnerNotSupported" xml:space="preserve">
+    <value>Připojení k zrcadlené instanci systému SQL Server s použitím možnosti připojení MultiSubnetFailover není podporováno.</value>
+  </data>
+  <data name="ADP_NotSupportedEnumerationValue" xml:space="preserve">
+    <value>Hodnota výčtu {0}, {1}, není podporována metodou {2}.</value>
+  </data>
+  <data name="SQL_NotSupportedEnumerationValue" xml:space="preserve">
+    <value>Hodnota výčtu {0}, {1}, není podporována zprostředkovatelem dat .NET Framework SqlClient.</value>
+  </data>
+  <data name="ADP_CommandTextRequired" xml:space="preserve">
+    <value>{0}: Vlastnost CommandText nebyla inicializována.</value>
+  </data>
+  <data name="ADP_ConnectionRequired" xml:space="preserve">
+    <value>{0}: Vlastnost Connection nebyla inicializována.</value>
+  </data>
+  <data name="ADP_OpenConnectionRequired" xml:space="preserve">
+    <value>{0} vyžaduje otevřený a dostupný element Connection. {1}</value>
+  </data>
+  <data name="ADP_NoStoredProcedureExists" xml:space="preserve">
+    <value>Uložená procedura {0} neexistuje.</value>
+  </data>
+  <data name="ADP_TransactionConnectionMismatch" xml:space="preserve">
+    <value>Transakce není přidružena k aktuálnímu připojení nebo byla dokončena.</value>
+  </data>
+  <data name="ADP_TransactionCompletedButNotDisposed" xml:space="preserve">
+    <value>Transakce přidružená k aktuálnímu připojení byla dokončena, ale nebyla vyřazena.  Aby mohlo být připojení použito k provedení příkazů SQL, musí být transakce nejprve vyřazena.</value>
+  </data>
+  <data name="ADP_TransactionRequired" xml:space="preserve">
+    <value>{0} vyžaduje, aby měl příkaz transakci, pokud je připojení přiřazeno k příkazu v místní transakci čekající na dokončení.  Vlastnost Transaction příkazu nebyla inicializována.</value>
+  </data>
+  <data name="ADP_OpenReaderExists" xml:space="preserve">
+    <value>K tomuto objektu {0} je již přidružen otevřený objekt DataReader, který musí být nejprve zavřen.</value>
+  </data>
+  <data name="ADP_DeriveParametersNotSupported" xml:space="preserve">
+    <value>Metoda {0} DeriveParameters podporuje pouze objekt CommandType.StoredProcedure, nikoli objekt CommandType.{1}.</value>
+  </data>
+  <data name="ADP_CalledTwice" xml:space="preserve">
+    <value>Metodu {0} lze pro stejné provádění volat pouze jednou.</value>
+  </data>
+  <data name="ADP_InvalidCommandTimeout" xml:space="preserve">
+    <value>Neplatná hodnota CommandTimeout {0}. Hodnota musí být větší nebo rovna 0.</value>
+  </data>
+  <data name="ADP_UninitializedParameterSize" xml:space="preserve">
+    <value>{1}[{0}]: Vlastnost Size má neplatnou velikost 0.</value>
+  </data>
+  <data name="ADP_PrepareParameterType" xml:space="preserve">
+    <value>Metoda {0}.Prepare vyžaduje, aby měly všechny parametry explicitně nastaven typ.</value>
+  </data>
+  <data name="ADP_PrepareParameterSize" xml:space="preserve">
+    <value>Metoda {0}.Prepare vyžaduje, aby všechny parametry s proměnnou délkou měly explicitně nastavenu nenulovou hodnotu Size.</value>
+  </data>
+  <data name="ADP_PrepareParameterScale" xml:space="preserve">
+    <value>Metoda {0}.Prepare vyžaduje, aby parametry typu {1} měly explicitně nastaveny hodnoty Precision a Scale.</value>
+  </data>
+  <data name="ADP_MismatchedAsyncResult" xml:space="preserve">
+    <value>Neodpovídající volání koncové metody pro třídu asyncResult.  Bylo očekáváno volání metody {0}, místo toho však byla volána metoda {1}.</value>
+  </data>
+  <data name="ADP_ClosedConnectionError" xml:space="preserve">
+    <value>Neplatná operace Připojení je zavřené.</value>
+  </data>
+  <data name="ADP_LocalTransactionPresent" xml:space="preserve">
+    <value>Nelze zařadit do transakce, protože v rámci připojení probíhá místní transakce.  Dokončete místní transakci a zkuste to znovu.</value>
+  </data>
+  <data name="ADP_TransactionPresent" xml:space="preserve">
+    <value>Pro připojení je momentálně zařazena transakce.  Dokončete aktuální transakci a potom akci opakujte.</value>
+  </data>
+  <data name="ADP_EmptyDatabaseName" xml:space="preserve">
+    <value>Databáze nemůže nabývat hodnoty NULL, prázdného řetězce ani řetězce, který obsahuje pouze prázdné znaky.</value>
+  </data>
+  <data name="ADP_InvalidSourceBufferIndex" xml:space="preserve">
+    <value>Neplatný posun zdrojové vyrovnávací paměti (velikost: {0}, posun: {1})</value>
+  </data>
+  <data name="ADP_InvalidDestinationBufferIndex" xml:space="preserve">
+    <value>Neplatný posun cílové vyrovnávací paměti (velikost: {0}, posun: {1})</value>
+  </data>
+  <data name="ADP_StreamClosed" xml:space="preserve">
+    <value>Pokus o {0} při zavřeném datovém proudu je neplatný.</value>
+  </data>
+  <data name="ADP_InvalidSeekOrigin" xml:space="preserve">
+    <value>Zadaná hodnota SeekOrigin je neplatná.</value>
+  </data>
+  <data name="ADP_NonSequentialColumnAccess" xml:space="preserve">
+    <value>Pokus o čtení ze sloupce s ordinálním číslem {0} se nezdařil.  S vlastností CommandBehavior.SequentialAccess lze číst pouze ze sloupce s pořadovým číslem{1} a vyšším.</value>
+  </data>
+  <data name="ADP_InvalidDataType" xml:space="preserve">
+    <value>Datový typ parametru {0} je neplatný.</value>
+  </data>
+  <data name="ADP_UnknownDataType" xml:space="preserve">
+    <value>Neexistuje žádné mapování z objektu typu {0} na známý nativní typ spravovaného zprostředkovatele.</value>
+  </data>
+  <data name="ADP_UnknownDataTypeCode" xml:space="preserve">
+    <value>Nelze ošetřit neznámý typ objektu TypeCode {0} vrácený objektem Type {1}.</value>
+  </data>
+  <data name="ADP_DbTypeNotSupported" xml:space="preserve">
+    <value>Neexistuje žádné mapování vlastnosti DbType {0} na známý typ {1}.</value>
+  </data>
+  <data name="ADP_VersionDoesNotSupportDataType" xml:space="preserve">
+    <value>Používaná verze SQL Serveru nepodporuje datový typ {0}.</value>
+  </data>
+  <data name="ADP_ParameterValueOutOfRange" xml:space="preserve">
+    <value>Hodnota parametru {0} je mimo rozsah.</value>
+  </data>
+  <data name="ADP_BadParameterName" xml:space="preserve">
+    <value>Zadaný název parametru {0} není platný.</value>
+  </data>
+  <data name="ADP_InvalidSizeValue" xml:space="preserve">
+    <value>Neplatná hodnota {0} parametru Size. Hodnota musí být větší nebo rovna 0.</value>
+  </data>
+  <data name="ADP_NegativeParameter" xml:space="preserve">
+    <value>Hodnota argumentu {0} je neplatná. Hodnota musí být větší nebo rovna 0.</value>
+  </data>
+  <data name="ADP_InvalidMetaDataValue" xml:space="preserve">
+    <value>Neplatná hodnota pro tato metadata</value>
+  </data>
+  <data name="ADP_ParameterConversionFailed" xml:space="preserve">
+    <value>Hodnotu parametru nelze převést z {0} na {1}.</value>
+  </data>
+  <data name="ADP_ParallelTransactionsNotSupported" xml:space="preserve">
+    <value>{0} nepodporuje paralelní transakce.</value>
+  </data>
+  <data name="ADP_TransactionZombied" xml:space="preserve">
+    <value>Tato transakce {0} byla dokončena a nelze ji již použít.</value>
+  </data>
+  <data name="ADP_InvalidDataLength2" xml:space="preserve">
+    <value>Zadaná délka {0} je mimo rozsah.</value>
+  </data>
+  <data name="ADP_NonSeqByteAccess" xml:space="preserve">
+    <value>Pokus {2} (dataIndex:{0}) je neplatný.  Pomocí pole CommandBehavior.SequentialAccess lze číst pouze od hodnoty dataIndex {1} nebo vyšší.</value>
+  </data>
+  <data name="ADP_InvalidMinMaxPoolSizeValues" xml:space="preserve">
+    <value>Neplatné hodnoty maximální a minimální velikosti fondu. Minimální velikost fondu nemůže být větší než maximální.</value>
+  </data>
+  <data name="SQL_CannotGetDTCAddress" xml:space="preserve">
+    <value>Ze serveru nelze získat adresu DTC (Distributed Transaction Coordinator) pro server.  Je na serveru povolená služba DTC?</value>
+  </data>
+  <data name="SQL_InvalidPacketSizeValue" xml:space="preserve">
+    <value>Neplatná hodnota velikosti paketu.  Hodnota musí být celé číslo &gt;= 512 a &lt;= 32768.</value>
+  </data>
+  <data name="SQL_NullEmptyTransactionName" xml:space="preserve">
+    <value>Neplatná transakce nebo neplatný název bodu pro uložení v rámci transakce.</value>
+  </data>
+  <data name="SQL_UserInstanceFailoverNotCompatible" xml:space="preserve">
+    <value>User Instance a Failover nejsou kompatibilní možnosti.  V připojovacím řetězci zvolte pouze jednu z obou možností.</value>
+  </data>
+  <data name="SQL_AuthenticationAndIntegratedSecurity" xml:space="preserve">
+    <value>Možnost Authentication nejde použít s klíčovým slovem Integrated Security.</value>
+  </data>
+  <data name="SQL_IntegratedWithPassword" xml:space="preserve">
+    <value>Možnost Authentication=Active Directory Integrated nelze použít s klíčovými slovy Password nebo PWD připojovacího řetězce.</value>
+  </data>
+  <data name="SQL_InteractiveWithPassword" xml:space="preserve">
+    <value>Možnost Authentication=Active Directory Interactive nelze použít s klíčovými slovy Password nebo PWD připojovacího řetězce.</value>
+  </data>
+  <data name="SQL_DeviceFlowWithUsernamePassword" xml:space="preserve">
+    <value>Možnost Authentication=Active Directory Device Code Flow nejde použít s klíčovými slovy User ID, UID, Password a PWD připojovacího řetězce.</value>
+  </data>
+  <data name="SQL_NonInteractiveWithPassword" xml:space="preserve">
+    <value>Nastavení Authentication={0} nelze použít s klíčovými slovy Password nebo PWD připojovacího řetězce.</value>
+  </data>
+  <data name="SQL_SettingIntegratedWithCredential" xml:space="preserve">
+    <value>Pokud je nastavená vlastnost Credential, nejde použít možnost Authentication=Active Directory Integrated.</value>
+  </data>
+  <data name="SQL_SettingCredentialWithIntegrated" xml:space="preserve">
+    <value>Pokud je v připojovacím řetězci nastavená možnost Authentication=Active Directory Integrated, nejde nastavit vlastnost Credential.</value>
+  </data>
+  <data name="SQL_EncryptionNotSupportedByClient" xml:space="preserve">
+    <value>Instance systému SQL Server, ke které jste se pokusili připojit, vyžaduje šifrování, ale tento počítač ho nepodporuje.</value>
+  </data>
+  <data name="SQL_EncryptionNotSupportedByServer" xml:space="preserve">
+    <value>Instance systému SQL Server, ke které jste se pokusili připojit, nepodporuje šifrování.</value>
+  </data>
+  <data name="SQL_InvalidSQLServerVersionUnknown" xml:space="preserve">
+    <value>Verze systému SQL Server není podporovaná.  Zprostředkovatele dat .NET Framework SqlClient lze použít pouze se systémem SQL Server verze 7.0 nebo novější.</value>
+  </data>
+  <data name="SQL_CannotModifyPropertyAsyncOperationInProgress" xml:space="preserve">
+    <value>{0} nelze změnit, pokud probíhá asynchronní operace.</value>
+  </data>
+  <data name="SQL_ConnectTimeout" xml:space="preserve">
+    <value>Časový limit pokusu o připojení vypršel.</value>
+  </data>
+  <data name="SQL_InstanceFailure" xml:space="preserve">
+    <value>Chyba instance</value>
+  </data>
+  <data name="SQL_CredentialsNotProvided" xml:space="preserve">
+    <value>Pokud Authentication={0}, je potřeba zadat buď vlastnost Credential, nebo klíčová slova připojovacího řetězce User ID (UID) i Password (PWD).</value>
+  </data>
+  <data name="SQL_ChangePasswordArgumentMissing" xml:space="preserve">
+    <value>Argument {0} nesmí být null nebo prázdný.</value>
+  </data>
+  <data name="SQL_ChangePasswordConflictsWithSSPI" xml:space="preserve">
+    <value>Metodu ChangePassword lze používat pouze u ověřování SQL, nikoli u integrovaného zabezpečení.</value>
+  </data>
+  <data name="SQL_ChangePasswordUseOfUnallowedKey" xml:space="preserve">
+    <value>Klíčové slovo {0} nesmí být zadáno v argumentu connectionString pro metodu ChangePassword.</value>
+  </data>
+  <data name="SQL_UnknownSysTxIsolationLevel" xml:space="preserve">
+    <value>Nerozpoznaná hodnota výčtu System.Transactions.IsolationLevel: {0}</value>
+  </data>
+  <data name="SQL_InvalidPartnerConfiguration" xml:space="preserve">
+    <value>Server {0} (databáze {1}) není nakonfigurovaný na zrcadlení databáze.</value>
+  </data>
+  <data name="SQL_MarsUnsupportedOnConnection" xml:space="preserve">
+    <value>Připojení nepodporuje parametr MultipleActiveResultSets.</value>
+  </data>
+  <data name="SQL_MSALFailure" xml:space="preserve">
+    <value>Uživatele {0} ve službě Active Directory se nepodařilo ověřit (Authentication={1}).</value>
+  </data>
+  <data name="SQL_MSALInnerException" xml:space="preserve">
+    <value>Kód chyby: 0x{0}</value>
+  </data>
+  <data name="SQL_NonLocalSSEInstance" xml:space="preserve">
+    <value>Přesměrování instance SSE není podporováno u uživatelských instancí, které nejsou místní.</value>
+  </data>
+  <data name="SQL_CannotFindAuthProvider" xml:space="preserve">
+    <value>Pro {0} nelze najít zprostředkovatele ověřování.</value>
+  </data>
+  <data name="SQL_CannotFindActiveDirectoryAuthProvider" xml:space="preserve">
+    <value>Pro {0} nelze najít zprostředkovatele ověřování. Zaregistrujte poskytovatele pomocí metody SqlAuthenticationProvider.SetProvider nebo použijte kompatibilní balíček NuGet Microsoft.Data.SqlClient.Extensions.Azure s povoleným automatickým zjišťováním. Automatické zjišťování není dostupné, pokud je při publikování zakázané. Aplikace JIT s oříznutým kódem vyžadují zachované kontrakty reflexe. Aplikace NativeAOT by měly při publikování zakázat cesty spuštění využívající reflexi a explicitně zaregistrovat poskytovatele. V trasování Microsoft.Data.SqlClient.EventSource (úroveň Informational, klíčové slovo Trace 0x2) zkontrolujte selhání konfigurace nebo načítání rozšíření Azure.</value>
+  </data>
+  <data name="SQL_ParameterCannotBeEmpty" xml:space="preserve">
+    <value>Parametr {0} nesmí obsahovat hodnotu Null ani nesmí být prázdný.</value>
+  </data>
+  <data name="SQL_PendingBeginXXXExists" xml:space="preserve">
+    <value>V provádění příkazu nelze pokračovat, protože probíhá asynchronní operace čekající na dokončení.</value>
+  </data>
+  <data name="SQL_NonXmlResult" xml:space="preserve">
+    <value>Metodě ExecuteXmlReader byl odeslán neplatný příkaz.  Příkaz musí vracet výsledek Xml.</value>
+  </data>
+  <data name="SQL_InvalidUdt3PartNameFormat" xml:space="preserve">
+    <value>Neplatný formát názvu sestávajícího ze 3 částí pro vlastnost UdtTypeName.</value>
+  </data>
+  <data name="SQL_InvalidParameterTypeNameFormat" xml:space="preserve">
+    <value>Neplatný trojdílný formát názvu pro TypeName.</value>
+  </data>
+  <data name="SQL_InvalidParameterNameLength" xml:space="preserve">
+    <value>Délka parametru {0} překračuje limit 128 znaků.</value>
+  </data>
+  <data name="SQL_PrecisionValueOutOfRange" xml:space="preserve">
+    <value>Hodnota přesnosti {0} je buď menší než 0, nebo větší než maximální povolená hodnota přesnosti 38.</value>
+  </data>
+  <data name="SQL_ScaleValueOutOfRange" xml:space="preserve">
+    <value>Hodnota měřítka {0} je menší než 0 nebo větší než maximální povolené měřítko 38.</value>
+  </data>
+  <data name="SQL_TimeScaleValueOutOfRange" xml:space="preserve">
+    <value>Hodnota měřítka {0} je menší než 0 nebo větší než maximální povolené měřítko 7.</value>
+  </data>
+  <data name="SQL_ParameterInvalidVariant" xml:space="preserve">
+    <value>Parametr {0} překročil omezení velikosti pro datový typ sql_variant.</value>
+  </data>
+  <data name="SQL_ParameterTypeNameRequired" xml:space="preserve">
+    <value>Parametr {1} typu {0} musí mít platný název typu.</value>
+  </data>
+  <data name="SQL_InvalidInternalPacketSize" xml:space="preserve">
+    <value>Neplatná velikost vnitřního paketu:</value>
+  </data>
+  <data name="SQL_InvalidTDSVersion" xml:space="preserve">
+    <value>Instance systému SQL Server vrátila během vyjednávání přihlašování neplatnou nebo nepodporovanou verzi protokolu.</value>
+  </data>
+  <data name="SQL_InvalidTDSPacketSize" xml:space="preserve">
+    <value>Neplatná velikost paketu</value>
+  </data>
+  <data name="SQL_ParsingError" xml:space="preserve">
+    <value>Došlo k závažné vnitřní chybě připojení.</value>
+  </data>
+  <data name="SQL_ParsingErrorWithState" xml:space="preserve">
+    <value>Došlo k závažné vnitřní chybě připojení. Chybový stav: {0}</value>
+  </data>
+  <data name="SQL_ParsingErrorValue" xml:space="preserve">
+    <value>Došlo k závažné vnitřní chybě připojení. Chybový stav: {0}, hodnota: {1}</value>
+  </data>
+  <data name="SQL_ParsingErrorOffset" xml:space="preserve">
+    <value>Došlo k závažné vnitřní chybě připojení. Chybový stav: {0}, posun: {1}</value>
+  </data>
+  <data name="SQL_ParsingErrorFeatureId" xml:space="preserve">
+    <value>Došlo k závažné vnitřní chybě připojení. Chybový stav: {0}, ID funkce: {1}</value>
+  </data>
+  <data name="SQL_ParsingErrorToken" xml:space="preserve">
+    <value>Došlo k závažné vnitřní chybě připojení. Chybový stav: {0}, Token: {1}</value>
+  </data>
+  <data name="SQL_ParsingErrorLength" xml:space="preserve">
+    <value>Došlo k závažné vnitřní chybě připojení. Chybový stav: {0}, délka: {1}</value>
+  </data>
+  <data name="SQL_ParsingErrorStatus" xml:space="preserve">
+    <value>Došlo k závažné vnitřní chybě připojení. Chybový stav: {0}, stav: {1}</value>
+  </data>
+  <data name="SQL_ParsingErrorAuthLibraryType" xml:space="preserve">
+    <value>Došlo k závažné vnitřní chybě připojení. Chybový stav: {0}, typ knihovny ověřování: {1}</value>
+  </data>
+  <data name="SQL_ConnectionLockedForBcpEvent" xml:space="preserve">
+    <value>Připojení nelze použít, protože právě probíhá jiná operace, kterou je potřeba dokončit.</value>
+  </data>
+  <data name="SQL_SNIPacketAllocationFailure" xml:space="preserve">
+    <value>Přiřazení paměti pro interní připojení selhalo.</value>
+  </data>
+  <data name="SQL_SmallDateTimeOverflow" xml:space="preserve">
+    <value>Přetečení SqlDbType.SmallDateTime.  Hodnota {0} je mimo rozsah.  Hodnota musí být v rozsahu od 1.1.1900 12:00:00 do 6.6.2079 23:59:59.</value>
+  </data>
+  <data name="SQL_TimeOverflow" xml:space="preserve">
+    <value>Přetečení SqlDbType.Time.  Hodnota {0} je mimo rozsah.  Musí být mezi 00:00:00.0000000 a 23:59:59.9999999.</value>
+  </data>
+  <data name="SQL_MoneyOverflow" xml:space="preserve">
+    <value>Přetečení SqlDbType.SmallMoney.  Hodnota {0} je mimo rozsah.  Musí být mezi -214 748,3648 a 214 748,3647.</value>
+  </data>
+  <data name="SQL_CultureIdError" xml:space="preserve">
+    <value>Kolace zadaná systémem SQL Server není podporována.</value>
+  </data>
+  <data name="SQL_OperationCancelled" xml:space="preserve">
+    <value>Operace byla zrušena uživatelem.</value>
+  </data>
+  <data name="SQL_SevereError" xml:space="preserve">
+    <value>U současného příkazu se stala závažná chyba. Pokud existují nějaké výsledky, měly by se zahodit.</value>
+  </data>
+  <data name="SQL_SSPIGenerateError" xml:space="preserve">
+    <value>Název cílového objektu zabezpečení je nesprávný.  Kontext SSPI se nedá vygenerovat.</value>
+  </data>
+  <data name="SQL_InvalidSSPIPacketSize" xml:space="preserve">
+    <value>Neplatná velikost paketu SSPI</value>
+  </data>
+  <data name="SQL_SSPIInitializeError" xml:space="preserve">
+    <value>Balíček SSPI nelze inicializovat.</value>
+  </data>
+  <data name="SQL_Timeout_PreLogin_Begin" xml:space="preserve">
+    <value>Vypršel časový limit připojení.  Časový limit vypršel na začátku fáze před přihlášením.  Důvodem může být to, že pro časový limit připojení byl určen nedostatečný časový interval.</value>
+  </data>
+  <data name="SQL_Timeout_PreLogin_InitializeConnection" xml:space="preserve">
+    <value>Vypršel časový limit připojení.  Časový limit vypršel při pokusu o vytvoření a inicializaci soketu směřujícího na server.  Důvodem může být buď to, že server byl nedostupný, nebo to, že nebyl schopen včas odpovědět.</value>
+  </data>
+  <data name="SQL_Timeout_PreLogin_SendHandshake" xml:space="preserve">
+    <value>Vypršel časový limit připojení.  Časový limit vypršel při vytváření požadavku handshake před přihlášením.  Důvodem může být to, že server nebyl schopen včas odpovědět.</value>
+  </data>
+  <data name="SQL_Timeout_PreLogin_ConsumeHandshake" xml:space="preserve">
+    <value>Vypršel časový limit připojení.  Časový limit vypršel při pokusu o zpracování potvrzení ověření pomocí metody handshake před přihlášením.  Důvodem může být to, že selhalo ověření pomocí metody handshake před přihlášením nebo že server nedokázal včas odpovědět.</value>
+  </data>
+  <data name="SQL_Timeout_Login_Begin" xml:space="preserve">
+    <value>Vypršel časový limit připojení.  Časový limit vypršel na začátku fáze přihlášení.  Důvodem může být to, že pro časový limit připojení byl určen nedostatečný časový interval.</value>
+  </data>
+  <data name="SQL_Timeout_Login_ProcessConnectionAuth" xml:space="preserve">
+    <value>Vypršel časový limit připojení.  Při pokusu o ověření přihlášení vypršel časový limit.  Důvodem může být to, že se serveru nepodařilo ověřit uživatele nebo že server nebyl schopen včas odpovědět.</value>
+  </data>
+  <data name="SQL_Timeout_PostLogin" xml:space="preserve">
+    <value>Vypršel časový limit připojení.  Časový limit vypršel během fáze po přihlášení.  Časový limit pravděpodobně vypršel při čekání, až server dokončí proces přihlášení a zašle zpět odpověď. Mohl také vypršet při pokusu o vytvoření více aktivních připojení.</value>
+  </data>
+  <data name="SQL_Timeout_FailoverInfo" xml:space="preserve">
+    <value>K tomuto selhání došlo při pokusu o připojení k serveru {0}.</value>
+  </data>
+  <data name="SQL_Timeout_RoutingDestinationInfo" xml:space="preserve">
+    <value>K této chybě došlo při pokusu o připojení k cíli směrování. Doba strávená pokusem o připojení k původnímu serveru byla: [Před přihlášením] inicializace={0}; handshake={1}; [Přihlášení] inicializace={2}; ověřování={3}; [Po přihlášení] dokončeno={4};  </value>
+  </data>
+  <data name="SQL_Duration_PreLogin_Begin" xml:space="preserve">
+    <value>Doba strávená pokusem o připojení k tomuto serveru byla: [Před přihlášením] inicializace={0};</value>
+  </data>
+  <data name="SQL_Duration_PreLoginHandshake" xml:space="preserve">
+    <value>Doba strávená pokusem o připojení k tomuto serveru byla: [Před přihlášením] inicializace={0}; handshake={1}; </value>
+  </data>
+  <data name="SQL_Duration_Login_Begin" xml:space="preserve">
+    <value>Doba strávená pokusem o připojení k tomuto serveru byla: [Před přihlášením] inicializace={0}; handshake={1}; [Přihlášení] inicializace={2}; </value>
+  </data>
+  <data name="SQL_Duration_Login_ProcessConnectionAuth" xml:space="preserve">
+    <value>Doba strávená pokusem o připojení k tomuto serveru byla: [Před přihlášením] inicializace={0}; handshake={1}; [Přihlášení] inicializace={2}; ověřování={3}; </value>
+  </data>
+  <data name="SQL_Duration_PostLogin" xml:space="preserve">
+    <value>Doba strávená pokusem o připojení k tomuto serveru byla: [Před přihlášením] inicializace={0}; handshake={1}; [Přihlášení] inicializace={2}; ověřování={3}; [Po přihlášení] dokončení={4}; </value>
+  </data>
+  <data name="SQL_UserInstanceFailure" xml:space="preserve">
+    <value>V připojovacím řetězci byla vyžadována uživatelská instance, ale zadaný server tuto možnost nepodporuje.</value>
+  </data>
+  <data name="SQL_InvalidRead" xml:space="preserve">
+    <value>Došlo k neplatnému pokusu o čtení, protože data nebyla k dispozici.</value>
+  </data>
+  <data name="SQL_NonBlobColumn" xml:space="preserve">
+    <value>Došlo k neplatnému pokusu o použití funkce GetBytes na sloupec {0}.  Funkci GetBytes lze použít pouze na sloupce typu Text, NText nebo Image.</value>
+  </data>
+  <data name="SQL_NonCharColumn" xml:space="preserve">
+    <value>Došlo k neplatnému pokusu o použití funkce GetChars na sloupec {0}.  Funkci GetChars lze použít pouze na sloupce typu Text, NText, Xml, VarChar nebo NVarChar.</value>
+  </data>
+  <data name="SQL_StreamNotSupportOnColumnType" xml:space="preserve">
+    <value>Došlo k neplatnému pokusu o použití funkce GetStream pro sloupec {0}. Funkci GetStream lze použít pouze pro sloupce typu Binary, Image, Udt nebo VarBinary.</value>
+  </data>
+  <data name="SQL_TextReaderNotSupportOnColumnType" xml:space="preserve">
+    <value>Došlo k neplatnému pokusu o použití funkce GetTextReader pro sloupec {0}. Funkci GetTextReader lze použít pouze pro sloupce typu Char, NChar, NText, NVarChar, Text nebo VarChar.</value>
+  </data>
+  <data name="SQL_XmlReaderNotSupportOnColumnType" xml:space="preserve">
+    <value>Došlo k neplatnému pokusu o použití funkce GetXmlReader pro sloupec {0}. Funkci GetXmlReader lze použít pouze pro sloupce typu Xml.</value>
+  </data>
+  <data name="SQL_InvalidBufferSizeOrIndex" xml:space="preserve">
+    <value>Posun vyrovnávací paměti {1} zvýšený o počet dostupných bajtů {0} je vyšší než délka předané vyrovnávací paměti.</value>
+  </data>
+  <data name="SQL_InvalidDataLength" xml:space="preserve">
+    <value>Délka dat {0} je menší než 0.</value>
+  </data>
+  <data name="SQL_BulkLoadMappingInaccessible" xml:space="preserve">
+    <value>Namapovaná kolekce se používá a nelze k ní momentálně získat přístup;</value>
+  </data>
+  <data name="SQL_BulkLoadMappingsNamesOrOrdinalsOnly" xml:space="preserve">
+    <value>Mapování musí být vždy založena jen na názvu nebo jen na ordinálních číslech.</value>
+  </data>
+  <data name="SQL_BulkLoadCannotConvertValue" xml:space="preserve">
+    <value>Zadanou hodnotu {0} typu {1} ze zdroje dat nelze převést na typ {2} pro sloupec {3} [{4}] řádek {5}.</value>
+  </data>
+  <data name="SQL_BulkLoadCannotConvertValueWithoutRowNo" xml:space="preserve">
+    <value>Zadanou hodnotu {0} typu {1} ze zdroje dat nelze převést na typ {2} pro sloupec {3} [{4}].</value>
+  </data>
+  <data name="SQL_BulkLoadNonMatchingColumnMapping" xml:space="preserve">
+    <value>Zadaný objekt ColumnMapping se neshoduje s žádným sloupcem ve zdroji ani v cíli.</value>
+  </data>
+  <data name="SQL_BulkLoadNonMatchingColumnName" xml:space="preserve">
+    <value>Zadaný objekt ColumnName {0} se neshoduje s žádným sloupcem ve zdroji dat.</value>
+  </data>
+  <data name="SQL_BulkLoadStringTooLong" xml:space="preserve">
+    <value>Řetězec nebo binární data v tabulce {0}, sloupci {1} by byla zkrácena. Zkrácená hodnota: {2}.</value>
+  </data>
+  <data name="SQL_BulkLoadInvalidTimeout" xml:space="preserve">
+    <value>Hodnota Timeout {0} je menší než 0.</value>
+  </data>
+  <data name="SQL_BulkLoadInvalidVariantValue" xml:space="preserve">
+    <value>Hodnotu nelze převést na hodnotu SqlVariant.</value>
+  </data>
+  <data name="SQL_BulkLoadExistingTransaction" xml:space="preserve">
+    <value>Neočekávaná existující transakce.</value>
+  </data>
+  <data name="SQL_BulkLoadNoCollation" xml:space="preserve">
+    <value>Nepodařilo se získat informace o kolaci sloupce pro cílovou tabulku. Pokud tabulka není v aktuální databázi, musí být název kvalifikovaný pomocí názvu databáze (např. [mydb]. [mytable](např. [mydb]..[mytable]); to platí také pro dočasné tabulky (např. #mytable by se zadala jako tempdb..#mytable).</value>
+  </data>
+  <data name="SQL_BulkLoadConflictingTransactionOption" xml:space="preserve">
+    <value>Nelze zadat SqlBulkCopyOption.UseInternalTransaction a zároveň předat externí transakci.</value>
+  </data>
+  <data name="SQL_BulkLoadInvalidOperationInsideEvent" xml:space="preserve">
+    <value>Funkce nesmí být volána během události.</value>
+  </data>
+  <data name="SQL_BulkLoadMissingDestinationTable" xml:space="preserve">
+    <value>Před voláním této metody musí být nastavena vlastnost DestinationTableName.</value>
+  </data>
+  <data name="SQL_BulkLoadInvalidDestinationTable" xml:space="preserve">
+    <value>Nelze získat přístup k cílové tabulce {0}.</value>
+  </data>
+  <data name="SQL_BulkLoadNotAllowDBNull" xml:space="preserve">
+    <value>Sloupec {0} nepovoluje hodnotu DBNull.Value.</value>
+  </data>
+  <data name="Sql_BulkLoadLcidMismatch" xml:space="preserve">
+    <value>ID národního prostředí {0} zdrojového sloupce {1} a ID národního prostředí {2} cílového sloupce {3} se neshodují.</value>
+  </data>
+  <data name="SQL_BulkLoadPendingOperation" xml:space="preserve">
+    <value>Došlo k pokusu o vyvolání hromadného kopírování pro objekt, pro který existuje nedokončená operace.</value>
+  </data>
+  <data name="SQL_ConnectionDoomed" xml:space="preserve">
+    <value>Požadovanou operaci nelze dokončit, protože připojení bylo přerušeno.</value>
+  </data>
+  <data name="SQL_OpenResultCountExceeded" xml:space="preserve">
+    <value>Byl překročen počet otevřených výsledků.</value>
+  </data>
+  <data name="GT_Disabled" xml:space="preserve">
+    <value>Globální transakce nejsou pro tuto databázi Azure SQL povoleny. Požádejte prosím o pomoc podporu pro databázi Azure SQL.</value>
+  </data>
+  <data name="GT_UnsupportedSysTxVersion" xml:space="preserve">
+    <value>Aktuálně načtená knihovna System.Transactions.dll nepodporuje globální transakce. Upgradujte prosím na .NET Framework 4.6.2 nebo novější.</value>
+  </data>
+  <data name="SQL_ContextConnectionIsUnsupported" xml:space="preserve">
+    <value>Připojení ke kontextu pomocí Microsoft.Data.SqlClient není podporováno.</value>
+  </data>
+  <data name="SQL_StreamWriteNotSupported" xml:space="preserve">
+    <value>Stream nepodporuje zápis.</value>
+  </data>
+  <data name="SQL_StreamReadNotSupported" xml:space="preserve">
+    <value>Stream nepodporuje čtení.</value>
+  </data>
+  <data name="SQL_StreamSeekNotSupported" xml:space="preserve">
+    <value>Stream nepodporuje hledání.</value>
+  </data>
+  <data name="SQL_ExClientConnectionId" xml:space="preserve">
+    <value>ClientConnectionId:{0}</value>
+  </data>
+  <data name="SQL_ExErrorNumberStateClass" xml:space="preserve">
+    <value>Číslo chyby: {0}, stav: {1}, třída: {2}</value>
+  </data>
+  <data name="SQL_ExOriginalClientConnectionId" xml:space="preserve">
+    <value>ClientConnectionId před směrováním:{0}</value>
+  </data>
+  <data name="SQL_ExRoutingDestination" xml:space="preserve">
+    <value>Cíl směrování:{0}</value>
+  </data>
+  <data name="SqlMisc_NullString" xml:space="preserve">
+    <value>Null</value>
+  </data>
+  <data name="SqlMisc_DateTimeOverflowMessage" xml:space="preserve">
+    <value>Přetečení SqlDateTime. Hodnota musí být v rozsahu od 1.1.1753 12:00:00 do 31.12.9999 23:59:59.</value>
+  </data>
+  <data name="SqlMisc_ConversionOverflowMessage" xml:space="preserve">
+    <value>Přetečení převodu</value>
+  </data>
+  <data name="SqlMisc_InvalidArraySizeMessage" xml:space="preserve">
+    <value>Neplatná velikost pole</value>
+  </data>
+  <data name="SqlMisc_InvalidPrecScaleMessage" xml:space="preserve">
+    <value>Neplatná číselná přesnost nebo exponent</value>
+  </data>
+  <data name="SqlMisc_StreamErrorMessage" xml:space="preserve">
+    <value>Při čtení došlo k chybě.</value>
+  </data>
+  <data name="SqlMisc_TruncationMaxDataMessage" xml:space="preserve">
+    <value>Vrácená data mají velikost větší než 2 GB. Pokud chcete získat všechna data, použijte chování příkazu SequentialAccess.</value>
+  </data>
+  <data name="SQL_CannotCreateNormalizer" xml:space="preserve">
+    <value>Nelze vytvořit normalizátor pro {0}.</value>
+  </data>
+  <data name="Sql_InternalError" xml:space="preserve">
+    <value>Vnitřní chyba</value>
+  </data>
+  <data name="ADP_OperationAborted" xml:space="preserve">
+    <value>Operace byla přerušena.</value>
+  </data>
+  <data name="ADP_OperationAbortedExceptionMessage" xml:space="preserve">
+    <value>Operace byla přerušena z důvodu výjimky. (Podrobnosti naleznete u vlastnosti InnerException.)</value>
+  </data>
+  <data name="DbDataAdapter_DeleteCommand" xml:space="preserve">
+    <value>Používá se při provádění metody Update pro odstraněné řádky v objektu DataSet.</value>
+  </data>
+  <data name="DbDataAdapter_InsertCommand" xml:space="preserve">
+    <value>Používá se při provádění metody Update pro nové řádky v objektu DataSet.</value>
+  </data>
+  <data name="DbDataAdapter_SelectCommand" xml:space="preserve">
+    <value>Používá se při provádění příkazu Fill a FillSchema.</value>
+  </data>
+  <data name="DbDataAdapter_UpdateCommand" xml:space="preserve">
+    <value>Používá se při provádění metody Update pro změněné řádky v objektu DataSet.</value>
+  </data>
+  <data name="DbDataAdapter_RowUpdated" xml:space="preserve">
+    <value>Událost aktivovaná při provádění metody Update před každým objektem DataRow.</value>
+  </data>
+  <data name="DbDataAdapter_RowUpdating" xml:space="preserve">
+    <value>Událost aktivovaná při provádění metody Update po každém objektu DataRow.</value>
+  </data>
+  <data name="DbConnectionString_ApplicationName" xml:space="preserve">
+    <value>Název aplikace.</value>
+  </data>
+  <data name="DbConnectionString_AttachDBFilename" xml:space="preserve">
+    <value>Název primárního souboru, včetně úplné cesty, připojitelné databáze.</value>
+  </data>
+  <data name="DbConnectionString_ConnectTimeout" xml:space="preserve">
+    <value>Doba (v sekundách) čekání na server před ukončením pokusu a vygenerování chyby.</value>
+  </data>
+  <data name="DbConnectionString_ConnectionReset" xml:space="preserve">
+    <value>V případě hodnoty true označuje, že stav připojení je při odebrání z fondu obnoven.</value>
+  </data>
+  <data name="DbConnectionString_CurrentLanguage" xml:space="preserve">
+    <value>Název záznamu jazyka serveru SQL Server.</value>
+  </data>
+  <data name="DbConnectionString_DataSource" xml:space="preserve">
+    <value>Označuje název zdroje dat pro připojení.</value>
+  </data>
+  <data name="DbConnectionString_Encrypt" xml:space="preserve">
+    <value>V případě hodnoty true používá SQL Server šifrování SSL pro všechna data odesílaná mezi klientem a serverem, pokud je na serveru nainstalován certifikát.</value>
+  </data>
+  <data name="DbConnectionString_HostNameInCertificate" xml:space="preserve">
+    <value>Název hostitele, který se má očekávat v certifikátu serveru při vyjednávání šifrování, pokud se liší od výchozí hodnoty odvozené z Addr/Address/Server.</value>
+  </data>
+  <data name="DbConnectionString_ServerCertificate" xml:space="preserve">
+    <value>Cesta k souboru certifikátu, který se má porovnat s certifikátem TLS/SSL systému SQL Server</value>
+  </data>
+  <data name="DbConnectionString_Enlist" xml:space="preserve">
+    <value>Relace v prostředí služby Component Services (nebo MTS, pokud používáte systém Microsoft Windows NT) by měly být automaticky zařazeny do globální transakce (kde je to nutné).</value>
+  </data>
+  <data name="DbConnectionString_InitialCatalog" xml:space="preserve">
+    <value>Název úvodního katalogu nebo databáze ve zdroji dat.</value>
+  </data>
+  <data name="DbConnectionString_FailoverPartner" xml:space="preserve">
+    <value>Název nebo síťová adresa instance serveru SQL Server, který funguje jako partner pro předání služeb při selhání.</value>
+  </data>
+  <data name="DbConnectionString_IntegratedSecurity" xml:space="preserve">
+    <value>Zda se jedná o zabezpečené připojení či nikoli.</value>
+  </data>
+  <data name="DbConnectionString_LoadBalanceTimeout" xml:space="preserve">
+    <value>Minimální doba (v sekundách), po jakou má být toto připojení uchováváno ve fondu, než bude zrušeno.</value>
+  </data>
+  <data name="DbConnectionString_IdleTimeout" xml:space="preserve">
+    <value>Maximální doba (v sekundách), po kterou může být připojení ve fondu nevyužité (nečinné), než se zahodí, když je zakázané starší chování při vypršení časového limitu nečinnosti. Hodnota 0 zakáže vypršení platnosti při nečinnosti.</value>
+  </data>
+  <data name="DbConnectionString_MaxPoolSize" xml:space="preserve">
+    <value>Maximální počet připojení povolených ve fondu.</value>
+  </data>
+  <data name="DbConnectionString_MinPoolSize" xml:space="preserve">
+    <value>Minimální počet připojení povolených ve fondu.</value>
+  </data>
+  <data name="DbConnectionString_MultipleActiveResultSets" xml:space="preserve">
+    <value>V případě hodnoty true lze z jednoho připojení vracet a číst více sad výsledků.</value>
+  </data>
+  <data name="DbConnectionString_MultiSubnetFailover" xml:space="preserve">
+    <value>Pokud se vaše aplikace připojuje ke skupině dostupnosti s vysokou dostupností a zotavením po havárii (AlwaysOn) v různých podsítích, nastavení MultiSubnetFailover=Yes nakonfiguruje připojení SqlConnection tak, aby umožňovalo rychlejší zjišťování (aktuálně) aktivního serveru a připojení k němu.</value>
+  </data>
+  <data name="DbConnectionString_TransparentNetworkIPResolution" xml:space="preserve">
+    <value>Pokud se vaše aplikace připojuje do různých sítí, konfiguruje nastavení TransparentNetworkIPResolution=Yes objekt SqlConnection tak, aby bylo zajištěné transparentní rozlišení připojení k aktuálně aktivnímu serveru nezávisle na topologii IP sítě.</value>
+  </data>
+  <data name="DbConnectionString_NetworkLibrary" xml:space="preserve">
+    <value>Síťová knihovna používaná k navázání připojení k instanci serveru SQL Server.</value>
+  </data>
+  <data name="DbConnectionString_PacketSize" xml:space="preserve">
+    <value>Velikost (v bajtech) síťových paketů používaných ke komunikaci s instancí serveru SQL Server.</value>
+  </data>
+  <data name="DbConnectionString_Password" xml:space="preserve">
+    <value>Označuje heslo, které se má používat při připojování ke zdroji dat.</value>
+  </data>
+  <data name="DbConnectionString_PersistSecurityInfo" xml:space="preserve">
+    <value>Je-li nastavena hodnota false, informace citlivé na zabezpečení, například heslo, nebudou vraceny jako součást připojení, pokud je připojení otevřené nebo se někdy vyskytovalo v otevřeném stavu.</value>
+  </data>
+  <data name="DbConnectionString_Pooling" xml:space="preserve">
+    <value>V případě hodnoty true je objekt připojení získán z příslušného fondu nebo je v případě potřeby vytvořen a přidán do příslušného fondu.</value>
+  </data>
+  <data name="DbConnectionString_Replication" xml:space="preserve">
+    <value>Používá SQL Server při replikaci.</value>
+  </data>
+  <data name="DbConnectionString_TransactionBinding" xml:space="preserve">
+    <value>Ukazuje chování spojení připojení k transakci System.Transactions, je-li zapsána.</value>
+  </data>
+  <data name="DbConnectionString_TrustServerCertificate" xml:space="preserve">
+    <value>V případě hodnoty true (a encrypt=true) používá SQL Server šifrování SSL pro všechna data odesílaná mezi klientem a serverem bez ověřování certifikátu serveru.</value>
+  </data>
+  <data name="DbConnectionString_TypeSystemVersion" xml:space="preserve">
+    <value>Označuje, který systém typu serveru bude zprostředkovatel zpřístupňovat prostřednictvím objektu DataReader.</value>
+  </data>
+  <data name="DbConnectionString_UserID" xml:space="preserve">
+    <value>Označuje ID uživatele, které se má používat při připojování ke zdroji dat.</value>
+  </data>
+  <data name="DbConnectionString_UserInstance" xml:space="preserve">
+    <value>Označuje, zda bude připojení přesměrováno na připojení k instanci serveru SQL Server spuštěném v rámci účtu uživatele.</value>
+  </data>
+  <data name="DbConnectionString_WorkstationID" xml:space="preserve">
+    <value>Název pracovní stanice připojující se k serveru SQL Server.</value>
+  </data>
+  <data name="DbConnectionString_ApplicationIntent" xml:space="preserve">
+    <value>Deklaruje typ úlohy aplikace při připojení k serveru.</value>
+  </data>
+  <data name="DbConnectionString_ConnectRetryCount" xml:space="preserve">
+    <value>Počet pokusů o obnovení připojení.</value>
+  </data>
+  <data name="DbConnectionString_ConnectRetryInterval" xml:space="preserve">
+    <value>Prodleva mezi pokusy o obnovení připojení.</value>
+  </data>
+  <data name="DbConnectionString_Authentication" xml:space="preserve">
+    <value>Určuje metodu ověřování pomocí serveru SQL Server.</value>
+  </data>
+  <data name="SqlConnection_AccessToken" xml:space="preserve">
+    <value>Přístupový token pro ověření</value>
+  </data>
+  <data name="SqlConnection_ConnectionString" xml:space="preserve">
+    <value>Informace použité pro připojení k objektu DataSource, například Data Source=x;Initial Catalog=x;Integrated Security=SSPI</value>
+  </data>
+  <data name="SqlConnection_ConnectionTimeout" xml:space="preserve">
+    <value>Hodnota časového limitu aktuálního připojení, část Connect Timeout=X v řetězci ConnectionString.</value>
+  </data>
+  <data name="SqlConnection_Database" xml:space="preserve">
+    <value>Aktuální databáze systému SQL Server, část Initial Catalog=X připojovacího řetězce</value>
+  </data>
+  <data name="SqlConnection_DataSource" xml:space="preserve">
+    <value>Aktuální SqlServer, k němuž je otevřeno připojení, část Data Source=X připojovacího řetězce</value>
+  </data>
+  <data name="SqlConnection_PacketSize" xml:space="preserve">
+    <value>Velikost síťového paketu, část připojovacího řetězce Packet Size=x</value>
+  </data>
+  <data name="SqlConnection_ServerVersion" xml:space="preserve">
+    <value>Verze systému SQL Server, ke kterému přistupuje objekt SqlConnection</value>
+  </data>
+  <data name="SqlConnection_WorkstationId" xml:space="preserve">
+    <value>Identifikátor pracovní stanice, část Workstation ID=x připojovacího řetězce</value>
+  </data>
+  <data name="SqlConnection_StatisticsEnabled" xml:space="preserve">
+    <value>Shromáždit statistiku pro toto připojení.</value>
+  </data>
+  <data name="SqlConnection_ClientConnectionId" xml:space="preserve">
+    <value>Identifikátor GUID představující fyzické připojení</value>
+  </data>
+  <data name="SqlConnection_Credential" xml:space="preserve">
+    <value>ID uživatele a zabezpečené heslo pro ověření</value>
+  </data>
+  <data name="DbConnection_InfoMessage" xml:space="preserve">
+    <value>Událost aktivovaná při obdržení zpráv od objektu DataSource.</value>
+  </data>
+  <data name="DbCommand_CommandText" xml:space="preserve">
+    <value>Text příkazu, který má být proveden.</value>
+  </data>
+  <data name="DbCommand_CommandType" xml:space="preserve">
+    <value>Způsob interpretace vlastnosti CommandText.</value>
+  </data>
+  <data name="DbCommand_Connection" xml:space="preserve">
+    <value>Připojení použité příkazem.</value>
+  </data>
+  <data name="DbCommand_Parameters" xml:space="preserve">
+    <value>Kolekce parametrů.</value>
+  </data>
+  <data name="DbCommand_Transaction" xml:space="preserve">
+    <value>Transakce použitá příkazem.</value>
+  </data>
+  <data name="DbCommand_UpdatedRowSource" xml:space="preserve">
+    <value>Při použití metodou DataAdapter.Update určuje způsob, kterým jsou výsledky příkazu použity na aktuální objekt DataRow.</value>
+  </data>
+  <data name="DbCommand_StatementCompleted" xml:space="preserve">
+    <value>Kdy jsou záznamy ovlivněny daným prováděním příkazu.</value>
+  </data>
+  <data name="SqlCommand_Notification" xml:space="preserve">
+    <value>Hodnoty upozornění použité systémem Microsoft SQL Server</value>
+  </data>
+  <data name="SqlCommand_NotificationAutoEnlist" xml:space="preserve">
+    <value>Automatické zařazení do upozornění použitých systémem Microsoft SQL Server</value>
+  </data>
+  <data name="SqlCommandBuilder_DataAdapter" xml:space="preserve">
+    <value>Vlastnost DataAdapter, pro kterou budou automaticky generovány příkazy SqlCommands</value>
+  </data>
+  <data name="SqlParameter_UnsupportedTVPOutputParameter" xml:space="preserve">
+    <value>ParameterDirection {0} zadaný pro parametr {1} není podporován. Parametry s hodnotou tabulky (table-valued parameter) podporují pouze ParameterDirection.Input.</value>
+  </data>
+  <data name="SqlParameter_DBNullNotSupportedForTVP" xml:space="preserve">
+    <value>Hodnota DBNull parametru {0} není podporována. Parametry s hodnotou tabulek (table-valued parameter) nemohou být DBNull.</value>
+  </data>
+  <data name="SqlParameter_InvalidTableDerivedPrecisionForTvp" xml:space="preserve">
+    <value>Přesnost {0} požadovaná pro odeslání všech hodnot ve sloupci {1} přesahuje maximální podporovanou přesnost {2}. Všechny hodnoty se musí vejít do jedné přesnosti.</value>
+  </data>
+  <data name="SqlParameter_UnexpectedTypeNameForNonStruct" xml:space="preserve">
+    <value>TypeName zadaný pro parametr {0}.  TypeName musí být nastaven pouze pro parametry Structured.</value>
+  </data>
+  <data name="NullSchemaTableDataTypeNotSupported" xml:space="preserve">
+    <value>Sloupec DateType pro pole {0} v tabulce schématu má hodnotu null.  DataType nesmí mít hodnotu null.</value>
+  </data>
+  <data name="InvalidSchemaTableOrdinals" xml:space="preserve">
+    <value>Neplatné pořadové číslo sloupce v tabulce schématu.  Hodnoty ColumnOrdinals, pokud jsou k dispozici, nesmí mít duplicity ani mezery.</value>
+  </data>
+  <data name="SQL_EnumeratedRecordMetaDataChanged" xml:space="preserve">
+    <value>Metadata pro pole {0} záznamu {1} neodpovídala metadatům původního záznamu.</value>
+  </data>
+  <data name="SQL_EnumeratedRecordFieldCountChanged" xml:space="preserve">
+    <value>Počet polí v záznamu {0} neodpovídá počtu v původním záznamu.</value>
+  </data>
+  <data name="SQLUDT_Unexpected" xml:space="preserve">
+    <value>Ve zprostředkovateli dat SqlClient došlo k neočekávané chybě. {0}</value>
+  </data>
+  <data name="SQLUDT_InvalidUdtTypeName" xml:space="preserve">
+    <value>Vlastnost UdtTypeName musí být nastavena pro parametry UDT.</value>
+  </data>
+  <data name="SQLUDT_UnexpectedUdtTypeName" xml:space="preserve">
+    <value>Vlastnost UdtTypeName musí být nastavena pouze pro parametry UDT.</value>
+  </data>
+  <data name="SQLUDT_InvalidSqlType" xml:space="preserve">
+    <value>Zadaný typ není registrován na cílovém serveru.{0}.</value>
+  </data>
+  <data name="SqlUdtReason_NoUdtAttribute" xml:space="preserve">
+    <value>žádný atribut UDT</value>
+  </data>
+  <data name="SqlFileStream_InvalidPath" xml:space="preserve">
+    <value>Název cesty není platný.</value>
+  </data>
+  <data name="SqlFileStream_InvalidParameter" xml:space="preserve">
+    <value>Funkci byl předán neplatný parametr.</value>
+  </data>
+  <data name="SqlFileStream_FileAlreadyInTransaction" xml:space="preserve">
+    <value>Proces nemůže otevřít zadaný soubor, protože byl otevřen v jiné transakci.</value>
+  </data>
+  <data name="SqlFileStream_PathNotValidDiskResource" xml:space="preserve">
+    <value>Název cesty není platný nebo neukazuje na soubor na disku.</value>
+  </data>
+  <data name="SqlDelegatedTransaction_PromotionFailed" xml:space="preserve">
+    <value>Chyba při pokusu o zvýšení úrovně transakce</value>
+  </data>
+  <data name="SqlDependency_HasChanges" xml:space="preserve">
+    <value>Vlastnost umožňující označit, zda je tato závislost neplatná.</value>
+  </data>
+  <data name="SqlDependency_Id" xml:space="preserve">
+    <value>Řetězec, který jedinečně identifikuje tento objekt závislosti.</value>
+  </data>
+  <data name="SqlDependency_OnChange" xml:space="preserve">
+    <value>Událost, pomocí které lze nastavit odběr upozornění na změny.</value>
+  </data>
+  <data name="SqlDependency_AddCommandDependency" xml:space="preserve">
+    <value>K přidání příkazu k existujícímu objektu závislosti</value>
+  </data>
+  <data name="SQLNotify_AlreadyHasCommand" xml:space="preserve">
+    <value>Tento objekt SqlCommand je již spojen s jiným objektem SqlDependency.</value>
+  </data>
+  <data name="SqlDependency_DatabaseBrokerDisabled" xml:space="preserve">
+    <value>SQL Server Service Broker pro aktuální databázi není povolen. Nejsou proto podporována upozornění na výsledky dotazů.  Chcete-li používat upozornění, povolte zprostředkovatele Service Broker pro tuto databázi.</value>
+  </data>
+  <data name="SqlDependency_DefaultOptionsButNoStart" xml:space="preserve">
+    <value>Při používání třídy SqlDependency bez zadání hodnoty možností musí být před provedením příkazu přidaného do instance SqlDependency volána metoda SqlDependency.Start().</value>
+  </data>
+  <data name="SqlDependency_EventNoDuplicate" xml:space="preserve">
+    <value>Událost SqlDependency.OnChange nepodporuje více registrací událostí pro stejného delegáta.</value>
+  </data>
+  <data name="SqlDependency_DuplicateStart" xml:space="preserve">
+    <value>SqlDependency nepodporuje volání metody Start() s jinými připojovacími řetězci, ve kterých je nastaven stejný server, uživatel a databáze ve stejné aplikační doméně.</value>
+  </data>
+  <data name="SqlDependency_IdMismatch" xml:space="preserve">
+    <value>Pro tento klíč neexistuje žádný objekt SqlDependency.</value>
+  </data>
+  <data name="SqlDependency_NoMatchingServerStart" xml:space="preserve">
+    <value>Při používání třídy SqlDependency bez zadání hodnoty možností musí být pro každý server, pro který se provádí příkaz, volána metoda SqlDependency.Start().</value>
+  </data>
+  <data name="SqlDependency_NoMatchingServerDatabaseStart" xml:space="preserve">
+    <value>Byla volána metoda SqlDependency.Start pro server, který se používá pro zpracování příkazu více než jednou, ale neexistuje odpovídající volání metody Start() pro server/uživatele/databázi pro aktuální příkaz.</value>
+  </data>
+  <data name="SqlDependency_InvalidTimeout" xml:space="preserve">
+    <value>Zadaný časový limit je neplatný. Časový limit nesmí být menší než nula.</value>
+  </data>
+  <data name="SqlMetaData_InvalidSqlDbTypeForConstructorFormat" xml:space="preserve">
+    <value>Hodnota dbType {0} je pro tento konstruktor neplatná.</value>
+  </data>
+  <data name="SqlMetaData_NameTooLong" xml:space="preserve">
+    <value>Název je příliš dlouhý.</value>
+  </data>
+  <data name="SqlMetaData_SpecifyBothSortOrderAndOrdinal" xml:space="preserve">
+    <value>Musí být buď zadáno pořadí řazení i řadová číslovka, nebo nesmí být zadána ani jedna z těchto hodnot (SortOrder.Unspecified a -1).  Zadané hodnoty jsou: pořadí (order) = {0}, řadová číslovka (ordinal) = {1}.</value>
+  </data>
+  <data name="SqlProvider_InvalidDataColumnType" xml:space="preserve">
+    <value>Typ sloupce {0} není podporován.  Typ je {1}.</value>
+  </data>
+  <data name="SqlProvider_InvalidDataColumnMaxLength" xml:space="preserve">
+    <value>Velikost sloupce {0} není podporována. Velikost je {1}.</value>
+  </data>
+  <data name="SqlProvider_NotEnoughColumnsInStructuredType" xml:space="preserve">
+    <value>V typu Structured není dostatek polí.  Typy Structured musí mít nejméně jedno pole.</value>
+  </data>
+  <data name="SqlProvider_DuplicateSortOrdinal" xml:space="preserve">
+    <value>Řadová číslovka {0} byla zadána dvakrát.</value>
+  </data>
+  <data name="SqlProvider_MissingSortOrdinal" xml:space="preserve">
+    <value>Nebyla zadána řadová číslovka {0}.</value>
+  </data>
+  <data name="SqlProvider_SortOrdinalGreaterThanFieldCount" xml:space="preserve">
+    <value>Řadová číslovka {0} v poli {1} překračuje celkový počet polí.</value>
+  </data>
+  <data name="IEnumerableOfSqlDataRecordHasNoRows" xml:space="preserve">
+    <value>Ve výčtu SqlDataRecord nejsou žádné záznamy. Pokud chcete odeslat parametr vracející tabulku bez řádků, použijte pro hodnotu odkaz s hodnotou null.</value>
+  </data>
+  <data name="SNI_PN0" xml:space="preserve">
+    <value>Zprostředkovatel HTTP:</value>
+  </data>
+  <data name="SNI_PN1" xml:space="preserve">
+    <value>Zprostředkovatel pojmenovaných kanálů:</value>
+  </data>
+  <data name="SNI_PN2" xml:space="preserve">
+    <value>Zprostředkovatel relací:</value>
+  </data>
+  <data name="SNI_PN3" xml:space="preserve">
+    <value>Podepsat zprostředkovatele</value>
+  </data>
+  <data name="SNI_PN4" xml:space="preserve">
+    <value>Zprostředkovatel sdílené paměti:</value>
+  </data>
+  <data name="SNI_PN5" xml:space="preserve">
+    <value>Zprostředkovatel SMux:</value>
+  </data>
+  <data name="SNI_PN6" xml:space="preserve">
+    <value>Zprostředkovatel SSL:</value>
+  </data>
+  <data name="SNI_PN7" xml:space="preserve">
+    <value>Zprostředkovatel TCP</value>
+  </data>
+  <data name="SNI_PN8" xml:space="preserve">
+    <value>Zprostředkovatel VIA</value>
+  </data>
+  <data name="SNI_PN9" xml:space="preserve">
+    <value>Zprostředkovatel CTAIP</value>
+  </data>
+  <data name="SNI_PN10" xml:space="preserve">
+    <value />
+  </data>
+  <data name="SNI_PN11" xml:space="preserve">
+    <value>Síťová rozhraní SQL</value>
+  </data>
+  <data name="SNI_ERROR_1" xml:space="preserve">
+    <value>Při operaci čtení či zápisu byla zjištěna vstupně-výstupní chyba (I/O).</value>
+  </data>
+  <data name="SNI_ERROR_2" xml:space="preserve">
+    <value>Připojení se ukončilo.</value>
+  </data>
+  <data name="SNI_ERROR_3" xml:space="preserve">
+    <value>Asynchronní operace nejsou podporovány.</value>
+  </data>
+  <data name="SNI_ERROR_4" xml:space="preserve">
+    <value />
+  </data>
+  <data name="SNI_ERROR_5" xml:space="preserve">
+    <value>Našly se neplatné parametry.</value>
+  </data>
+  <data name="SNI_ERROR_6" xml:space="preserve">
+    <value>Zadal se nepodporovaný protokol.</value>
+  </data>
+  <data name="SNI_ERROR_7" xml:space="preserve">
+    <value>Při nastavování protokolu nové relace bylo nalezeno neplatné připojení.</value>
+  </data>
+  <data name="SNI_ERROR_8" xml:space="preserve">
+    <value>Protokol se nepodporuje.</value>
+  </data>
+  <data name="SNI_ERROR_9" xml:space="preserve">
+    <value>Nezdařilo se asociování portu se vstupně-výstupním (I/O) mechanismem dokončení.</value>
+  </data>
+  <data name="SNI_ERROR_10" xml:space="preserve">
+    <value>Soket má hodnotu null</value>
+  </data>
+  <data name="SNI_ERROR_11" xml:space="preserve">
+    <value>Chyba časového limitu</value>
+  </data>
+  <data name="SNI_ERROR_12" xml:space="preserve">
+    <value>Nebyl zadán název serveru.</value>
+  </data>
+  <data name="SNI_ERROR_13" xml:space="preserve">
+    <value>Byla volána metoda TerminateListener().</value>
+  </data>
+  <data name="SNI_ERROR_14" xml:space="preserve">
+    <value>Operační systémy Win9x se nepodporují.</value>
+  </data>
+  <data name="SNI_ERROR_15" xml:space="preserve">
+    <value>Funkce se nepodporuje.</value>
+  </data>
+  <data name="SNI_ERROR_16" xml:space="preserve">
+    <value>Chyba Shared-Memory heap</value>
+  </data>
+  <data name="SNI_ERROR_17" xml:space="preserve">
+    <value>Nelze najít adresu typu ip/ipv6 pro připojení.</value>
+  </data>
+  <data name="SNI_ERROR_18" xml:space="preserve">
+    <value>Připojení bylo uzavřeno druhou stranou.</value>
+  </data>
+  <data name="SNI_ERROR_19" xml:space="preserve">
+    <value>Fyzické připojení není použitelné.</value>
+  </data>
+  <data name="SNI_ERROR_20" xml:space="preserve">
+    <value>Připojení bylo uzavřeno.</value>
+  </data>
+  <data name="SNI_ERROR_21" xml:space="preserve">
+    <value>Je vynuceno šifrování, neexistuje však žádný platný certifikát.</value>
+  </data>
+  <data name="SNI_ERROR_22" xml:space="preserve">
+    <value>Nepovedlo se načíst knihovnu.</value>
+  </data>
+  <data name="SNI_ERROR_23" xml:space="preserve">
+    <value>Nelze otevřít nové vlákno v rámci procesu serveru.</value>
+  </data>
+  <data name="SNI_ERROR_24" xml:space="preserve">
+    <value>Událost nelze odeslat na port dokončení.</value>
+  </data>
+  <data name="SNI_ERROR_25" xml:space="preserve">
+    <value>Řetězec připojení není platný.</value>
+  </data>
+  <data name="SNI_ERROR_26" xml:space="preserve">
+    <value>Chyba při vyhledávání zadaného serveru či instance</value>
+  </data>
+  <data name="SNI_ERROR_27" xml:space="preserve">
+    <value>Chyba při získávání seznamu povolených protokolů z registru</value>
+  </data>
+  <data name="SNI_ERROR_28" xml:space="preserve">
+    <value>Server nepodporuje požadovaný protokol.</value>
+  </data>
+  <data name="SNI_ERROR_29" xml:space="preserve">
+    <value>Pro připojení ke clusterovému serveru není podporována Shared Memory.</value>
+  </data>
+  <data name="SNI_ERROR_30" xml:space="preserve">
+    <value>Neplatný pokus o vazbu k segmentu sdílené paměti</value>
+  </data>
+  <data name="SNI_ERROR_31" xml:space="preserve">
+    <value>Metoda handshake pro šifrování (SSL/TLS) neproběhla úspěšně.</value>
+  </data>
+  <data name="SNI_ERROR_32" xml:space="preserve">
+    <value>Velikost paketu je příliš velká pro operace šifrování a dešifrování SSL.</value>
+  </data>
+  <data name="SNI_ERROR_33" xml:space="preserve">
+    <value>Chyba SSRP</value>
+  </data>
+  <data name="SNI_ERROR_34" xml:space="preserve">
+    <value>Nelze se připojit ke kanálu Shared Memory.</value>
+  </data>
+  <data name="SNI_ERROR_35" xml:space="preserve">
+    <value>Byla zachycena vnitřní výjimka.</value>
+  </data>
+  <data name="SNI_ERROR_36" xml:space="preserve">
+    <value>Knihovna dll Shared Memory používaná k připojení k serveru SQL Server 2000 nebyla nalezena.</value>
+  </data>
+  <data name="SNI_ERROR_37" xml:space="preserve">
+    <value>Klientská knihovna dll Shared Memory serveru SQL Server 2000 je pravděpodobně neplatná nebo poškozena.</value>
+  </data>
+  <data name="SNI_ERROR_38" xml:space="preserve">
+    <value>Nelze otevřít připojení Shared Memory k serveru SQL Server 2000.</value>
+  </data>
+  <data name="SNI_ERROR_39" xml:space="preserve">
+    <value>Připojení sdílené paměti k serveru SQL Server 2000 je buď zakázáno nebo není v tomto počítači k dispozici.</value>
+  </data>
+  <data name="SNI_ERROR_40" xml:space="preserve">
+    <value>Nelze otevřít připojení k serveru SQL Server.</value>
+  </data>
+  <data name="SNI_ERROR_41" xml:space="preserve">
+    <value>Nelze otevřít připojení Shared Memory ke vzdálenému serveru SQL server.</value>
+  </data>
+  <data name="SNI_ERROR_42" xml:space="preserve">
+    <value>Nelze navázat vyhrazené připojení správce (DAC) na výchozím portu. Ujistěte se, že je povolené DAC.</value>
+  </data>
+  <data name="SNI_ERROR_43" xml:space="preserve">
+    <value>Při získávání portu vyhrazeného připojení správce (DAC) došlo k chybě. Ujistěte se, že je spuštěná služba SQL Browser, nebo zkontrolujte číslo portu v protokolu chyb.</value>
+  </data>
+  <data name="SNI_ERROR_44" xml:space="preserve">
+    <value>Nelze vytvořit hlavní název služby (SPN) pro integrované ověřování systému Windows. Možné příčiny jsou nesprávně zadané servery pro volání rozhraní API připojení, selhání vyhledávání DNS (Domain Name System) nebo nedostatek paměti.</value>
+  </data>
+  <data name="SNI_ERROR_47" xml:space="preserve">
+    <value>Připojení k instanci systému SQL Server, která je nakonfigurována s více než 64 IP adresami, není s použitím možnosti připojení MultiSubnetFailover podporováno.</value>
+  </data>
+  <data name="SNI_ERROR_48" xml:space="preserve">
+    <value>Připojení k pojmenované instanci systému SQL Server s použitím možnosti připojení MultiSubnetFailover není podporováno.</value>
+  </data>
+  <data name="SNI_ERROR_49" xml:space="preserve">
+    <value>Připojení k instanci systému SQL Server s použitím možnosti připojení MultiSubnetFailover je podporováno pouze při použití protokolu TCP.</value>
+  </data>
+  <data name="SNI_ERROR_50" xml:space="preserve">
+    <value>Došlo k chybě modulu Local Database Runtime. </value>
+  </data>
+  <data name="SNI_ERROR_51" xml:space="preserve">
+    <value>Při připojení k modulu Local Database Runtime nebyl určen název instance. Zadejte název instance ve formátu (localdb)\instance_name.</value>
+  </data>
+  <data name="SNI_ERROR_52" xml:space="preserve">
+    <value>Nepovedlo se najít instalaci modulu runtime místní databáze Local Database Runtime. Ověřte, zda je produkt SQL Server Express řádně nainstalován a zda je povolena funkce Local Database Runtime.</value>
+  </data>
+  <data name="SNI_ERROR_53" xml:space="preserve">
+    <value>Byla nalezena neplatná konfigurace registru modulu runtime místní databáze Local Database Runtime. Ověřte, zda je produkt SQL Server Express řádně nainstalován.</value>
+  </data>
+  <data name="SNI_ERROR_54" xml:space="preserve">
+    <value>Nebyl nalezen záznam v registru obsahující cestu k souboru SQLUserInstance.dll. Ověřte, zda je funkce Local Database Runtime produktu SQL Server Express řádně nainstalována.</value>
+  </data>
+  <data name="SNI_ERROR_55" xml:space="preserve">
+    <value>Hodnota v registru obsahuje neplatnou cestu k souboru SQLUserInstance.dll. Ověřte, zda je funkce Local Database Runtime produktu SQL Server Express řádně nainstalována.</value>
+  </data>
+  <data name="SNI_ERROR_56" xml:space="preserve">
+    <value>Nelze načíst knihovnu SQLUserInstance.dll z umístění uvedeného v registru. Ověřte, zda je funkce Local Database Runtime produktu SQL Server Express řádně nainstalována.</value>
+  </data>
+  <data name="SNI_ERROR_57" xml:space="preserve">
+    <value>V umístění určeném v registru byla nalezena neplatná knihovna SQLUserInstance.dll. Ověřte, zda je funkce Local Database Runtime produktu SQL Server Express řádně nainstalována.</value>
+  </data>
+  <data name="Snix_Connect" xml:space="preserve">
+    <value>Při vytváření připojení k systému SQL Server došlo k chybě související se sítí nebo s instancí. Server se nenašel nebo nebyl přístupný. Ověřte, zda je název instance správný a zda je SQL Server nakonfigurován tak, aby povoloval vzdálená připojení.</value>
+  </data>
+  <data name="Snix_PreLoginBeforeSuccessfulWrite" xml:space="preserve">
+    <value>Klient nemohl vytvořit připojení, protože během inicializace připojení před přihlášením nastala chyba. Mezi možné příčiny patří následující možnosti: klient se pokusil o připojení k nepodporované verzi serveru SQL Server; server byl příliš zaneprázdněný a nemohl přijímat nová připojení; nebo je na serveru nastaveno omezení zdrojů (nedostatek paměti nebo maximální počet povolených připojení).</value>
+  </data>
+  <data name="Snix_PreLogin" xml:space="preserve">
+    <value>Úspěšně bylo vytvořeno připojení k serveru. Potom však došlo k chybě při vyjednávání metodou handshake před přihlašováním.</value>
+  </data>
+  <data name="Snix_LoginSspi" xml:space="preserve">
+    <value>Úspěšně bylo vytvořeno připojení k serveru. Potom však došlo k chybě při pokusu o získání informací o kontextu zabezpečení/SSPI pro integrované zabezpečené přihlášení.</value>
+  </data>
+  <data name="Snix_Login" xml:space="preserve">
+    <value>Úspěšně bylo vytvořeno připojení k serveru. Potom však došlo k chybě během přihlašování.</value>
+  </data>
+  <data name="Snix_EnableMars" xml:space="preserve">
+    <value>Připojení je otevřeno a přihlášení bylo úspěšné. Potom však došlo k chybě při povolování relace MARS pro toto připojení.</value>
+  </data>
+  <data name="Snix_AutoEnlist" xml:space="preserve">
+    <value>Otevření připojení a přihlášení bylo úspěšné. Potom však došlo k chybě při zařazování připojení do aktuální distribuované transakce.</value>
+  </data>
+  <data name="Snix_GetMarsSession" xml:space="preserve">
+    <value>Nepodařilo se vytvořit relaci MARS při přípravě na odeslání požadavku na server.</value>
+  </data>
+  <data name="Snix_Execute" xml:space="preserve">
+    <value>Při odesílání požadavku na server došlo k chybě na úrovni přenosu.</value>
+  </data>
+  <data name="Snix_Read" xml:space="preserve">
+    <value>Při příjmu výsledků ze serveru došlo k chybě na úrovni přenosu.</value>
+  </data>
+  <data name="Snix_Close" xml:space="preserve">
+    <value>Při čištění připojení došlo k chybě na úrovni přenosu.</value>
+  </data>
+  <data name="Snix_SendRows" xml:space="preserve">
+    <value>Při odesílání informací na server došlo k chybě na úrovni přenosu.</value>
+  </data>
+  <data name="Snix_ProcessSspi" xml:space="preserve">
+    <value>Při vyjednávání SSPI metodou handshake došlo k chybě na úrovni přenosu.</value>
+  </data>
+  <data name="LocalDB_CreateFailed" xml:space="preserve">
+    <value>Local Database Runtime: nelze vytvořit pojmenovanou instanci.</value>
+  </data>
+  <data name="LocalDB_BadConfigSectionType" xml:space="preserve">
+    <value>Local Database Runtime: oddíl system.data.localdb konfiguračního souboru je neznámého typu.</value>
+  </data>
+  <data name="LocalDB_FailedGetDLLHandle" xml:space="preserve">
+    <value>Local Database Runtime: nelze načíst knihovnu SQLUserInstance.dll.</value>
+  </data>
+  <data name="LocalDB_MethodNotFound" xml:space="preserve">
+    <value>V umístění určeném v registru byla nalezena neplatná knihovna SQLUserInstance.dll. Ověřte, zda je funkce Local Database Runtime produktu SQL Server Express řádně nainstalována.</value>
+  </data>
+  <data name="LocalDB_UnobtainableMessage" xml:space="preserve">
+    <value>Nelze získat chybovou zprávu modulu Local Database Runtime.</value>
+  </data>
+  <data name="LocalDB_InvalidVersion" xml:space="preserve">
+    <value>Local Database Runtime: v konfiguračním souboru bylo nalezeno neplatné určení verze instance.</value>
+  </data>
+  <data name="TCE_InvalidKeyEncryptionAlgorithm" xml:space="preserve">
+    <value>Byl zadán neplatný šifrovací algoritmus klíče: „{0}“. Očekávaná hodnota: {1}.</value>
+  </data>
+  <data name="TCE_InvalidKeyEncryptionAlgorithmSysErr" xml:space="preserve">
+    <value>Vnitřní chyba. Byl zadán neplatný šifrovací algoritmus klíče: {0}. Očekávaná hodnota: {1}.</value>
+  </data>
+  <data name="TCE_NullKeyEncryptionAlgorithm" xml:space="preserve">
+    <value>Šifrovací algoritmus klíče nemůže mít hodnotu null.</value>
+  </data>
+  <data name="TCE_NullKeyEncryptionAlgorithmSysErr" xml:space="preserve">
+    <value>Vnitřní chyba. Šifrovací algoritmus klíče nemůže mít hodnotu null.</value>
+  </data>
+  <data name="TCE_EmptyColumnEncryptionKey" xml:space="preserve">
+    <value>Je zadaný prázdný šifrovací klíč sloupce.</value>
+  </data>
+  <data name="TCE_NullColumnEncryptionKey" xml:space="preserve">
+    <value>Šifrovací klíč sloupce nemůže mít hodnotu null.</value>
+  </data>
+  <data name="TCE_EmptyEncryptedColumnEncryptionKey" xml:space="preserve">
+    <value>Vnitřní chyba. Zadal se prázdný šifrovací klíč zašifrovaného sloupce.</value>
+  </data>
+  <data name="TCE_NullEncryptedColumnEncryptionKey" xml:space="preserve">
+    <value>Vnitřní chyba. Šifrovací klíč šifrovaného sloupce nemůže mít hodnotu null.</value>
+  </data>
+  <data name="TCE_LargeCertificatePathLength" xml:space="preserve">
+    <value>Zadaná cesta k certifikátu má {0} bajtů, což překračuje maximální délku {1} bajtů.</value>
+  </data>
+  <data name="TCE_LargeCertificatePathLengthSysErr" xml:space="preserve">
+    <value>Vnitřní chyba. Zadaná cesta k certifikátu má {0} bajtů, což překračuje maximální délku {1} bajtů.</value>
+  </data>
+  <data name="TCE_NullCertificatePath" xml:space="preserve">
+    <value>Cesta k certifikátu nemůže být null. Použijte následující formát: &lt;umístění certifikátu&gt;{2}&lt;úložiště certifikátu&gt;{2}&lt;kryptografický otisk certifikátu&gt;, kde &lt;umístění certifikátu&gt; je {0} nebo {1}.</value>
+  </data>
+  <data name="TCE_NullCertificatePath_Unix" xml:space="preserve">
+    <value>Cesta k certifikátu nemůže být null. Použijte následující formát: &lt;certificate location&gt;{1}&lt;certificate store&gt;{1}&lt;certificate thumbprint&gt;, kde &lt;certificate location&gt; je „{0}“.</value>
+  </data>
+  <data name="TCE_NullCertificatePathSysErr" xml:space="preserve">
+    <value>Vnitřní chyba. Cesta k certifikátu nemůže být null. Použijte následující formát: &lt;umístění certifikátu&gt;{2}&lt;úložiště certifikátu&gt;{2}&lt;kryptografický otisk certifikátu&gt;, kde &lt;umístění certifikátu&gt; je {0} nebo {1}.</value>
+  </data>
+  <data name="TCE_NullCertificatePathSysErr_Unix" xml:space="preserve">
+    <value>Vnitřní chyba. Cesta k certifikátu nemůže být null. Použijte následující formát: &lt;certificate location&gt;{1}&lt;certificate store&gt;{1}&lt;certificate thumbprint&gt;, kde &lt;certificate location&gt; je „{0}“.</value>
+  </data>
+  <data name="TCE_NullCspPath" xml:space="preserve">
+    <value>Cesta k hlavnímu klíči sloupce nemůže být null. Pro klíč uložený ve zprostředkovateli kryptografických služeb Microsoft (CSP) použijte tento formát: &lt;Název zprostředkovatele CSP&gt;{0}&lt;Identifikátor klíče&gt;.</value>
+  </data>
+  <data name="TCE_NullCspPathSysErr" xml:space="preserve">
+    <value>Vnitřní chyba. Cesta k hlavnímu klíči sloupce nemůže být null. Pro klíč uložený ve zprostředkovateli kryptografických služeb Microsoft (CSP) použijte tento formát: &lt;Název zprostředkovatele CSP&gt;{0}&lt;Identifikátor klíče&gt;.</value>
+  </data>
+  <data name="TCE_NullCngPath" xml:space="preserve">
+    <value>Cesta k hlavnímu klíči sloupce nemůže být null. Pro klíč uložený ve zprostředkovateli rozhraní API kryptografických služeb Microsoft nové generace (CNG) použijte tento formát: &lt;Název zprostředkovatele CNG&gt;{0}&lt;Identifikátor klíče&gt;.</value>
+  </data>
+  <data name="TCE_NullCngPathSysErr" xml:space="preserve">
+    <value>Vnitřní chyba. Cesta k hlavnímu klíči sloupce nemůže být null. Pro klíč uložený ve zprostředkovateli rozhraní API kryptografických služeb Microsoft nové generace (CNG) použijte tento formát: &lt;Název zprostředkovatele CNG&gt;{0}&lt;Identifikátor klíče&gt;.</value>
+  </data>
+  <data name="TCE_InvalidCertificatePath" xml:space="preserve">
+    <value>Neplatná cesta k certifikátu: {0}. Použijte následující formát: &lt;umístění certifikátu&gt;{3}&lt;úložiště certifikátu&gt;{3}&lt;kryptografický otisk certifikátu&gt;, kde &lt;umístění certifikátu&gt; je {1} nebo {2}.</value>
+  </data>
+  <data name="TCE_InvalidCertificatePath_Unix" xml:space="preserve">
+    <value>Neplatná cesta k certifikátu: {0}. Použijte následující formát: &lt;certificate location&gt;{2}&lt;certificate store&gt;{2}&lt;certificate thumbprint&gt;, kde &lt;certificate location&gt; je „{1}“.</value>
+  </data>
+  <data name="TCE_InvalidCertificatePathSysErr" xml:space="preserve">
+    <value>Vnitřní chyba. Neplatná cesta k certifikátu: {0}. Použijte následující formát: &lt;umístění certifikátu&gt;{3}&lt;úložiště certifikátu&gt;{3}&lt;kryptografický otisk certifikátu&gt;, kde &lt;umístění certifikátu&gt; je {1} nebo {2}.</value>
+  </data>
+  <data name="TCE_InvalidCertificatePathSysErr_Unix" xml:space="preserve">
+    <value>Vnitřní chyba. Neplatná cesta k certifikátu: {0}. Použijte následující formát: &lt;certificate location&gt;{2}&lt;certificate store&gt;{2}&lt;certificate thumbprint&gt;, kde &lt;certificate location&gt; je „{1}“.</value>
+  </data>
+  <data name="TCE_InvalidCspPath" xml:space="preserve">
+    <value>Neplatná cesta k hlavnímu klíči sloupce: {0}. Pro klíč uložený ve zprostředkovateli kryptografických služeb Microsoft (CSP) použijte tento formát: &lt;Název zprostředkovatele CSP&gt;{1}&lt;Identifikátor klíče&gt;.</value>
+  </data>
+  <data name="TCE_InvalidCspPathSysErr" xml:space="preserve">
+    <value>Vnitřní chyba. Neplatná cesta k hlavnímu klíči sloupce: {0}. Pro klíč uložený ve zprostředkovateli kryptografických služeb Microsoft (CSP) použijte tento formát: &lt;Název zprostředkovatele CSP&gt;{1}&lt;Identifikátor klíče&gt;.</value>
+  </data>
+  <data name="TCE_InvalidCngPath" xml:space="preserve">
+    <value>Neplatná cesta k hlavnímu klíči sloupce: {0}. Pro klíč uložený ve zprostředkovateli rozhraní API kryptografických služeb Microsoft nové generace (CNG) použijte tento formát: &lt;Název zprostředkovatele CNG&gt;{1}&lt;Identifikátor klíče&gt;.</value>
+  </data>
+  <data name="TCE_InvalidCngPathSysErr" xml:space="preserve">
+    <value>Vnitřní chyba. Neplatná cesta k hlavnímu klíči sloupce: {0}. Pro klíč uložený ve zprostředkovateli rozhraní API kryptografických služeb Microsoft nové generace (CNG) použijte tento formát: &lt;Název zprostředkovatele CNG&gt;{1}&lt;Identifikátor klíče&gt;.</value>
+  </data>
+  <data name="TCE_InvalidCertificateLocation" xml:space="preserve">
+    <value>Umístění certifikátu {0} v cestě k certifikátu {1} není platné. Použijte následující formát: &lt;umístění certifikátu&gt;{4}&lt;úložiště certifikátu&gt;{4}&lt;kryptografický otisk certifikátu&gt;, kde &lt;umístění certifikátu&gt; je {2} nebo {3}.</value>
+  </data>
+  <data name="TCE_InvalidCertificateLocation_Unix" xml:space="preserve">
+    <value>Umístění certifikátu {0} v cestě k certifikátu {1} není platné. Použijte následující formát: &lt;certificate location&gt;{3}&lt;certificate store&gt;{3}&lt;certificate thumbprint&gt;, kde &lt;certificate location&gt; je „{2}“.</value>
+  </data>
+  <data name="TCE_InvalidCertificateLocationSysErr" xml:space="preserve">
+    <value>Vnitřní chyba. Umístění certifikátu {0} v cestě k certifikátu {1} není platné. Použijte následující formát: &lt;umístění certifikátu&gt;{4}&lt;úložiště certifikátu&gt;{4}&lt;kryptografický otisk certifikátu&gt;, kde &lt;umístění certifikátu&gt; je {2} nebo {3}.</value>
+  </data>
+  <data name="TCE_InvalidCertificateLocationSysErr_Unix" xml:space="preserve">
+    <value>Vnitřní chyba. Umístění certifikátu {0} v cestě k certifikátu {1} není platné. Použijte následující formát: &lt;certificate location&gt;{3}&lt;certificate store&gt;{3}&lt;certificate thumbprint&gt;, kde &lt;certificate location&gt; je „{2}“.</value>
+  </data>
+  <data name="TCE_InvalidCertificateStore" xml:space="preserve">
+    <value>V cestě k certifikátu {0} je zadané neplatné úložiště certifikátů {1}. Očekávaná hodnota: {2}.</value>
+  </data>
+  <data name="TCE_InvalidCertificateStoreSysErr" xml:space="preserve">
+    <value>Vnitřní chyba. V cestě k certifikátu {0} je zadané neplatné úložiště certifikátů {1}. Očekávaná hodnota: {2}.</value>
+  </data>
+  <data name="TCE_EmptyCertificateThumbprint" xml:space="preserve">
+    <value>V cestě k certifikátu {0} je zadaný prázdný kryptografický otisk certifikátu.</value>
+  </data>
+  <data name="TCE_EmptyCertificateThumbprintSysErr" xml:space="preserve">
+    <value>Vnitřní chyba. V cestě k certifikátu {0} je zadaný prázdný kryptografický otisk certifikátu.</value>
+  </data>
+  <data name="TCE_EmptyCspName" xml:space="preserve">
+    <value>V cestě k hlavnímu klíči sloupce je zadaný prázdný název zprostředkovatele kryptografických služeb Microsoft (CSP): {0}. Pro klíč uložený ve zprostředkovateli kryptografických služeb Microsoft (CSP) použijte tento formát: &lt;Název zprostředkovatele CSP&gt;{1}&lt;Identifikátor klíče&gt;.</value>
+  </data>
+  <data name="TCE_EmptyCspNameSysErr" xml:space="preserve">
+    <value>Vnitřní chyba. V cestě k hlavnímu klíči sloupce je zadaný prázdný název zprostředkovatele kryptografických služeb Microsoft (CSP): {0}. Pro klíč uložený ve zprostředkovateli kryptografických služeb Microsoft (CSP) použijte tento formát: &lt;Název zprostředkovatele CSP&gt;{1}&lt;Identifikátor klíče&gt;.</value>
+  </data>
+  <data name="TCE_EmptyCngName" xml:space="preserve">
+    <value>V cestě k hlavnímu klíči sloupce je zadaný prázdný název zprostředkovatele rozhraní API kryptografických služeb Microsoft nové generace (CNG): {0}. Pro klíč uložený ve zprostředkovateli rozhraní API kryptografických služeb Microsoft nové generace (CNG) použijte tento formát: &lt;Název zprostředkovatele CNG&gt;{1}&lt;Identifikátor klíče&gt;.</value>
+  </data>
+  <data name="TCE_EmptyCngNameSysErr" xml:space="preserve">
+    <value>Vnitřní chyba. V cestě k hlavnímu klíči sloupce je zadaný prázdný název zprostředkovatele rozhraní API kryptografických služeb Microsoft nové generace (CNG): {0}. Pro klíč uložený ve zprostředkovateli rozhraní API kryptografických služeb Microsoft nové generace (CNG) použijte tento formát: &lt;Název zprostředkovatele CNG&gt;{1}&lt;Identifikátor klíče&gt;.</value>
+  </data>
+  <data name="TCE_EmptyCspKeyId" xml:space="preserve">
+    <value>V cestě k hlavnímu klíči sloupce je zadaný prázdný identifikátor klíče: {0}. Pro klíč uložený ve zprostředkovateli kryptografických služeb Microsoft (CSP) použijte tento formát: &lt;Název zprostředkovatele CSP&gt;{1}&lt;Identifikátor klíče&gt;.</value>
+  </data>
+  <data name="TCE_EmptyCspKeyIdSysErr" xml:space="preserve">
+    <value>Vnitřní chyba. V cestě k hlavnímu klíči sloupce je zadaný prázdný identifikátor klíče: {0}. Pro klíč uložený ve zprostředkovateli kryptografických služeb Microsoft (CSP) použijte tento formát: &lt;Název zprostředkovatele CSP&gt;{1}&lt;Identifikátor klíče&gt;.</value>
+  </data>
+  <data name="TCE_EmptyCngKeyId" xml:space="preserve">
+    <value>V cestě k hlavnímu klíči sloupce je zadaný prázdný identifikátor klíče: {0}. Pro klíč uložený ve zprostředkovateli rozhraní API kryptografických služeb Microsoft nové generace (CNG) použijte tento formát: &lt;Název zprostředkovatele CNG&gt;{1}&lt;Identifikátor klíče&gt;.</value>
+  </data>
+  <data name="TCE_EmptyCngKeyIdSysErr" xml:space="preserve">
+    <value>Vnitřní chyba. V cestě k hlavnímu klíči sloupce je zadaný prázdný identifikátor klíče: {0}. Pro klíč uložený ve zprostředkovateli rozhraní API kryptografických služeb Microsoft nové generace (CNG) použijte tento formát: &lt;Název zprostředkovatele CNG&gt;{1}&lt;Identifikátor klíče&gt;.</value>
+  </data>
+  <data name="TCE_InvalidCspName" xml:space="preserve">
+    <value>Neplatný název zprostředkovatele kryptografických služeb Microsoft (CSP): {0}. Ověřte, jestli je název zprostředkovatele CSP v cestě k hlavnímu klíči sloupce {1} platný a nainstalovaný na počítači.</value>
+  </data>
+  <data name="TCE_InvalidCspNameSysErr" xml:space="preserve">
+    <value>Vnitřní chyba. Neplatný název zprostředkovatele kryptografických služeb Microsoft (CSP): {0}. Ověřte, jestli je název zprostředkovatele CSP v cestě k hlavnímu klíči sloupce {1} platný a nainstalovaný na počítači.</value>
+  </data>
+  <data name="TCE_InvalidCspKeyId" xml:space="preserve">
+    <value>Neplatný identifikátor klíče: {0}. Ověřte, jestli je identifikátor klíče v cestě k hlavnímu klíči sloupce {1} platný a je ve zprostředkovateli CSP.</value>
+  </data>
+  <data name="TCE_InvalidCspKeyIdSysErr" xml:space="preserve">
+    <value>Vnitřní chyba. Neplatný identifikátor klíče: {0}. Ověřte, jestli je identifikátor klíče v cestě k hlavnímu klíči sloupce {1} platný a je ve zprostředkovateli CSP.</value>
+  </data>
+  <data name="TCE_InvalidCngKey" xml:space="preserve">
+    <value>Při otevírání klíče rozhraní API kryptografických služeb Microsoft nové generace (CNG) došlo k chybě: {0}. Ověřte, jestli má zprostředkovatel CNG platný název {1}, je na nainstalovaný počítači a existuje klíč {2}.</value>
+  </data>
+  <data name="TCE_InvalidCngKeySysErr" xml:space="preserve">
+    <value>Vnitřní chyba. Při otevírání klíče rozhraní API kryptografických služeb Microsoft nové generace (CNG) došlo k chybě: {0}. Ověřte, jestli má zprostředkovatel CNG platný název {1}, je na nainstalovaný počítači a existuje klíč {2}.</value>
+  </data>
+  <data name="TCE_CertificateNotFound" xml:space="preserve">
+    <value>Certifikát s kryptografickým otiskem {0} se v úložišti certifikátů {1} v umístění certifikátu {2} nenašel.</value>
+  </data>
+  <data name="TCE_CertificateNotFoundSysErr" xml:space="preserve">
+    <value>Certifikát s kryptografickým otiskem {0} se v úložišti certifikátů {1} v umístění certifikátu {2} nenašel. Ověřte, že je cesta k certifikátu v definici hlavního klíče sloupce v databázi správná a že je certifikát správně naimportovaný do umístění/úložiště certifikátu.</value>
+  </data>
+  <data name="TCE_InvalidAlgorithmVersionInEncryptedCEK" xml:space="preserve">
+    <value>Zadaný šifrovací klíč zašifrovaného sloupce obsahuje neplatnou verzi šifrovacího algoritmu „{0}“. Očekávaná verze je „{1}“.</value>
+  </data>
+  <data name="TCE_InvalidCiphertextLengthInEncryptedCEK" xml:space="preserve">
+    <value>Délka šifrovaného textu zadaného šifrovacího klíče šifrovaného sloupce {0} neodpovídá délce šifrovaného textu {1} při použití hlavního klíče sloupce ({2}) v: „{3}“. Šifrovací klíč šifrovaného sloupce může být poškozený nebo zadaná cesta {4} není správná.</value>
+  </data>
+  <data name="TCE_InvalidSignatureInEncryptedCEK" xml:space="preserve">
+    <value>Délka podpisu zadaného šifrovacího klíče šifrovaného sloupce {0} neodpovídá délce podpisu {1} při použití hlavního klíče sloupce ({2}) v: „{3}“. Šifrovací klíč šifrovaného sloupce může být poškozený nebo zadaná cesta {4} není správná.</value>
+  </data>
+  <data name="TCE_InvalidSignature" xml:space="preserve">
+    <value>Zadaný podpis šifrovacího klíče šifrovaného sloupce se neshoduje s podpisem vypočítaným s hlavním klíčem sloupce ({0}) v: „{1}“. Šifrovací klíč šifrovaného sloupce může být poškozený nebo zadaná cesta není správná.</value>
+  </data>
+  <data name="TCE_CertificateWithNoPrivateKey" xml:space="preserve">
+    <value>Certifikát zadaný v cestě ke klíči {0} nemá privátní klíč k šifrování šifrovacího klíče sloupce. Zkontrolujte, že je certifikát správně naimportovaný.</value>
+  </data>
+  <data name="TCE_CertificateWithNoPrivateKeySysErr" xml:space="preserve">
+    <value>Certifikát zadaný v cestě ke klíči {0} nemá privátní klíč k dešifrování šifrovacího klíče sloupce. Zkontrolujte, že je certifikát správně naimportovaný.</value>
+  </data>
+  <data name="TCE_NullColumnEncryptionKeySysErr" xml:space="preserve">
+    <value>Vnitřní chyba. Šifrovací klíč sloupce nemůže mít hodnotu null.</value>
+  </data>
+  <data name="TCE_InvalidKeySize" xml:space="preserve">
+    <value>Šifrovací klíč sloupce se úspěšně dešifroval, ale jeho délka {1} se neshoduje s délkou {2} pro algoritmus {0}. Ověřte šifrovanou hodnotu šifrovacího klíče sloupce v databázi.</value>
+  </data>
+  <data name="TCE_InvalidEncryptionType" xml:space="preserve">
+    <value>Typ šifrování {1} zadaný pro sloupec v databázi není platný nebo je poškozený. Platné typy šifrování pro algoritmus {0} jsou: {2}.</value>
+  </data>
+  <data name="TCE_NullPlainText" xml:space="preserve">
+    <value>Vnitřní chyba. Hodnota prostého textu nemůže být null.</value>
+  </data>
+  <data name="TCE_NullCipherText" xml:space="preserve">
+    <value>Vnitřní chyba. Hodnota šifrovaného textu nemůže být null.</value>
+  </data>
+  <data name="TCE_InvalidCipherTextSize" xml:space="preserve">
+    <value>Zadaný šifrovaný text má neplatnou velikost {0} bajtů, což je méně než minimální vyžadovaná velikost pro šifrování ({1} bajtů).</value>
+  </data>
+  <data name="TCE_InvalidAlgorithmVersion" xml:space="preserve">
+    <value>Zadaná verze {0} šifrovacího algoritmu šifrovaného textu se neshoduje s očekávanou verzí {1} tohoto algoritmu.</value>
+  </data>
+  <data name="TCE_InvalidAuthenticationTag" xml:space="preserve">
+    <value>Zadaný šifrovaný text nemá platnou ověřovací značku.</value>
+  </data>
+  <data name="TCE_NullColumnEncryptionAlgorithm" xml:space="preserve">
+    <value>Vnitřní chyba. Šifrovací algoritmus nemůže být null. Platné algoritmy jsou: {0}.</value>
+  </data>
+  <data name="TCE_UnexpectedDescribeParamFormatParameterMetadata" xml:space="preserve">
+    <value>Vnitřní chyba. Výsledek vrácený z {0} je neplatný. Chybí sada výsledků dotazu metadat parametru.</value>
+  </data>
+  <data name="TCE_UnexpectedDescribeParamFormatAttestationInfo" xml:space="preserve">
+    <value>Vnitřní chyba. Výsledek vrácený z {0} je neplatný. Pro typ enklávy {1} chybí sada výsledků informací o ověření identity. </value>
+  </data>
+  <data name="TCE_InvalidEncryptionKeyOrdinalEnclaveMetadata" xml:space="preserve">
+    <value>Vnitřní chyba. Při naplňování metadat enklávy došlo k chybě. V metadatech šifrování vrácených systémem SQL Server chybí odkazované pořadí šifrovacího klíče sloupce {0}. Maximální pořadí je {1}. </value>
+  </data>
+  <data name="TCE_InvalidEncryptionKeyOrdinalParameterMetadata" xml:space="preserve">
+    <value>Vnitřní chyba. Při naplňování metadat parametru došlo k chybě. V metadatech šifrování vrácených systémem SQL Server chybí odkazované pořadí šifrovacího klíče sloupce {0}. Maximální pořadí je {1}. </value>
+  </data>
+  <data name="TCE_MultipleRowsReturnedForAttestationInfo" xml:space="preserve">
+    <value>Vnitřní chyba. Při parsování výsledků {0} došlo k chybě. Očekává se, že sada výsledků informací o ověřování identity bude obsahovat jen jeden řádek, ale obsahuje jich více.</value>
+  </data>
+  <data name="TCE_ParamEncryptionMetaDataMissing" xml:space="preserve">
+    <value>Vnitřní chyba. V sadě výsledků dotazu vrácené z {0} chybí metadata pro parametr {1} v příkazu nebo proceduře {2}.</value>
+  </data>
+  <data name="TCE_ProcEncryptionMetaDataMissing" xml:space="preserve">
+    <value>Vnitřní chyba. Ve sadě výsledků dotazu, kterou vrátil(a): {0} chybí metadata pro parametry pro příkaz {1} v dávce.</value>
+  </data>
+  <data name="TCE_ColumnMasterKeySignatureVerificationFailed" xml:space="preserve">
+    <value>Podpis, který vrátil SQL Server pro hlavní klíč sloupce zadaný v cestě ke klíči {0}, není platný (neodpovídá vypočítanému podpisu). Vytvořte znovu metadata hlavního klíče sloupce a ujistěte se, že podpis v metadatech se vypočítal pomocí hlavního klíče sloupce, na který metadata odkazují. Pokud se problém nevyřeší, požádejte prosím o pomoc Microsoft.</value>
+  </data>
+  <data name="TCE_ColumnMasterKeySignatureNotFound" xml:space="preserve">
+    <value>Vnitřní chyba. Podpis, který vrátil SQL Server pro hlavní klíč sloupce s podporou enkláv zadaný v cestě ke klíči {0}, nemůže být null ani prázdný.</value>
+  </data>
+  <data name="TCE_UnableToVerifyColumnMasterKeySignature" xml:space="preserve">
+    <value>Nepovedlo se ověřit podpis hlavního klíče sloupce. Chybová zpráva: {0} </value>
+  </data>
+  <data name="TCE_ParamEncryptionFailed" xml:space="preserve">
+    <value>Parametr {0} se nepodařilo zašifrovat.</value>
+  </data>
+  <data name="TCE_ColumnDecryptionFailed" xml:space="preserve">
+    <value>Sloupec {0} se nepodařilo dešifrovat.</value>
+  </data>
+  <data name="TCE_ParamDecryptionFailed" xml:space="preserve">
+    <value>Parametr {0} se nepodařilo dešifrovat.</value>
+  </data>
+  <data name="TCE_UnknownColumnEncryptionAlgorithm" xml:space="preserve">
+    <value>ID šifrovacího algoritmu {0} pro sloupec v databázi není platné nebo je poškozené. Platné algoritmy jsou: {1}.</value>
+  </data>
+  <data name="TCE_UnknownColumnEncryptionAlgorithmId" xml:space="preserve">
+    <value>ID šifrovacího algoritmu {0} pro sloupec v databázi není platné nebo je poškozené. Platná ID šifrovacího algoritmu: {1}.</value>
+  </data>
+  <data name="TCE_UnsupportedNormalizationVersion" xml:space="preserve">
+    <value>Normalizační verze {0} přijatá z {2} není podporovaná. Platné normalizační verze jsou: {1}.</value>
+  </data>
+  <data name="TCE_UnrecognizedKeyStoreProviderName" xml:space="preserve">
+    <value>Šifrovací klíč sloupce se nepodařilo dešifrovat. Neplatný název zprostředkovatele úložiště klíčů: {0}. Název zprostředkovatele úložiště klíčů musí označovat buď systémového zprostředkovatele úložiště klíčů, nebo vlastního registrovaného zprostředkovatele úložiště klíčů. Platné názvy systémových zprostředkovatelů úložiště klíčů jsou: {1}. Platné (aktuálně registrované) názvy vlastních zprostředkovatelů úložiště klíčů jsou: {2}. Ověřte prosím informace o zprostředkovateli úložiště klíčů v definicích hlavních klíčů sloupce v databázi a zkontrolujte, jestli jsou všichni zprostředkovatelé úložiště vlastních klíčů použití ve vaší aplikaci správně zaregistrovaní.</value>
+  </data>
+  <data name="TCE_KeyDecryptionFailedCertStore" xml:space="preserve">
+    <value>Šifrovací klíč sloupce se nepodařilo dešifrovat pomocí zprostředkovatele úložiště klíčů: {0}. Posledních 10 bajtů šifrovacího klíče šifrovaného sloupce je: {1}.</value>
+  </data>
+  <data name="TCE_UntrustedKeyPath" xml:space="preserve">
+    <value>Cesta k hlavnímu klíči sloupce {0}, kterou vrátil server {1}, není důvěryhodná cesta ke klíči.</value>
+  </data>
+  <data name="TCE_KeyDecryptionFailed" xml:space="preserve">
+    <value>Šifrovací klíč sloupce se nepodařilo dešifrovat pomocí zprostředkovatele úložiště klíčů: {0}. Ověřte vlastnosti šifrovacího klíče sloupce a jeho hlavního klíče sloupce ve vaší databázi. Posledních 10 bajtů šifrovacího klíče šifrovaného sloupce je: {1}.</value>
+  </data>
+  <data name="TCE_UnsupportedDatatype" xml:space="preserve">
+    <value>Šifrování a dešifrování datového typu {0} se nepodporuje.</value>
+  </data>
+  <data name="TCE_DecryptionFailed" xml:space="preserve">
+    <value>Dešifrování selhalo. Posledních 10 bajtů šifrovacího klíče šifrovaného sloupce je: {0}. Prvních 10 bajtů šifrovaného textu je: {1}.</value>
+  </data>
+  <data name="TCE_ExceptionWhenGeneratingEnclavePackage" xml:space="preserve">
+    <value>Při generování balíčku, který se má poslat do enklávy, došlo k chybě. Chybová zpráva: {0}</value>
+  </data>
+  <data name="TCE_InvalidKeyIdUnableToCastToUnsignedShort" xml:space="preserve">
+    <value>Vnitřní chyba. Zadané ID klíče {0} není platné. Při převodu ID klíče na unsigned short došlo k chybě. Chybová zpráva: {1}</value>
+  </data>
+  <data name="TCE_InvalidDatabaseIdUnableToCastToUnsignedInt" xml:space="preserve">
+    <value>Vnitřní chyba. Zadané ID databáze {0} není platné. Při převodu ID databáze na unsigned int došlo k chybě. Chybová zpráva: {1}</value>
+  </data>
+  <data name="TCE_InvalidAttestationParameterUnableToConvertToUnsignedInt" xml:space="preserve">
+    <value>Zprostředkovatel enklávy zadal pro typ enklávy {0} neplatné parametry ověření identity. Při převodu hodnoty {1} parametru {2} na unsigned int došlo k chybě. Chybová zpráva: {3}</value>
+  </data>
+  <data name="TCE_InvalidKeyStoreProviderName" xml:space="preserve">
+    <value>Neplatný název zprostředkovatele úložiště klíčů: {0}. Název zprostředkovatele úložiště klíčů musí označovat buď systémového zprostředkovatele úložiště klíčů, nebo vlastního registrovaného zprostředkovatele úložiště klíčů. Platné názvy systémových zprostředkovatelů úložiště klíčů jsou: {1}. Platné (aktuálně registrované) názvy vlastních zprostředkovatelů úložiště klíčů jsou: {2}. Ověřte prosím informace o zprostředkovateli úložiště klíčů v definicích hlavních klíčů sloupce v databázi a zkontrolujte, jestli jsou všichni zprostředkovatelé úložiště vlastních klíčů použití ve vaší aplikaci správně zaregistrovaní.</value>
+  </data>
+  <data name="TCE_FailedToEncryptRegisterRulesBytePackage" xml:space="preserve">
+    <value>Vnitřní chyba.  Nepovedlo se zašifrovat balíček bajtů, který se má poslat do enklávy. Chybová zpráva: {0} </value>
+  </data>
+  <data name="TCE_OffsetOutOfBounds" xml:space="preserve">
+    <value>Vnitřní chyba. Nepovedlo se serializovat klíče, které se mají poslat do enklávy. Počáteční posun určený argumentem {0} pro metodu {1}.{2} je mimo rozsah.</value>
+  </data>
+  <data name="TCE_InsufficientBuffer" xml:space="preserve">
+    <value>Vnitřní chyba. Vyrovnávací paměť určená argumentem {0} pro metodu {1}.{2} nemá dostatek místa.</value>
+  </data>
+  <data name="TCE_ColumnEncryptionKeysNotFound" xml:space="preserve">
+    <value>Vnitřní chyba. Při pokusu poslat klíče enklávě se nenašly šifrovací klíče šifrovaného sloupce.</value>
+  </data>
+  <data name="TCE_NullEnclaveSessionDuringQueryExecution" xml:space="preserve">
+    <value>Vnitřní chyba. Relace enklávy je při spouštění dotazu null. Typ enklávy je {0} a enclaveAttestationUrl je {1}.</value>
+  </data>
+  <data name="TCE_NullEnclavePackageForEnclaveBasedQuery" xml:space="preserve">
+    <value>Vnitřní chyba. Balíček enklávy je při spouštění dotazu založeného na enklávě null. Typ enklávy je {0} a enclaveAttestationUrl je {1}.</value>
+  </data>
+  <data name="TCE_AttestationInfoNotReturnedFromSQLServer" xml:space="preserve">
+    <value>SQL Server nevrátil informace o ověření identity. Typ enklávy je {0} a adresa URL pro ověření identity enklávy je {1}.</value>
+  </data>
+  <data name="TCE_NullArgumentInConstructorInternal" xml:space="preserve">
+    <value>Vnitřní chyba. Při vytváření objektu typu {1} se zadal argument {0} s hodnotou null. Argument {0} nemůže mít hodnotu null.</value>
+  </data>
+  <data name="TCE_EmptyArgumentInConstructorInternal" xml:space="preserve">
+    <value>Vnitřní chyba. Při vytváření objektu typu {1} se zadal prázdný argument {0}. Argument {0} nemůže být prázdný.</value>
+  </data>
+  <data name="TCE_NullArgumentInternal" xml:space="preserve">
+    <value>Vnitřní chyba. Argument {0} nemůže být při spouštění metody {1}.{2} null.</value>
+  </data>
+  <data name="TCE_EmptyArgumentInternal" xml:space="preserve">
+    <value>Vnitřní chyba. Argument {0} nemůže být při spouštění metody {1}.{2} prázdný.</value>
+  </data>
+  <data name="TCE_DbConnectionString_EnclaveAttestationUrl" xml:space="preserve">
+    <value>Určuje koncový bod služby ověření identity enklávy, pomocí kterého se ověří, jestli enkláva nakonfigurovaná v instanci systému SQL Server pro výpočty se sloupci databáze šifrovanými funkcí Always Encrypted je platná a zabezpečená.</value>
+  </data>
+  <data name="TCE_NoAttestationUrlSpecifiedForEnclaveBasedQuerySpDescribe" xml:space="preserve">
+    <value>Při čtení sady výsledků dotazu {0} došlo k chybě. V připojovacím řetězci se nezadala adresa URL pro ověření identity, ale dotaz vyžaduje výpočty v enklávě.  Typ enklávy je {1}. </value>
+  </data>
+  <data name="TCE_NoAttestationUrlSpecifiedForEnclaveBasedQueryGeneratingEnclavePackage" xml:space="preserve">
+    <value>Při generování balíčku enklávy došlo k chybě. V připojovacím řetězci se nezadala adresa URL pro ověření identity, ale dotaz vyžaduje výpočty v enklávě.  Typ enklávy je {0}. </value>
+  </data>
+  <data name="TCE_EnclaveTypeNullForEnclaveBasedQuery" xml:space="preserve">
+    <value>Vnitřní chyba. Při spouštění dotazu, který vyžaduje výpočty v enklávě, je typ enklávy přijatý ze systému SQL Server null nebo prázdný.</value>
+  </data>
+  <data name="TCE_AzureAttestationExtensionNotFound" xml:space="preserve">
+    <value>Protokol ověření identity AAS vyžaduje Microsoft.Data.SqlClient.Extensions. Balíček Azure ve stejné verzi jako Microsoft.Data.SqlClient. Přidejte nebo aktualizujte odkaz na tento balíček, nebo v připojovací řetězec zadejte jiný protokol ověření identity.</value>
+  </data>
+  <data name="TCE_EnclaveProviderNotFound" xml:space="preserve">
+    <value>Pro typu enklávy {0} a protokol ověření identity {1} se nenašel žádný zprostředkovatel enklávy. Zadejte prosím v připojovacím řetězci správný protokol ověření identity. </value>
+  </data>
+  <data name="TCE_NullEnclaveSessionReturnedFromProvider" xml:space="preserve">
+    <value>Nepovedlo se komunikovat s enklávou. Od zprostředkovatele enklávy byly přijaty informace o relaci enklávy, které jsou null. Typ enklávy je {0} a adresa URL pro ověření identity enklávy je {1}.</value>
+  </data>
+  <data name="TCE_ParamInvalidForceColumnEncryptionSetting" xml:space="preserve">
+    <value>Pro {3} ({1}) nejde nastavit {0}, protože šifrování není pro příkaz nebo proceduru {2} povolené.</value>
+  </data>
+  <data name="TCE_ParamUnExpectedEncryptionMetadata" xml:space="preserve">
+    <value>Příkaz nebo procedura {1} se nedá spustit, protože pro:{3} ({0}) bylo nastavené {2} a databáze očekává, že se tento parametr pošle jako prostý text. Může to být důsledek chyby v konfiguraci.</value>
+  </data>
+  <data name="TCE_NotSupportedByServer" xml:space="preserve">
+    <value>Používaná instance {0} nepodporuje šifrování sloupce.</value>
+  </data>
+  <data name="TCE_EnclaveComputationsNotSupported" xml:space="preserve">
+    <value>V připojovacím řetězci jste zadali adresu URL a protokol ověřování identity enklávy, ale použitý SQL Server nepodporuje výpočty založené na enklávě. Další podrobnosti najdete na https://go.microsoft.com/fwlink/?linkid=2157649.</value>
+  </data>
+  <data name="TCE_AttestationURLNotSupported" xml:space="preserve">
+    <value>V připojovacím řetězci jste zadali adresu URL ověřování identity enklávy, ale použitý SQL Server nepodporuje výpočty založené na enklávě. Další podrobnosti najdete na https://go.microsoft.com/fwlink/?linkid=2157649.</value>
+  </data>
+  <data name="TCE_AttestationProtocolNotSupported" xml:space="preserve">
+    <value>V připojovacím řetězci jste zadali protokol ověřování identity, ale použitý SQL Server nepodporuje výpočty založené na enklávě. Další podrobnosti najdete na https://go.microsoft.com/fwlink/?linkid=2157649.</value>
+  </data>
+  <data name="TCE_EnclaveTypeNotReturned" xml:space="preserve">
+    <value>V připojovacím řetězci jste zadali adresu URL pro ověření identity enklávy, ale SQL Server nevrátil typ enklávy. Ujistěte se prosím, že máte v instanci správně nakonfigurovaný typ enklávy. Další podrobnosti najdete na https://go.microsoft.com/fwlink/?linkid=2157649</value>
+  </data>
+  <data name="TCE_BatchedUpdateColumnEncryptionSettingMismatch" xml:space="preserve">
+    <value>Hodnota {0} musí být při provádění dávkových aktualizací u všech příkazů identické ({1}, {2}, {3} {4}).</value>
+  </data>
+  <data name="TCE_StreamNotSupportOnEncryptedColumn" xml:space="preserve">
+    <value>Načtení šifrovaného sloupce {0} jako {1} se nepodporuje.</value>
+  </data>
+  <data name="TCE_SequentialAccessNotSupportedOnEncryptedColumn" xml:space="preserve">
+    <value>Načtení šifrovaného sloupce {0} s {1} se nepodporuje.</value>
+  </data>
+  <data name="TCE_CanOnlyCallOnce" xml:space="preserve">
+    <value>Zprostředkovatele úložišť klíčů nejde nastavit víckrát než jednou.</value>
+  </data>
+  <data name="TCE_NullCustomKeyStoreProviderDictionary" xml:space="preserve">
+    <value>Slovník zprostředkovatelů úložišť šifrovacích klíčů sloupce nemůže mít hodnotu null. Očekává se hodnota jiná než null.</value>
+  </data>
+  <data name="TCE_InvalidCustomKeyStoreProviderName" xml:space="preserve">
+    <value>Neplatný název zprostředkovatele úložiště klíčů {0}. Předpona {1} je rezervovaná pro systémové zprostředkovatele úložiště klíčů.</value>
+  </data>
+  <data name="TCE_NullProviderValue" xml:space="preserve">
+    <value>Pro zprostředkovatele úložiště klíčů {0} je zadaný odkaz null. Očekává se hodnota jiná než null.</value>
+  </data>
+  <data name="TCE_EmptyProviderName" xml:space="preserve">
+    <value>Je zadaný neplatný název zprostředkovatele úložiště klíčů. Názvy zprostředkovatelů úložišť klíčů nemůžou být null ani prázdné.</value>
+  </data>
+  <data name="TCE_SqlCommand_ColumnEncryptionSetting" xml:space="preserve">
+    <value>Nastavení šifrování sloupce pro příkaz. Přepíše výchozí úroveň připojení.</value>
+  </data>
+  <data name="TCE_DbConnectionString_ColumnEncryptionSetting" xml:space="preserve">
+    <value>Výchozí nastavení šifrování sloupce pro všechny příkazy v rámci připojení</value>
+  </data>
+  <data name="TCE_SqlConnection_TrustedColumnMasterKeyPaths" xml:space="preserve">
+    <value>Objekt slovníku obsahující názvy systémů SQL Server a jejich důvěryhodné cesty k hlavnímu klíči sloupce</value>
+  </data>
+  <data name="SQLROR_RecursiveRoutingNotSupported" xml:space="preserve">
+    <value>Došlo k příliš mnoha přesměrováním. Na jedno přihlášení se povoluje jenom tento počet přesměrování: {0}.</value>
+  </data>
+  <data name="SQLROR_FailoverNotSupported" xml:space="preserve">
+    <value>Připojení k zrcadlené instanci systému SQL Server s použitím možnosti připojení ApplicationIntent ReadOnly není podporováno.</value>
+  </data>
+  <data name="SQLROR_InvalidRoutingInfo" xml:space="preserve">
+    <value>Byly přijaty neplatné informace o směrování.</value>
+  </data>
+  <data name="SQLROR_InvalidEnhancedRoutingInfo" xml:space="preserve">
+    <value>Byly přijaty neplatné informace o rozšířeném směrování.</value>
+  </data>
+  <data name="SQLROR_TimeoutAfterRoutingInfo" xml:space="preserve">
+    <value>Server poskytl informace o směrování, ale časový limit již vypršel.</value>
+  </data>
+  <data name="SQLCR_InvalidConnectRetryCountValue" xml:space="preserve">
+    <value>Neplatná hodnota atributu ConnectRetryCount (platný rozsah hodnot: 0–255).</value>
+  </data>
+  <data name="SQLCR_InvalidConnectRetryIntervalValue" xml:space="preserve">
+    <value>Neplatná hodnota atributu ConnectRetryInterval (platný rozsah hodnot: 1–60).</value>
+  </data>
+  <data name="SQLCR_NextAttemptWillExceedQueryTimeout" xml:space="preserve">
+    <value>Další pokus o opětovné připojení překročí časový limit dotazu. Opětovné připojení se ukončilo.</value>
+  </data>
+  <data name="SQLCR_EncryptionChanged" xml:space="preserve">
+    <value>Server během pokusu o obnovení připojení nezachoval šifrování SSL. Připojení nezle obnovit.</value>
+  </data>
+  <data name="SQLCR_TDSVersionNotPreserved" xml:space="preserve">
+    <value>Server nezachoval přesnou verzi klienta TDS požadovanou během pokusu o obnovení. Připojení nelze obnovit.</value>
+  </data>
+  <data name="SQLCR_AllAttemptsFailed" xml:space="preserve">
+    <value>Připojení bylo přerušeno a nedá se obnovit.  Ovladač klienta se jednou či vícekrát pokusil připojení obnovit, ale žádný pokus nebyl úspěšný.  Zvyšte počet pokusů o obnovení připojení zvýšením hodnoty atributu ConnectRetryCount.</value>
+  </data>
+  <data name="SQLCR_UnrecoverableServer" xml:space="preserve">
+    <value>Připojení bylo přerušeno a nedá se obnovit.  Server označil připojení jako neobnovitelné.  Nebyl proveden žádný pokus o obnovení připojení.</value>
+  </data>
+  <data name="SQLCR_UnrecoverableClient" xml:space="preserve">
+    <value>Připojení bylo přerušeno a nedá se obnovit.  Ovladač klienta označil připojení jako neobnovitelné.  Nebyl proveden žádný pokus o obnovení připojení.</value>
+  </data>
+  <data name="SQLCR_NoCRAckAtReconnection" xml:space="preserve">
+    <value>Server neuznal pokus o obnovení. Připojení nelze obnovit.</value>
+  </data>
+  <data name="DbConnectionString_VectorTypeSupport" xml:space="preserve">
+    <value>Úroveň podpory vektorového typu, která se má vyjednat se serverem</value>
+  </data>
+  <data name="DbConnectionString_PoolBlockingPeriod" xml:space="preserve">
+    <value>Definuje chování v období blokování pro fond připojení.</value>
+  </data>
+  <data name="TCE_SqlConnection_ColumnEncryptionQueryMetadataCacheEnabled" xml:space="preserve">
+    <value>Definuje, zda je povolené ukládání metadat dotazu do mezipaměti.</value>
+  </data>
+  <data name="TCE_SqlConnection_ColumnEncryptionKeyCacheTtl" xml:space="preserve">
+    <value>Definuje hodnotu time-to-live pro záznamy v mezipaměti šifrovacího klíče sloupce.</value>
+  </data>
+  <data name="SQL_Timeout_Execution" xml:space="preserve">
+    <value>Časový limit provedení vypršel.  Před dokončením operace vypršel časový limit nebo server neodpovídá.</value>
+  </data>
+  <data name="AttestationTokenSignatureValidationFailed" xml:space="preserve">
+    <value>Ověření tokenu ověření identity se nezdařilo. Podpis tokenu neodpovídá vypočítanému podpisu s využitím veřejného klíče načteného z koncového bodu veřejného klíče ověření identity v {0}. Ověřte mapování DNS pro koncový bod. Další podrobnosti najdete na https://go.microsoft.com/fwlink/?linkid=2157649. Pokud je to správně, obraťte se na oddělení služeb zákazníkům.</value>
+  </data>
+  <data name="EnclaveRetrySleepInSecondsValueException" xml:space="preserve">
+    <value>Při opakovaném pokusu o stažení kořenového certifikátu HGS po počátečním požadavku došlo k vnitřní chybě. Obraťte se na služby zákaznické podpory.</value>
+  </data>
+  <data name="EnclaveSessionInvalidationFailed" xml:space="preserve">
+    <value>Interní chyba. Požadovanou relaci enklávy nelze zneplatnit, protože v mezipaměti neexistuje. Obraťte se na služby zákaznické podpory.</value>
+  </data>
+  <data name="ExpiredAttestationToken" xml:space="preserve">
+    <value>Ověření tokenu ověření identity se nezdařilo. Platnost tokenu přijatého z SQL Server vypršela. Obraťte se na služby zákaznické podpory.</value>
+  </data>
+  <data name="FailToCreateEnclaveSession" xml:space="preserve">
+    <value>Nepovedlo se vytvořit relaci enklávy, protože server ověření identity je zaneprázdněný.</value>
+  </data>
+  <data name="FailToParseAttestationInfo" xml:space="preserve">
+    <value>Ověření informací o ověření identity se nezdařilo. Informace o ověření identity jsou v neplatném formátu. Obraťte se na služby zákaznické podpory. Podrobnosti o chybě: „{0}“.</value>
+  </data>
+  <data name="FailToParseAttestationToken" xml:space="preserve">
+    <value>Ověření tokenu ověření identity se nezdařilo. Token má neplatný formát. Obraťte se na služby zákaznické podpory. Podrobnosti o chybě: „{0}“.</value>
+  </data>
+  <data name="GetAttestationSigningCertificateFailedInvalidCertificate" xml:space="preserve">
+    <value>Služba ověření identity vrátila kořenový certifikát HGS s vypršenou platností pro adresu URL ověření identity {0}. Zkontrolujte kořenový certifikát služby HGS nakonfigurovaný pro vaši instanci HGS. Další podrobnosti najdete na https://go.microsoft.com/fwlink/?linkid=2160553.</value>
+  </data>
+  <data name="GetAttestationSigningCertificateRequestFailedFormat" xml:space="preserve">
+    <value>Získaný kořenový certifikát HGS pro adresu URL ověření identity {0} má neplatný formát. Ověřte, že je adresa URL ověření identity správná a že je server HGS online a plně inicializovaný. Další podrobnosti najdete na https://go.microsoft.com/fwlink/?linkid=2160553. Pokud chcete získat další podporu, obraťte se na oddělení služeb zákazníkům. Podrobnosti o chybě: {1}.</value>
+  </data>
+  <data name="GetAttestationTokenSigningKeysFailed" xml:space="preserve">
+    <value>Ověření tokenu ověření identity se nezdařilo. Nelze načíst veřejný klíč z koncového bodu veřejného klíče ověření identity nebo má načtený klíč neplatný formát. Podrobnosti o chybě: „{0}“.</value>
+  </data>
+  <data name="GetSharedSecretFailed" xml:space="preserve">
+    <value>Ověření podpisu klíče Diffie-Hellman enklávy se nezdařilo. Obraťte se na služby zákaznické podpory.</value>
+  </data>
+  <data name="InvalidArgumentToBase64UrlDecoder" xml:space="preserve">
+    <value>Ověření tokenu ověření identity se nezdařilo kvůli chybě při dekódování veřejného klíče enklávy získaného z SQL Server. Obraťte se na služby zákaznické podpory.</value>
+  </data>
+  <data name="InvalidArgumentToSHA256" xml:space="preserve">
+    <value>Ověření tokenu ověření identity selhalo kvůli chybě při výpočtu hodnoty hash veřejného klíče enklávy získaného z SQL Server. Obraťte se na služby zákaznické podpory.</value>
+  </data>
+  <data name="InvalidAttestationToken" xml:space="preserve">
+    <value>Ověření tokenu ověření identity se během ověřování podpisu nezdařilo. Výjimka: „{0}“.</value>
+  </data>
+  <data name="InvalidClaimInAttestationToken" xml:space="preserve">
+    <value>Ověření tokenu ověření identity se nezdařilo. Deklarace identity {0} v tokenu má neplatnou hodnotu {1}. Ověřte zásady ověření identity. Další podrobnosti najdete na https://go.microsoft.com/fwlink/?linkid=2157649. Pokud jsou zásady správné, obraťte se na oddělení služeb zákazníkům.</value>
+  </data>
+  <data name="MissingClaimInAttestationToken" xml:space="preserve">
+    <value>Ověření tokenu ověření identity se nezdařilo. V tokenu chybí deklarace identity {0}. Ověřte zásady ověření identity. Další podrobnosti najdete na https://go.microsoft.com/fwlink/?linkid=2157649. Pokud jsou zásady správné, obraťte se na oddělení služeb zákazníkům.</value>
+  </data>
+  <data name="VerifyEnclaveDebuggable" xml:space="preserve">
+    <value>Nepovedlo se zkontrolovat, jestli je enkláva spuštěná v produkčním režimu. Obraťte se na služby zákaznické podpory.</value>
+  </data>
+  <data name="VerifyEnclavePolicyFailedFormat" xml:space="preserve">
+    <value>Zásady enklávy se nepovedlo ověřit kvůli rozdílu mezi očekávanými a skutečnými hodnotami zásad pro vlastnost {0}. Skutečnost: {1}, očekáváno: {2}. Další podrobnosti najdete na https://go.microsoft.com/fwlink/?linkid=2160553.</value>
+  </data>
+  <data name="VerifyEnclaveReportFailed" xml:space="preserve">
+    <value>Ověření podpisu sestavy enklávy se nezdařilo. Podpis sestavy neodpovídá podpisu vypočítanému pomocí kořenového certifikátu HGS. Ověřte mapování DNS pro koncový bod. Další podrobnosti najdete na https://go.microsoft.com/fwlink/?linkid=2160553. Pokud je to správně, obraťte se na oddělení služeb zákazníkům.</value>
+  </data>
+  <data name="VerifyEnclaveKeyBindingFailed" xml:space="preserve">
+    <value>Ověření identity enklávy se nezdařilo, protože podepsaná sestava enklávy nebyla svázána s veřejným klíčem enklávy použitým k vytvoření relace. Veřejný klíč enklávy musí odpovídat hodnotě potvrzené podepsanou sestavou – další podrobnosti najdete na https://go.microsoft.com/fwlink/?linkid=2160553. Pokud je to správně, obraťte se na oddělení služeb zákazníkům.</value>
+  </data>
+  <data name="VerifyEnclaveReportFormatFailed" xml:space="preserve">
+    <value>Sestava enklávy přijatá z SQL Server nemá správný formát. Obraťte se na služby zákaznické podpory.</value>
+  </data>
+  <data name="VerifyHealthCertificateChainFormat" xml:space="preserve">
+    <value>Nepovedlo se vytvořit řetěz důvěryhodnosti mezi sestavou stavu hostitele enklávy a kořenovým certifikátem HGS pro adresu URL ověření identity {0} se stavem {1}. Ověřte, že adresa URL ověření identity odpovídá adrese URL nakonfigurované v systému SQL Server. Další podrobnosti najdete na https://go.microsoft.com/fwlink/?linkid=2160553. Pokud klient i SQL Server používají stejnou službu ověření identity, obraťte se na oddělení služeb zákazníkům.</value>
+  </data>
+  <data name="TCE_DbConnectionString_AttestationProtocol" xml:space="preserve">
+    <value>Určuje protokol ověření identity pro odpovídající službu ověření identity enklávy.</value>
+  </data>
+  <data name="TCE_DbConnectionString_IPAddressPreference" xml:space="preserve">
+    <value>Určuje předvolbu IP adresy při připojování k instancím SQL.</value>
+  </data>
+  <data name="TCE_EnclaveTypeNotSupported" xml:space="preserve">
+    <value>Typ enklávy {0} vrácený ze serveru není podporován.</value>
+  </data>
+  <data name="TCE_AttestationProtocolNotSupportEnclaveType" xml:space="preserve">
+    <value>Nepovedlo se inicializovat připojení. Protokol ověření identity {0} nepodporuje typ enklávy {1}.</value>
+  </data>
+  <data name="TCE_AttestationProtocolNotSpecifiedForGeneratingEnclavePackage" xml:space="preserve">
+    <value>Při generování balíčku enklávy došlo k chybě. V připojovacím řetězci nebyl zadán protokol ověření identity, ale dotaz vyžaduje výpočty v enklávě.</value>
+  </data>
+  <data name="SQLUDT_InvalidSize" xml:space="preserve">
+    <value>Velikost UDT musí být menší než {1}, velikost: {0}</value>
+  </data>
+  <data name="SEC_ProtocolWarning" xml:space="preserve">
+    <value>Upozornění zabezpečení: Vyjednaný protokol {0} je nezabezpečený protokol a je podporován pouze z důvodu zpětné kompatibility. Doporučená verze protokolu je TLS 1.2 a novější.</value>
+  </data>
+  <data name="net_invalid_enum" xml:space="preserve">
+    <value>Zadaná hodnota není ve výčtu {0} platná.</value>
+  </data>
+  <data name="SQL_BulkLoadInvalidOrderHint" xml:space="preserve">
+    <value>Zadané informace o pořadí sloupců nejsou platné.</value>
+  </data>
+  <data name="SQL_BulkLoadOrderHintDuplicateColumn" xml:space="preserve">
+    <value>Sloupec {0} byl zadán více než jednou.</value>
+  </data>
+  <data name="SQL_BulkLoadOrderHintInvalidColumn" xml:space="preserve">
+    <value>Seřazený sloupec {0} není v cílové tabulce platný.</value>
+  </data>
+  <data name="SQL_BulkLoadUnspecifiedSortOrder" xml:space="preserve">
+    <value>V informacích o pořadí sloupců nemůže být nezadané pořadí řazení.</value>
+  </data>
+  <data name="SQL_UnsupportedAuthenticationSpecified" xml:space="preserve">
+    <value>V tomto kontextu je zadáno nepodporované ověřování: {0}</value>
+  </data>
+  <data name="SQL_SettingInteractiveWithCredential" xml:space="preserve">
+    <value>Pokud je nastavená vlastnost Credential, nejde použít možnost Authentication=Active Directory Interactive.</value>
+  </data>
+  <data name="SQL_SettingCredentialWithInteractive" xml:space="preserve">
+    <value>Pokud je v připojovacím řetězci nastavená možnost Authentication=Active Directory Interactive, nejde nastavit vlastnost Credential.</value>
+  </data>
+  <data name="SqlConnection_ServerProcessId" xml:space="preserve">
+    <value>ID procesu serveru (SPID) aktivního připojení</value>
+  </data>
+  <data name="SQL_SettingCredentialWithDeviceFlow" xml:space="preserve">
+    <value>Pokud je v připojovacím řetězci nastavená možnost Authentication=Active Directory Device Code Flow, nejde nastavit vlastnost Credential.</value>
+  </data>
+  <data name="SQL_SettingCredentialWithNonInteractive" xml:space="preserve">
+    <value>Pokud bylo v připojovacím řetězci zadáno nastavení Authentication={0}, nejde nastavit vlastnost Credential.</value>
+  </data>
+  <data name="SQL_SettingDeviceFlowWithCredential" xml:space="preserve">
+    <value>Pokud je nastavená vlastnost Credential, nejde použít možnost Authentication=Active Directory Device Code Flow.</value>
+  </data>
+  <data name="SQL_SettingNonInteractiveWithCredential" xml:space="preserve">
+    <value>Pokud je nastavená vlastnost Credential, nejde použít možnost Authentication={0}.</value>
+  </data>
+  <data name="SqlDependency_UnexpectedValueOnDeserialize" xml:space="preserve">
+    <value>Při deserializaci byl zjištěn neočekávaný typ.</value>
+  </data>
+  <data name="SqlRetryLogic_InvalidRange" xml:space="preserve">
+    <value>Hodnota {0} je mimo rozsah. Musí být v rozmezí od {1} do {2}.</value>
+  </data>
+  <data name="SqlRetryLogic_RetryCanceled" xml:space="preserve">
+    <value>Opakování bylo zrušeno při pokusu {0}.</value>
+  </data>
+  <data name="SqlRetryLogic_RetryExceeded" xml:space="preserve">
+    <value>Počet opakování překročil maximální počet {0} pokusů.</value>
+  </data>
+  <data name="SqlRetryLogic_InvalidMinMaxPair" xml:space="preserve">
+    <value>{0} není menší než {1}; {2} nemůže být větší než {3}.</value>
+  </data>
+  <data name="Arg_ArrayPlusOffTooSmall" xml:space="preserve">
+    <value>Cílové pole není dostatečně dlouhé, aby bylo možné zkopírovat všechny položky v kolekci. Zkontrolujte index a délku pole.</value>
+  </data>
+  <data name="Arg_RankMultiDimNotSupported" xml:space="preserve">
+    <value>Pro požadovanou akci jsou podporována jen jednorozměrná pole.</value>
+  </data>
+  <data name="ArgumentOutOfRange_NeedNonNegNum" xml:space="preserve">
+    <value>Vyžaduje se nezáporné číslo.</value>
+  </data>
+  <data name="SQL_ParameterDirectionInvalidForOptimizedBinding" xml:space="preserve">
+    <value>Pokud je u nadřazeného příkazu povolena vlastnost EnableOptimizedParameterBinding, parametr {0} nemůže mít hodnotu Direction Output nebo InputOutput.</value>
+  </data>
+  <data name="SQL_PrepareNotSupportedForOptimizedBinding" xml:space="preserve">
+    <value>Pokud je povolená možnost EnableOptimizedParameterBinding, Prepare není podporované. Vytvořte nový SqlCommand a buď před jeho prvním provedením nastavte EnableOptimizedParameterBinding na false, nebo ho proveďte bez volání Prepare.</value>
+  </data>
+  <data name="AAD_Token_Retrieving_Timeout" xml:space="preserve">
+    <value>Při načítání přístupového tokenu pomocí metody ověřování {0} vypršel časový limit připojení. Poslední chyba: {1}: {2}</value>
+  </data>
+  <data name="DbConnectionString_FailoverPartnerSPN" xml:space="preserve">
+    <value>Hlavní název služby (SPN) partnera pro převzetí služeb při selhání</value>
+  </data>
+  <data name="DbConnectionString_ServerSPN" xml:space="preserve">
+    <value>Hlavní název služby (SPN) serveru</value>
+  </data>
+  <data name="SNI_PlatformNotSupportedNetFx" xml:space="preserve">
+    <value>Při cílení na .NET Framework se nepodporuje platforma {0}.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenAndTokenCallback" xml:space="preserve">
+    <value>Nelze nastavit vlastnost AccessToken, pokud byla nastavena vlastnost AccessTokenCallback.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenCallbackAndIntegratedSecurity" xml:space="preserve">
+    <value>Pokud je klíčové slovo Integrated Security připojovacího řetězce nastavené na hodnotu true nebo SSPI, nejde nastavit vlastnost AccessTokenCallback.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenProperties" xml:space="preserve">
+    <value>Nelze nastavit více než jednu z vlastností AccessToken, AccessTokenCallback nebo SspiContextProvider.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAuthenticationAndTokenCallback" xml:space="preserve">
+    <value>Pokud je v připojovacím řetězci nastavená možnost Authentication=Active Directory Default, nejde nastavit vlastnost AccessTokenCallback.</value>
+  </data>
+  <data name="net_MethodNotImplementedException" xml:space="preserve">
+    <value>Tato metoda není touto třídou implementována.</value>
+  </data>
+  <data name="SNI_IncorrectPhysicalConnectionType" xml:space="preserve">
+    <value>Nesprávný typ physicalConnection.</value>
+  </data>
+  <data name="SqlAppContextSwitchManager_InvalidValue" xml:space="preserve">
+    <value>Při pokusu o nastavení přepínače AppContext {0}={1} došlo k výjimce.</value>
+  </data>
+  <data name="SQL_GlobalizationInvariantModeRequiresLcid" xml:space="preserve">
+    <value>Když je povolený invariantní režim globalizace, instance SqlMetaData popisující znakové nebo textové typy musí uvádět LCID.</value>
+  </data>
+  <data name="SQL_GlobalizationInvariantModeNotSupported" xml:space="preserve">
+    <value>Invariantní režim globalizace není podporován.</value>
+  </data>
+  <data name="SQL_NetworkLibraryNotSupported" xml:space="preserve">
+    <value>Klíčové slovo „Network Library“ se na této platformě nepodporuje. Místo toho zadejte k „Data Source“ jako předponu požadovaný protokol (tcp: pro připojení TCP nebo np: pro připojení typu pojmenovaný kanál).</value>
+  </data>
+  <data name="SQL_SocketDidNotThrow" xml:space="preserve">
+    <value>Soket nevyvolal očekávanou výjimku {0} s kódem chyby {1}.</value>
+  </data>
+  <data name="SQL_UnsupportedKeyword" xml:space="preserve">
+    <value>Klíčové slovo {0} není na této platformě podporováno.</value>
+  </data>
+  <data name="SQL_UnsupportedSysTxVersion" xml:space="preserve">
+    <value>Aktuálně načtená knihovna System.Transactions.dll nepodporuje globální transakce.</value>
+  </data>
+  <data name="SqlFileStream_NotSupported" xml:space="preserve">
+    <value>SqlFileStream se na této platformě nepodporuje.</value>
+  </data>
+  <data name="LocalDBNotSupported" xml:space="preserve">
+    <value>LocalDB se na této platformě nepodporuje.</value>
+  </data>
+  <data name="SqlParameter_SourceColumnNullMapping" xml:space="preserve">
+    <value>Při použití v metodě DataAdapter.Update je hodnota parametru změněna z DBNull.Value na (Int32)1 nebo (Int32)0, pokud je hodnota jiná než null.</value>
+  </data>
+  <data name="SQL_RemoteCertificateChainErrors" xml:space="preserve">
+    <value>Ověření řetězu u certifikátu se nezdařilo. Chyby: {0}.</value>
+  </data>
+  <data name="SQL_RemoteCertificateNameMismatch" xml:space="preserve">
+    <value>Neshoda názvů certifikátů. Poskytnutá hodnota DataSource nebo HostNameInCertificate neodpovídá názvu v certifikátu.</value>
+  </data>
+  <data name="SQL_RemoteCertificateNotAvailable" xml:space="preserve">
+    <value>Certifikát nebyl při ověřování certifikátu k dispozici.</value>
+  </data>
+  <data name="SQL_RemoteCertificateDoesNotMatchServerCertificate" xml:space="preserve">
+    <value>Certifikát poskytnutý serverem neodpovídá certifikátu poskytnutému možností ServerCertificate.</value>
+  </data>
+  <data name="SQL_ServerCertificateFileLoadFailed" xml:space="preserve">
+    <value>Soubor certifikátu určený možností 'ServerCertificate' se nepodařilo načíst ani parsovat: '{0}'.</value>
+  </data>
+  <data name="SQL_ServerCertificateNotAvailable" xml:space="preserve">
+    <value>Byla zadána možnost 'ServerCertificate', ale server nepředložil certifikát, který by s ním bylo možné porovnat.</value>
+  </data>
+  <data name="SQL_JsonDocumentNotSupportedOnColumnType" xml:space="preserve">
+    <value>Neplatný pokus o získání třídy JsonDocument ve sloupci {0}. Třída JsonDocument se podporuje jenom pro sloupce typu json.</value>
+  </data>
+  <data name="ArrayBufferWriterAdvancedTooFar" xml:space="preserve">
+    <value>Velikost vyrovnávací paměti se příliš zvýšila {0}</value>
+  </data>
+  <data name="ArrayBufferWriterMaximumSizeExceeded" xml:space="preserve">
+    <value>Byla překročena maximální velikost vyrovnávací paměti: {0}</value>
+  </data>
+  <data name="ADP_NoSqlBatchCommandList" xml:space="preserve">
+    <value>Seznam SqlBatchCommand nebyl inicializován.</value>
+  </data>
+  <data name="SQL_VectorNotSupportedOnColumnType" xml:space="preserve">
+    <value>Pokus o načtení vektorových dat ze sloupce {0} byl neplatný. Vektory jsou podporovány pouze pro sloupce typu vektor.</value>
+  </data>
+  <data name="SQL_VectorTypeNotSupported" xml:space="preserve">
+    <value>Nepodporovaný typ vektoru „{0}“.</value>
+  </data>
+  <data name="ADP_NullOutputParameterValueForVector" xml:space="preserve">
+    <value>Hodnota null není podporována pro výstupní parametr „{0}“ vektoru SqlDbtype.</value>
+  </data>
+  <data name="ADP_InvalidVectorHeader" xml:space="preserve">
+    <value>Byla přijata neplatná hlavička vektoru.</value>
+  </data>
+  <data name="ADP_InvalidJsonStringForVector" xml:space="preserve">
+    <value>{0}: Neplatný řetězec JSON pro vektor.</value>
+  </data>
+  <data name="SQL_ConnectionPoolNoEmptySlot" xml:space="preserve">
+    <value>Ve fondu připojení se nepovedlo najít prázdný slot.</value>
+  </data>
+  <data name="SQL_ConnectionPoolReplaceConnectionFailed" xml:space="preserve">
+    <value>Připojení se nepodařilo nahradit, protože už není ve fondu připojení.</value>
+  </data>
+  <data name="SQL_ConnectionPoolShutDown" xml:space="preserve">
+    <value>Fond připojení byl vypnut.</value>
+  </data>
+  <data name="SQL_Packet_RequiredLengthUnavailable" xml:space="preserve">
+    <value>Nelze získat RequiredLength, pokud HasDataLength je false.</value>
+  </data>
+  <data name="SQL_Multiplexer_PartialPacketNotNull" xml:space="preserve">
+    <value>Částečný paket nemůže být null při nastavování na jinou hodnotu než null.</value>
+  </data>
+  <data name="SQL_Multiplexer_ConflictingConsumeModes" xml:space="preserve">
+    <value>MultiplexPackets nemůže vrátit současně consumePartialPacket i consumeInputDirectly.</value>
+  </data>
+  <data name="SQL_FailAsyncPendsEnabled" xml:space="preserve">
+    <value>Došlo k pokusu o uvedení operace čtení do čekajícího stavu, když bylo povoleno testovací volání pro selhání asynchronních čekajících operací.</value>
+  </data>
+  <data name="SQL_PacketHashNullWithNonNullBuffer" xml:space="preserve">
+    <value>Byla zjištěna úprava paketu. Hodnota hash je null, ale paket obsahuje vyrovnávací paměť, která není null.</value>
+  </data>
+  <data name="SQL_PacketHashMismatch" xml:space="preserve">
+    <value>Byla zjištěna úprava paketu. Hodnota hash z vytvoření paketu neodpovídá hodnotě hash z kontroly paketů.</value>
+  </data>
+  <data name="SQL_ActiveDirectoryInvalidStateTransition" xml:space="preserve">
+    <value>Nelze přejít ze stavu {0} do stavu {1}.</value>
+  </data>
+  <data name="SQL_ActiveDirectoryUnsupportedState" xml:space="preserve">
+    <value>Nepodporovaný stav: {0}</value>
+  </data>
+  <data name="SQLCR_RetryMethodNullOrEmpty" xml:space="preserve">
+    <value>Nepodařilo se vytvořit objekt SqlRetryLogicBaseProvider, protože hodnota retryMethod je null nebo prázdná.</value>
+  </data>
+  <data name="SQLCR_RetryMethodException" xml:space="preserve">
+    <value>Při spuštění metody {0}.{1}() došlo k výjimce.</value>
+  </data>
+  <data name="SQLCR_ResolveMethodFailed" xml:space="preserve">
+    <value>Nepodařilo se přeložit metodu {0} z typu {1}.</value>
+  </data>
+  <data name="SQLCR_InvalidReturnType" xml:space="preserve">
+    <value>Neplatný návratový typ; návratový typ musí být typu {0}.</value>
+  </data>
+  <data name="SQLCR_InvalidRetryParameters" xml:space="preserve">
+    <value>Nepodařilo se vytvořit objekt SqlRetryLogicBaseProvider kvůli neplatným parametrům {0}.{1}Funkce musí mít parametr typu SqlRetryLogicOption.</value>
+  </data>
+  <data name="SQLCR_InvalidParameterNoDefault" xml:space="preserve">
+    <value>Objekt SqlRetryLogicBaseProvider se nepodařilo vytvořit kvůli neplatným parametrům retryMethod.{0}Parametr {1} {2} nemá výchozí hodnotu.</value>
+  </data>
+  <data name="SQLCR_SequenceMoreThanOneMatch" xml:space="preserve">
+    <value>Posloupnost obsahuje více než jeden odpovídající prvek.</value>
+  </data>
+  <data name="SQLCR_SequenceNoMatch" xml:space="preserve">
+    <value>Posloupnost neobsahuje žádný odpovídající prvek.</value>
+  </data>
+  <data name="SQL_ObjectPoolNoCreateDelegate" xml:space="preserve">
+    <value>Z fondu si můžete vypůjčit pouze v případě, že je k dispozici delegát onCreate.</value>
+  </data>
+  <data name="SQL_InvalidUdtSize" xml:space="preserve">
+    <value>Typ {0} má neplatnou velikost.</value>
+  </data>
+</root>

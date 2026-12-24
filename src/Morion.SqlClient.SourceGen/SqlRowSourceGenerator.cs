@@ -1,0 +1,523 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Text;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Text;
+
+namespace Morion.SqlClient.SourceGen;
+
+[Generator(LanguageNames.CSharp)]
+public sealed class SqlRowSourceGenerator : IIncrementalGenerator
+{
+    private const string SqlRowSourceAttr = "Morion.SqlClient.SqlRowSourceAttribute";
+    private const string SqlColumnAttr = "Morion.SqlClient.SqlColumnAttribute";
+    private const string SqlColumnIgnoreAttr = "Morion.SqlClient.SqlColumnIgnoreAttribute";
+
+    private static readonly DiagnosticDescriptor UnsupportedRowSourceDiagnostic = new(
+        id: "MSQL002",
+        title: "Unsupported [SqlRowSource] configuration for Morion.SqlClient",
+        messageFormat: "{0}",
+        category: "Morion.SqlClient.SourceGen",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    private sealed record ColumnInfo(
+        string MemberName,
+        string ColumnName,
+        int Order,
+        int DeclIndex,
+        string NonNullTypeFq,
+        string SqlTypeName,
+        string SqlDbTypeExpr,
+        int MaxLength,
+        byte Precision,
+        byte Scale,
+        bool AllowDbNull,
+        bool IsNullableValueType,
+        bool IsReferenceType,
+        bool IsByteArray,
+        bool IsString,
+        bool IsDecimal,
+        string TypeKind);
+
+    private sealed record RowSourceModel(
+        string HintName,
+        string Namespace,
+        string AccessibilityKeyword,
+        string TypeName,
+        string FullyQualifiedType,
+        string SafePrefix,
+        string? TableName,
+        bool IsValueType,
+        EquatableArray<ColumnInfo> Columns,
+        LocationInfo DiagnosticLocation,
+        string? ErrorMessage);
+
+    public void Initialize(IncrementalGeneratorInitializationContext context)
+    {
+        var candidates = context.SyntaxProvider.ForAttributeWithMetadataName(
+            SqlRowSourceAttr,
+            static (_, _) => true,
+            static (ctx, _) => ExtractModel(ctx));
+
+        context.RegisterSourceOutput(candidates, static (spc, model) => Emit(spc, model));
+    }
+
+    private static RowSourceModel? ExtractModel(GeneratorAttributeSyntaxContext ctx)
+    {
+        if (ctx.TargetSymbol is not INamedTypeSymbol typeSymbol)
+            return null;
+
+        AttributeData attr = ctx.Attributes[0];
+        string? tableName = null;
+        foreach (KeyValuePair<string, TypedConstant> kv in attr.NamedArguments)
+        {
+            if (kv.Key == "TableName" && kv.Value.Value is string tn && !string.IsNullOrWhiteSpace(tn))
+                tableName = tn;
+        }
+
+        string fq = typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        string ns = typeSymbol.ContainingNamespace is { IsGlobalNamespace: false } cns ? cns.ToDisplayString() : string.Empty;
+        string access = typeSymbol.DeclaredAccessibility == Accessibility.Public ? "public" : "internal";
+        string safePrefix = SourceGenHelpers.MakeSafeIdentifier(typeSymbol.Name);
+        string hint = SourceGenHelpers.GetHintFileName(typeSymbol, "SqlRowSource");
+
+        if (typeSymbol.IsAbstract || typeSymbol.IsGenericType ||
+            typeSymbol.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Internal) ||
+            typeSymbol.ContainingType is not null)
+        {
+            return new RowSourceModel(hint, ns, access, typeSymbol.Name, fq, safePrefix, tableName, typeSymbol.IsValueType,
+                EquatableArray<ColumnInfo>.Empty,
+                LocationInfo.FromLocation(ctx.TargetNode.GetLocation()),
+                $"Type '{typeSymbol.ToDisplayString()}' marked with [SqlRowSource] must be a non-nested, non-abstract, non-generic public or internal class/struct.");
+        }
+
+        var cols = new List<ColumnInfo>();
+        int declIndex = 0;
+
+        foreach (ISymbol member in typeSymbol.GetMembers())
+        {
+            if (member.IsStatic || member.IsImplicitlyDeclared) continue;
+            if (SourceGenHelpers.HasAttribute(member, SqlColumnIgnoreAttr)) continue;
+
+            ITypeSymbol? memberType = null;
+            if (member is IPropertySymbol prop)
+            {
+                if (prop.IsIndexer || prop.GetMethod is not { DeclaredAccessibility: Accessibility.Public }) continue;
+                memberType = prop.Type;
+            }
+            else if (member is IFieldSymbol field)
+            {
+                if (field.IsConst || field.DeclaredAccessibility != Accessibility.Public) continue;
+                memberType = field.Type;
+            }
+            else continue;
+
+            string colName = member.Name;
+            int order = -1;
+            AttributeData? colAttr = SourceGenHelpers.FindAttribute(member, SqlColumnAttr);
+            if (colAttr is not null)
+            {
+                if (colAttr.ConstructorArguments.Length > 0 && colAttr.ConstructorArguments[0].Value is string ctorName && !string.IsNullOrWhiteSpace(ctorName))
+                    colName = ctorName;
+                foreach (KeyValuePair<string, TypedConstant> kv in colAttr.NamedArguments)
+                {
+                    if (kv.Key == "ColumnName" && kv.Value.Value is string cn && !string.IsNullOrWhiteSpace(cn)) colName = cn;
+                    else if (kv.Key == "Order" && kv.Value.Value is int ord) order = ord;
+                }
+            }
+
+            ITypeSymbol coreType = SourceGenHelpers.UnwrapNullable(memberType, out bool isNullableVal);
+            bool isRef = coreType.IsReferenceType;
+            bool allowNull = isNullableVal || isRef;
+            string nonNullFq = coreType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat).TrimEnd('?');
+            var (sqlTypeName, sqlDbTypeExpr, maxLen, prec, scale, typeKind) = MapSqlType(coreType);
+            bool isBytes = coreType is IArrayTypeSymbol arr && arr.ElementType.SpecialType == SpecialType.System_Byte;
+            bool isStr = coreType.SpecialType == SpecialType.System_String;
+            bool isDec = coreType.SpecialType == SpecialType.System_Decimal;
+
+            cols.Add(new ColumnInfo(member.Name, colName, order, declIndex++, nonNullFq, sqlTypeName, sqlDbTypeExpr, maxLen, prec, scale, allowNull, isNullableVal, isRef, isBytes, isStr, isDec, typeKind));
+        }
+
+        if (cols.Count == 0)
+        {
+            return new RowSourceModel(hint, ns, access, typeSymbol.Name, fq, safePrefix, tableName, typeSymbol.IsValueType,
+                EquatableArray<ColumnInfo>.Empty,
+                LocationInfo.FromLocation(ctx.TargetNode.GetLocation()),
+                $"Type '{typeSymbol.ToDisplayString()}' marked with [SqlRowSource] has no public readable properties or fields.");
+        }
+
+        cols.Sort(static (a, b) =>
+        {
+            int ha = a.Order >= 0 ? 0 : 1;
+            int hb = b.Order >= 0 ? 0 : 1;
+            int c = ha.CompareTo(hb);
+            if (c != 0) return c;
+            if (a.Order >= 0 && b.Order >= 0)
+            {
+                c = a.Order.CompareTo(b.Order);
+                if (c != 0) return c;
+            }
+            return a.DeclIndex.CompareTo(b.DeclIndex);
+        });
+
+        return new RowSourceModel(hint, ns, access, typeSymbol.Name, fq, safePrefix, tableName, typeSymbol.IsValueType,
+            EquatableArray<ColumnInfo>.FromList(cols), default, null);
+    }
+
+    private static (string Name, string DbType, int MaxLen, byte Prec, byte Scale, string Kind) MapSqlType(ITypeSymbol type) => type.SpecialType switch
+    {
+        SpecialType.System_Boolean => ("bit", "global::System.Data.SqlDbType.Bit", 1, 0, 0, "bool"),
+        SpecialType.System_Byte => ("tinyint", "global::System.Data.SqlDbType.TinyInt", 1, 0, 0, "byte"),
+        SpecialType.System_Int16 => ("smallint", "global::System.Data.SqlDbType.SmallInt", 2, 0, 0, "short"),
+        SpecialType.System_Int32 => ("int", "global::System.Data.SqlDbType.Int", 4, 0, 0, "int"),
+        SpecialType.System_Int64 => ("bigint", "global::System.Data.SqlDbType.BigInt", 8, 0, 0, "long"),
+        SpecialType.System_Single => ("real", "global::System.Data.SqlDbType.Real", 4, 0, 0, "float"),
+        SpecialType.System_Double => ("float", "global::System.Data.SqlDbType.Float", 8, 0, 0, "double"),
+        SpecialType.System_Decimal => ("decimal", "global::System.Data.SqlDbType.Decimal", 17, 28, 6, "decimal"),
+        SpecialType.System_DateTime => ("datetime2", "global::System.Data.SqlDbType.DateTime2", 8, 0, 7, "DateTime"),
+        SpecialType.System_String => ("nvarchar", "global::System.Data.SqlDbType.NVarChar", -1, 0, 0, "string"),
+        _ => type.ToDisplayString() switch
+        {
+            "System.Guid" => ("uniqueidentifier", "global::System.Data.SqlDbType.UniqueIdentifier", 16, 0, 0, "Guid"),
+            "System.DateTimeOffset" => ("datetimeoffset", "global::System.Data.SqlDbType.DateTimeOffset", 10, 0, 7, "DateTimeOffset"),
+            "System.DateOnly" => ("date", "global::System.Data.SqlDbType.Date", 3, 0, 0, "DateOnly"),
+            "System.TimeOnly" => ("time", "global::System.Data.SqlDbType.Time", 5, 0, 7, "TimeOnly"),
+            "System.TimeSpan" => ("time", "global::System.Data.SqlDbType.Time", 5, 0, 7, "TimeSpan"),
+            "byte[]" => ("varbinary", "global::System.Data.SqlDbType.VarBinary", -1, 0, 0, "bytes"),
+            _ => ("sql_variant", "global::System.Data.SqlDbType.Variant", 8016, 0, 0, "other")
+        }
+    };
+
+    private static void Emit(SourceProductionContext spc, RowSourceModel? model)
+    {
+        if (model is null) return;
+        if (model.ErrorMessage is not null)
+        {
+            spc.ReportDiagnostic(Diagnostic.Create(UnsupportedRowSourceDiagnostic, model.DiagnosticLocation.ToLocation(), model.ErrorMessage));
+            return;
+        }
+
+        string readerName = $"{model.SafePrefix}DataReader";
+        string extName = $"{model.SafePrefix}SqlRowSourceExtensions";
+        var sb = new StringBuilder(6144);
+        sb.AppendLine("// <auto-generated/>");
+        sb.AppendLine("#nullable enable");
+        sb.AppendLine();
+        if (!string.IsNullOrEmpty(model.Namespace))
+        {
+            sb.AppendLine($"namespace {model.Namespace}");
+            sb.AppendLine("{");
+        }
+
+        string ind = string.IsNullOrEmpty(model.Namespace) ? "" : "    ";
+        EmitReaderClass(sb, ind, model, readerName);
+        sb.AppendLine();
+        EmitExtensionClass(sb, ind, model, readerName, extName);
+
+        if (!string.IsNullOrEmpty(model.Namespace))
+            sb.AppendLine("}");
+
+        spc.AddSource(model.HintName, SourceText.From(sb.ToString(), Encoding.UTF8));
+    }
+
+    private static void EmitReaderClass(StringBuilder sb, string ind, RowSourceModel m, string readerName)
+    {
+        int n = m.Columns.Length;
+        sb.AppendLine($"{ind}{m.AccessibilityKeyword} sealed class {readerName} : global::System.Data.Common.DbDataReader, global::Morion.SqlClient.ISqlTypedRowSource");
+        sb.AppendLine($"{ind}{{");
+        sb.AppendLine($"{ind}    private static readonly global::System.Threading.Tasks.Task<bool> s_trueTask = global::System.Threading.Tasks.Task.FromResult(true);");
+        sb.AppendLine($"{ind}    private static readonly global::System.Threading.Tasks.Task<bool> s_falseTask = global::System.Threading.Tasks.Task.FromResult(false);");
+        sb.AppendLine($"{ind}    private readonly global::System.Collections.Generic.List<{m.FullyQualifiedType}>? _list;");
+        sb.AppendLine($"{ind}    private readonly {m.FullyQualifiedType}[]? _array;");
+        sb.AppendLine($"{ind}    private readonly global::System.Collections.Generic.IEnumerator<{m.FullyQualifiedType}>? _enumerator;");
+        sb.AppendLine($"{ind}    private int _index = -1;");
+        sb.AppendLine($"{ind}    private {m.FullyQualifiedType} _current = default!;");
+        sb.AppendLine($"{ind}    private bool _hasCurrent;");
+        sb.AppendLine($"{ind}    private bool _isClosed;");
+        sb.AppendLine();
+        sb.AppendLine($"{ind}    public {readerName}(global::System.Collections.Generic.IEnumerable<{m.FullyQualifiedType}> rows)");
+        sb.AppendLine($"{ind}    {{");
+        sb.AppendLine($"{ind}        if (rows is null) throw new global::System.ArgumentNullException(nameof(rows));");
+        sb.AppendLine($"{ind}        if (rows is {m.FullyQualifiedType}[] arr) _array = arr;");
+        sb.AppendLine($"{ind}        else if (rows is global::System.Collections.Generic.List<{m.FullyQualifiedType}> list) _list = list;");
+        sb.AppendLine($"{ind}        else _enumerator = rows.GetEnumerator();");
+        sb.AppendLine($"{ind}    }}");
+        sb.AppendLine();
+        sb.AppendLine($"{ind}    public override int Depth => 0;");
+        sb.AppendLine($"{ind}    public override int FieldCount => {n};");
+        sb.AppendLine($"{ind}    public override bool HasRows => _array is not null ? _array.Length > 0 : (_list is not null ? _list.Count > 0 : true);");
+        sb.AppendLine($"{ind}    public override bool IsClosed => _isClosed;");
+        sb.AppendLine($"{ind}    public override int RecordsAffected => -1;");
+        sb.AppendLine($"{ind}    public override object this[int ordinal] => GetValue(ordinal);");
+        sb.AppendLine($"{ind}    public override object this[string name] => GetValue(GetOrdinal(name));");
+        sb.AppendLine();
+        sb.AppendLine($"{ind}    public override bool Read()");
+        sb.AppendLine($"{ind}    {{");
+        sb.AppendLine($"{ind}        if (_isClosed) throw new global::System.InvalidOperationException(\"Reader is closed.\");");
+        sb.AppendLine($"{ind}        if (_array is not null) {{ int next = _index + 1; if ((uint)next < (uint)_array.Length) {{ _index = next; _current = _array[next]; _hasCurrent = true; return true; }} _hasCurrent = false; return false; }}");
+        sb.AppendLine($"{ind}        if (_list is not null) {{ int next = _index + 1; if ((uint)next < (uint)_list.Count) {{ _index = next; _current = _list[next]; _hasCurrent = true; return true; }} _hasCurrent = false; return false; }}");
+        sb.AppendLine($"{ind}        if (_enumerator!.MoveNext()) {{ _current = _enumerator.Current; _hasCurrent = true; return true; }}");
+        sb.AppendLine($"{ind}        _hasCurrent = false; return false;");
+        sb.AppendLine($"{ind}    }}");
+        sb.AppendLine();
+        sb.AppendLine($"{ind}    public override global::System.Threading.Tasks.Task<bool> ReadAsync(global::System.Threading.CancellationToken cancellationToken)");
+        sb.AppendLine($"{ind}        => cancellationToken.IsCancellationRequested ? global::System.Threading.Tasks.Task.FromCanceled<bool>(cancellationToken) : (Read() ? s_trueTask : s_falseTask);");
+        sb.AppendLine();
+        sb.AppendLine($"{ind}    public override bool NextResult() => false;");
+        sb.AppendLine($"{ind}    public override global::System.Threading.Tasks.Task<bool> NextResultAsync(global::System.Threading.CancellationToken cancellationToken) => s_falseTask;");
+        sb.AppendLine($"{ind}    public override void Close() {{ if (!_isClosed) {{ _isClosed = true; _enumerator?.Dispose(); }} }}");
+        sb.AppendLine($"{ind}    protected override void Dispose(bool disposing) {{ if (disposing) Close(); }}");
+        sb.AppendLine();
+
+        EmitIsDbNull(sb, ind, m);
+        EmitGetValue(sb, ind, m);
+        EmitMetadataMethods(sb, ind, m);
+        EmitTypedGetters(sb, ind, m);
+        EmitISqlTypedRowSource(sb, ind, m);
+        sb.AppendLine($"{ind}}}");
+    }
+
+    private static void EmitIsDbNull(StringBuilder sb, string ind, RowSourceModel m)
+    {
+        int n = m.Columns.Length;
+        sb.AppendLine($"{ind}    public override bool IsDBNull(int ordinal)");
+        sb.AppendLine($"{ind}    {{");
+        sb.AppendLine($"{ind}        if (!_hasCurrent) throw new global::System.InvalidOperationException(\"No current row.\");");
+        sb.AppendLine($"{ind}        return ordinal switch");
+        sb.AppendLine($"{ind}        {{");
+        for (int i = 0; i < n; i++)
+        {
+            ColumnInfo c = m.Columns[i];
+            string expr = c.IsNullableValueType ? $"!_current.{c.MemberName}.HasValue"
+                : c.IsReferenceType ? $"_current.{c.MemberName} is null" : "false";
+            sb.AppendLine($"{ind}            {i} => {expr},");
+        }
+        sb.AppendLine($"{ind}            _ => throw new global::System.IndexOutOfRangeException()");
+        sb.AppendLine($"{ind}        }};");
+        sb.AppendLine($"{ind}    }}");
+        sb.AppendLine();
+    }
+
+    private static void EmitGetValue(StringBuilder sb, string ind, RowSourceModel m)
+    {
+        int n = m.Columns.Length;
+        sb.AppendLine($"{ind}    public override object GetValue(int ordinal)");
+        sb.AppendLine($"{ind}    {{");
+        sb.AppendLine($"{ind}        if (!_hasCurrent) throw new global::System.InvalidOperationException(\"No current row.\");");
+        sb.AppendLine($"{ind}        return ordinal switch");
+        sb.AppendLine($"{ind}        {{");
+        for (int i = 0; i < n; i++)
+        {
+            ColumnInfo c = m.Columns[i];
+            string expr = c.IsNullableValueType ? $"(object?)_current.{c.MemberName} ?? global::System.DBNull.Value"
+                : c.IsReferenceType ? $"(object?)_current.{c.MemberName} ?? global::System.DBNull.Value"
+                : $"(object)_current.{c.MemberName}";
+            sb.AppendLine($"{ind}            {i} => {expr},");
+        }
+        sb.AppendLine($"{ind}            _ => throw new global::System.IndexOutOfRangeException()");
+        sb.AppendLine($"{ind}        }};");
+        sb.AppendLine($"{ind}    }}");
+        sb.AppendLine();
+        sb.AppendLine($"{ind}    public override int GetValues(object[] values)");
+        sb.AppendLine($"{ind}    {{");
+        sb.AppendLine($"{ind}        int count = global::System.Math.Min(values.Length, {n});");
+        sb.AppendLine($"{ind}        for (int i = 0; i < count; i++) values[i] = GetValue(i);");
+        sb.AppendLine($"{ind}        return count;");
+        sb.AppendLine($"{ind}    }}");
+        sb.AppendLine();
+    }
+
+    private static void EmitMetadataMethods(StringBuilder sb, string ind, RowSourceModel m)
+    {
+        int n = m.Columns.Length;
+        sb.AppendLine($"{ind}    public override string GetName(int ordinal) => ordinal switch");
+        sb.AppendLine($"{ind}    {{");
+        for (int i = 0; i < n; i++)
+            sb.AppendLine($"{ind}        {i} => {SourceGenHelpers.EscapeStringLiteral(m.Columns[i].ColumnName)},");
+        sb.AppendLine($"{ind}        _ => throw new global::System.IndexOutOfRangeException()");
+        sb.AppendLine($"{ind}    }};");
+        sb.AppendLine();
+        sb.AppendLine($"{ind}    public override int GetOrdinal(string name)");
+        sb.AppendLine($"{ind}    {{");
+        for (int i = 0; i < n; i++)
+            sb.AppendLine($"{ind}        if (string.Equals(name, {SourceGenHelpers.EscapeStringLiteral(m.Columns[i].ColumnName)}, global::System.StringComparison.OrdinalIgnoreCase)) return {i};");
+        sb.AppendLine($"{ind}        throw new global::System.IndexOutOfRangeException(name);");
+        sb.AppendLine($"{ind}    }}");
+        sb.AppendLine();
+        sb.AppendLine($"{ind}    [return: global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties | global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicFields)]");
+        sb.AppendLine($"{ind}    public override global::System.Type GetFieldType(int ordinal) => ordinal switch");
+        sb.AppendLine($"{ind}    {{");
+        for (int i = 0; i < n; i++)
+            sb.AppendLine($"{ind}        {i} => typeof({m.Columns[i].NonNullTypeFq}),");
+        sb.AppendLine($"{ind}        _ => throw new global::System.IndexOutOfRangeException()");
+        sb.AppendLine($"{ind}    }};");
+        sb.AppendLine();
+        sb.AppendLine($"{ind}    public override string GetDataTypeName(int ordinal) => ordinal switch");
+        sb.AppendLine($"{ind}    {{");
+        for (int i = 0; i < n; i++)
+            sb.AppendLine($"{ind}        {i} => {SourceGenHelpers.EscapeStringLiteral(m.Columns[i].SqlTypeName)},");
+        sb.AppendLine($"{ind}        _ => throw new global::System.IndexOutOfRangeException()");
+        sb.AppendLine($"{ind}    }};");
+        sb.AppendLine();
+        sb.AppendLine($"{ind}    public override global::System.Data.DataTable GetSchemaTable()");
+        sb.AppendLine($"{ind}    {{");
+        sb.AppendLine($"{ind}        var dt = new global::System.Data.DataTable(\"SchemaTable\") {{ Locale = global::System.Globalization.CultureInfo.InvariantCulture }};");
+        sb.AppendLine($"{ind}        dt.Columns.Add(global::System.Data.Common.SchemaTableColumn.ColumnName, typeof(string));");
+        sb.AppendLine($"{ind}        dt.Columns.Add(global::System.Data.Common.SchemaTableColumn.ColumnOrdinal, typeof(int));");
+        sb.AppendLine($"{ind}        dt.Columns.Add(global::System.Data.Common.SchemaTableColumn.ColumnSize, typeof(int));");
+        sb.AppendLine($"{ind}        dt.Columns.Add(global::System.Data.Common.SchemaTableColumn.NumericPrecision, typeof(short));");
+        sb.AppendLine($"{ind}        dt.Columns.Add(global::System.Data.Common.SchemaTableColumn.NumericScale, typeof(short));");
+        sb.AppendLine($"{ind}        dt.Columns.Add(global::System.Data.Common.SchemaTableColumn.AllowDBNull, typeof(bool));");
+        sb.AppendLine($"{ind}        dt.Columns.Add(global::System.Data.Common.SchemaTableColumn.IsKey, typeof(bool));");
+        sb.AppendLine($"{ind}        dt.Columns.Add(global::System.Data.Common.SchemaTableColumn.DataType, typeof(object));");
+        for (int i = 0; i < n; i++)
+        {
+            ColumnInfo c = m.Columns[i];
+            string precExpr = c.IsDecimal ? "(object)(short)28" : "global::System.DBNull.Value";
+            string scaleExpr = c.IsDecimal ? "(object)(short)6" : "global::System.DBNull.Value";
+            sb.AppendLine($"{ind}        dt.Rows.Add({SourceGenHelpers.EscapeStringLiteral(c.ColumnName)}, {i}, -1, {precExpr}, {scaleExpr}, {(c.AllowDbNull ? "true" : "false")}, false, typeof({c.NonNullTypeFq}));");
+        }
+        sb.AppendLine($"{ind}        return dt;");
+        sb.AppendLine($"{ind}    }}");
+        sb.AppendLine();
+    }
+
+    private static void EmitTypedSwitchGetter(StringBuilder sb, string ind, string signature, RowSourceModel m, string kind, string returnType, string fallbackExpr)
+    {
+        sb.Append($"{ind}    {signature} => ");
+        var matches = new List<(int Ordinal, ColumnInfo Col)>();
+        for (int i = 0; i < m.Columns.Length; i++)
+        {
+            if (m.Columns[i].TypeKind == kind)
+                matches.Add((i, m.Columns[i]));
+        }
+        if (matches.Count == 0)
+        {
+            sb.AppendLine($"{fallbackExpr};");
+            return;
+        }
+        sb.AppendLine("ordinal switch");
+        sb.AppendLine($"{ind}    {{");
+        foreach (var (ord, c) in matches)
+        {
+            string expr = c.IsNullableValueType ? $"_current.{c.MemberName}!.Value"
+                : c.IsReferenceType ? $"_current.{c.MemberName}!"
+                : $"_current.{c.MemberName}";
+            sb.AppendLine($"{ind}        {ord} => {expr},");
+        }
+        sb.AppendLine($"{ind}        _ => {fallbackExpr}");
+        sb.AppendLine($"{ind}    }};");
+    }
+
+    private static void EmitTypedGetters(StringBuilder sb, string ind, RowSourceModel m)
+    {
+        EmitTypedSwitchGetter(sb, ind, "public override bool GetBoolean(int ordinal)", m, "bool", "bool", "(bool)GetValue(ordinal)");
+        EmitTypedSwitchGetter(sb, ind, "public override byte GetByte(int ordinal)", m, "byte", "byte", "(byte)GetValue(ordinal)");
+        sb.AppendLine($"{ind}    public override char GetChar(int ordinal) => (char)GetValue(ordinal);");
+        EmitTypedSwitchGetter(sb, ind, "public override global::System.DateTime GetDateTime(int ordinal)", m, "DateTime", "global::System.DateTime", "(global::System.DateTime)GetValue(ordinal)");
+        EmitTypedSwitchGetter(sb, ind, "public override decimal GetDecimal(int ordinal)", m, "decimal", "decimal", "(decimal)GetValue(ordinal)");
+        EmitTypedSwitchGetter(sb, ind, "public override double GetDouble(int ordinal)", m, "double", "double", "(double)GetValue(ordinal)");
+        EmitTypedSwitchGetter(sb, ind, "public override float GetFloat(int ordinal)", m, "float", "float", "(float)GetValue(ordinal)");
+        EmitTypedSwitchGetter(sb, ind, "public override global::System.Guid GetGuid(int ordinal)", m, "Guid", "global::System.Guid", "(global::System.Guid)GetValue(ordinal)");
+        EmitTypedSwitchGetter(sb, ind, "public override short GetInt16(int ordinal)", m, "short", "short", "(short)GetValue(ordinal)");
+        EmitTypedSwitchGetter(sb, ind, "public override int GetInt32(int ordinal)", m, "int", "int", "(int)GetValue(ordinal)");
+        EmitTypedSwitchGetter(sb, ind, "public override long GetInt64(int ordinal)", m, "long", "long", "(long)GetValue(ordinal)");
+        EmitTypedSwitchGetter(sb, ind, "public override string GetString(int ordinal)", m, "string", "string", "(string)GetValue(ordinal)");
+        sb.AppendLine($"{ind}    public override global::System.Collections.IEnumerator GetEnumerator() => new global::System.Data.Common.DbEnumerator(this, closeReader: false);");
+        sb.AppendLine($"{ind}    public override long GetBytes(int ordinal, long dataOffset, byte[]? buffer, int bufferOffset, int length)");
+        sb.AppendLine($"{ind}    {{");
+        sb.AppendLine($"{ind}        byte[] data = ((global::Morion.SqlClient.ISqlTypedRowSource)this).GetBytesDirect(ordinal);");
+        sb.AppendLine($"{ind}        if (buffer is null) return data.LongLength;");
+        sb.AppendLine($"{ind}        int avail = global::System.Math.Min(length, data.Length - (int)dataOffset);");
+        sb.AppendLine($"{ind}        if (avail > 0) global::System.Array.Copy(data, (int)dataOffset, buffer, bufferOffset, avail);");
+        sb.AppendLine($"{ind}        return avail;");
+        sb.AppendLine($"{ind}    }}");
+        sb.AppendLine($"{ind}    public override long GetChars(int ordinal, long dataOffset, char[]? buffer, int bufferOffset, int length)");
+        sb.AppendLine($"{ind}    {{");
+        sb.AppendLine($"{ind}        string s = GetString(ordinal);");
+        sb.AppendLine($"{ind}        if (buffer is null) return s.Length;");
+        sb.AppendLine($"{ind}        int avail = global::System.Math.Min(length, s.Length - (int)dataOffset);");
+        sb.AppendLine($"{ind}        if (avail > 0) s.CopyTo((int)dataOffset, buffer, bufferOffset, avail);");
+        sb.AppendLine($"{ind}        return avail;");
+        sb.AppendLine($"{ind}    }}");
+    }
+
+    private static void EmitISqlTypedRowSource(StringBuilder sb, string ind, RowSourceModel m)
+    {
+        int n = m.Columns.Length;
+        sb.AppendLine();
+        sb.AppendLine($"{ind}    int global::Morion.SqlClient.ISqlTypedRowSource.FieldCount => {n};");
+        sb.AppendLine($"{ind}    string global::Morion.SqlClient.ISqlTypedRowSource.GetColumnName(int ordinal) => GetName(ordinal);");
+        sb.AppendLine($"{ind}    global::System.Data.SqlDbType global::Morion.SqlClient.ISqlTypedRowSource.GetColumnSqlDbType(int ordinal) => ordinal switch");
+        sb.AppendLine($"{ind}    {{");
+        for (int i = 0; i < n; i++) sb.AppendLine($"{ind}        {i} => {m.Columns[i].SqlDbTypeExpr},");
+        sb.AppendLine($"{ind}        _ => throw new global::System.IndexOutOfRangeException()");
+        sb.AppendLine($"{ind}    }};");
+        sb.AppendLine($"{ind}    int global::Morion.SqlClient.ISqlTypedRowSource.GetColumnMaxLength(int ordinal) => ordinal switch");
+        sb.AppendLine($"{ind}    {{");
+        for (int i = 0; i < n; i++) sb.AppendLine($"{ind}        {i} => {m.Columns[i].MaxLength},");
+        sb.AppendLine($"{ind}        _ => throw new global::System.IndexOutOfRangeException()");
+        sb.AppendLine($"{ind}    }};");
+        sb.AppendLine($"{ind}    byte global::Morion.SqlClient.ISqlTypedRowSource.GetColumnPrecision(int ordinal) => ordinal switch");
+        sb.AppendLine($"{ind}    {{");
+        for (int i = 0; i < n; i++) sb.AppendLine($"{ind}        {i} => {m.Columns[i].Precision},");
+        sb.AppendLine($"{ind}        _ => throw new global::System.IndexOutOfRangeException()");
+        sb.AppendLine($"{ind}    }};");
+        sb.AppendLine($"{ind}    byte global::Morion.SqlClient.ISqlTypedRowSource.GetColumnScale(int ordinal) => ordinal switch");
+        sb.AppendLine($"{ind}    {{");
+        for (int i = 0; i < n; i++) sb.AppendLine($"{ind}        {i} => {m.Columns[i].Scale},");
+        sb.AppendLine($"{ind}        _ => throw new global::System.IndexOutOfRangeException()");
+        sb.AppendLine($"{ind}    }};");
+        sb.AppendLine($"{ind}    bool global::Morion.SqlClient.ISqlTypedRowSource.GetColumnAllowDbNull(int ordinal) => ordinal switch");
+        sb.AppendLine($"{ind}    {{");
+        for (int i = 0; i < n; i++) sb.AppendLine($"{ind}        {i} => {(m.Columns[i].AllowDbNull ? "true" : "false")},");
+        sb.AppendLine($"{ind}        _ => throw new global::System.IndexOutOfRangeException()");
+        sb.AppendLine($"{ind}    }};");
+        sb.AppendLine($"{ind}    global::System.Type global::Morion.SqlClient.ISqlTypedRowSource.GetColumnFieldType(int ordinal) => GetFieldType(ordinal);");
+        sb.AppendLine($"{ind}    bool global::Morion.SqlClient.ISqlTypedRowSource.ReadRow() => Read();");
+        sb.AppendLine($"{ind}    bool global::Morion.SqlClient.ISqlTypedRowSource.IsNull(int ordinal) => IsDBNull(ordinal);");
+        sb.AppendLine($"{ind}    bool global::Morion.SqlClient.ISqlTypedRowSource.GetBooleanDirect(int ordinal) => GetBoolean(ordinal);");
+        sb.AppendLine($"{ind}    byte global::Morion.SqlClient.ISqlTypedRowSource.GetByteDirect(int ordinal) => GetByte(ordinal);");
+        sb.AppendLine($"{ind}    short global::Morion.SqlClient.ISqlTypedRowSource.GetInt16Direct(int ordinal) => GetInt16(ordinal);");
+        sb.AppendLine($"{ind}    int global::Morion.SqlClient.ISqlTypedRowSource.GetInt32Direct(int ordinal) => GetInt32(ordinal);");
+        sb.AppendLine($"{ind}    long global::Morion.SqlClient.ISqlTypedRowSource.GetInt64Direct(int ordinal) => GetInt64(ordinal);");
+        sb.AppendLine($"{ind}    float global::Morion.SqlClient.ISqlTypedRowSource.GetFloatDirect(int ordinal) => GetFloat(ordinal);");
+        sb.AppendLine($"{ind}    double global::Morion.SqlClient.ISqlTypedRowSource.GetDoubleDirect(int ordinal) => GetDouble(ordinal);");
+        sb.AppendLine($"{ind}    decimal global::Morion.SqlClient.ISqlTypedRowSource.GetDecimalDirect(int ordinal) => GetDecimal(ordinal);");
+        sb.AppendLine($"{ind}    string global::Morion.SqlClient.ISqlTypedRowSource.GetStringDirect(int ordinal) => GetString(ordinal);");
+        sb.AppendLine($"{ind}    global::System.Guid global::Morion.SqlClient.ISqlTypedRowSource.GetGuidDirect(int ordinal) => GetGuid(ordinal);");
+        sb.AppendLine($"{ind}    global::System.DateTime global::Morion.SqlClient.ISqlTypedRowSource.GetDateTimeDirect(int ordinal) => GetDateTime(ordinal);");
+        EmitTypedSwitchGetter(sb, ind, "global::System.DateTimeOffset global::Morion.SqlClient.ISqlTypedRowSource.GetDateTimeOffsetDirect(int ordinal)", m, "DateTimeOffset", "global::System.DateTimeOffset", "(global::System.DateTimeOffset)GetValue(ordinal)");
+        EmitTypedSwitchGetter(sb, ind, "global::System.TimeSpan global::Morion.SqlClient.ISqlTypedRowSource.GetTimeSpanDirect(int ordinal)", m, "TimeSpan", "global::System.TimeSpan", "(global::System.TimeSpan)GetValue(ordinal)");
+        EmitTypedSwitchGetter(sb, ind, "byte[] global::Morion.SqlClient.ISqlTypedRowSource.GetBytesDirect(int ordinal)", m, "bytes", "byte[]", "(byte[])GetValue(ordinal)");
+    }
+
+    private static void EmitExtensionClass(StringBuilder sb, string ind, RowSourceModel m, string readerName, string extName)
+    {
+        sb.AppendLine($"{ind}{m.AccessibilityKeyword} static class {extName}");
+        sb.AppendLine($"{ind}{{");
+        sb.AppendLine($"{ind}    public static global::System.Data.Common.DbDataReader ToSqlDataReader(this global::System.Collections.Generic.IEnumerable<{m.FullyQualifiedType}> rows)");
+        sb.AppendLine($"{ind}        => new {readerName}(rows);");
+        sb.AppendLine();
+        sb.AppendLine($"{ind}    public static void WriteToServer(this global::Microsoft.Data.SqlClient.SqlBulkCopy bulkCopy, global::System.Collections.Generic.IEnumerable<{m.FullyQualifiedType}> rows)");
+        sb.AppendLine($"{ind}    {{");
+        sb.AppendLine($"{ind}        if (bulkCopy is null) throw new global::System.ArgumentNullException(nameof(bulkCopy));");
+        if (m.TableName is not null)
+            sb.AppendLine($"{ind}        if (string.IsNullOrEmpty(bulkCopy.DestinationTableName)) bulkCopy.DestinationTableName = {SourceGenHelpers.EscapeStringLiteral(m.TableName)};");
+        sb.AppendLine($"{ind}        using var reader = new {readerName}(rows);");
+        sb.AppendLine($"{ind}        bulkCopy.WriteToServer(reader);");
+        sb.AppendLine($"{ind}    }}");
+        sb.AppendLine();
+        sb.AppendLine($"{ind}    public static async global::System.Threading.Tasks.Task WriteToServerAsync(this global::Microsoft.Data.SqlClient.SqlBulkCopy bulkCopy, global::System.Collections.Generic.IEnumerable<{m.FullyQualifiedType}> rows, global::System.Threading.CancellationToken cancellationToken = default)");
+        sb.AppendLine($"{ind}    {{");
+        sb.AppendLine($"{ind}        if (bulkCopy is null) throw new global::System.ArgumentNullException(nameof(bulkCopy));");
+        if (m.TableName is not null)
+            sb.AppendLine($"{ind}        if (string.IsNullOrEmpty(bulkCopy.DestinationTableName)) bulkCopy.DestinationTableName = {SourceGenHelpers.EscapeStringLiteral(m.TableName)};");
+        sb.AppendLine($"{ind}        using var reader = new {readerName}(rows);");
+        sb.AppendLine($"{ind}        await bulkCopy.WriteToServerAsync(reader, cancellationToken).ConfigureAwait(false);");
+        sb.AppendLine($"{ind}    }}");
+        sb.AppendLine($"{ind}}}");
+    }
+}

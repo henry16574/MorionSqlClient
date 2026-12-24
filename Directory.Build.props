@@ -1,0 +1,20 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Company>Morion</Company>
+    <Product>Morion.SqlClient</Product>
+    <PackageProjectUrl>https://henry16574.github.io/MorionSqlClient/</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/henry16574/MorionSqlClient</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <InterceptorsNamespaces>$(InterceptorsNamespaces);Morion.SqlClient.Interceptors</InterceptorsNamespaces>
+    <MorionLocalFeedDir Condition="'$(MORION_LOCAL_NUPKG_FEED)' != ''">$([System.IO.Path]::GetFullPath('$(MORION_LOCAL_NUPKG_FEED)'))</MorionLocalFeedDir>
+    <MorionLocalFeedDir Condition="'$(MorionLocalFeedDir)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../MorionData/local-nupkgs'))</MorionLocalFeedDir>
+    <PackageOutputPath Condition="Exists('$(MorionLocalFeedDir)')">$(MorionLocalFeedDir)</PackageOutputPath>
+  </PropertyGroup>
+</Project>

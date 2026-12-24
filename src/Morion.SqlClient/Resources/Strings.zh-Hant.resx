@@ -1,0 +1,2232 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!--
+    Microsoft ResX Schema
+
+    Version 2.0
+
+    The primary goals of this format is to allow a simple XML format
+    that is mostly human readable. The generation and parsing of the
+    various data types are done through the TypeConverter classes
+    associated with the data types.
+
+    Example:
+
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+
+    There are any number of "resheader" rows that contain simple
+    name/value pairs.
+
+    Each data row contains a name, and value. The row also contains a
+    type or mimetype. Type corresponds to a .NET class that support
+    text/value conversion through the TypeConverter architecture.
+    Classes that don't support this are serialized and stored with the
+    mimetype set.
+
+    The mimetype is used for serialized objects, and tells the
+    ResXResourceReader how to depersist the object. This is currently not
+    extensible. For a given mimetype the value must be set accordingly:
+
+    Note - application/x-microsoft.net.object.binary.base64 is the format
+    that the ResXResourceWriter will generate, however the reader can
+    read any of the formats listed below.
+
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ADP_CollectionIndexInt32" xml:space="preserve">
+    <value>此具有 Count={2} 的 {1} 有無效的索引 {0}。</value>
+  </data>
+  <data name="ADP_CollectionIndexString" xml:space="preserve">
+    <value>此 {3} 未包含具有 {1} '{2}' 的 {0}。</value>
+  </data>
+  <data name="ADP_CollectionInvalidType" xml:space="preserve">
+    <value>{0} 只接受非 Null 的 {1} 型別物件，不接受 {2} 物件。</value>
+  </data>
+  <data name="ADP_CollectionIsNotParent" xml:space="preserve">
+    <value>另一個 {1} 已經包含 {0}。</value>
+  </data>
+  <data name="ADP_CollectionNullValue" xml:space="preserve">
+    <value>{0} 只接受非 Null 的 {1} 型別物件。</value>
+  </data>
+  <data name="ADP_CollectionRemoveInvalidObject" xml:space="preserve">
+    <value>此 {1} 嘗試移除不包含的 {0}。</value>
+  </data>
+  <data name="ADP_ConnectionAlreadyOpen" xml:space="preserve">
+    <value>連接未關閉。{0}</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg_Closed" xml:space="preserve">
+    <value>連接目前的狀態已關閉。</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg_Connecting" xml:space="preserve">
+    <value>連接目前的狀態為連接中。</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg_Open" xml:space="preserve">
+    <value>連接目前的狀態為開啟。</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg_OpenExecuting" xml:space="preserve">
+    <value>連接目前的狀態為執行中。</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg_OpenFetching" xml:space="preserve">
+    <value>連接目前的狀態為擷取中。</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg" xml:space="preserve">
+    <value>連接目前的狀態: {0}。</value>
+  </data>
+  <data name="ADP_ConnectionStringSyntax" xml:space="preserve">
+    <value>初始化字串的格式從索引 {0} 處開始即與規格不符。</value>
+  </data>
+  <data name="ADP_DataReaderClosed" xml:space="preserve">
+    <value>當讀取器關閉時嘗試呼叫 {0} 無效。</value>
+  </data>
+  <data name="ADP_EmptyString" xml:space="preserve">
+    <value>'{0}' 參數必須是非空字串。</value>
+  </data>
+  <data name="ADP_InternalConnectionError" xml:space="preserve">
+    <value>內部 DbConnection 錯誤: {0}</value>
+  </data>
+  <data name="ADP_InvalidDataDirectory" xml:space="preserve">
+    <value>DataDirectory 替代項目不是字串。</value>
+  </data>
+  <data name="ADP_InvalidEnumerationValue" xml:space="preserve">
+    <value>{0} 列舉值 {1} 無效。</value>
+  </data>
+  <data name="ADP_InvalidKey" xml:space="preserve">
+    <value>無效的關鍵字，包含一或多個「無字元」、「控制字元」、「前端或後端的空白」或「前端的分號」。</value>
+  </data>
+  <data name="ADP_InvalidOffsetValue" xml:space="preserve">
+    <value>無效的參數 Offset 值 '{0}'。值必須大於或等於 0。</value>
+  </data>
+  <data name="ADP_InvalidValue" xml:space="preserve">
+    <value>值包含內嵌的空值 (\u0000)。</value>
+  </data>
+  <data name="ADP_InvalidXMLBadVersion" xml:space="preserve">
+    <value>無效的 Xml。只可以剖析版本 1 的元素。</value>
+  </data>
+  <data name="ADP_NoConnectionString" xml:space="preserve">
+    <value>尚未初始化 ConnectionString 屬性。</value>
+  </data>
+  <data name="ADP_NotAPermissionElement" xml:space="preserve">
+    <value>指定的安全性元素不是權限元素。</value>
+  </data>
+  <data name="ADP_OpenConnectionPropertySet" xml:space="preserve">
+    <value>不允許變更 '{0}' 屬性。{1}</value>
+  </data>
+  <data name="ADP_PendingAsyncOperation" xml:space="preserve">
+    <value>暫止非同步作業時，無法啟動另一項作業。</value>
+  </data>
+  <data name="ADP_PermissionTypeMismatch" xml:space="preserve">
+    <value>類型不符。</value>
+  </data>
+  <data name="ADP_PooledOpenTimeout" xml:space="preserve">
+    <value>已超過連接逾時的設定。在取得集區連接之前超過逾時等待的時間，可能的原因為所有的共用連接已在使用中，並已達共用集區大小的最大值。</value>
+  </data>
+  <data name="ADP_IsolationLevelResetTimeout" xml:space="preserve">
+    <value>等候逾時已過時。 集區連線的交易隔離層級在連線逾時期間結束前無法重設。</value>
+  </data>
+  <data name="ADP_NonPooledOpenTimeout" xml:space="preserve">
+    <value>嘗試開啟連線時發生逾時。已超過嘗試開啟連線前所經過的時間。這可能是過多同時非共用連線嘗試所造成。</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfSecureAndClearCredential" xml:space="preserve">
+    <value>無法將 Credential 與 UserID、UID、Password 或 PWD 連接字串關鍵字搭配使用。</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfSecureCredentialAndIntegratedSecurity" xml:space="preserve">
+    <value>無法將 Credential 與 Integrated Security 連接字串關鍵字搭配使用。</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenAndUserIDPassword" xml:space="preserve">
+    <value>如果連接字串中指定了 'UserID'、'UID'、'Password' 或 'PWD'，就無法設定 AccessToken 屬性。</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenAndIntegratedSecurity" xml:space="preserve">
+    <value>如果 'Integrated Security' 連接字串關鍵字已設為 'true' 或 'SSPI'，就無法設定 AccessToken 屬性。</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenAndCredential" xml:space="preserve">
+    <value>如果已設定 Credential 屬性，就無法設定 AccessToken 屬性。</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfCredentialAndAccessToken" xml:space="preserve">
+    <value>如果已設定 AccessToken 屬性，就無法設定 Credential 屬性。</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenAndAuthentication" xml:space="preserve">
+    <value>如果連接字串中指定了 'Authentication'，就無法設定 AccessToken 屬性。</value>
+  </data>
+  <data name="ADP_MustBeReadOnly" xml:space="preserve">
+    <value>{0} 必須標示為唯讀。</value>
+  </data>
+  <data name="DataCategory_Data" xml:space="preserve">
+    <value>資料</value>
+  </data>
+  <data name="DataCategory_Update" xml:space="preserve">
+    <value>更新</value>
+  </data>
+  <data name="DbCommand_CommandTimeout" xml:space="preserve">
+    <value>等待執行命令的時間。</value>
+  </data>
+  <data name="DbConnection_State" xml:space="preserve">
+    <value>ConnectionState 表示連接為開啟或關閉。</value>
+  </data>
+  <data name="MDF_QueryFailed" xml:space="preserve">
+    <value>無法建置 '{0}' 集合，因為 SQL 查詢執行失敗。請參閱內部例外狀況以取得詳細資訊。</value>
+  </data>
+  <data name="MDF_TooManyRestrictions" xml:space="preserve">
+    <value>提供的限制超過必要的結構描述 ('{0}') 所能支援的。</value>
+  </data>
+  <data name="MDF_UndefinedCollection" xml:space="preserve">
+    <value>未定義必要的集合 ({0})。</value>
+  </data>
+  <data name="MDF_UndefinedPopulationMechanism" xml:space="preserve">
+    <value>未定義擴展機制 '{0}'。</value>
+  </data>
+  <data name="MDF_UnsupportedVersion" xml:space="preserve">
+    <value>提供者的版本不支援要求的集合 ({0})。</value>
+  </data>
+  <data name="MDF_MissingRestrictionRow" xml:space="preserve">
+    <value>有一項限制為限制集合中沒有相符的資料列。</value>
+  </data>
+  <data name="MDF_NoColumns" xml:space="preserve">
+    <value>結構描述資料表沒有包含資料行。</value>
+  </data>
+  <data name="MDF_UnableToBuildCollection" xml:space="preserve">
+    <value>無法建置結構描述 '{0}';</value>
+  </data>
+  <data name="MDF_AmbiguousCollectionName" xml:space="preserve">
+    <value>集合名稱 '{0}' 至少與兩個同名但大小寫不同的名稱相符，但與其中任一個均不完全相符。</value>
+  </data>
+  <data name="MDF_CollectionNameISNotUnique" xml:space="preserve">
+    <value>有多個名為 '{0}' 的集合。</value>
+  </data>
+  <data name="MDF_DataTableDoesNotExist" xml:space="preserve">
+    <value>集合 '{0}' 已從中繼資料 XML 中遺失。</value>
+  </data>
+  <data name="MDF_InvalidXmlInvalidValue" xml:space="preserve">
+    <value>中繼資料 XML 無效。{0} 集合的 {1} 資料行必須包含非空的字串。</value>
+  </data>
+  <data name="DataCategory_Fill" xml:space="preserve">
+    <value>填滿</value>
+  </data>
+  <data name="DataCategory_InfoMessage" xml:space="preserve">
+    <value>InfoMessage</value>
+  </data>
+  <data name="DataCategory_StatementCompleted" xml:space="preserve">
+    <value>StatementCompleted</value>
+  </data>
+  <data name="DataCategory_Notification" xml:space="preserve">
+    <value>通知</value>
+  </data>
+  <data name="DataCategory_Xml" xml:space="preserve">
+    <value>XML</value>
+  </data>
+  <data name="DataCategory_Advanced" xml:space="preserve">
+    <value>進階</value>
+  </data>
+  <data name="DataCategory_Context" xml:space="preserve">
+    <value>內容</value>
+  </data>
+  <data name="DataCategory_Initialization" xml:space="preserve">
+    <value>初始化</value>
+  </data>
+  <data name="DataCategory_Pooling" xml:space="preserve">
+    <value>共用</value>
+  </data>
+  <data name="DataCategory_Security" xml:space="preserve">
+    <value>安全性</value>
+  </data>
+  <data name="DataCategory_Source" xml:space="preserve">
+    <value>來源</value>
+  </data>
+  <data name="DataCategory_Replication" xml:space="preserve">
+    <value>複寫</value>
+  </data>
+  <data name="DataCategory_ConnectionResiliency" xml:space="preserve">
+    <value>連線復原</value>
+  </data>
+  <data name="Data_InvalidOffsetLength" xml:space="preserve">
+    <value>位移和長度超過陣列的界限或計數大於從索引至來源集合尾端的項目數。</value>
+  </data>
+  <data name="SqlConvert_ConvertFailed" xml:space="preserve">
+    <value>無法將類型 '{0}' 的物件轉換為類型 '{1}' 的物件。</value>
+  </data>
+  <data name="ADP_SingleValuedProperty" xml:space="preserve">
+    <value>屬性 '{0}' 僅可接受的值是 '{1}'。</value>
+  </data>
+  <data name="ADP_DoubleValuedProperty" xml:space="preserve">
+    <value>屬性 '{0}' 可接受的值為 '{1}' 或 '{2}'。</value>
+  </data>
+  <data name="ADP_InvalidPrefixSuffix" xml:space="preserve">
+    <value>指定的 QuotePrefix 與 QuoteSuffix 值不符。</value>
+  </data>
+  <data name="ADP_InvalidArgumentLength" xml:space="preserve">
+    <value>引數 '{0}' 的長度超過其上限 '{1}'。</value>
+  </data>
+  <data name="ADP_InvalidConnectionOptionValue" xml:space="preserve">
+    <value>索引鍵 '{0}' 的值無效。</value>
+  </data>
+  <data name="ADP_MissingConnectionOptionValue" xml:space="preserve">
+    <value>必須要顯示索引鍵 '{1}' 才能使用索引鍵 '{0}'。</value>
+  </data>
+  <data name="ADP_InvalidConnectionOptionValueLength" xml:space="preserve">
+    <value>索引鍵 '{0}' 的值長度超過其上限 '{1}'。</value>
+  </data>
+  <data name="ADP_KeywordNotSupported" xml:space="preserve">
+    <value>不支援關鍵字: '{0}'。</value>
+  </data>
+  <data name="ADP_InternalProviderError" xml:space="preserve">
+    <value>內部 .NET Framework Data Provider 錯誤 {0}。</value>
+  </data>
+  <data name="ADP_InvalidMultipartName" xml:space="preserve">
+    <value>{0} "{1}"。</value>
+  </data>
+  <data name="ADP_InvalidMultipartNameQuoteUsage" xml:space="preserve">
+    <value>{0} "{1}"，引號的用法不正確。</value>
+  </data>
+  <data name="ADP_InvalidMultipartNameToManyParts" xml:space="preserve">
+    <value>{0} "{1}"，"{2}" 目前的限制不足。</value>
+  </data>
+  <data name="SQL_BulkCopyDestinationTableName" xml:space="preserve">
+    <value>SqlBulkCopy.WriteToServer 已經失敗，因為 SqlBulkCopy.DestinationTableName 是無效的多部名稱</value>
+  </data>
+  <data name="SQL_TDSParserTableName" xml:space="preserve">
+    <value>由於某個無效的多部名稱，故無法處理來自 SQL Server 的結果</value>
+  </data>
+  <data name="SQL_UDTTypeName" xml:space="preserve">
+    <value>SqlParameter.UdtTypeName 是無效的多部名稱</value>
+  </data>
+  <data name="SQL_TypeName" xml:space="preserve">
+    <value>SqlParameter.TypeName 是無效的多部名稱</value>
+  </data>
+  <data name="SQL_SqlCommandCommandText" xml:space="preserve">
+    <value>SqlCommand.DeriveParameters 已失敗，因為 SqlCommand.CommandText 屬性值為無效的多部名稱。</value>
+  </data>
+  <data name="SQLMSF_FailoverPartnerNotSupported" xml:space="preserve">
+    <value>不支援使用 MultiSubnetFailover 連接選項連接到鏡像的 SQL Server 執行個體。</value>
+  </data>
+  <data name="ADP_NotSupportedEnumerationValue" xml:space="preserve">
+    <value>{2} 方法不支援 {0} 的列舉值 {1}。</value>
+  </data>
+  <data name="SQL_NotSupportedEnumerationValue" xml:space="preserve">
+    <value>.NET Framework SqlClient Data Provider 不支援 {0} 列舉值 {1}。</value>
+  </data>
+  <data name="ADP_CommandTextRequired" xml:space="preserve">
+    <value>{0}: CommandText 屬性尚未初始化</value>
+  </data>
+  <data name="ADP_ConnectionRequired" xml:space="preserve">
+    <value>{0}: Connection 屬性尚未初始化。</value>
+  </data>
+  <data name="ADP_OpenConnectionRequired" xml:space="preserve">
+    <value>{0} 必須有開啟與可用的 Connection。{1}</value>
+  </data>
+  <data name="ADP_NoStoredProcedureExists" xml:space="preserve">
+    <value>預存程序 '{0}' 不存在。</value>
+  </data>
+  <data name="ADP_TransactionConnectionMismatch" xml:space="preserve">
+    <value>交易可能與目前連接無關，或是已完成。</value>
+  </data>
+  <data name="ADP_TransactionCompletedButNotDisposed" xml:space="preserve">
+    <value>與目前連接關聯的交易已完成，但尚未處置。必須先處置交易，才能使用連接來執行 SQL 陳述式。</value>
+  </data>
+  <data name="ADP_TransactionRequired" xml:space="preserve">
+    <value>當指定給命令的連接為擱置的本機交易時，{0} 需要連接以交易。命令的 Transaction 屬性尚未初始化。</value>
+  </data>
+  <data name="ADP_OpenReaderExists" xml:space="preserve">
+    <value>已經開啟與這個 {0} 建立關聯的 DataReader，必須先將它關閉。</value>
+  </data>
+  <data name="ADP_DeriveParametersNotSupported" xml:space="preserve">
+    <value>{0} DeriveParameters 只支援 CommandType.StoredProcedure，不支援 CommandType.{1}。</value>
+  </data>
+  <data name="ADP_CalledTwice" xml:space="preserve">
+    <value>執行同樣的動作時，僅可呼叫方法 '{0}' 一次。</value>
+  </data>
+  <data name="ADP_InvalidCommandTimeout" xml:space="preserve">
+    <value>無效的 CommandTimeout 值 {0}。值必須是 &gt;= 0。</value>
+  </data>
+  <data name="ADP_UninitializedParameterSize" xml:space="preserve">
+    <value>{1}[{0}]: Size 屬性的大小 0 無效。</value>
+  </data>
+  <data name="ADP_PrepareParameterType" xml:space="preserve">
+    <value>{0}.Prepare 方法需要所有的參數都明確地設定型別。</value>
+  </data>
+  <data name="ADP_PrepareParameterSize" xml:space="preserve">
+    <value>{0}.Prepare 方法需要所有的可變長度參數明確設定為非零的 Size。</value>
+  </data>
+  <data name="ADP_PrepareParameterScale" xml:space="preserve">
+    <value>{0}.Prepare 方法必須使用型別為 '{1}' 且已明確設定 Precision 和 Scale 的參數。</value>
+  </data>
+  <data name="ADP_MismatchedAsyncResult" xml:space="preserve">
+    <value>不相符的 asyncResult 結束方法呼叫。必須要呼叫 {0} 卻呼叫 {1}。</value>
+  </data>
+  <data name="ADP_ClosedConnectionError" xml:space="preserve">
+    <value>作業無效。已經關閉連接。</value>
+  </data>
+  <data name="ADP_LocalTransactionPresent" xml:space="preserve">
+    <value>無法在交易中登記，因為本機交易正在連線上進行。請完成本機交易然後再試一次。</value>
+  </data>
+  <data name="ADP_TransactionPresent" xml:space="preserve">
+    <value>目前的連接中已有編列的交易。請完成目前的交易並重試。</value>
+  </data>
+  <data name="ADP_EmptyDatabaseName" xml:space="preserve">
+    <value>資料庫不能是 Null、空字串或只有空白字元的字串。</value>
+  </data>
+  <data name="ADP_InvalidSourceBufferIndex" xml:space="preserve">
+    <value>無效的來源緩衝區 ({0} 的大小) 位移: {1}</value>
+  </data>
+  <data name="ADP_InvalidDestinationBufferIndex" xml:space="preserve">
+    <value>無效的目的緩衝區 ({0} 的大小) 位移: {1}</value>
+  </data>
+  <data name="ADP_StreamClosed" xml:space="preserve">
+    <value>當資料流關閉時嘗試 {0} 無效。</value>
+  </data>
+  <data name="ADP_InvalidSeekOrigin" xml:space="preserve">
+    <value>指定的 SeekOrigin 值無效。</value>
+  </data>
+  <data name="ADP_NonSequentialColumnAccess" xml:space="preserve">
+    <value>嘗試讀取資料行序數 '{0}' 無效。使用 CommandBehavior.SequentialAccess 時，您只能讀取大於或等於資料行序數 '{1}' 的值。</value>
+  </data>
+  <data name="ADP_InvalidDataType" xml:space="preserve">
+    <value>{0} 的參數資料型別無效。</value>
+  </data>
+  <data name="ADP_UnknownDataType" xml:space="preserve">
+    <value>物件型別 {0} 與已知的管理提供者原始型別之間並無對應。</value>
+  </data>
+  <data name="ADP_UnknownDataTypeCode" xml:space="preserve">
+    <value>無法處理類型 {1} 所傳回的未知 TypeCode {0}。</value>
+  </data>
+  <data name="ADP_DbTypeNotSupported" xml:space="preserve">
+    <value>DbType {0} 與已知的 {1} 之間並無對應。</value>
+  </data>
+  <data name="ADP_VersionDoesNotSupportDataType" xml:space="preserve">
+    <value>使用中的 SQL Server 版本不支援資料型別 '{0}'。</value>
+  </data>
+  <data name="ADP_ParameterValueOutOfRange" xml:space="preserve">
+    <value>參數值 '{0}' 超出範圍。</value>
+  </data>
+  <data name="ADP_BadParameterName" xml:space="preserve">
+    <value>指定的參數名稱 '{0}' 無效。</value>
+  </data>
+  <data name="ADP_InvalidSizeValue" xml:space="preserve">
+    <value>參數 Size 的值 '{0}' 無效，該值必須大於或等於 0。</value>
+  </data>
+  <data name="ADP_NegativeParameter" xml:space="preserve">
+    <value>引數 '{0}' 的無效值。值必須大或等於 0。</value>
+  </data>
+  <data name="ADP_InvalidMetaDataValue" xml:space="preserve">
+    <value>此中繼資料的無效值。</value>
+  </data>
+  <data name="ADP_ParameterConversionFailed" xml:space="preserve">
+    <value>將參數值從 {0} 轉換成 {1} 失敗。</value>
+  </data>
+  <data name="ADP_ParallelTransactionsNotSupported" xml:space="preserve">
+    <value>{0} 不支援平行交易處理。</value>
+  </data>
+  <data name="ADP_TransactionZombied" xml:space="preserve">
+    <value>這個 {0} 已經完成，它已不再是個可使用的項目。</value>
+  </data>
+  <data name="ADP_InvalidDataLength2" xml:space="preserve">
+    <value>指定的長度 '{0}' 超出範圍。</value>
+  </data>
+  <data name="ADP_NonSeqByteAccess" xml:space="preserve">
+    <value>在 dataIndex '{0}' 上無效的 {2} 嘗試。使用 CommandBehavior.SequentialAccess 時，您只能讀取大於或等於 dataIndex '{1}' 的值。</value>
+  </data>
+  <data name="ADP_InvalidMinMaxPoolSizeValues" xml:space="preserve">
+    <value>無效的最小或最大共用區大小值，共用區最小值不可以大於共用區最大值。</value>
+  </data>
+  <data name="SQL_CannotGetDTCAddress" xml:space="preserve">
+    <value>無法自伺服器取得其分散式交易協調器的位址。伺服器上的 DTC 是否已經啟用?</value>
+  </data>
+  <data name="SQL_InvalidPacketSizeValue" xml:space="preserve">
+    <value>無效的 'Packet Size' 值。這個值必須是 &gt;= 512 且 &lt;= 32768 的整數。</value>
+  </data>
+  <data name="SQL_NullEmptyTransactionName" xml:space="preserve">
+    <value>交易中儲存點的無效交易或無效名稱。</value>
+  </data>
+  <data name="SQL_UserInstanceFailoverNotCompatible" xml:space="preserve">
+    <value>User Instance 和 Failover 為不相容的選項。請在此連接字串中只選擇其中一個。</value>
+  </data>
+  <data name="SQL_AuthenticationAndIntegratedSecurity" xml:space="preserve">
+    <value>無法搭配 'Integrated Security' 使用 'Authentication'。</value>
+  </data>
+  <data name="SQL_IntegratedWithPassword" xml:space="preserve">
+    <value>使用 'Authentication=Active Directory Integrated' 時，無法搭配 'Password' 或 'PWD' 連接字串關鍵字一起使用。</value>
+  </data>
+  <data name="SQL_InteractiveWithPassword" xml:space="preserve">
+    <value>使用 'Authentication=Active Directory Interactive' 時，無法搭配 'Password' 或 'PWD' 連接字串關鍵字一起使用。</value>
+  </data>
+  <data name="SQL_DeviceFlowWithUsernamePassword" xml:space="preserve">
+    <value>無法搭配 'User ID'、'UID'、'Password' 或 'PWD' 連接字串關鍵字使用 'Authentication=Active Directory Device Code Flow'。</value>
+  </data>
+  <data name="SQL_NonInteractiveWithPassword" xml:space="preserve">
+    <value>使用 'Authentication={0}' 時，無法搭配 'Password' 或 'PWD' 連接字串關鍵字一起使用。</value>
+  </data>
+  <data name="SQL_SettingIntegratedWithCredential" xml:space="preserve">
+    <value>如果已設定 Credential 屬性，則無法使用 'Authentication=Active Directory Integrated'。</value>
+  </data>
+  <data name="SQL_SettingCredentialWithIntegrated" xml:space="preserve">
+    <value>如果連接字串中已指定 'Authentication=Active Directory Integrated'，則無法設定 Credential 屬性。</value>
+  </data>
+  <data name="SQL_EncryptionNotSupportedByClient" xml:space="preserve">
+    <value>您嘗試連接的 SQL Server 執行個體需要加密，但此電腦不支援。</value>
+  </data>
+  <data name="SQL_EncryptionNotSupportedByServer" xml:space="preserve">
+    <value>您嘗試連接的 SQL Server 執行個體不支援加密。</value>
+  </data>
+  <data name="SQL_InvalidSQLServerVersionUnknown" xml:space="preserve">
+    <value>不支援的 SQL Server 版本。.NET Framework SqlClient Data Provider 僅可搭配 SQL Server 7.0 版及更新版本使用。</value>
+  </data>
+  <data name="SQL_CannotModifyPropertyAsyncOperationInProgress" xml:space="preserve">
+    <value>進行非同步操作時，{0} 無法變更。</value>
+  </data>
+  <data name="SQL_ConnectTimeout" xml:space="preserve">
+    <value>連接嘗試逾時。</value>
+  </data>
+  <data name="SQL_InstanceFailure" xml:space="preserve">
+    <value>執行個體失敗。</value>
+  </data>
+  <data name="SQL_CredentialsNotProvided" xml:space="preserve">
+    <value>如果 'Authentication={0}'，則必須指定 Credential 或 'User ID' 和 'Password' (或 'UID' 和 'PWD') 等連接字串關鍵字。</value>
+  </data>
+  <data name="SQL_ChangePasswordArgumentMissing" xml:space="preserve">
+    <value>'{0}' 引數必不可為空值或空。</value>
+  </data>
+  <data name="SQL_ChangePasswordConflictsWithSSPI" xml:space="preserve">
+    <value>ChangePassword 僅可與 SQL 授權搭配使用，而不可與整合的安全性搭配使用。</value>
+  </data>
+  <data name="SQL_ChangePasswordUseOfUnallowedKey" xml:space="preserve">
+    <value>關鍵字 '{0}' 必不可在 connectionString 引數中指定以 ChangePassword。</value>
+  </data>
+  <data name="SQL_UnknownSysTxIsolationLevel" xml:space="preserve">
+    <value>無法識別的 System.Transactions.IsolationLevel 列舉值: {0}。</value>
+  </data>
+  <data name="SQL_InvalidPartnerConfiguration" xml:space="preserve">
+    <value>伺服器 {0}、資料庫 {1} 未設定為資料庫鏡向翻轉。</value>
+  </data>
+  <data name="SQL_MarsUnsupportedOnConnection" xml:space="preserve">
+    <value>連接不支援 MultipleActiveResultSets。</value>
+  </data>
+  <data name="SQL_MSALFailure" xml:space="preserve">
+    <value>無法在 Active Directory (Authentication={1}) 中驗證使用者 {0}。</value>
+  </data>
+  <data name="SQL_MSALInnerException" xml:space="preserve">
+    <value>錯誤碼 0x{0}</value>
+  </data>
+  <data name="SQL_NonLocalSSEInstance" xml:space="preserve">
+    <value>不支援非本端使用者執行個體的 SSE 執行個體重新導向。</value>
+  </data>
+  <data name="SQL_CannotFindAuthProvider" xml:space="preserve">
+    <value>找不到 '{0}' 的驗證提供者。</value>
+  </data>
+  <data name="SQL_CannotFindActiveDirectoryAuthProvider" xml:space="preserve">
+    <value>找不到 '{0}' 的驗證提供者。向 SqlAuthenticationProvider.SetProvider 註冊提供者，或使用相容的 'Microsoft.Data.SqlClient.Extensions。已啟用自動探索的 Azure NuGet 套件。自動探索在發佈時停用時無法使用。修剪過的 JIT 應用程式需要保留反射合約;NativeAOT 應用程式應在發佈時停用反射啟動程序路徑，並明確地註冊提供者。請檢查 Microsoft.Data.SqlClient.EventSource 追蹤 (資訊層級、Trace 關鍵字0x2)，以找出設定或Azure延伸模組載入失敗。</value>
+  </data>
+  <data name="SQL_ParameterCannotBeEmpty" xml:space="preserve">
+    <value>參數 '{0}' 不能是 Null 或空白。</value>
+  </data>
+  <data name="SQL_PendingBeginXXXExists" xml:space="preserve">
+    <value>不可因為已在進行的非同步作業擱置而先執行命令。</value>
+  </data>
+  <data name="SQL_NonXmlResult" xml:space="preserve">
+    <value>無效的命令傳送到 ExecuteXmlReader。命令必須傳回 Xml 結果。</value>
+  </data>
+  <data name="SQL_InvalidUdt3PartNameFormat" xml:space="preserve">
+    <value>UdtTypeName 的 3 個名稱組成格式無效。</value>
+  </data>
+  <data name="SQL_InvalidParameterTypeNameFormat" xml:space="preserve">
+    <value>TypeName 的 3 個名稱組成格式無效。</value>
+  </data>
+  <data name="SQL_InvalidParameterNameLength" xml:space="preserve">
+    <value>參數 '{0}' 的長度超過 128 個字元的上限。</value>
+  </data>
+  <data name="SQL_PrecisionValueOutOfRange" xml:space="preserve">
+    <value>整數位數值 '{0}' 不是小於 0，就是大於整數位數所允許的最大值 38 個位數。</value>
+  </data>
+  <data name="SQL_ScaleValueOutOfRange" xml:space="preserve">
+    <value>小數位數值 '{0}' 不可小於 0 或大於允許的小數位數最大值 38。</value>
+  </data>
+  <data name="SQL_TimeScaleValueOutOfRange" xml:space="preserve">
+    <value>小數位數值 '{0}' 不可小於 0 或大於允許的小數位數最大值 7。</value>
+  </data>
+  <data name="SQL_ParameterInvalidVariant" xml:space="preserve">
+    <value>參數 '{0}' 超過 sql_variant 資料型別的大小限制。</value>
+  </data>
+  <data name="SQL_ParameterTypeNameRequired" xml:space="preserve">
+    <value>{0} 型別參數 '{1}' 必須具有有效的型別名稱。</value>
+  </data>
+  <data name="SQL_InvalidInternalPacketSize" xml:space="preserve">
+    <value>無效的內部封包大小:</value>
+  </data>
+  <data name="SQL_InvalidTDSVersion" xml:space="preserve">
+    <value>登入交涉時，SQL Server 執行個體傳回無效或不支援的協定版本。</value>
+  </data>
+  <data name="SQL_InvalidTDSPacketSize" xml:space="preserve">
+    <value>無效的封包大小。</value>
+  </data>
+  <data name="SQL_ParsingError" xml:space="preserve">
+    <value>內部連接嚴重錯誤。</value>
+  </data>
+  <data name="SQL_ParsingErrorWithState" xml:space="preserve">
+    <value>內部連接發生嚴重錯誤。錯誤狀態: {0}。</value>
+  </data>
+  <data name="SQL_ParsingErrorValue" xml:space="preserve">
+    <value>內部連接發生嚴重錯誤。錯誤狀態: {0}，值: {1}。</value>
+  </data>
+  <data name="SQL_ParsingErrorOffset" xml:space="preserve">
+    <value>內部連接發生嚴重錯誤。錯誤狀態: {0}，位移: {1}。</value>
+  </data>
+  <data name="SQL_ParsingErrorFeatureId" xml:space="preserve">
+    <value>內部連接發生嚴重錯誤。錯誤狀態: {0}，功能識別碼: {1}。</value>
+  </data>
+  <data name="SQL_ParsingErrorToken" xml:space="preserve">
+    <value>內部連接發生嚴重錯誤。錯誤狀態: {0}，語彙基元: {1}。</value>
+  </data>
+  <data name="SQL_ParsingErrorLength" xml:space="preserve">
+    <value>內部連接發生嚴重錯誤。錯誤狀態: {0}，長度: {1}。</value>
+  </data>
+  <data name="SQL_ParsingErrorStatus" xml:space="preserve">
+    <value>內部連接發生嚴重錯誤。錯誤狀態: {0}，狀態: {1}。</value>
+  </data>
+  <data name="SQL_ParsingErrorAuthLibraryType" xml:space="preserve">
+    <value>內部連接發生嚴重錯誤。錯誤狀態: {0}，驗證程式庫類型: {1}。</value>
+  </data>
+  <data name="SQL_ConnectionLockedForBcpEvent" xml:space="preserve">
+    <value>無法建立連接，因為必須有某個進行中的操作必須先予以完成。</value>
+  </data>
+  <data name="SQL_SNIPacketAllocationFailure" xml:space="preserve">
+    <value>內部連接的記憶體配置失敗。</value>
+  </data>
+  <data name="SQL_SmallDateTimeOverflow" xml:space="preserve">
+    <value>SqlDbType.SmallDateTime 已溢位。值 '{0}' 超出範圍。這個值必須介於 1/1/1900 12:00:00 AM 和 6/6/2079 11:59:59 PM 之間。</value>
+  </data>
+  <data name="SQL_TimeOverflow" xml:space="preserve">
+    <value>SqlDbType.Time 已溢位。值 '{0}' 超出範圍。這個值必須介於 00:00:00.0000000 和 23:59:59.9999999 之間。</value>
+  </data>
+  <data name="SQL_MoneyOverflow" xml:space="preserve">
+    <value>SqlDbType.SmallMoney 已溢位。值 '{0}' 超出範圍。這個值必須介於 -214,748.3648 和 214,748.3647 之間。</value>
+  </data>
+  <data name="SQL_CultureIdError" xml:space="preserve">
+    <value>不支援 SQL Server 指定的 Collation。</value>
+  </data>
+  <data name="SQL_OperationCancelled" xml:space="preserve">
+    <value>使用者已經取消作業。</value>
+  </data>
+  <data name="SQL_SevereError" xml:space="preserve">
+    <value>目前的命令發生嚴重錯誤。如有任何結果，應予捨棄。</value>
+  </data>
+  <data name="SQL_SSPIGenerateError" xml:space="preserve">
+    <value>目標主體名稱不正確。無法產生 SSPI 內容。</value>
+  </data>
+  <data name="SQL_InvalidSSPIPacketSize" xml:space="preserve">
+    <value>無效的 SSPI 封包大小。</value>
+  </data>
+  <data name="SQL_SSPIInitializeError" xml:space="preserve">
+    <value>無法初始化 SSPI 封裝。</value>
+  </data>
+  <data name="SQL_Timeout_PreLogin_Begin" xml:space="preserve">
+    <value>已超過連接逾時的設定。在登入前的開始階段超過逾時等待的時間。這可能是因為連接逾時提供的時間不足所造成。</value>
+  </data>
+  <data name="SQL_Timeout_PreLogin_InitializeConnection" xml:space="preserve">
+    <value>已超過連接逾時的設定。在嘗試建立並初始化伺服器的通訊端時超過逾時等待的時間。這可能是伺服器無法連線或無法及時回應所造成。</value>
+  </data>
+  <data name="SQL_Timeout_PreLogin_SendHandshake" xml:space="preserve">
+    <value>已超過連接逾時的設定。在發出登入前的信號交換要求時超過逾時等待的時間。這可能是伺服器無法及時回應所造成。</value>
+  </data>
+  <data name="SQL_Timeout_PreLogin_ConsumeHandshake" xml:space="preserve">
+    <value>已超過連接逾時的設定。在嘗試使用登入前的信號交換確認時超過逾時等待的時間。這可能是登入前的信號交換發生失敗，或伺服器無法及時回應所造成。</value>
+  </data>
+  <data name="SQL_Timeout_Login_Begin" xml:space="preserve">
+    <value>已超過連接逾時的設定。在登入的開始階段超過逾時等待的時間。這可能是因為連接逾時提供的時間不足所造成。</value>
+  </data>
+  <data name="SQL_Timeout_Login_ProcessConnectionAuth" xml:space="preserve">
+    <value>已超過連接逾時的設定。在嘗試驗證登入時超過逾時等待的時間。這可能是伺服器無法驗證使用者或無法及時回應所造成。</value>
+  </data>
+  <data name="SQL_Timeout_PostLogin" xml:space="preserve">
+    <value>已超過連接逾時的設定。在登入後階段超過逾時等待的時間。連接可能是在等候伺服器完成登入程序並回應時逾時，或是在嘗試建立多個作用中的連接時逾時。</value>
+  </data>
+  <data name="SQL_Timeout_FailoverInfo" xml:space="preserve">
+    <value>嘗試連線到 {0} 伺服器時發生此失敗。</value>
+  </data>
+  <data name="SQL_Timeout_RoutingDestinationInfo" xml:space="preserve">
+    <value>嘗試連接到路由目的地時發生這項失敗。嘗試連接到原始伺服器所花費的時間為 - [登入前] 初始設定={0}; 信號交換={1}; [登入] 初始設定={2}; 驗證={3}; [登入後] 完成={4};  </value>
+  </data>
+  <data name="SQL_Duration_PreLogin_Begin" xml:space="preserve">
+    <value>嘗試連接到這部伺服器所花費的時間為 - [登入前] 初始設定={0};</value>
+  </data>
+  <data name="SQL_Duration_PreLoginHandshake" xml:space="preserve">
+    <value>嘗試連接到這部伺服器所花費的時間為 - [登入前] 初始設定={0}; 信號交換={1}; </value>
+  </data>
+  <data name="SQL_Duration_Login_Begin" xml:space="preserve">
+    <value>嘗試連接到這部伺服器所花費的時間為 - [登入前] 初始設定={0}; 信號交換={1}; [登入] 初始設定={2}; </value>
+  </data>
+  <data name="SQL_Duration_Login_ProcessConnectionAuth" xml:space="preserve">
+    <value>嘗試連接到這部伺服器所花費的時間為 - [登入前] 初始設定={0}; 信號交換={1}; [登入] 初始設定={2}; 驗證={3}; </value>
+  </data>
+  <data name="SQL_Duration_PostLogin" xml:space="preserve">
+    <value>嘗試連接到這部伺服器所花費的時間為 - [登入前] 初始設定={0}; 信號交換={1}; [登入] 初始設定={2}; 驗證={3}; [登入後] 完成={4}; </value>
+  </data>
+  <data name="SQL_UserInstanceFailure" xml:space="preserve">
+    <value>連接字串中要求一個使用者執行個體，但指定的伺服器並不支援此選項。</value>
+  </data>
+  <data name="SQL_InvalidRead" xml:space="preserve">
+    <value>當目前沒有資料時，嘗試讀取無效。</value>
+  </data>
+  <data name="SQL_NonBlobColumn" xml:space="preserve">
+    <value>資料行 '{0}' 上的 GetBytes 的嘗試無效。GetBytes 函式只可以用在型別 Text、NText 或 Image 的資料行上。</value>
+  </data>
+  <data name="SQL_NonCharColumn" xml:space="preserve">
+    <value>嘗試在資料欄 '{0}' 進行 GetChars 無效。GetChars 函式僅可用於型別為 Text、NText、Xml、VarChar 或 NVarChar 的資料行。</value>
+  </data>
+  <data name="SQL_StreamNotSupportOnColumnType" xml:space="preserve">
+    <value>嘗試針對資料行 '{0}' 進行 GetStream 無效。GetStream 函式僅可用於型別為 Binary、Image、Udt 或 VarBinary 的資料行。</value>
+  </data>
+  <data name="SQL_TextReaderNotSupportOnColumnType" xml:space="preserve">
+    <value>嘗試針對資料行 '{0}' 進行 GetTextReader 無效。GetTextReader 函式僅可用於型別為 Char、NChar、NText、NVarChar、Text 或 VarChar 的資料行。</value>
+  </data>
+  <data name="SQL_XmlReaderNotSupportOnColumnType" xml:space="preserve">
+    <value>嘗試針對資料行 '{0}' 進行 GetXmlReader 無效。GetXmlReader 函式僅可用於型別為 Xml 的資料行。</value>
+  </data>
+  <data name="SQL_InvalidBufferSizeOrIndex" xml:space="preserve">
+    <value>緩衝區位移 '{1}' 加上可用位元組 '{0}'，大於傳入之緩衝區的長度。</value>
+  </data>
+  <data name="SQL_InvalidDataLength" xml:space="preserve">
+    <value>資料長度 '{0}' 小於 0。</value>
+  </data>
+  <data name="SQL_BulkLoadMappingInaccessible" xml:space="preserve">
+    <value>對應的集合正在使用中且無法在此時存取;</value>
+  </data>
+  <data name="SQL_BulkLoadMappingsNamesOrOrdinalsOnly" xml:space="preserve">
+    <value>對應必須全部以名稱或序數為基礎。</value>
+  </data>
+  <data name="SQL_BulkLoadCannotConvertValue" xml:space="preserve">
+    <value>無法為資料行 {3} [{4}] 資料列 {5} 將來自資料來源的 {1} 類型指定值 {0} 轉換為類型 {2}。</value>
+  </data>
+  <data name="SQL_BulkLoadCannotConvertValueWithoutRowNo" xml:space="preserve">
+    <value>無法為資料行 {3} [{4}] 將來自資料來源的 {1} 類型指定值 {0} 轉換為類型 {2}。</value>
+  </data>
+  <data name="SQL_BulkLoadNonMatchingColumnMapping" xml:space="preserve">
+    <value>指定的 ColumnMapping 與任何來源資料行或目的資料行均不相符。</value>
+  </data>
+  <data name="SQL_BulkLoadNonMatchingColumnName" xml:space="preserve">
+    <value>指定的 ColumnName '{0}' 欲任何資料來源的資料行不相符。</value>
+  </data>
+  <data name="SQL_BulkLoadStringTooLong" xml:space="preserve">
+    <value>資料表 '{0}'、資料行 '{1}' 中的字串或二進位資料會截斷。截斷的值: '{2}'。</value>
+  </data>
+  <data name="SQL_BulkLoadInvalidTimeout" xml:space="preserve">
+    <value>Timeout 值 '{0}' 小於 0。</value>
+  </data>
+  <data name="SQL_BulkLoadInvalidVariantValue" xml:space="preserve">
+    <value>無法將值轉換成 SqlVariant。</value>
+  </data>
+  <data name="SQL_BulkLoadExistingTransaction" xml:space="preserve">
+    <value>不必要的現存交易。</value>
+  </data>
+  <data name="SQL_BulkLoadNoCollation" xml:space="preserve">
+    <value>無法取得目的地資料表的資料行定序資訊。若資料表不在目前的資料庫中，則必須使用合格的資料庫名稱 (也就是 [mydb]..[mytable](例如 [mydb]..[mytable]); 這也適用於暫存資料表 (例如 #mytable 會定為 tempdb..#mytable)。</value>
+  </data>
+  <data name="SQL_BulkLoadConflictingTransactionOption" xml:space="preserve">
+    <value>必須不指定 SqlBulkCopyOption.UseInternalTransaction 且同時傳遞外部 Transaction。</value>
+  </data>
+  <data name="SQL_BulkLoadInvalidOperationInsideEvent" xml:space="preserve">
+    <value>在事件進行期間必不可呼叫函式。</value>
+  </data>
+  <data name="SQL_BulkLoadMissingDestinationTable" xml:space="preserve">
+    <value>DestinationTableName 屬性必須先設定才能呼叫此方法。</value>
+  </data>
+  <data name="SQL_BulkLoadInvalidDestinationTable" xml:space="preserve">
+    <value>無法存取目的地資料表 '{0}'。</value>
+  </data>
+  <data name="SQL_BulkLoadNotAllowDBNull" xml:space="preserve">
+    <value>資料行 '{0}' 不允許 DBNull.Value。</value>
+  </data>
+  <data name="Sql_BulkLoadLcidMismatch" xml:space="preserve">
+    <value>來源資料行 '{1}' 的位置識別項 '{0}' 與目的資料行 '{3}' 的位置識別項 '{2}' 不相符。</value>
+  </data>
+  <data name="SQL_BulkLoadPendingOperation" xml:space="preserve">
+    <value>嘗試針對具有暫止作業的物件叫用大量複製。</value>
+  </data>
+  <data name="SQL_ConnectionDoomed" xml:space="preserve">
+    <value>要求的操作無法完成，因為連接已中斷。</value>
+  </data>
+  <data name="SQL_OpenResultCountExceeded" xml:space="preserve">
+    <value>開啟結果計數已超過。</value>
+  </data>
+  <data name="GT_Disabled" xml:space="preserve">
+    <value>此 Azure SQL Database 未啟用全域交易。請連絡 Azure SQL Database 支援以取得協助。</value>
+  </data>
+  <data name="GT_UnsupportedSysTxVersion" xml:space="preserve">
+    <value>目前載入的 System.Transactions.dll 不支援全域交易。請升級為 .NET Framework 4.6.2 或更新版本。</value>
+  </data>
+  <data name="SQL_ContextConnectionIsUnsupported" xml:space="preserve">
+    <value>不支援使用 Microsoft.Data.SqlClient 連線至內容連線。</value>
+  </data>
+  <data name="SQL_StreamWriteNotSupported" xml:space="preserve">
+    <value>此 Stream 不支援寫入動作。</value>
+  </data>
+  <data name="SQL_StreamReadNotSupported" xml:space="preserve">
+    <value>此 Stream 不支援讀取動作。</value>
+  </data>
+  <data name="SQL_StreamSeekNotSupported" xml:space="preserve">
+    <value>此 Stream 不支援搜尋動作。</value>
+  </data>
+  <data name="SQL_ExClientConnectionId" xml:space="preserve">
+    <value>ClientConnectionId:{0}</value>
+  </data>
+  <data name="SQL_ExErrorNumberStateClass" xml:space="preserve">
+    <value>Error Number:{0},State:{1},Class:{2}</value>
+  </data>
+  <data name="SQL_ExOriginalClientConnectionId" xml:space="preserve">
+    <value>路由之前的 ClientConnectionId:{0}</value>
+  </data>
+  <data name="SQL_ExRoutingDestination" xml:space="preserve">
+    <value>路由目的地:{0}</value>
+  </data>
+  <data name="SqlMisc_NullString" xml:space="preserve">
+    <value>Null</value>
+  </data>
+  <data name="SqlMisc_DateTimeOverflowMessage" xml:space="preserve">
+    <value>SqlDateTime 溢位。必須在 1/1/1753 12:00:00 AM 和 12/31/9999 11:59:59 PM 之間</value>
+  </data>
+  <data name="SqlMisc_ConversionOverflowMessage" xml:space="preserve">
+    <value>轉換溢位。</value>
+  </data>
+  <data name="SqlMisc_InvalidArraySizeMessage" xml:space="preserve">
+    <value>無效的陣列大小。</value>
+  </data>
+  <data name="SqlMisc_InvalidPrecScaleMessage" xml:space="preserve">
+    <value>無效的數字整數位數/小數位數。</value>
+  </data>
+  <data name="SqlMisc_StreamErrorMessage" xml:space="preserve">
+    <value>讀取時發生錯誤。</value>
+  </data>
+  <data name="SqlMisc_TruncationMaxDataMessage" xml:space="preserve">
+    <value>傳回的資料大小大於 2Gb。請使用 SequentialAccess command behavior 以取得所有資料。</value>
+  </data>
+  <data name="SQL_CannotCreateNormalizer" xml:space="preserve">
+    <value>無法建立 '{0}' 的正規器。</value>
+  </data>
+  <data name="Sql_InternalError" xml:space="preserve">
+    <value>內部錯誤</value>
+  </data>
+  <data name="ADP_OperationAborted" xml:space="preserve">
+    <value>操作已中止。</value>
+  </data>
+  <data name="ADP_OperationAbortedExceptionMessage" xml:space="preserve">
+    <value>由於例外狀況操作已中止 (請參閱 InnerException 以取得詳細資訊)。</value>
+  </data>
+  <data name="DbDataAdapter_DeleteCommand" xml:space="preserve">
+    <value>在 DataSet 中對已刪除的資料列進行 Update 時使用。</value>
+  </data>
+  <data name="DbDataAdapter_InsertCommand" xml:space="preserve">
+    <value>在 DataSet 中對新增的資料列進行 Update 時使用。</value>
+  </data>
+  <data name="DbDataAdapter_SelectCommand" xml:space="preserve">
+    <value>在進行 Fill/FillSchema 時使用。</value>
+  </data>
+  <data name="DbDataAdapter_UpdateCommand" xml:space="preserve">
+    <value>在 DataSet 中對已修改的資料列進行 Update 時使用。</value>
+  </data>
+  <data name="DbDataAdapter_RowUpdated" xml:space="preserve">
+    <value>在對每個 DataRow 進行 Update 之前觸發的事件。</value>
+  </data>
+  <data name="DbDataAdapter_RowUpdating" xml:space="preserve">
+    <value>在對每個 DataRow 進行 Update 之後觸發的事件。</value>
+  </data>
+  <data name="DbConnectionString_ApplicationName" xml:space="preserve">
+    <value>應用程式的名稱。</value>
+  </data>
+  <data name="DbConnectionString_AttachDBFilename" xml:space="preserve">
+    <value>可附加資料庫中的主要檔案名稱，包含名稱的完整路徑。</value>
+  </data>
+  <data name="DbConnectionString_ConnectTimeout" xml:space="preserve">
+    <value>在結束嘗試到伺服器的連接，並產生錯誤之前將等候的時間長度 (以秒為單位)。</value>
+  </data>
+  <data name="DbConnectionString_ConnectionReset" xml:space="preserve">
+    <value>當 True 時，表示當連接狀態從集區中移除時已重設。</value>
+  </data>
+  <data name="DbConnectionString_CurrentLanguage" xml:space="preserve">
+    <value>SQL Server Language 記錄名稱。</value>
+  </data>
+  <data name="DbConnectionString_DataSource" xml:space="preserve">
+    <value>指出要連接的資料來源的名稱。</value>
+  </data>
+  <data name="DbConnectionString_Encrypt" xml:space="preserve">
+    <value>當 True 時，若伺服器已安裝憑證，SQL Server 會使用 SSL 加密所有在用戶端與伺服端傳送的資料。</value>
+  </data>
+  <data name="DbConnectionString_HostNameInCertificate" xml:space="preserve">
+    <value>交涉加密時 (如果主機名稱與衍生自 Addr/Address/Server 的預設值不同) 伺服器憑證中預期的主機名稱。</value>
+  </data>
+  <data name="DbConnectionString_ServerCertificate" xml:space="preserve">
+    <value>要與 SQL Server TLS/SSL 憑證相符之憑證檔案的路徑。</value>
+  </data>
+  <data name="DbConnectionString_Enlist" xml:space="preserve">
+    <value>必要時，Component Services 環境下的工作階段 (或若使用 Microsoft Windows NT 中的 MTS) 應自動列入全域交易。</value>
+  </data>
+  <data name="DbConnectionString_InitialCatalog" xml:space="preserve">
+    <value>資料來源中初始目錄或資料庫的名稱。</value>
+  </data>
+  <data name="DbConnectionString_FailoverPartner" xml:space="preserve">
+    <value>做為容錯移轉夥伴的 SQL Server 執行個體名稱或網路位址。</value>
+  </data>
+  <data name="DbConnectionString_IntegratedSecurity" xml:space="preserve">
+    <value>連接是否為安全連接。</value>
+  </data>
+  <data name="DbConnectionString_LoadBalanceTimeout" xml:space="preserve">
+    <value>集區中的連接在被終結前的存在時間下限 (單位為秒)。</value>
+  </data>
+  <data name="DbConnectionString_IdleTimeout" xml:space="preserve">
+    <value>停用舊版閒置逾時行為時，連線在集區中可處於未使用 (閒置) 狀態的最長時間 (以秒為單位)，超過後就會遭到捨棄。值為 0 時會停用閒置到期。</value>
+  </data>
+  <data name="DbConnectionString_MaxPoolSize" xml:space="preserve">
+    <value>集區中允許的連接上限。</value>
+  </data>
+  <data name="DbConnectionString_MinPoolSize" xml:space="preserve">
+    <value>集區中允許的連接下限。</value>
+  </data>
+  <data name="DbConnectionString_MultipleActiveResultSets" xml:space="preserve">
+    <value>當 True 時，可從一個連接中傳回多個結果集並讀取。</value>
+  </data>
+  <data name="DbConnectionString_MultiSubnetFailover" xml:space="preserve">
+    <value>如果您的應用程式正連接到不同子網路上的高可用性、嚴重損壞修復 (AlwaysOn) 可用性群組 (AG)，MultiSubnetFailover=Yes 會設定 SqlConnection，以便更快速地偵測並連線到 (目前) 使用中的伺服器。</value>
+  </data>
+  <data name="DbConnectionString_TransparentNetworkIPResolution" xml:space="preserve">
+    <value>如果您的應用程式連接到其他網路，則 TransparentNetworkIPResolution=Yes 會將 SqlConnection 設定為將透明的連接解析提供給目前作用中的伺服器，且獨立於網路 IP 拓樸。</value>
+  </data>
+  <data name="DbConnectionString_NetworkLibrary" xml:space="preserve">
+    <value>用來建立至 SQL Server 執行個體連接的網路程式庫。</value>
+  </data>
+  <data name="DbConnectionString_PacketSize" xml:space="preserve">
+    <value>用來與 SQL Server 執行個體通訊的網路封包位元大小。</value>
+  </data>
+  <data name="DbConnectionString_Password" xml:space="preserve">
+    <value>指出連接資料來源時要使用的密碼。</value>
+  </data>
+  <data name="DbConnectionString_PersistSecurityInfo" xml:space="preserve">
+    <value>若為 False，如果連接為開啟或曾經處於開啟狀態，安全性敏感資訊，例如密碼，就不會傳回為連接的一部分。</value>
+  </data>
+  <data name="DbConnectionString_Pooling" xml:space="preserve">
+    <value>當 True 時，會從適當的集區中描繪連接物件，或必要時，將連接物件建立或新增至適當的集區中。</value>
+  </data>
+  <data name="DbConnectionString_Replication" xml:space="preserve">
+    <value>在複寫時供 SQL Server 使用。</value>
+  </data>
+  <data name="DbConnectionString_TransactionBinding" xml:space="preserve">
+    <value>代表交易編列時，System.Transactions 交易之連接的繫結行為。</value>
+  </data>
+  <data name="DbConnectionString_TrustServerCertificate" xml:space="preserve">
+    <value>為 True 時 (且 encrypt=true)，表示 SQL Server 為所有在用戶端和伺服器之間傳送的資料使用 SSL 加密，且不驗證伺服器憑證。</value>
+  </data>
+  <data name="DbConnectionString_TypeSystemVersion" xml:space="preserve">
+    <value>表示提供者透過 DataReader 顯示的系統型別系統將是何者。</value>
+  </data>
+  <data name="DbConnectionString_UserID" xml:space="preserve">
+    <value>指出連接資料來源時要使用的密碼。</value>
+  </data>
+  <data name="DbConnectionString_UserInstance" xml:space="preserve">
+    <value>表示連結是否將重新導向至執行於使用者帳號下的某個 SQL Server 執行個體。</value>
+  </data>
+  <data name="DbConnectionString_WorkstationID" xml:space="preserve">
+    <value>連接至 SQL Server 的工作站名稱。</value>
+  </data>
+  <data name="DbConnectionString_ApplicationIntent" xml:space="preserve">
+    <value>在連接到伺服器時宣告應用程式工作負載類型。</value>
+  </data>
+  <data name="DbConnectionString_ConnectRetryCount" xml:space="preserve">
+    <value>每秒嘗試還原連接的次數。</value>
+  </data>
+  <data name="DbConnectionString_ConnectRetryInterval" xml:space="preserve">
+    <value>嘗試還原連接之間的延遲。</value>
+  </data>
+  <data name="DbConnectionString_Authentication" xml:space="preserve">
+    <value>指定使用 SQL Server 的驗證方法。</value>
+  </data>
+  <data name="SqlConnection_AccessToken" xml:space="preserve">
+    <value>驗證要用的存取金鑰。</value>
+  </data>
+  <data name="SqlConnection_ConnectionString" xml:space="preserve">
+    <value>用來連接至 DataSource 的資訊，例如 'Data Source=x;Initial Catalog=x;Integrated Security=SSPI'。</value>
+  </data>
+  <data name="SqlConnection_ConnectionTimeout" xml:space="preserve">
+    <value>目前連接的逾時值，即為 ConnectionString 中的 'Connect Timeout=X'。</value>
+  </data>
+  <data name="SqlConnection_Database" xml:space="preserve">
+    <value>目前的 SQL Server 資料庫，即為連接字串中的 'Initial Catalog=X'。</value>
+  </data>
+  <data name="SqlConnection_DataSource" xml:space="preserve">
+    <value>目前連接所開啟的 SqlServer，即為連接字串中的 'Data Source=X'。</value>
+  </data>
+  <data name="SqlConnection_PacketSize" xml:space="preserve">
+    <value>網路封包大小，即為連接字串中的 'Packet Size=x'。</value>
+  </data>
+  <data name="SqlConnection_ServerVersion" xml:space="preserve">
+    <value>SqlConnection 所存取的 SQL Server 版本。</value>
+  </data>
+  <data name="SqlConnection_WorkstationId" xml:space="preserve">
+    <value>工作站 ID，即為連接字串中的 'Workstation ID=x'。</value>
+  </data>
+  <data name="SqlConnection_StatisticsEnabled" xml:space="preserve">
+    <value>收集此連接的統計資料。</value>
+  </data>
+  <data name="SqlConnection_ClientConnectionId" xml:space="preserve">
+    <value>代表實體連接的 Guid。</value>
+  </data>
+  <data name="SqlConnection_Credential" xml:space="preserve">
+    <value>驗證所用的使用者識別項和安全密碼。</value>
+  </data>
+  <data name="DbConnection_InfoMessage" xml:space="preserve">
+    <value>在收到 DataSource 所送出的訊息時，觸發的事件。</value>
+  </data>
+  <data name="DbCommand_CommandText" xml:space="preserve">
+    <value>要執行的命令文字。</value>
+  </data>
+  <data name="DbCommand_CommandType" xml:space="preserve">
+    <value>如何轉譯 CommandText。</value>
+  </data>
+  <data name="DbCommand_Connection" xml:space="preserve">
+    <value>命令使用的連接。</value>
+  </data>
+  <data name="DbCommand_Parameters" xml:space="preserve">
+    <value>參數集合。</value>
+  </data>
+  <data name="DbCommand_Transaction" xml:space="preserve">
+    <value>命令使用的交易。</value>
+  </data>
+  <data name="DbCommand_UpdatedRowSource" xml:space="preserve">
+    <value>當由 DataAdapter.Update 使用時，命令結果如何套用至目前的 DataRow。</value>
+  </data>
+  <data name="DbCommand_StatementCompleted" xml:space="preserve">
+    <value>當記錄受到執行指定陳述式命令的影響。</value>
+  </data>
+  <data name="SqlCommand_Notification" xml:space="preserve">
+    <value>Microsoft SQL Server 所用的通知值。</value>
+  </data>
+  <data name="SqlCommand_NotificationAutoEnlist" xml:space="preserve">
+    <value>用於 Microsoft SQL Server 的自動編列通知。</value>
+  </data>
+  <data name="SqlCommandBuilder_DataAdapter" xml:space="preserve">
+    <value>自動產生 SqlCommands 項目的 DataAdapter</value>
+  </data>
+  <data name="SqlParameter_UnsupportedTVPOutputParameter" xml:space="preserve">
+    <value>不支援為參數 '{1}' 所指定的 ParameterDirection '{0}'。Table-valued parameters 只支援 support ParameterDirection.Input。</value>
+  </data>
+  <data name="SqlParameter_DBNullNotSupportedForTVP" xml:space="preserve">
+    <value>不支援參數 '{0}' 的 DBNull 值。Table-valued parameters 不可為 DBNull。</value>
+  </data>
+  <data name="SqlParameter_InvalidTableDerivedPrecisionForTvp" xml:space="preserve">
+    <value>傳送資料行 '{1}' 中所有值所需的 Precision '{0}' 超過支援之精確度 '{2}' 的最大值。值必須必須配合單精確度。</value>
+  </data>
+  <data name="SqlParameter_UnexpectedTypeNameForNonStruct" xml:space="preserve">
+    <value>參數 '{0}' 指定的 TypeName。TypeName 必須只設定為 Structured 參數。</value>
+  </data>
+  <data name="NullSchemaTableDataTypeNotSupported" xml:space="preserve">
+    <value>結構描述資料表中欄位 '{0}' 的 DateType 資料行為 null。DataType 不可為 null。</value>
+  </data>
+  <data name="InvalidSchemaTableOrdinals" xml:space="preserve">
+    <value>結構描述資料表中的資料行序數無效。ColumnOrdinals (如果有出現) 不可以重複或有間隔。</value>
+  </data>
+  <data name="SQL_EnumeratedRecordMetaDataChanged" xml:space="preserve">
+    <value>記錄 '{1}' 之欄位 '{0}' 的中繼資料與原始記錄的中繼資料不符。</value>
+  </data>
+  <data name="SQL_EnumeratedRecordFieldCountChanged" xml:space="preserve">
+    <value>記錄 '{0}' 中的欄位數目與原始記錄中的數目不符。</value>
+  </data>
+  <data name="SQLUDT_Unexpected" xml:space="preserve">
+    <value>SqlClient 資料提供者發生無法預期的錯誤。{0}</value>
+  </data>
+  <data name="SQLUDT_InvalidUdtTypeName" xml:space="preserve">
+    <value>必須為 UDT 參數設定 UdtTypeName 屬性。</value>
+  </data>
+  <data name="SQLUDT_UnexpectedUdtTypeName" xml:space="preserve">
+    <value>僅可為 UDT 參數設定 UdtTypeName 屬性。</value>
+  </data>
+  <data name="SQLUDT_InvalidSqlType" xml:space="preserve">
+    <value>指定的型別並未在目標伺服器上註冊。{0}。</value>
+  </data>
+  <data name="SqlUdtReason_NoUdtAttribute" xml:space="preserve">
+    <value>無 UDT 屬性</value>
+  </data>
+  <data name="SqlFileStream_InvalidPath" xml:space="preserve">
+    <value>路徑名稱無效。</value>
+  </data>
+  <data name="SqlFileStream_InvalidParameter" xml:space="preserve">
+    <value>無效的參數已傳遞至函式。</value>
+  </data>
+  <data name="SqlFileStream_FileAlreadyInTransaction" xml:space="preserve">
+    <value>由於處理序已在另一個異動中開啟，所以無法存取該檔案。</value>
+  </data>
+  <data name="SqlFileStream_PathNotValidDiskResource" xml:space="preserve">
+    <value>路徑名稱無效或未指向磁碟檔。</value>
+  </data>
+  <data name="SqlDelegatedTransaction_PromotionFailed" xml:space="preserve">
+    <value>嘗試升級交易時失敗。</value>
+  </data>
+  <data name="SqlDependency_HasChanges" xml:space="preserve">
+    <value>表示此相依性無效的屬性。</value>
+  </data>
+  <data name="SqlDependency_Id" xml:space="preserve">
+    <value>唯一識別此相依性的字串。</value>
+  </data>
+  <data name="SqlDependency_OnChange" xml:space="preserve">
+    <value>可用於訂閱變更通知的事件。</value>
+  </data>
+  <data name="SqlDependency_AddCommandDependency" xml:space="preserve">
+    <value>新增命令至現存的依存物件。</value>
+  </data>
+  <data name="SQLNotify_AlreadyHasCommand" xml:space="preserve">
+    <value>SqlCommand 物件已與其他 SqlDependency 物件關聯。</value>
+  </data>
+  <data name="SqlDependency_DatabaseBrokerDisabled" xml:space="preserve">
+    <value>尚未啟用目前資料庫的 SQL Server Service Broker，因此不支援查詢通知。如果您想要使用通知，請啟用這個資料庫的 Service Broker。</value>
+  </data>
+  <data name="SqlDependency_DefaultOptionsButNoStart" xml:space="preserve">
+    <value>當使用 SqlDependency 而不提供選項值時，必須先呼叫 SqlDependency.Start() 才能執行新增至 SqlDependency 執行個體的命令。</value>
+  </data>
+  <data name="SqlDependency_EventNoDuplicate" xml:space="preserve">
+    <value>SqlDependency.OnChange 不支援單一委派的多事件登錄。</value>
+  </data>
+  <data name="SqlDependency_DuplicateStart" xml:space="preserve">
+    <value>當不同的連接字串在相同的應用網域中擁有相同的伺服器、使用者和資料庫時，SqlDependency 並不支援 Start() 的呼叫。</value>
+  </data>
+  <data name="SqlDependency_IdMismatch" xml:space="preserve">
+    <value>沒有索引鍵的 SqlDependency。</value>
+  </data>
+  <data name="SqlDependency_NoMatchingServerStart" xml:space="preserve">
+    <value>當使用 SqlDependency 而不提供選項值時，則必須針對各個執行的伺服器呼叫 SqlDependency.Start()。</value>
+  </data>
+  <data name="SqlDependency_NoMatchingServerDatabaseStart" xml:space="preserve">
+    <value>SqlDependency.Start 已由伺服器呼叫，且命令也執行超過一次，但目前的命令並沒有符合的伺服器/使用者/資料庫 Start() 的呼叫。</value>
+  </data>
+  <data name="SqlDependency_InvalidTimeout" xml:space="preserve">
+    <value>指定的等候 Timeout 無效。等候 Timeout 不可 &lt; 0。</value>
+  </data>
+  <data name="SqlMetaData_InvalidSqlDbTypeForConstructorFormat" xml:space="preserve">
+    <value>此建構函式的 dbType {0} 無效。</value>
+  </data>
+  <data name="SqlMetaData_NameTooLong" xml:space="preserve">
+    <value>名稱太長。</value>
+  </data>
+  <data name="SqlMetaData_SpecifyBothSortOrderAndOrdinal" xml:space="preserve">
+    <value>排序次序以及序數必須同時指定或不指定 (SortOrder.Unspecified 以及 -1)。已指定的值: 順序 = {0}，序數 = {1}。</value>
+  </data>
+  <data name="SqlProvider_InvalidDataColumnType" xml:space="preserve">
+    <value>不支援資料行 '{0}' 的型別。型別是 '{1}'</value>
+  </data>
+  <data name="SqlProvider_InvalidDataColumnMaxLength" xml:space="preserve">
+    <value>不支援資料行 '{0}' 的大小。大小是 {1}。</value>
+  </data>
+  <data name="SqlProvider_NotEnoughColumnsInStructuredType" xml:space="preserve">
+    <value>Structured 型別中沒有足夠的欄位。Structured 型別必須至少有一個欄位。</value>
+  </data>
+  <data name="SqlProvider_DuplicateSortOrdinal" xml:space="preserve">
+    <value>排序序數 {0} 指定了兩次。</value>
+  </data>
+  <data name="SqlProvider_MissingSortOrdinal" xml:space="preserve">
+    <value>未指定排序序數 {0}。</value>
+  </data>
+  <data name="SqlProvider_SortOrdinalGreaterThanFieldCount" xml:space="preserve">
+    <value>欄位 {1} 上的排序序數 {0} 超過欄位的總數。</value>
+  </data>
+  <data name="IEnumerableOfSqlDataRecordHasNoRows" xml:space="preserve">
+    <value>SqlDataRecord 列舉之中沒有記錄。若要傳送沒有資料列的 table-valued parameter，請使用該值的 null 參考來代替。</value>
+  </data>
+  <data name="SNI_PN0" xml:space="preserve">
+    <value>HTTP 提供者</value>
+  </data>
+  <data name="SNI_PN1" xml:space="preserve">
+    <value>具名管道提供者</value>
+  </data>
+  <data name="SNI_PN2" xml:space="preserve">
+    <value>工作階段提供者</value>
+  </data>
+  <data name="SNI_PN3" xml:space="preserve">
+    <value>簽署提供者</value>
+  </data>
+  <data name="SNI_PN4" xml:space="preserve">
+    <value>共用記憶體提供者</value>
+  </data>
+  <data name="SNI_PN5" xml:space="preserve">
+    <value>SMux 提供者</value>
+  </data>
+  <data name="SNI_PN6" xml:space="preserve">
+    <value>SSL 提供者</value>
+  </data>
+  <data name="SNI_PN7" xml:space="preserve">
+    <value>TCP 提供者</value>
+  </data>
+  <data name="SNI_PN8" xml:space="preserve">
+    <value>VIA 提供者</value>
+  </data>
+  <data name="SNI_PN9" xml:space="preserve">
+    <value>CTAIP 提供者3</value>
+  </data>
+  <data name="SNI_PN10" xml:space="preserve">
+    <value />
+  </data>
+  <data name="SNI_PN11" xml:space="preserve">
+    <value>SQL 網路介面</value>
+  </data>
+  <data name="SNI_ERROR_1" xml:space="preserve">
+    <value>在讀取/寫入操作中偵測到 I/O 錯誤</value>
+  </data>
+  <data name="SNI_ERROR_2" xml:space="preserve">
+    <value>連線已終止</value>
+  </data>
+  <data name="SNI_ERROR_3" xml:space="preserve">
+    <value>不支援非同步操作</value>
+  </data>
+  <data name="SNI_ERROR_4" xml:space="preserve">
+    <value />
+  </data>
+  <data name="SNI_ERROR_5" xml:space="preserve">
+    <value>找到無效的參數</value>
+  </data>
+  <data name="SNI_ERROR_6" xml:space="preserve">
+    <value>指定了不受支援的通訊協定</value>
+  </data>
+  <data name="SNI_ERROR_7" xml:space="preserve">
+    <value>設定新工作階段通訊協定時，找到無效的連線</value>
+  </data>
+  <data name="SNI_ERROR_8" xml:space="preserve">
+    <value>不支援通訊協定</value>
+  </data>
+  <data name="SNI_ERROR_9" xml:space="preserve">
+    <value>關聯連接埠與 I/O 完成機制失敗</value>
+  </data>
+  <data name="SNI_ERROR_10" xml:space="preserve">
+    <value>通訊端為 null</value>
+  </data>
+  <data name="SNI_ERROR_11" xml:space="preserve">
+    <value>逾時錯誤</value>
+  </data>
+  <data name="SNI_ERROR_12" xml:space="preserve">
+    <value>未提供伺服器名稱</value>
+  </data>
+  <data name="SNI_ERROR_13" xml:space="preserve">
+    <value>已經呼叫 TerminateListener()</value>
+  </data>
+  <data name="SNI_ERROR_14" xml:space="preserve">
+    <value>不支援 Win9x</value>
+  </data>
+  <data name="SNI_ERROR_15" xml:space="preserve">
+    <value>不支援函數</value>
+  </data>
+  <data name="SNI_ERROR_16" xml:space="preserve">
+    <value>Shared-Memory heap 錯誤</value>
+  </data>
+  <data name="SNI_ERROR_17" xml:space="preserve">
+    <value>找不到可連接的 ip/ipv6 類型位址</value>
+  </data>
+  <data name="SNI_ERROR_18" xml:space="preserve">
+    <value>對等項目已關閉連線</value>
+  </data>
+  <data name="SNI_ERROR_19" xml:space="preserve">
+    <value>無法使用實際連線</value>
+  </data>
+  <data name="SNI_ERROR_20" xml:space="preserve">
+    <value>已經關閉連線</value>
+  </data>
+  <data name="SNI_ERROR_21" xml:space="preserve">
+    <value>強制執行加密，但沒有有效的憑證</value>
+  </data>
+  <data name="SNI_ERROR_22" xml:space="preserve">
+    <value>無法載入程式庫</value>
+  </data>
+  <data name="SNI_ERROR_23" xml:space="preserve">
+    <value>無法在伺服器處理程序中開啟新執行緒</value>
+  </data>
+  <data name="SNI_ERROR_24" xml:space="preserve">
+    <value>無法將事件張貼到完成連接埠</value>
+  </data>
+  <data name="SNI_ERROR_25" xml:space="preserve">
+    <value>連接字串無效</value>
+  </data>
+  <data name="SNI_ERROR_26" xml:space="preserve">
+    <value>尋找指定的伺服器/執行個體時發生錯誤</value>
+  </data>
+  <data name="SNI_ERROR_27" xml:space="preserve">
+    <value>從登錄取得已啟用的通訊協定清單時發生錯誤</value>
+  </data>
+  <data name="SNI_ERROR_28" xml:space="preserve">
+    <value>伺服器不支援所要求的通訊協定</value>
+  </data>
+  <data name="SNI_ERROR_29" xml:space="preserve">
+    <value>叢集伺服器連線不支援共用記憶體</value>
+  </data>
+  <data name="SNI_ERROR_30" xml:space="preserve">
+    <value>繫結到共用記憶體區段嘗試無效</value>
+  </data>
+  <data name="SNI_ERROR_31" xml:space="preserve">
+    <value>加密 (ssl/tls) 信號交換失敗</value>
+  </data>
+  <data name="SNI_ERROR_32" xml:space="preserve">
+    <value>對於 SSL 加密/解密操作而言，封包大小過大</value>
+  </data>
+  <data name="SNI_ERROR_33" xml:space="preserve">
+    <value>SSRP 錯誤</value>
+  </data>
+  <data name="SNI_ERROR_34" xml:space="preserve">
+    <value>無法連接到共用記憶體管道</value>
+  </data>
+  <data name="SNI_ERROR_35" xml:space="preserve">
+    <value>攔截到內部例外狀況</value>
+  </data>
+  <data name="SNI_ERROR_36" xml:space="preserve">
+    <value>找不到用來連接到 SQL Server 2000 的共用記憶體 dll</value>
+  </data>
+  <data name="SNI_ERROR_37" xml:space="preserve">
+    <value>SQL Server 2000 共用記憶體用戶端 dll 無效/已損毀。</value>
+  </data>
+  <data name="SNI_ERROR_38" xml:space="preserve">
+    <value>無法開啟連至 SQL Server 2000 的共用記憶體連線</value>
+  </data>
+  <data name="SNI_ERROR_39" xml:space="preserve">
+    <value>SQL Server 2000 的共用記憶體連線已停用或無法在此電腦上使用</value>
+  </data>
+  <data name="SNI_ERROR_40" xml:space="preserve">
+    <value>無法開啟 SQL Server 連線</value>
+  </data>
+  <data name="SNI_ERROR_41" xml:space="preserve">
+    <value>無法開啟至遠端 SQL server Shared Memory 的連接</value>
+  </data>
+  <data name="SNI_ERROR_42" xml:space="preserve">
+    <value>無法在預設的連接埠上建立專用管理員連接 (DAC)。請確定已啟用 DAC</value>
+  </data>
+  <data name="SNI_ERROR_43" xml:space="preserve">
+    <value>在取得專用管理員連接 (DAC) 連接埠時發生錯誤。請確定 SQL 瀏覽器正在執行，或檢查連接埠編號的錯誤記錄檔</value>
+  </data>
+  <data name="SNI_ERROR_44" xml:space="preserve">
+    <value>無法撰寫 Windows 整合式驗證的服務主要名稱 (SPN)。可能的原因是伺服器未正確指定連接 API 呼叫、網域名稱系統 (DNS) 查閱失敗或記憶體不足。</value>
+  </data>
+  <data name="SNI_ERROR_47" xml:space="preserve">
+    <value>不支援使用 MultiSubnetFailover 連接選項連接到設定了超過 64 個 IP 位址的 SQL Server 執行個體。</value>
+  </data>
+  <data name="SNI_ERROR_48" xml:space="preserve">
+    <value>不支援使用 MultiSubnetFailover 連接選項連接到 SQL Server 具名執行個體。</value>
+  </data>
+  <data name="SNI_ERROR_49" xml:space="preserve">
+    <value>只有使用 TCP 通訊協定時才支援使用 MultiSubnetFailover 連接選項連接到 SQL Server 執行個體。</value>
+  </data>
+  <data name="SNI_ERROR_50" xml:space="preserve">
+    <value>Local Database Runtime 發生錯誤。 </value>
+  </data>
+  <data name="SNI_ERROR_51" xml:space="preserve">
+    <value>連接到 Local Database Runtime 時未指定執行個體名稱。請以 (localdb)\instance_name 格式指定執行個體名稱。</value>
+  </data>
+  <data name="SNI_ERROR_52" xml:space="preserve">
+    <value>找不到 Local Database Runtime 安裝。請確認 SQL Server Express 已正確安裝且 Local Database Runtime 功能已啟用。</value>
+  </data>
+  <data name="SNI_ERROR_53" xml:space="preserve">
+    <value>找到無效的 Local Database Runtime 登錄組態。請確認 SQL Server Express 已正確安裝。</value>
+  </data>
+  <data name="SNI_ERROR_54" xml:space="preserve">
+    <value>找不到 SQLUserInstance.dll 檔案路徑的登錄項目。請確認 SQL Server Express 的 Local Database Runtime 功能已正確安裝。</value>
+  </data>
+  <data name="SNI_ERROR_55" xml:space="preserve">
+    <value>登錄值包含無效的 SQLUserInstance.dll 檔案路徑。請確認 SQL Server Express 的 Local Database Runtime 功能已正確安裝。</value>
+  </data>
+  <data name="SNI_ERROR_56" xml:space="preserve">
+    <value>無法從登錄指定的位置載入 SQLUserInstance.dll。請確認 SQL Server Express 的 Local Database Runtime 功能已正確安裝。</value>
+  </data>
+  <data name="SNI_ERROR_57" xml:space="preserve">
+    <value>在登錄指定的位置找到無效的 SQLUserInstance.dll。請確認 SQL Server Express 的 Local Database Runtime 功能已正確安裝。</value>
+  </data>
+  <data name="Snix_Connect" xml:space="preserve">
+    <value>建立連接至 SQL Server 時，發生網路相關或執行個體特定的錯誤。找不到或無法存取伺服器。確認執行個名稱是否正確，以及 SQL Server 是否設定為允許遠端連線。</value>
+  </data>
+  <data name="Snix_PreLoginBeforeSuccessfulWrite" xml:space="preserve">
+    <value>用戶端無法建立連線，因為登入前的連線初始化流程期間發生錯誤。可能的原因包括: 用戶端嘗試連線到不支援的 SQL Server 版本; 伺服器太忙碌而無法接受新連線; 或者伺服器上有資源限制 (記憶體不足或允許的連線數目上限)。</value>
+  </data>
+  <data name="Snix_PreLogin" xml:space="preserve">
+    <value>與伺服器的連接已成功建立，但在登入前的信號交換時發生錯誤。</value>
+  </data>
+  <data name="Snix_LoginSspi" xml:space="preserve">
+    <value>與伺服器的連接已成功建立，但在取得整合安全性登錄的安全性/SSPI 內容資訊時發生錯誤。</value>
+  </data>
+  <data name="Snix_Login" xml:space="preserve">
+    <value>與伺服器的連接已成功建立，但在登入程序時發生錯誤。</value>
+  </data>
+  <data name="Snix_EnableMars" xml:space="preserve">
+    <value>連接的開啟與登入已經成功，但在啟用此連接的 MARS 時發生錯誤。</value>
+  </data>
+  <data name="Snix_AutoEnlist" xml:space="preserve">
+    <value>連接的開啟與登入已經成功，但在將連接登記至目前的分散式交易時發生錯誤。</value>
+  </data>
+  <data name="Snix_GetMarsSession" xml:space="preserve">
+    <value>在準備傳送要求至伺服器時無法建立 MARS 工作階段。</value>
+  </data>
+  <data name="Snix_Execute" xml:space="preserve">
+    <value>在傳送要求至伺服器時發生傳輸層級的錯誤。</value>
+  </data>
+  <data name="Snix_Read" xml:space="preserve">
+    <value>在接收來自伺服器的要求時發生傳輸層級的錯誤。</value>
+  </data>
+  <data name="Snix_Close" xml:space="preserve">
+    <value>在清除連接時發生傳輸層級的錯誤。</value>
+  </data>
+  <data name="Snix_SendRows" xml:space="preserve">
+    <value>在傳送資訊至伺服器時發生傳輸層級的錯誤。</value>
+  </data>
+  <data name="Snix_ProcessSspi" xml:space="preserve">
+    <value>在安全性支援提供者介面 (SSPI) 交握時發生傳輸層級的錯誤。</value>
+  </data>
+  <data name="LocalDB_CreateFailed" xml:space="preserve">
+    <value>Local Database Runtime: 無法建立具名執行個體。</value>
+  </data>
+  <data name="LocalDB_BadConfigSectionType" xml:space="preserve">
+    <value>Local Database Runtime: system.data.localdb 組態檔區段屬於未知的型別。</value>
+  </data>
+  <data name="LocalDB_FailedGetDLLHandle" xml:space="preserve">
+    <value>Local Database Runtime: 無法載入 SQLUserInstance.dll。</value>
+  </data>
+  <data name="LocalDB_MethodNotFound" xml:space="preserve">
+    <value>在登錄指定的位置找到無效的 SQLUserInstance.dll。請確認 SQL Server Express 的 Local Database Runtime 功能已正確安裝。</value>
+  </data>
+  <data name="LocalDB_UnobtainableMessage" xml:space="preserve">
+    <value>無法取得 Local Database Runtime 錯誤訊息</value>
+  </data>
+  <data name="LocalDB_InvalidVersion" xml:space="preserve">
+    <value>Local Database Runtime: 在組態檔中找到無效的執行個體版本規格。</value>
+  </data>
+  <data name="TCE_InvalidKeyEncryptionAlgorithm" xml:space="preserve">
+    <value>指定了無效的金鑰加密演算法: '{0}'。值應為: '{1}'。</value>
+  </data>
+  <data name="TCE_InvalidKeyEncryptionAlgorithmSysErr" xml:space="preserve">
+    <value>內部錯誤。指定了無效的金鑰加密演算法: '{0}'。值應為: '{1}'。</value>
+  </data>
+  <data name="TCE_NullKeyEncryptionAlgorithm" xml:space="preserve">
+    <value>金鑰加密演算法不能是 Null。</value>
+  </data>
+  <data name="TCE_NullKeyEncryptionAlgorithmSysErr" xml:space="preserve">
+    <value>內部錯誤。金鑰加密演算法不能是 Null。</value>
+  </data>
+  <data name="TCE_EmptyColumnEncryptionKey" xml:space="preserve">
+    <value>為資料行所指定的加密金鑰是空白的。</value>
+  </data>
+  <data name="TCE_NullColumnEncryptionKey" xml:space="preserve">
+    <value>資料行加密金鑰不能是 Null。</value>
+  </data>
+  <data name="TCE_EmptyEncryptedColumnEncryptionKey" xml:space="preserve">
+    <value>內部錯誤。指定了空白的資料行加密金鑰。</value>
+  </data>
+  <data name="TCE_NullEncryptedColumnEncryptionKey" xml:space="preserve">
+    <value>內部錯誤。加密的資料行加密金鑰不能是 Null。</value>
+  </data>
+  <data name="TCE_LargeCertificatePathLength" xml:space="preserve">
+    <value>指定的憑證路徑有 {0} 個位元組，超過了長度上限 {1} 個位元組。</value>
+  </data>
+  <data name="TCE_LargeCertificatePathLengthSysErr" xml:space="preserve">
+    <value>內部錯誤。指定的憑證路徑有 {0} 個位元組，超過了長度上限 {1} 個位元組。</value>
+  </data>
+  <data name="TCE_NullCertificatePath" xml:space="preserve">
+    <value>憑證路徑不得為 Null。請使用下列格式: &lt;憑證位置&gt;{2}&lt;憑證存放區&gt;{2}&lt;憑證指紋&gt;，其中 &lt;憑證位置&gt; 為 '{0}' 或 '{1}'。</value>
+  </data>
+  <data name="TCE_NullCertificatePath_Unix" xml:space="preserve">
+    <value>憑證路徑不能為空。請使用下列格式: &lt;憑證位置&gt;{1}&lt;憑證存放區&gt;{1}&lt;憑證指紋&gt;，其中 &lt;憑證位置&gt; 為 '{0}'。</value>
+  </data>
+  <data name="TCE_NullCertificatePathSysErr" xml:space="preserve">
+    <value>內部錯誤。憑證路徑不得為 Null。請使用下列格式: &lt;憑證位置&gt;{2}&lt;憑證存放區&gt;{2}&lt;憑證指紋&gt;，其中 &lt;憑證位置&gt; 為 '{0}' 或 '{1}'。</value>
+  </data>
+  <data name="TCE_NullCertificatePathSysErr_Unix" xml:space="preserve">
+    <value>內部錯誤。憑證路徑不能為空。請使用下列格式: &lt;憑證位置&gt;{1}&lt;憑證存放區&gt;{1}&lt;憑證指紋&gt;，其中 &lt;憑證位置&gt; 為 '{0}'。</value>
+  </data>
+  <data name="TCE_NullCspPath" xml:space="preserve">
+    <value>資料行主要金鑰路徑不得為 null。對於儲存在 Microsoft 密碼編譯服務提供者 (CSP) 中的金鑰，請使用下列格式: &lt;CSP 提供者名稱&gt;{0}&lt;金鑰識別碼&gt;。</value>
+  </data>
+  <data name="TCE_NullCspPathSysErr" xml:space="preserve">
+    <value>內部錯誤。資料行主要金鑰路徑不得為 null。對於儲存在 Microsoft 密碼編譯服務提供者 (CSP) 中的金鑰，請使用下列格式: &lt;CSP 提供者名稱&gt;{0}&lt;金鑰識別碼&gt;。</value>
+  </data>
+  <data name="TCE_NullCngPath" xml:space="preserve">
+    <value>資料行主要金鑰路徑不得為 null。對於儲存在 Microsoft 密碼編譯 API: 新一代密碼編譯 (CNG) 提供者中的金鑰，請使用下列格式: &lt;CNG 提供者名稱&gt;{0}&lt;金鑰識別碼&gt;。</value>
+  </data>
+  <data name="TCE_NullCngPathSysErr" xml:space="preserve">
+    <value>內部錯誤。資料行主要金鑰路徑不得為 null。對於儲存在 Microsoft 密碼編譯 API: 新一代密碼編譯 (CNG) 提供者中的金鑰，請使用下列格式: &lt;CNG 提供者名稱&gt;{0}&lt;金鑰識別碼&gt;。</value>
+  </data>
+  <data name="TCE_InvalidCertificatePath" xml:space="preserve">
+    <value>憑證路徑無效: '{0}'。請使用下列格式: &lt;憑證位置&gt;{3}&lt;憑證存放區&gt;{3}&lt;憑證指紋&gt;，其中 &lt;憑證位置&gt; 為 '{1}' 或 '{2}'。</value>
+  </data>
+  <data name="TCE_InvalidCertificatePath_Unix" xml:space="preserve">
+    <value>無效的憑證路徑: '{0}'。請使用下列格式: &lt;憑證位置&gt;{2}&lt;憑證存放區&gt;{2}&lt;憑證指紋&gt;，其中 &lt;憑證位置&gt; 為 '{1}'。</value>
+  </data>
+  <data name="TCE_InvalidCertificatePathSysErr" xml:space="preserve">
+    <value>內部錯誤。憑證路徑無效: '{0}'。請使用下列格式: &lt;憑證位置&gt;{3}&lt;憑證存放區&gt;{3}&lt;憑證指紋&gt;，其中 &lt;憑證位置&gt; 為 '{1}' 或 '{2}'。</value>
+  </data>
+  <data name="TCE_InvalidCertificatePathSysErr_Unix" xml:space="preserve">
+    <value>內部錯誤。無效的憑證路徑: '{0}'。請使用下列格式: &lt;憑證位置&gt;{2}&lt;憑證存放區&gt;{2}&lt;憑證指紋&gt;，其中 &lt;憑證位置&gt; 為 '{1}'。</value>
+  </data>
+  <data name="TCE_InvalidCspPath" xml:space="preserve">
+    <value>資料行主要金鑰路徑 '{0}' 無效。對於儲存在 Microsoft 密碼編譯服務提供者 (CSP) 中的金鑰，請使用下列格式: &lt;CSP 提供者名稱&gt;{1}&lt;金鑰識別碼&gt;。</value>
+  </data>
+  <data name="TCE_InvalidCspPathSysErr" xml:space="preserve">
+    <value>內部錯誤。資料行主要金鑰路徑 '{0}' 無效。對於儲存在 Microsoft 密碼編譯服務提供者 (CSP) 中的金鑰，請使用下列格式: &lt;CSP 提供者名稱&gt;{1}&lt;金鑰識別碼&gt;。</value>
+  </data>
+  <data name="TCE_InvalidCngPath" xml:space="preserve">
+    <value>資料行主要金鑰路徑 '{0}' 無效。對於儲存在 Microsoft 密碼編譯 API: 新一代密碼編譯 (CNG) 提供者中的金鑰，請使用下列格式: &lt;CNG 提供者名稱&gt;{1}&lt;金鑰識別碼&gt;。</value>
+  </data>
+  <data name="TCE_InvalidCngPathSysErr" xml:space="preserve">
+    <value>內部錯誤。資料行主要金鑰路徑 '{0}' 無效。對於儲存在 Microsoft 密碼編譯 API: 新一代密碼編譯 (CNG) 提供者中的金鑰，請使用下列格式: &lt;CNG 提供者名稱&gt;{1}&lt;金鑰識別碼&gt;。</value>
+  </data>
+  <data name="TCE_InvalidCertificateLocation" xml:space="preserve">
+    <value>憑證路徑 '{1}' 中的憑證位置 '{0}' 無效。請使用下列格式: &lt;憑證位置&gt;{4}&lt;憑證存放區&gt;{4}&lt;憑證指紋&gt;，其中 &lt;憑證位置&gt; 為 '{2}' 或 '{3}'。</value>
+  </data>
+  <data name="TCE_InvalidCertificateLocation_Unix" xml:space="preserve">
+    <value>憑證路徑 '{1}' 中的憑證位置 '{0}' 無效。請使用下列格式: &lt;憑證位置&gt;{3}&lt;憑證存放區&gt;{3}&lt;憑證指紋&gt;，其中 &lt;憑證位置&gt; 為 '{2}'。</value>
+  </data>
+  <data name="TCE_InvalidCertificateLocationSysErr" xml:space="preserve">
+    <value>內部錯誤。憑證路徑 '{1}' 中的憑證位置 '{0}' 無效。請使用下列格式: &lt;憑證位置&gt;{4}&lt;憑證存放區&gt;{4}&lt;憑證指紋&gt;，其中 &lt;憑證位置&gt; 為 '{2}' 或 '{3}'。</value>
+  </data>
+  <data name="TCE_InvalidCertificateLocationSysErr_Unix" xml:space="preserve">
+    <value>內部錯誤。憑證路徑 '{1}' 中的憑證位置 '{0}' 無效。請使用下列格式: &lt;憑證位置&gt;{3}&lt;憑證存放區&gt;{3}&lt;憑證指紋&gt;，其中 &lt;憑證位置&gt; 為 '{2}'。</value>
+  </data>
+  <data name="TCE_InvalidCertificateStore" xml:space="preserve">
+    <value>憑證路徑 '{1}' 中指定了的憑證存放區 '{0}' 無效。預期值: '{2}'。</value>
+  </data>
+  <data name="TCE_InvalidCertificateStoreSysErr" xml:space="preserve">
+    <value>內部錯誤。憑證路徑 '{1}' 中指定的憑證存放區 '{0}' 無效。預期值: '{2}'。</value>
+  </data>
+  <data name="TCE_EmptyCertificateThumbprint" xml:space="preserve">
+    <value>憑證路徑 '{0}' 中指定了空白的憑證指紋。</value>
+  </data>
+  <data name="TCE_EmptyCertificateThumbprintSysErr" xml:space="preserve">
+    <value>內部錯誤。憑證路徑 '{0}' 中指定了空白的憑證指紋。</value>
+  </data>
+  <data name="TCE_EmptyCspName" xml:space="preserve">
+    <value>在資料行主要金鑰路徑 '{0}' 中指定了空白的 Microsoft 密碼編譯服務提供者 (CSP) 名稱。對於儲存在 Microsoft 密碼編譯服務提供者 (CSP) 中的金鑰，請使用下列格式: &lt;CSP 提供者名稱&gt;{1}&lt;金鑰識別碼&gt;。</value>
+  </data>
+  <data name="TCE_EmptyCspNameSysErr" xml:space="preserve">
+    <value>內部錯誤。在資料行主要金鑰路徑 '{0}' 中指定了空白的 Microsoft 密碼編譯服務提供者 (CSP) 名稱。對於儲存在 Microsoft 密碼編譯服務提供者 (CSP) 中的金鑰，請使用下列格式: &lt;CSP 提供者名稱&gt;{1}&lt;金鑰識別碼&gt;。</value>
+  </data>
+  <data name="TCE_EmptyCngName" xml:space="preserve">
+    <value>在資料行主要金鑰路徑 '{0}' 中指定了空白的 Microsoft 密碼編譯 API: 新一代密碼編譯 (CNG) 提供者名稱。對於儲存在 Microsoft 密碼編譯 API: 新一代密碼編譯 (CNG) 提供者中的金鑰，請使用下列格式: &lt;CNG 提供者名稱&gt;{1}&lt;金鑰識別碼&gt;。</value>
+  </data>
+  <data name="TCE_EmptyCngNameSysErr" xml:space="preserve">
+    <value>內部錯誤。在資料行主要金鑰路徑 '{0}' 中指定了空白的 Microsoft 密碼編譯 API: 新一代密碼編譯 (CNG) 提供者名稱。對於儲存在 Microsoft 密碼編譯 API: 新一代密碼編譯 (CNG) 提供者中的金鑰，請使用下列格式: &lt;CNG 提供者名稱&gt;{1}&lt;金鑰識別碼&gt;。</value>
+  </data>
+  <data name="TCE_EmptyCspKeyId" xml:space="preserve">
+    <value>在資料行主要金鑰路徑 '{0}' 中指定了空白的金鑰識別碼。對於儲存在 Microsoft 密碼編譯服務提供者 (CSP) 中的金鑰，請使用下列格式: &lt;CSP 提供者名稱&gt;{1}&lt;金鑰識別碼&gt;。</value>
+  </data>
+  <data name="TCE_EmptyCspKeyIdSysErr" xml:space="preserve">
+    <value>內部錯誤。在資料行主要金鑰路徑 '{0}' 中指定了空白的金鑰識別碼。對於儲存在 Microsoft 密碼編譯服務提供者 (CSP) 中的金鑰，請使用下列格式: &lt;CSP 提供者名稱&gt;{1}&lt;金鑰識別碼&gt;。</value>
+  </data>
+  <data name="TCE_EmptyCngKeyId" xml:space="preserve">
+    <value>在資料行主要金鑰路徑 '{0}' 中指定了空白的金鑰識別碼。對於儲存在 Microsoft 密碼編譯 API: 新一代密碼編譯 (CNG) 提供者中的金鑰，請使用下列格式: &lt;CNG 提供者名稱&gt;{1}&lt;金鑰識別碼&gt;。</value>
+  </data>
+  <data name="TCE_EmptyCngKeyIdSysErr" xml:space="preserve">
+    <value>內部錯誤。在資料行主要金鑰路徑 '{0}' 中指定了空白的金鑰識別碼。對於儲存在 Microsoft 密碼編譯 API: 新一代密碼編譯 (CNG) 提供者中的金鑰，請使用下列格式: &lt;CNG 提供者名稱&gt;{1}&lt;金鑰識別碼&gt;。</value>
+  </data>
+  <data name="TCE_InvalidCspName" xml:space="preserve">
+    <value>Microsoft 密碼編譯服務提供者 (CSP) 名稱 '{0}' 無效。請確認資料行主要金鑰路徑 '{1}' 中的 CSP 提供者名稱有效，並已安裝在電腦上。</value>
+  </data>
+  <data name="TCE_InvalidCspNameSysErr" xml:space="preserve">
+    <value>內部錯誤。Microsoft 密碼編譯服務提供者 (CSP) 名稱 '{0}' 無效。請確認資料行主要金鑰路徑 '{1}' 中的 CSP 提供者名稱有效，並已安裝在電腦上。</value>
+  </data>
+  <data name="TCE_InvalidCspKeyId" xml:space="preserve">
+    <value>金鑰識別碼 '{0}' 無效。請確認資料行主要金鑰路徑 '{1}' 中的金鑰識別碼有效，且其存在於 CSP 中。</value>
+  </data>
+  <data name="TCE_InvalidCspKeyIdSysErr" xml:space="preserve">
+    <value>內部錯誤。金鑰識別碼 '{0}' 無效。請確認資料行主要金鑰路徑 '{1}' 中的金鑰識別碼有效，且其存在於 CSP 中。</value>
+  </data>
+  <data name="TCE_InvalidCngKey" xml:space="preserve">
+    <value>開啟 Microsoft 密碼編譯 API: 新一代密碼編譯 (CNG) 金鑰時發生錯誤: '{0}'。請確認 CNG 提供者名稱 '{1}' 有效，並已安裝在電腦上，且金鑰 '{2}' 存在。</value>
+  </data>
+  <data name="TCE_InvalidCngKeySysErr" xml:space="preserve">
+    <value>內部錯誤。開啟 Microsoft 密碼編譯 API: 新一代密碼編譯 (CNG) 金鑰時發生錯誤: '{0}'。請確認 CNG 提供者名稱 '{1}' 有效，並已安裝在電腦上，且金鑰 '{2}' 存在。</value>
+  </data>
+  <data name="TCE_CertificateNotFound" xml:space="preserve">
+    <value>在憑證位置 '{2}' 的憑證存放區 '{1}' 中找不到指紋為 '{0}' 的憑證。</value>
+  </data>
+  <data name="TCE_CertificateNotFoundSysErr" xml:space="preserve">
+    <value>在憑證位置 '{2}' 的憑證存放區 '{1}' 中找不到指紋為 '{0}' 的憑證。請確認資料庫內資料行主要金鑰定義中的憑證路徑正確，且憑證已經正確地匯入該憑證位置/存放區。</value>
+  </data>
+  <data name="TCE_InvalidAlgorithmVersionInEncryptedCEK" xml:space="preserve">
+    <value>指定的加密資料行加密金鑰，包含無效的加密演算法版本 '{0}'。預期的版本為 '{1}'。</value>
+  </data>
+  <data name="TCE_InvalidCiphertextLengthInEncryptedCEK" xml:space="preserve">
+    <value>指定的加密資料行加密金鑰加密文字長度 {0} 與在 '{3}' 中使用資料行主要金鑰 ({2}) 時的加密文字長度 {1} 不符。可能是該加密資料行加密金鑰已損毀，或指定的 {4} 路徑不正確。</value>
+  </data>
+  <data name="TCE_InvalidSignatureInEncryptedCEK" xml:space="preserve">
+    <value>指定的加密資料行加密金鑰簽章長度 {0} 與在 '{3}' 中使用資料行主要金鑰 ({2}) 時的簽章長度 {1} 不符。可能是該加密資料行加密金鑰已損毀，或指定的 {4} 路徑不正確。</value>
+  </data>
+  <data name="TCE_InvalidSignature" xml:space="preserve">
+    <value>指定之加密資料行的加密金鑰簽章與從 '{1}' 中之資料行主要金鑰 ({0}) 計算所得的簽章不符。可能是該加密資料行加密金鑰已損毀，或指定的路徑不正確。</value>
+  </data>
+  <data name="TCE_CertificateWithNoPrivateKey" xml:space="preserve">
+    <value>金鑰路徑 '{0}' 中所指定的憑證沒有可將資料行加密金鑰加密的私密金鑰。請確認憑證已正確匯入。</value>
+  </data>
+  <data name="TCE_CertificateWithNoPrivateKeySysErr" xml:space="preserve">
+    <value>金鑰路徑 '{0}' 中所指定的憑證沒有可將資料行加密金鑰解密的私密金鑰。請確認憑證已正確匯入。</value>
+  </data>
+  <data name="TCE_NullColumnEncryptionKeySysErr" xml:space="preserve">
+    <value>內部錯誤。資料行加密金鑰不能是 Null。</value>
+  </data>
+  <data name="TCE_InvalidKeySize" xml:space="preserve">
+    <value>已成功解密資料行加密金鑰，但其長度 {1} 不符合演算法 '{0}' 的長度 {2}。請驗證資料庫中該資料行加密金鑰的加密值。</value>
+  </data>
+  <data name="TCE_InvalidEncryptionType" xml:space="preserve">
+    <value>為資料庫中資料行指定的加密類型 '{1}' 無效或已損毀。演算法 '{0}' 的有效加密類型為: {2}</value>
+  </data>
+  <data name="TCE_NullPlainText" xml:space="preserve">
+    <value>內部錯誤。Plaintext 值不能是 Null。</value>
+  </data>
+  <data name="TCE_NullCipherText" xml:space="preserve">
+    <value>內部錯誤。Ciphertext 值不能是 Null。</value>
+  </data>
+  <data name="TCE_InvalidCipherTextSize" xml:space="preserve">
+    <value>指定的 ciphertext 具有無效的大小 ({0} 個位元組)，這低於解密所需的下限 ({1} 個位元組)。</value>
+  </data>
+  <data name="TCE_InvalidAlgorithmVersion" xml:space="preserve">
+    <value>指定的加密文字加密演算法版本 '{0}' 不符合預期的加密演算法版本 '{1}'。</value>
+  </data>
+  <data name="TCE_InvalidAuthenticationTag" xml:space="preserve">
+    <value>指定的加密文字具有無效的驗證標記。</value>
+  </data>
+  <data name="TCE_NullColumnEncryptionAlgorithm" xml:space="preserve">
+    <value>內部錯誤。加密演算法不得為 Null。有效的演算法為: {0}。</value>
+  </data>
+  <data name="TCE_UnexpectedDescribeParamFormatParameterMetadata" xml:space="preserve">
+    <value>內部錯誤。'{0}' 傳回的結果無效。沒有參數中繼資料結果集。</value>
+  </data>
+  <data name="TCE_UnexpectedDescribeParamFormatAttestationInfo" xml:space="preserve">
+    <value>內部錯誤。'{0}' 傳回的結果無效。enclave 類型 '{1}' 沒有證明資訊結果集。</value>
+  </data>
+  <data name="TCE_InvalidEncryptionKeyOrdinalEnclaveMetadata" xml:space="preserve">
+    <value>內部錯誤。填入 enclave 中繼資料時發生錯誤。SQL Server 傳回的加密中繼資料不具參考資料行的加密金鑰序數 '{0}'。最大序數為 '{1}'。</value>
+  </data>
+  <data name="TCE_InvalidEncryptionKeyOrdinalParameterMetadata" xml:space="preserve">
+    <value>內部錯誤。填入參數中繼資料時發生錯誤。SQL Server 傳回的加密中繼資料不具參考資料行的加密金鑰序數 '{0}'。最大序數為 '{1}'。</value>
+  </data>
+  <data name="TCE_MultipleRowsReturnedForAttestationInfo" xml:space="preserve">
+    <value>內部錯誤。剖析 '{0}' 的結果時發生錯誤。證明資訊結果集只可包含一個資料列，但卻包含了多個資料列。</value>
+  </data>
+  <data name="TCE_ParamEncryptionMetaDataMissing" xml:space="preserve">
+    <value>內部錯誤。{0} 傳回的結果集中遺漏陳述式或程序 '{2}' 中的參數 '{1}' 中繼資料。</value>
+  </data>
+  <data name="TCE_ProcEncryptionMetaDataMissing" xml:space="preserve">
+    <value>內部錯誤。{0} 傳回的結果集中遺漏批次內命令 '{1}' 的參數中繼資料。</value>
+  </data>
+  <data name="TCE_ColumnMasterKeySignatureVerificationFailed" xml:space="preserve">
+    <value>SQL Server 為資料行主要金鑰傳回的簽章 (在金鑰路徑 '{0}' 中指定) 無效 (不符合計算的簽章)。請重新建立資料行主要金鑰中繼資料，並務必使用中繼資料參考的資料行主要金鑰，計算中繼資料內的簽章。若持續發生此錯誤，請連絡 Microsoft 尋求協助。</value>
+  </data>
+  <data name="TCE_ColumnMasterKeySignatureNotFound" xml:space="preserve">
+    <value>內部錯誤。SQL Server 為可使用 enclave 之資料行主要金鑰 (於金鑰路徑 '{0}' 指定) 而傳回的特徵標記不得為 null 或空白。</value>
+  </data>
+  <data name="TCE_UnableToVerifyColumnMasterKeySignature" xml:space="preserve">
+    <value>無法確認資料行主要金鑰簽章。錯誤訊息: {0}</value>
+  </data>
+  <data name="TCE_ParamEncryptionFailed" xml:space="preserve">
+    <value>無法加密參數 '{0}'。</value>
+  </data>
+  <data name="TCE_ColumnDecryptionFailed" xml:space="preserve">
+    <value>無法解密資料行 '{0}'。</value>
+  </data>
+  <data name="TCE_ParamDecryptionFailed" xml:space="preserve">
+    <value>無法解密參數 '{0}'。</value>
+  </data>
+  <data name="TCE_UnknownColumnEncryptionAlgorithm" xml:space="preserve">
+    <value>資料庫中資料行的加密演算法 '{0}' 無效或已損毀。有效的演算法為: {1}。</value>
+  </data>
+  <data name="TCE_UnknownColumnEncryptionAlgorithmId" xml:space="preserve">
+    <value>資料庫中資料行的加密演算法識別碼 '{0}' 無效或已損毀。有效的加密演算法識別碼為: {1}。</value>
+  </data>
+  <data name="TCE_UnsupportedNormalizationVersion" xml:space="preserve">
+    <value>不支援從 {2} 收到的正規化版本 '{0}'。有效的正規化版本為: {1}。</value>
+  </data>
+  <data name="TCE_UnrecognizedKeyStoreProviderName" xml:space="preserve">
+    <value>無法解密資料行加密金鑰。金鑰存放區提供者名稱無效: '{0}'。金鑰存放區提供者名稱必須代表系統金鑰存放區提供者或已登錄的自訂金鑰存放區提供者。有效的系統金鑰存放區提供者名稱為: {1}。有效 (目前已登錄) 的自訂金鑰存放區提供者名稱為: {2}。請確認資料庫中資料行主要金鑰定義中的金鑰存放區提供者資訊，並確認應用程式中的所有自訂金鑰存放區提供者，均已正確登錄。</value>
+  </data>
+  <data name="TCE_KeyDecryptionFailedCertStore" xml:space="preserve">
+    <value>無法使用金鑰存放區提供者 '{0}' 解密資料行加密金鑰。加密資料行的加密金鑰前 10 個位元組為: '{1}'。</value>
+  </data>
+  <data name="TCE_UntrustedKeyPath" xml:space="preserve">
+    <value>從伺服器 '{1}' 收到的資料行主要金鑰路徑 '{0}' 不是信任的金鑰路徑。</value>
+  </data>
+  <data name="TCE_KeyDecryptionFailed" xml:space="preserve">
+    <value>無法使用金鑰存放區提供者 '{0}' 解密資料行加密金鑰。請確認資料庫中資料行加密金鑰及其資料行主要金鑰的屬性。加密資料行的加密金鑰前 10 個位元組為: '{1}'。</value>
+  </data>
+  <data name="TCE_UnsupportedDatatype" xml:space="preserve">
+    <value>不支援資料類型 '{0}' 的加密及解密。</value>
+  </data>
+  <data name="TCE_DecryptionFailed" xml:space="preserve">
+    <value>加密失敗。加密資料行加密金鑰的最後 10 個位元組為: '{0}'。加密文字的前 10 個位元組為: '{1}'。</value>
+  </data>
+  <data name="TCE_ExceptionWhenGeneratingEnclavePackage" xml:space="preserve">
+    <value>產生要傳送至 enclave 的套件時發生錯誤。錯誤訊息: {0}</value>
+  </data>
+  <data name="TCE_InvalidKeyIdUnableToCastToUnsignedShort" xml:space="preserve">
+    <value>內部錯誤。指定的金鑰識別碼 '{0}' 無效。將金鑰識別碼轉換成不帶正負號的簡短整數時發生錯誤。錯誤訊息: {1}</value>
+  </data>
+  <data name="TCE_InvalidDatabaseIdUnableToCastToUnsignedInt" xml:space="preserve">
+    <value>內部錯誤。指定的資料庫識別碼 '{0}' 無效。將資料庫識別碼轉換成不帶正負號的整數時發生錯誤。錯誤訊息: {1}</value>
+  </data>
+  <data name="TCE_InvalidAttestationParameterUnableToConvertToUnsignedInt" xml:space="preserve">
+    <value>enclave 提供者為 enclave 類型 '{0}' 指定的證明參數無效。將參數 '{2}' 的值 '{1}' 轉換成不帶正負號的整數時發生錯誤。錯誤訊息: {3}</value>
+  </data>
+  <data name="TCE_InvalidKeyStoreProviderName" xml:space="preserve">
+    <value>金鑰存放區提供者名稱無效: '{0}'。金鑰存放區提供者名稱必須代表系統金鑰存放區提供者或已註冊的自訂金鑰存放區提供者。有效的系統金鑰存放區提供者名稱為: {1}。有效 (目前已登錄) 的自訂金鑰存放區提供者名稱為: {2}。請驗證資料庫中資料行主要金鑰定義中的金鑰存放區提供者資訊，並驗證應用程式中的所有自訂金鑰存放區提供者均已正確註冊。</value>
+  </data>
+  <data name="TCE_FailedToEncryptRegisterRulesBytePackage" xml:space="preserve">
+    <value>內部錯誤。無法加密要傳送至 enclave 的位元組套件。錯誤訊息: {0}</value>
+  </data>
+  <data name="TCE_OffsetOutOfBounds" xml:space="preserve">
+    <value>內部錯誤。無法序列化要傳送至 enclave 的金鑰。引數 '{0}' 為方法 {1}.{2} 指定的起始位移超出界限。</value>
+  </data>
+  <data name="TCE_InsufficientBuffer" xml:space="preserve">
+    <value>內部錯誤。引數 '{0}' 為方法 '{1}.{2}' 指定的緩衝區空間不足。</value>
+  </data>
+  <data name="TCE_ColumnEncryptionKeysNotFound" xml:space="preserve">
+    <value>內部錯誤。嘗試傳送金鑰到 enclave 時，找不到加密資料行的加密金鑰。</value>
+  </data>
+  <data name="TCE_NullEnclaveSessionDuringQueryExecution" xml:space="preserve">
+    <value>內部錯誤。查詢執行期間，enclave 工作階段為 null。Enclave 類型為 '{0}'，enclave 證明 URL 為 '{1}'。</value>
+  </data>
+  <data name="TCE_NullEnclavePackageForEnclaveBasedQuery" xml:space="preserve">
+    <value>內部錯誤。執行 enclave 類型的查詢期間，enclave 套件為 null。enclave 類型為 '{0}'，enclave 證明 URL 為 '{1}'。</value>
+  </data>
+  <data name="TCE_AttestationInfoNotReturnedFromSQLServer" xml:space="preserve">
+    <value>SQL Server 未傳回證明資訊。enclave 類型為 '{0}'，enclave 證明 URL 為 '{1}'。</value>
+  </data>
+  <data name="TCE_NullArgumentInConstructorInternal" xml:space="preserve">
+    <value>內部錯誤。建構類型為 '{1}' 的物件時，指定了 null 引數 '{0}'，但 '{0}' 不得為 null。</value>
+  </data>
+  <data name="TCE_EmptyArgumentInConstructorInternal" xml:space="preserve">
+    <value>內部錯誤。建構類型為 '{1}' 的物件時，指定了空白引數 '{0}'，但 '{0}' 不得為空白。</value>
+  </data>
+  <data name="TCE_NullArgumentInternal" xml:space="preserve">
+    <value>內部錯誤。執行方法 '{1}.{2}' 時，引數 '{0}' 不得為 null。 </value>
+  </data>
+  <data name="TCE_EmptyArgumentInternal" xml:space="preserve">
+    <value>內部錯誤。執行方法 '{1}.{2}' 時，引數 '{0}' 不得為空白。</value>
+  </data>
+  <data name="TCE_DbConnectionString_EnclaveAttestationUrl" xml:space="preserve">
+    <value>請指定 enclave 證明服務的端點，供驗證 SQL Server 執行個體中，為使用 Always Encrypted 加密之資料庫資料行計算而設定的 enclave 是否安全有效之用。</value>
+  </data>
+  <data name="TCE_NoAttestationUrlSpecifiedForEnclaveBasedQuerySpDescribe" xml:space="preserve">
+    <value>讀取 '{0}' 結果集時發生錯誤。未在連接字串中指定證明 URL，但查詢需要記憶體保護區計算。記憶體保護區類型是 '{1}'。</value>
+  </data>
+  <data name="TCE_NoAttestationUrlSpecifiedForEnclaveBasedQueryGeneratingEnclavePackage" xml:space="preserve">
+    <value>產生記憶體保護區套件時發生錯誤。未在連接字串中指定證明 URL，但查詢需要記憶體保護區計算。記憶體保護區類型是 '{0}'。</value>
+  </data>
+  <data name="TCE_EnclaveTypeNullForEnclaveBasedQuery" xml:space="preserve">
+    <value>內部錯誤。執行需要 enclave 計算的查詢時，從 SQL Server 收到了 null 或空白的 enclave 類型。</value>
+  </data>
+  <data name="TCE_AzureAttestationExtensionNotFound" xml:space="preserve">
+    <value>證明協定 'AAS' 需要 Microsoft.Data.SqlClient.Extensions.Azure 套件，且版本必須與 Microsoft.Data.SqlClient 相同。請新增或更新此套件參考，或在連接字串中指定其他證明協定。</value>
+  </data>
+  <data name="TCE_EnclaveProviderNotFound" xml:space="preserve">
+    <value>找不到記憶體保護區類型 '{0}' 和證明通訊協定 '{1}' 的記憶體保護區提供者。請在連接字串中指定正確的證明通訊協定。 </value>
+  </data>
+  <data name="TCE_NullEnclaveSessionReturnedFromProvider" xml:space="preserve">
+    <value>無法與 enclave 通訊。從 enclave 提供者接收到 null enclave 工作階段資訊。enclave 類型為 '{0}'，enclave 證明 URL 為 '{1}'。</value>
+  </data>
+  <data name="TCE_ParamInvalidForceColumnEncryptionSetting" xml:space="preserve">
+    <value>因為未對陳述式或程序 '{2}' 啟用加密，所以無法為 {3} '{1}' 設定 {0}。</value>
+  </data>
+  <data name="TCE_ParamUnExpectedEncryptionMetadata" xml:space="preserve">
+    <value>因為已為 {3} '{0}' 設定 {2}，且資料庫需要此參數才可用純文字傳送，因此無法執行陳述式或程序 '{1}'。可能是組態錯誤所致。</value>
+  </data>
+  <data name="TCE_NotSupportedByServer" xml:space="preserve">
+    <value>使用中的 {0} 執行個體不支援資料行加密。</value>
+  </data>
+  <data name="TCE_EnclaveComputationsNotSupported" xml:space="preserve">
+    <value>您已在連接字串中指定記憶體保護區證明 URL 和證明通訊協定，但使用中的 SQL Server 不支援以記憶體保護區為基礎的計算 - 請參閱 https://go.microsoft.com/fwlink/?linkid=2157649 尋求 詳細 資訊。</value>
+  </data>
+  <data name="TCE_AttestationURLNotSupported" xml:space="preserve">
+    <value>您已在連接字串中指定記憶體保護區證明 URL，但使用中的 SQL Server 不支援以記憶體保護區為基礎的計算 - 請參閱 https://go.microsoft.com/fwlink/?linkid=2157649 尋求 詳細 資訊。</value>
+  </data>
+  <data name="TCE_AttestationProtocolNotSupported" xml:space="preserve">
+    <value>您已在連接字串中指定證明通訊協定，但使用中的 SQL Server 不支援以記憶體保護區為基礎的計算 - 請參閱 https://go.microsoft.com/fwlink/?linkid=2157649 尋求 詳細 資訊。</value>
+  </data>
+  <data name="TCE_EnclaveTypeNotReturned" xml:space="preserve">
+    <value>您在連接字串中指定了記憶體保護區證明 URL，但 SQL Server 執行個體未傳回記憶體保護區類型。請確定您執行個體中的記憶體保護區類型設定正確 - 請參閱 https://go.microsoft.com/fwlink/?linkid=2157649 尋求 詳細 資訊。</value>
+  </data>
+  <data name="TCE_BatchedUpdateColumnEncryptionSettingMismatch" xml:space="preserve">
+    <value>執行批次更新時，所有命令 ({1}、{2}、{3}、{4}) 中的 {0} 必須一致。</value>
+  </data>
+  <data name="TCE_StreamNotSupportOnEncryptedColumn" xml:space="preserve">
+    <value>正在擷取加密資料行 '{0}'，因為 {1} 不受支援。</value>
+  </data>
+  <data name="TCE_SequentialAccessNotSupportedOnEncryptedColumn" xml:space="preserve">
+    <value>正在擷取加密資料行 '{0}'，因為 {1} 不受支援。</value>
+  </data>
+  <data name="TCE_CanOnlyCallOnce" xml:space="preserve">
+    <value>金鑰存放區提供者不能設定超過一次。</value>
+  </data>
+  <data name="TCE_NullCustomKeyStoreProviderDictionary" xml:space="preserve">
+    <value>資料行加密金鑰存放區提供者字典不能是 Null。應為非 Null 的值。</value>
+  </data>
+  <data name="TCE_InvalidCustomKeyStoreProviderName" xml:space="preserve">
+    <value>金鑰存放區提供者名稱 '{0}' 無效。前置詞 '{1}' 已保留供系統金鑰存放區提供者使用。</value>
+  </data>
+  <data name="TCE_NullProviderValue" xml:space="preserve">
+    <value>為金鑰存放區提供者 '{0}' 指定了 Null 參考。應為非 Null 的值。</value>
+  </data>
+  <data name="TCE_EmptyProviderName" xml:space="preserve">
+    <value>指定了無效的金鑰存放區提供者名稱。金鑰存放區提供者名稱不能是 Null 或空白。</value>
+  </data>
+  <data name="TCE_SqlCommand_ColumnEncryptionSetting" xml:space="preserve">
+    <value>命令的資料行加密設定。會覆寫連線等級預設值。</value>
+  </data>
+  <data name="TCE_DbConnectionString_ColumnEncryptionSetting" xml:space="preserve">
+    <value>連線中所有命令的預設資料行加密設定。</value>
+  </data>
+  <data name="TCE_SqlConnection_TrustedColumnMasterKeyPaths" xml:space="preserve">
+    <value>包含 SQL Server 名稱及其信任的資料行主要金鑰路徑的字典物件。</value>
+  </data>
+  <data name="SQLROR_RecursiveRoutingNotSupported" xml:space="preserve">
+    <value>發生太多次重新導向。每個登入只允許 {0} 次重新導向。</value>
+  </data>
+  <data name="SQLROR_FailoverNotSupported" xml:space="preserve">
+    <value>不支援使用 ApplicationIntent ReadOnly 連接選項連接到 SQL Server 鏡像執行個體。</value>
+  </data>
+  <data name="SQLROR_InvalidRoutingInfo" xml:space="preserve">
+    <value>收到無效的路由資訊。</value>
+  </data>
+  <data name="SQLROR_InvalidEnhancedRoutingInfo" xml:space="preserve">
+    <value>收到無效的增強路由資訊。</value>
+  </data>
+  <data name="SQLROR_TimeoutAfterRoutingInfo" xml:space="preserve">
+    <value>伺服器提供了路由資訊，但已超過逾時的設定。</value>
+  </data>
+  <data name="SQLCR_InvalidConnectRetryCountValue" xml:space="preserve">
+    <value>無效的 ConnectRetryCount 值 (應為 0-255)。</value>
+  </data>
+  <data name="SQLCR_InvalidConnectRetryIntervalValue" xml:space="preserve">
+    <value>無效的 ConnectRetryInterval 值 (應為 1-60)。</value>
+  </data>
+  <data name="SQLCR_NextAttemptWillExceedQueryTimeout" xml:space="preserve">
+    <value>下一次嘗試連接將超過查詢逾時。已終止重新連接。</value>
+  </data>
+  <data name="SQLCR_EncryptionChanged" xml:space="preserve">
+    <value>伺服器未保留復原嘗試期間的 SSL 加密，無法進行連接復原。</value>
+  </data>
+  <data name="SQLCR_TDSVersionNotPreserved" xml:space="preserve">
+    <value>伺服器未保留復原嘗試期間所要求的確切用戶端 TDS 版本，無法進行連接復原。</value>
+  </data>
+  <data name="SQLCR_AllAttemptsFailed" xml:space="preserve">
+    <value>連接中斷而且無法復原。用戶端驅動程式一或多次嘗試復原連接且所有嘗試都失敗。增加 ConnectRetryCount 的值以增加嘗試還原的次數。</value>
+  </data>
+  <data name="SQLCR_UnrecoverableServer" xml:space="preserve">
+    <value>連接中斷而且無法復原。伺服器已將連接標示為無法復原。未執行嘗試還原連接。</value>
+  </data>
+  <data name="SQLCR_UnrecoverableClient" xml:space="preserve">
+    <value>連接中斷而且無法復原。用戶端驅動程式已將連接標示為無法復原。未嘗試還原連接。</value>
+  </data>
+  <data name="SQLCR_NoCRAckAtReconnection" xml:space="preserve">
+    <value>伺服器未認可復原嘗試，無法進行連接復原。</value>
+  </data>
+  <data name="DbConnectionString_VectorTypeSupport" xml:space="preserve">
+    <value>要與伺服器協商的向量類型支援等級。</value>
+  </data>
+  <data name="DbConnectionString_PoolBlockingPeriod" xml:space="preserve">
+    <value>為連接集區定義封鎖期間行為。</value>
+  </data>
+  <data name="TCE_SqlConnection_ColumnEncryptionQueryMetadataCacheEnabled" xml:space="preserve">
+    <value>定義是否啟用查詢中繼資料快取。</value>
+  </data>
+  <data name="TCE_SqlConnection_ColumnEncryptionKeyCacheTtl" xml:space="preserve">
+    <value>在資料行加密金鑰快取中定義項目的存留時間。</value>
+  </data>
+  <data name="SQL_Timeout_Execution" xml:space="preserve">
+    <value>執行逾時到期。在作業完成之前超過逾時等待的時間，或是伺服器未回應。</value>
+  </data>
+  <data name="AttestationTokenSignatureValidationFailed" xml:space="preserve">
+    <value>驗證證明權杖失敗。該權杖簽章與使用從位於 '{0}' 的證明公開金鑰端點擷取而來之公開金鑰所得的計算簽章不符。請驗證該端點的 DNS 對應 - 詳細資料請參閱 https://go.microsoft.com/fwlink/?linkid=2157649。若其正確，請連絡客戶支援服務。</value>
+  </data>
+  <data name="EnclaveRetrySleepInSecondsValueException" xml:space="preserve">
+    <value>初始要求失敗後，重試下載 HGS 根憑證的下載時發生內部錯誤。請連絡客戶支援服務。</value>
+  </data>
+  <data name="EnclaveSessionInvalidationFailed" xml:space="preserve">
+    <value>內部錯誤。因為快取中沒有要求的記憶體保護區工作階段，所以無法使該工作階段失效。請連絡客戶支援服務。</value>
+  </data>
+  <data name="ExpiredAttestationToken" xml:space="preserve">
+    <value>驗證證明權杖失敗。從 SQL Server 收到的權杖已過期。請連絡客戶支援服務。</value>
+  </data>
+  <data name="FailToCreateEnclaveSession" xml:space="preserve">
+    <value>因為證明伺服器在忙，所以無法建立記憶體保護區工作階段。</value>
+  </data>
+  <data name="FailToParseAttestationInfo" xml:space="preserve">
+    <value>驗證證明資訊失敗。證明資訊的格式無效。請連絡客戶支援服務。錯誤詳細資料: '{0}'。</value>
+  </data>
+  <data name="FailToParseAttestationToken" xml:space="preserve">
+    <value>驗證證明權杖失敗。權杖的格式無效。請連絡客戶支援服務。錯誤詳細資料: '{0}'。</value>
+  </data>
+  <data name="GetAttestationSigningCertificateFailedInvalidCertificate" xml:space="preserve">
+    <value>證明服務為證明 URL '{0}' 傳回了過期的 HGS 根憑證。請檢查為您 HGS 執行個體設定的 HGS 根憑證 - 請參閱 https://go.microsoft.com/fwlink/?linkid=2160553 尋求詳細資訊。</value>
+  </data>
+  <data name="GetAttestationSigningCertificateRequestFailedFormat" xml:space="preserve">
+    <value>為證明 URL '{0}' 取得的 HGS 根憑證格式無效。請驗證證明 URL 正確，而且 HGS 伺服器在線上並已完全初始化 - 請參閱 https://go.microsoft.com/fwlink/?linkid=2160553 尋求詳細資訊。如需額外支援，請連絡客戶支援服務。錯誤詳細資料: '{1}'。</value>
+  </data>
+  <data name="GetAttestationTokenSigningKeysFailed" xml:space="preserve">
+    <value>驗證證明權杖失敗。無法從證明公開金鑰端點取得公開金鑰，或擷取到了無效格式的金鑰。錯誤詳細資料: '{0}'。</value>
+  </data>
+  <data name="GetSharedSecretFailed" xml:space="preserve">
+    <value>驗證記憶體保護區之 Diffie-hellman 的金鑰失敗。請連絡客戶支援服務。</value>
+  </data>
+  <data name="InvalidArgumentToBase64UrlDecoder" xml:space="preserve">
+    <value>因為在解碼從 SQL Server 取得之記憶體保護區的公開金鑰時發生錯誤，導致驗證證明權杖失敗。請連絡客戶支援服務。</value>
+  </data>
+  <data name="InvalidArgumentToSHA256" xml:space="preserve">
+    <value>因為在計算從 SQL Server 取得之記憶體保護區公開金鑰的雜湊時發生錯誤，所以證明權杖的驗證失敗。請連絡客戶支援服務。</value>
+  </data>
+  <data name="InvalidAttestationToken" xml:space="preserve">
+    <value>驗證簽章時，驗證證明權杖失敗。例外狀況: '{0}'。</value>
+  </data>
+  <data name="InvalidClaimInAttestationToken" xml:space="preserve">
+    <value>驗證證明權杖失敗。權杖中的宣告 '{0}' 有 '{1}'的無效值。請驗證證明原則 - 請參閱 https://go.microsoft.com/fwlink/?linkid=2157649 尋求詳細資訊。若該原則正確，請連絡客戶支援服務。</value>
+  </data>
+  <data name="MissingClaimInAttestationToken" xml:space="preserve">
+    <value>驗證證明權杖失敗。權杖中缺少宣告 '{0}'。請驗證證明原則 - 請參閱 https://go.microsoft.com/fwlink/?linkid=2157649 尋求詳細資訊。若該原則正確，請連絡客戶支援服務。</value>
+  </data>
+  <data name="VerifyEnclaveDebuggable" xml:space="preserve">
+    <value>無法檢查記憶體保護區是否在生產模式下執行。請連絡客戶支援服務。</value>
+  </data>
+  <data name="VerifyEnclavePolicyFailedFormat" xml:space="preserve">
+    <value>因為屬性 '{0}' 上原則的預期值與實際值不同，所以無法驗證記憶體保護區原則。實際: '{1}'，預期: '{2}' - 請參閱 https://go.microsoft.com/fwlink/?linkid=2160553 尋求詳細資訊。</value>
+  </data>
+  <data name="VerifyEnclaveReportFailed" xml:space="preserve">
+    <value>驗證記憶體保護區報表的簽章失敗。報表的簽章與使用 HGS 根憑證計算所得的簽章不符。請驗證端點的 DNS 對應 - 請參閱 https://go.microsoft.com/fwlink/?linkid=2160553 尋求 詳細 資訊。若其正確，請連絡客戶支援服務。</value>
+  </data>
+  <data name="VerifyEnclaveKeyBindingFailed" xml:space="preserve">
+    <value>記憶體保護區證明失敗，因為已簽署的記憶體保護區報表未繫結至用來建立工作階段的記憶體保護區公開金鑰。記憶體保護區公開金鑰必須符合已簽署報表所認可的值 - 如需詳細資料，請參閱 https://go.microsoft.com/fwlink/?linkid=2160553。若其正確，請連絡客戶支援服務。</value>
+  </data>
+  <data name="VerifyEnclaveReportFormatFailed" xml:space="preserve">
+    <value>從 SQL Server 收到的記憶體保護區報表的格式不正確。請連絡客戶支援服務。</value>
+  </data>
+  <data name="VerifyHealthCertificateChainFormat" xml:space="preserve">
+    <value>無法在記憶體保護區主機的健康狀態報表與證明 URL '{0}' 的 HGS 根憑證之間建立信任鏈結，狀態: '{1}'。請驗證證明 URL 與 SQL Server 上設定的 URL 相符 - 請參閱 https://go.microsoft.com/fwlink/?linkid=2160553 尋求 詳細 資訊。如果用戶端和 SQL Server 都使用相同的證明服務，請連絡客戶支援服務。</value>
+  </data>
+  <data name="TCE_DbConnectionString_AttestationProtocol" xml:space="preserve">
+    <value>為證明通訊協定的對應記憶體保護區證明服務指定證明通訊協定。</value>
+  </data>
+  <data name="TCE_DbConnectionString_IPAddressPreference" xml:space="preserve">
+    <value>指定連線到 SQL 執行個體時的 IP 位址喜好設定。</value>
+  </data>
+  <data name="TCE_EnclaveTypeNotSupported" xml:space="preserve">
+    <value>不支援從伺服器傳回的記憶體保護區類型 '{0}'。</value>
+  </data>
+  <data name="TCE_AttestationProtocolNotSupportEnclaveType" xml:space="preserve">
+    <value>無法將連線初始化。證明通訊協定 '{0}' 不支援記憶體保護區類型 '{1}'。</value>
+  </data>
+  <data name="TCE_AttestationProtocolNotSpecifiedForGeneratingEnclavePackage" xml:space="preserve">
+    <value>產生記憶體保護區套件時發生錯誤。未在連接字串中指定證明通訊協定，但查詢需要記憶體保護區計算。</value>
+  </data>
+  <data name="SQLUDT_InvalidSize" xml:space="preserve">
+    <value>UDT 大小必須小於 {1}，大小: {0}</value>
+  </data>
+  <data name="SEC_ProtocolWarning" xml:space="preserve">
+    <value>安全性警告: 交涉的 {0} 是不安全的通訊協定，僅支援回溯相容性。建議的通訊協定版本為 TLS 1.2 及更新版本。</value>
+  </data>
+  <data name="net_invalid_enum" xml:space="preserve">
+    <value>指定值在 '{0}' 列舉中是無效的。</value>
+  </data>
+  <data name="SQL_BulkLoadInvalidOrderHint" xml:space="preserve">
+    <value>指定的資料行順序提示無效。</value>
+  </data>
+  <data name="SQL_BulkLoadOrderHintDuplicateColumn" xml:space="preserve">
+    <value>多次指定資料行 '{0}'。</value>
+  </data>
+  <data name="SQL_BulkLoadOrderHintInvalidColumn" xml:space="preserve">
+    <value>目的地資料表中的排序資料行 '{0}' 無效。</value>
+  </data>
+  <data name="SQL_BulkLoadUnspecifiedSortOrder" xml:space="preserve">
+    <value>資料行順序提示不能有未指定的排序次序。</value>
+  </data>
+  <data name="SQL_UnsupportedAuthenticationSpecified" xml:space="preserve">
+    <value>在此內容 {0} 中指定了不支援的驗證</value>
+  </data>
+  <data name="SQL_SettingInteractiveWithCredential" xml:space="preserve">
+    <value>如果已設定 Credential 屬性，就無法使用 'Authentication=Active Directory Interactive'。</value>
+  </data>
+  <data name="SQL_SettingCredentialWithInteractive" xml:space="preserve">
+    <value>如果連接字串中已指定 'Authentication=Active Directory Interactive'，則無法設定 Credential 屬性。</value>
+  </data>
+  <data name="SqlConnection_ServerProcessId" xml:space="preserve">
+    <value>使用中連線的伺服器處理序識別碼 (SPID)。</value>
+  </data>
+  <data name="SQL_SettingCredentialWithDeviceFlow" xml:space="preserve">
+    <value>如果連接字串中已指定 'Authentication=Active Directory Device Code Flow'，則無法設定 Credential 屬性。</value>
+  </data>
+  <data name="SQL_SettingCredentialWithNonInteractive" xml:space="preserve">
+    <value>如果連接字串中已指定 'Authentication={0}'，則無法設定 Credential 屬性。</value>
+  </data>
+  <data name="SQL_SettingDeviceFlowWithCredential" xml:space="preserve">
+    <value>如果已設定 Credential 屬性，則無法使用 'Authentication=Active Directory Device Code Flow'。</value>
+  </data>
+  <data name="SQL_SettingNonInteractiveWithCredential" xml:space="preserve">
+    <value>如果已設定 Credential 屬性，就無法使用 'Authentication={0}'。</value>
+  </data>
+  <data name="SqlDependency_UnexpectedValueOnDeserialize" xml:space="preserve">
+    <value>還原序列化時偵測到未預期的類型。</value>
+  </data>
+  <data name="SqlRetryLogic_InvalidRange" xml:space="preserve">
+    <value>值 '{0}' 超出範圍。必須介於 {1} 到 {2} 之間。</value>
+  </data>
+  <data name="SqlRetryLogic_RetryCanceled" xml:space="preserve">
+    <value>重試已在嘗試第 {0} 次時取消。</value>
+  </data>
+  <data name="SqlRetryLogic_RetryExceeded" xml:space="preserve">
+    <value>重試次數已超過 {0} 次的嘗試上限。</value>
+  </data>
+  <data name="SqlRetryLogic_InvalidMinMaxPair" xml:space="preserve">
+    <value>'{0}' 不小於 '{1}'; '{2}' 不能大於 '{3}'。</value>
+  </data>
+  <data name="Arg_ArrayPlusOffTooSmall" xml:space="preserve">
+    <value>目的地陣列的長度不足以複製集合中的所有項目。請檢查陣列索引以及長度。</value>
+  </data>
+  <data name="Arg_RankMultiDimNotSupported" xml:space="preserve">
+    <value>所要求的動作只支援一維陣列。</value>
+  </data>
+  <data name="ArgumentOutOfRange_NeedNonNegNum" xml:space="preserve">
+    <value>需要非負數。</value>
+  </data>
+  <data name="SQL_ParameterDirectionInvalidForOptimizedBinding" xml:space="preserve">
+    <value>在父命令上啟用 EnableOptimizedParameterBinding 時，參數 '{0}' 不能具有方向輸出或 InputOutput。</value>
+  </data>
+  <data name="SQL_PrepareNotSupportedForOptimizedBinding" xml:space="preserve">
+    <value>啟用 EnableOptimizedParameterBinding 時不支援準備。建立新的 SqlCommand，並在第一次執行之前將 EnableOptimizedParameterBinding 設定為 false，或執行而不呼叫 Prepare。</value>
+  </data>
+  <data name="AAD_Token_Retrieving_Timeout" xml:space="preserve">
+    <value>使用 '{0}' 驗證方法擷取存取權杖時已逾時。上次錯誤: {1}: {2}</value>
+  </data>
+  <data name="DbConnectionString_FailoverPartnerSPN" xml:space="preserve">
+    <value>容錯移轉夥伴的服務主體名稱 (SPN)。</value>
+  </data>
+  <data name="DbConnectionString_ServerSPN" xml:space="preserve">
+    <value>伺服器的服務主體名稱 (SPN)。</value>
+  </data>
+  <data name="SNI_PlatformNotSupportedNetFx" xml:space="preserve">
+    <value>以.NET Framework 為目標時，不支援 '{0}' 平台。</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenAndTokenCallback" xml:space="preserve">
+    <value>如果已設定 AccessTokenCallback，就不能設定 AccessToken 屬性。</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenCallbackAndIntegratedSecurity" xml:space="preserve">
+    <value>如果 'Integrated Security' 連接字串關鍵字已設定為 'true' 或 'SSPI'，就不能設定 AccessTokenCallback 屬性。</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenProperties" xml:space="preserve">
+    <value>AccessToken、AccessTokenCallback 或 SspiContextProvider 這些屬性中，不能設定超過一個。</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAuthenticationAndTokenCallback" xml:space="preserve">
+    <value>如果已在連接字串中指定 'Authentication=Active Directory Default'，就不能設定 AccessTokenCallback 屬性。</value>
+  </data>
+  <data name="net_MethodNotImplementedException" xml:space="preserve">
+    <value>此方法尚未由此類別實作。</value>
+  </data>
+  <data name="SNI_IncorrectPhysicalConnectionType" xml:space="preserve">
+    <value>不正確的 physicalConnection 類型。</value>
+  </data>
+  <data name="SqlAppContextSwitchManager_InvalidValue" xml:space="preserve">
+    <value>嘗試設定 AppCoNtext 切換 '{0}'={1} 時發生例外。</value>
+  </data>
+  <data name="SQL_GlobalizationInvariantModeRequiresLcid" xml:space="preserve">
+    <value>啟用全球化不變模式時，描述字元或文字類型的 SqlMetaData 執行個體必須指定 LCID。</value>
+  </data>
+  <data name="SQL_GlobalizationInvariantModeNotSupported" xml:space="preserve">
+    <value>不支援全域固定模式。</value>
+  </data>
+  <data name="SQL_NetworkLibraryNotSupported" xml:space="preserve">
+    <value>此平台上不支援關鍵字 'Network Library'，請改為為 'Data Source' 加上所需通訊協定的首碼 (TCP 連線為 'tcp:' 或具名管道連線為 'np:')。</value>
+  </data>
+  <data name="SQL_SocketDidNotThrow" xml:space="preserve">
+    <value>通訊端未擲出預期的 '{0}'，錯誤碼為 '{1}'。</value>
+  </data>
+  <data name="SQL_UnsupportedKeyword" xml:space="preserve">
+    <value>此平台上不支援關鍵字 '{0}'。</value>
+  </data>
+  <data name="SQL_UnsupportedSysTxVersion" xml:space="preserve">
+    <value>目前載入的 System.Transactions.dll 不支援全域交易。</value>
+  </data>
+  <data name="SqlFileStream_NotSupported" xml:space="preserve">
+    <value>此平台上不支援 SqlFileStream。</value>
+  </data>
+  <data name="LocalDBNotSupported" xml:space="preserve">
+    <value>此平台上不支援 LocalDB。</value>
+  </data>
+  <data name="SqlParameter_SourceColumnNullMapping" xml:space="preserve">
+    <value>由 DataAdapter.Update 使用時，參數值會從 DBNull.Value 變更為 (Int32)1 或 (Int32)0 (如果非 Null)。</value>
+  </data>
+  <data name="SQL_RemoteCertificateChainErrors" xml:space="preserve">
+    <value>憑證未通過鏈結驗證。錯誤: '{0}'。</value>
+  </data>
+  <data name="SQL_RemoteCertificateNameMismatch" xml:space="preserve">
+    <value>憑證名稱不相符。提供的 'DataSource' 或 'HostNameInCertificate' 與憑證中的名稱不相符。</value>
+  </data>
+  <data name="SQL_RemoteCertificateNotAvailable" xml:space="preserve">
+    <value>驗證在進行憑證驗證時無法使用。</value>
+  </data>
+  <data name="SQL_RemoteCertificateDoesNotMatchServerCertificate" xml:space="preserve">
+    <value>伺服器提供的憑證不符合 ServerCertificate 選項所提供的憑證。</value>
+  </data>
+  <data name="SQL_ServerCertificateFileLoadFailed" xml:space="preserve">
+    <value>無法載入或剖析 'ServerCertificate' 選項所指定的憑證檔案: '{0}'。</value>
+  </data>
+  <data name="SQL_ServerCertificateNotAvailable" xml:space="preserve">
+    <value>已指定 'ServerCertificate' 選項，但伺服器未提供可與其比對的憑證。</value>
+  </data>
+  <data name="SQL_JsonDocumentNotSupportedOnColumnType" xml:space="preserve">
+    <value>在資料行 '{0}' 上取得 JsonDocument 的嘗試無效。JsonDocument 僅支援 JSON 類型的資料行。</value>
+  </data>
+  <data name="ArrayBufferWriterAdvancedTooFar" xml:space="preserve">
+    <value>緩衝區進階超出範圍 {0}</value>
+  </data>
+  <data name="ArrayBufferWriterMaximumSizeExceeded" xml:space="preserve">
+    <value>已超過緩衝區大小上限: {0}</value>
+  </data>
+  <data name="ADP_NoSqlBatchCommandList" xml:space="preserve">
+    <value>SqlBatchCommand 列表尚未初始化。</value>
+  </data>
+  <data name="SQL_VectorNotSupportedOnColumnType" xml:space="preserve">
+    <value>從資料行 '{0}' 取得向量資料的嘗試無效。向量僅支援向量類型的資料行。</value>
+  </data>
+  <data name="SQL_VectorTypeNotSupported" xml:space="preserve">
+    <value>不支援的向量類型 '{0}'。</value>
+  </data>
+  <data name="ADP_NullOutputParameterValueForVector" xml:space="preserve">
+    <value>SqlDbType 向量的輸出參數 '{0}' 不支援 'null' 值。</value>
+  </data>
+  <data name="ADP_InvalidVectorHeader" xml:space="preserve">
+    <value>收到的向量標頭無效。</value>
+  </data>
+  <data name="ADP_InvalidJsonStringForVector" xml:space="preserve">
+    <value>{0} 向量的 JSON 字串無效。</value>
+  </data>
+  <data name="SQL_ConnectionPoolNoEmptySlot" xml:space="preserve">
+    <value>連線集區中找不到空白插槽。</value>
+  </data>
+  <data name="SQL_ConnectionPoolReplaceConnectionFailed" xml:space="preserve">
+    <value>無法取代此連線，因為它不再位於連線集區。</value>
+  </data>
+  <data name="SQL_ConnectionPoolShutDown" xml:space="preserve">
+    <value>連線集區已關閉。</value>
+  </data>
+  <data name="SQL_Packet_RequiredLengthUnavailable" xml:space="preserve">
+    <value>當 HasDataLength 為 false 時，無法取得 RequiredLength。</value>
+  </data>
+  <data name="SQL_Multiplexer_PartialPacketNotNull" xml:space="preserve">
+    <value>設定為非 null 時，部分封包不能為非 null。</value>
+  </data>
+  <data name="SQL_Multiplexer_ConflictingConsumeModes" xml:space="preserve">
+    <value>MultiplexPackets 無法同時回傳 consumePartialPacket 與 consumeInputDirectly。</value>
+  </data>
+  <data name="SQL_FailAsyncPendsEnabled" xml:space="preserve">
+    <value>當啟用 fail async pends 測試掛鉤時，嘗試暫停讀取。</value>
+  </data>
+  <data name="SQL_PacketHashNullWithNonNullBuffer" xml:space="preserve">
+    <value>偵測到封包被修改。雜湊值為 null，但封包包含非 null 的緩衝區。</value>
+  </data>
+  <data name="SQL_PacketHashMismatch" xml:space="preserve">
+    <value>偵測到封包被修改。封包建立時的雜湊值與檢查時的雜湊值不符。</value>
+  </data>
+  <data name="SQL_ActiveDirectoryInvalidStateTransition" xml:space="preserve">
+    <value>無法從狀態 '{0}' 轉換到 '{1}'。</value>
+  </data>
+  <data name="SQL_ActiveDirectoryUnsupportedState" xml:space="preserve">
+    <value>不支援的狀態: '{0}'。</value>
+  </data>
+  <data name="SQLCR_RetryMethodNullOrEmpty" xml:space="preserve">
+    <value>無法建立 SqlRetryLogicBaseProvider 物件，因為 retryMethod 值為 null 或空白。</value>
+  </data>
+  <data name="SQLCR_RetryMethodException" xml:space="preserve">
+    <value>執行 '{0}.{1}()' 方法時發生例外狀況。</value>
+  </data>
+  <data name="SQLCR_ResolveMethodFailed" xml:space="preserve">
+    <value>無法解析 '{1}' 類型中的 '{0}' 方法。</value>
+  </data>
+  <data name="SQLCR_InvalidReturnType" xml:space="preserve">
+    <value>無效的回傳類型；回傳類型必須為 '{0}'。</value>
+  </data>
+  <data name="SQLCR_InvalidRetryParameters" xml:space="preserve">
+    <value>無法建立 SqlRetryLogicBaseProvider 物件，因為參數 '{0}' 無效。{1}函式必須包含一個類型為 SqlRetryLogicOption 的參數。</value>
+  </data>
+  <data name="SQLCR_InvalidParameterNoDefault" xml:space="preserve">
+    <value>無法建立 SqlRetryLogicBaseProvider 物件，因為 retryMethod 參數無效。{0}參數 '{1} {2}' 沒有預設值。</value>
+  </data>
+  <data name="SQLCR_SequenceMoreThanOneMatch" xml:space="preserve">
+    <value>序列包含一個以上相符的元素。</value>
+  </data>
+  <data name="SQLCR_SequenceNoMatch" xml:space="preserve">
+    <value>序列未包含相符的元素。</value>
+  </data>
+  <data name="SQL_ObjectPoolNoCreateDelegate" xml:space="preserve">
+    <value>只有在有 onCreate 委派時，才能從集區中租借。</value>
+  </data>
+  <data name="SQL_InvalidUdtSize" xml:space="preserve">
+    <value>類型 '{0}' 的大小無效。</value>
+  </data>
+</root>

@@ -1,0 +1,19 @@
+<Project>
+  <Target Name="CopyNupkgToWorkspaceLocalFeed"
+          AfterTargets="Pack"
+          Condition="'$(IsPackable)' == 'true'">
+    <PropertyGroup>
+      <_WorkspaceLocalFeedDir Condition="'$(MORION_LOCAL_NUPKG_FEED)' != ''">$([System.IO.Path]::GetFullPath('$(MORION_LOCAL_NUPKG_FEED)'))</_WorkspaceLocalFeedDir>
+      <_WorkspaceLocalFeedDir Condition="'$(_WorkspaceLocalFeedDir)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../MorionData/local-nupkgs'))</_WorkspaceLocalFeedDir>
+      <_NormalizedPkgOut>$([MSBuild]::EnsureTrailingSlash('$([System.IO.Path]::GetFullPath('$(PackageOutputPath)'))'))</_NormalizedPkgOut>
+      <_NormalizedFeedDir>$([MSBuild]::EnsureTrailingSlash('$(_WorkspaceLocalFeedDir)'))</_NormalizedFeedDir>
+    </PropertyGroup>
+    <ItemGroup Condition="Exists('$(_WorkspaceLocalFeedDir)') And '$(_NormalizedPkgOut)' != '$(_NormalizedFeedDir)'">
+      <_PackedFiles Include="$(_NormalizedPkgOut)$(PackageId).$(Version).*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_PackedFiles)"
+          DestinationFolder="$(_NormalizedFeedDir)"
+          SkipUnchangedFiles="false"
+          Condition="Exists('$(_WorkspaceLocalFeedDir)') And '$(_NormalizedPkgOut)' != '$(_NormalizedFeedDir)' And '@(_PackedFiles)' != ''" />
+  </Target>
+</Project>

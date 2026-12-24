@@ -1,0 +1,420 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Morion.SqlClient.SourceGen;
+
+namespace Morion.SqlClient.SourceGen.Orm;
+
+internal static class OrmTypeAnalyzer
+{
+    internal const string SqlMapAttr = "Morion.SqlClient.SqlMapAttribute";
+    internal const string SqlConstructorAttr = "Morion.SqlClient.SqlConstructorAttribute";
+    internal const string SqlParamAttr = "Morion.SqlClient.SqlParamAttribute";
+    internal const string SqlAotAttr = "Morion.SqlClient.MorionSqlAotAttribute";
+    internal const string SqlRowSourceAttr = "Morion.SqlClient.SqlRowSourceAttribute";
+    internal const string SqlColumnAttr = "Morion.SqlClient.SqlColumnAttribute";
+    internal const string SqlColumnIgnoreAttr = "Morion.SqlClient.SqlColumnIgnoreAttribute";
+    internal const string SqlUdtAttr = "Morion.SqlClient.SqlUdtAttribute";
+    internal const string SqlUserDefinedTypeAttr = "Microsoft.SqlServer.Server.SqlUserDefinedTypeAttribute";
+    private const string SetsRequiredMembersAttr = "System.Diagnostics.CodeAnalysis.SetsRequiredMembersAttribute";
+
+    internal static readonly SymbolDisplayFormat FqNullableFormat =
+        SymbolDisplayFormat.FullyQualifiedFormat.AddMiscellaneousOptions(
+            SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier |
+            SymbolDisplayMiscellaneousOptions.UseSpecialTypes);
+
+    internal static bool ContainsTypeParameter(ITypeSymbol type)
+    {
+        if (type is ITypeParameterSymbol or IPointerTypeSymbol) return true;
+        if (type is IArrayTypeSymbol arr) return ContainsTypeParameter(arr.ElementType);
+        if (type is not INamedTypeSymbol named) return false;
+        if (named.IsTupleType) return named.TupleElements.Any(e => ContainsTypeParameter(e.Type));
+        for (INamedTypeSymbol? cur = named; cur is not null; cur = cur.ContainingType)
+            if (cur.TypeArguments.Any(ContainsTypeParameter)) return true;
+        return false;
+    }
+
+    internal static bool IsAccessibleFromInterceptors(ITypeSymbol type, Compilation compilation, out string reason)
+    {
+        if (type is IArrayTypeSymbol arr) return IsAccessibleFromInterceptors(arr.ElementType, compilation, out reason);
+        if (type is not INamedTypeSymbol named) { reason = $"type '{type.ToDisplayString()}' is not supported"; return false; }
+        if (named.IsTupleType)
+        {
+            foreach (IFieldSymbol elem in named.TupleElements)
+                if (!IsAccessibleFromInterceptors(elem.Type, compilation, out reason)) return false;
+            reason = string.Empty;
+            return true;
+        }
+        for (INamedTypeSymbol? cur = named; cur is not null; cur = cur.ContainingType)
+        {
+            if (cur.IsFileLocal) { reason = $"file-local type '{cur.Name}' is inaccessible from generated interceptors"; return false; }
+            if (!cur.IsAnonymousType && !compilation.IsSymbolAccessibleWithin(cur, compilation.Assembly))
+            {
+                reason = $"type '{cur.ToDisplayString()}' is not accessible from assembly '{compilation.AssemblyName}'";
+                return false;
+            }
+            foreach (ITypeSymbol arg in cur.TypeArguments)
+                if (!IsAccessibleFromInterceptors(arg, compilation, out reason)) return false;
+        }
+        reason = string.Empty;
+        return true;
+    }
+
+    internal static bool TryAnalyzeScalar(ITypeSymbol type, out ResultScalarModel? scalar)
+    {
+        ITypeSymbol core = SourceGenHelpers.UnwrapNullable(type, out bool isNullableVal);
+        bool isNullableRef = !type.IsValueType && type.NullableAnnotation == NullableAnnotation.Annotated;
+        string nonNullFq = core.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(FqNullableFormat);
+
+        ScalarKind? kind = core.SpecialType switch
+        {
+            SpecialType.System_Boolean => ScalarKind.Bool, SpecialType.System_Byte => ScalarKind.Byte,
+            SpecialType.System_SByte => ScalarKind.SByte, SpecialType.System_Int16 => ScalarKind.Int16,
+            SpecialType.System_UInt16 => ScalarKind.UInt16, SpecialType.System_Int32 => ScalarKind.Int32,
+            SpecialType.System_UInt32 => ScalarKind.UInt32, SpecialType.System_Int64 => ScalarKind.Int64,
+            SpecialType.System_UInt64 => ScalarKind.UInt64, SpecialType.System_Single => ScalarKind.Single,
+            SpecialType.System_Double => ScalarKind.Double, SpecialType.System_Decimal => ScalarKind.Decimal,
+            SpecialType.System_String => ScalarKind.String, SpecialType.System_Char => ScalarKind.Char,
+            SpecialType.System_DateTime => ScalarKind.DateTime, _ => null
+        };
+        if (kind.HasValue)
+        {
+            scalar = new ResultScalarModel(kind.Value, nonNullFq, isNullableVal, isNullableRef, null, EquatableArray<string>.Empty);
+            return true;
+        }
+        if (core is IArrayTypeSymbol arr && arr.ElementType.SpecialType == SpecialType.System_Byte)
+        {
+            scalar = new ResultScalarModel(ScalarKind.ByteArray, "byte[]", false, isNullableRef, null, EquatableArray<string>.Empty);
+            return true;
+        }
+        if (core is INamedTypeSymbol named)
+        {
+            if (named.TypeKind == TypeKind.Enum)
+            {
+                var names = new List<string>();
+                foreach (ISymbol m in named.GetMembers())
+                    if (m is IFieldSymbol f && !f.IsImplicitlyDeclared && f.IsConst && f.HasConstantValue) names.Add(f.Name);
+                string underFq = named.EnumUnderlyingType?.ToDisplayString(FqNullableFormat) ?? "int";
+                scalar = new ResultScalarModel(ScalarKind.Enum, nonNullFq, isNullableVal, false, underFq, EquatableArray<string>.FromList(names));
+                return true;
+            }
+            string fullMeta = GetMetadataFullName(named);
+            ScalarKind? wellKnown = fullMeta switch
+            {
+                "System.Guid" => ScalarKind.Guid, "System.DateTimeOffset" => ScalarKind.DateTimeOffset,
+                "System.DateOnly" => ScalarKind.DateOnly, "System.TimeOnly" => ScalarKind.TimeOnly,
+                "System.TimeSpan" => ScalarKind.TimeSpan, "Microsoft.Data.SqlTypes.SqlJson" => ScalarKind.SqlJson,
+                "System.Data.SqlTypes.SqlXml" => ScalarKind.SqlXml, _ => null
+            };
+            if (wellKnown.HasValue)
+            {
+                scalar = new ResultScalarModel(wellKnown.Value, nonNullFq, isNullableVal, isNullableRef, null, EquatableArray<string>.Empty);
+                return true;
+            }
+            if (fullMeta == "Microsoft.Data.SqlTypes.SqlVector" && named.TypeArguments.Length == 1)
+            {
+                ITypeSymbol vecElem = named.TypeArguments[0];
+                if (vecElem.SpecialType == SpecialType.System_Single)
+                {
+                    scalar = new ResultScalarModel(ScalarKind.SqlVectorFloat, nonNullFq, isNullableVal, false, null, EquatableArray<string>.Empty);
+                    return true;
+                }
+                if (vecElem is INamedTypeSymbol hn && GetMetadataFullName(hn) == "System.Half")
+                {
+                    scalar = new ResultScalarModel(ScalarKind.SqlVectorHalf, nonNullFq, isNullableVal, false, null, EquatableArray<string>.Empty);
+                    return true;
+                }
+            }
+            if (SourceGenHelpers.HasAttribute(named, SqlUdtAttr) || SourceGenHelpers.HasAttribute(named, SqlUserDefinedTypeAttr))
+            {
+                scalar = new ResultScalarModel(ScalarKind.SqlUdt, nonNullFq, isNullableVal, isNullableRef, null, EquatableArray<string>.Empty);
+                return true;
+            }
+        }
+        scalar = null;
+        return false;
+    }
+
+    internal static ResultTypeModel? AnalyzeResultType(
+        ITypeSymbol type, Compilation compilation, LocationInfo location, bool scalarOnly, bool isSqlMapAttribute, out OrmDiagnosticItem? error)
+    {
+        error = null;
+        string display = type.ToDisplayString(FqNullableFormat);
+        string errId = isSqlMapAttribute ? "MSQL006" : "MSQL005";
+
+        if (!IsAccessibleFromInterceptors(type, compilation, out string accessReason))
+        {
+            error = new OrmDiagnosticItem(errId, location, display, accessReason);
+            return null;
+        }
+        if (TryAnalyzeScalar(type, out ResultScalarModel? scalar))
+        {
+            return new ResultTypeModel(
+                display, display, MakeSafeTypeKey(display), ResultShapeKind.Scalar, scalar,
+                EquatableArray<ResultMemberModel>.Empty, EquatableArray<CtorParamModel>.Empty,
+                EquatableArray<ResultMemberModel>.Empty, EquatableArray<ResultMemberModel>.Empty, type.IsValueType);
+        }
+        if (scalarOnly)
+        {
+            error = new OrmDiagnosticItem(errId, location, display, "ExecuteScalar<T> requires a supported SQL scalar or enum type");
+            return null;
+        }
+        if (type is INamedTypeSymbol tupleNamed && tupleNamed.IsTupleType)
+        {
+            var elems = new List<ResultMemberModel>(tupleNamed.TupleElements.Length);
+            foreach (IFieldSymbol elem in tupleNamed.TupleElements)
+            {
+                if (!TryAnalyzeScalar(elem.Type, out ResultScalarModel? elemScalar))
+                {
+                    error = new OrmDiagnosticItem(errId, location, display, $"tuple element '{elem.Name}' of type '{elem.Type.ToDisplayString()}' is not a supported SQL scalar type");
+                    return null;
+                }
+                elems.Add(new ResultMemberModel(elem.Name, elem.Name, true, false, false, elem.Type.ToDisplayString(FqNullableFormat), elemScalar!));
+            }
+            return new ResultTypeModel(
+                display, display, MakeSafeTypeKey(display), ResultShapeKind.Tuple, null,
+                EquatableArray<ResultMemberModel>.FromList(elems), EquatableArray<CtorParamModel>.Empty,
+                EquatableArray<ResultMemberModel>.Empty, EquatableArray<ResultMemberModel>.Empty, true);
+        }
+        if (type is not INamedTypeSymbol named || named.IsAbstract || named.TypeKind is not (TypeKind.Class or TypeKind.Struct))
+        {
+            error = new OrmDiagnosticItem(errId, location, display, "result type must be a supported scalar, ValueTuple, or non-abstract class/struct");
+            return null;
+        }
+        if (isSqlMapAttribute && named.IsGenericType)
+        {
+            error = new OrmDiagnosticItem("MSQL006", location, display, "[SqlMap] cannot be applied to an open generic type");
+            return null;
+        }
+        string nonNullDisplay = named.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(FqNullableFormat);
+        return AnalyzeObjectResultType(named, nonNullDisplay, compilation, location, errId, out error);
+    }
+
+    private static ResultTypeModel? AnalyzeObjectResultType(
+        INamedTypeSymbol named, string nonNullDisplay, Compilation compilation, LocationInfo location, string defaultErrId, out OrmDiagnosticItem? error)
+    {
+        error = null;
+        var propLookup = new Dictionary<string, IPropertySymbol>(StringComparer.OrdinalIgnoreCase);
+        var writableMap = new Dictionary<string, ResultMemberModel>(StringComparer.Ordinal);
+        var writableOrder = new List<string>();
+
+        foreach (INamedTypeSymbol layer in GetHierarchyBaseToDerived(named))
+        {
+            foreach (ISymbol member in layer.GetMembers())
+            {
+                if (member.IsStatic || member.IsImplicitlyDeclared) continue;
+                ITypeSymbol memberType;
+                bool isField, isRequired, isInit;
+                if (member is IPropertySymbol prop && !prop.IsIndexer)
+                {
+                    propLookup[prop.Name] = prop;
+                    if (SourceGenHelpers.HasAttribute(prop, SqlColumnIgnoreAttr)) { writableMap.Remove(prop.Name); continue; }
+                    IMethodSymbol? setter = GetEffectiveSetter(prop);
+                    if (setter is null || !compilation.IsSymbolAccessibleWithin(setter, compilation.Assembly)) continue;
+                    memberType = prop.Type; isField = false; isRequired = prop.IsRequired; isInit = setter.IsInitOnly;
+                }
+                else if (member is IFieldSymbol field && !field.IsConst && !field.IsReadOnly)
+                {
+                    if (SourceGenHelpers.HasAttribute(field, SqlColumnIgnoreAttr)) { writableMap.Remove(field.Name); continue; }
+                    if (!compilation.IsSymbolAccessibleWithin(field, compilation.Assembly)) continue;
+                    memberType = field.Type; isField = true; isRequired = field.IsRequired; isInit = false;
+                }
+                else continue;
+
+                bool hasColAttr = SourceGenHelpers.HasAttribute(member, SqlColumnAttr);
+                if (!TryAnalyzeScalar(memberType, out ResultScalarModel? scalar))
+                {
+                    if (hasColAttr || isRequired)
+                    {
+                        error = new OrmDiagnosticItem(hasColAttr ? "MSQL006" : defaultErrId, location, nonNullDisplay,
+                            $"member '{member.Name}' of type '{memberType.ToDisplayString()}' is not a supported SQL column type");
+                        return null;
+                    }
+                    continue;
+                }
+                var model = new ResultMemberModel(member.Name, GetColumnName(member, null), isField, isRequired, isInit, memberType.ToDisplayString(FqNullableFormat), scalar!);
+                if (!writableMap.ContainsKey(member.Name)) writableOrder.Add(member.Name);
+                writableMap[member.Name] = model;
+            }
+        }
+
+        if (!TrySelectConstructor(named, compilation, writableMap.Count > 0, propLookup, location, nonNullDisplay, defaultErrId,
+                out List<CtorParamModel> ctorParams, out bool setsRequiredMembers, out error))
+            return null;
+
+        var ctorNames = new HashSet<string>(ctorParams.Select(c => c.ParamName), StringComparer.OrdinalIgnoreCase);
+        var initReq = new List<ResultMemberModel>();
+        var settable = new List<ResultMemberModel>();
+        foreach (string key in writableOrder)
+        {
+            if (!writableMap.TryGetValue(key, out ResultMemberModel? m)) continue;
+            bool covered = ctorNames.Contains(m.MemberName);
+            if (m.IsRequired || m.IsInitOnly)
+            {
+                if (!covered || (m.IsRequired && !setsRequiredMembers)) initReq.Add(m);
+            }
+            else if (!covered) settable.Add(m);
+        }
+
+        return new ResultTypeModel(
+            nonNullDisplay, nonNullDisplay, MakeSafeTypeKey(nonNullDisplay), ResultShapeKind.Object, null,
+            EquatableArray<ResultMemberModel>.Empty, EquatableArray<CtorParamModel>.FromList(ctorParams),
+            EquatableArray<ResultMemberModel>.FromList(initReq), EquatableArray<ResultMemberModel>.FromList(settable), named.IsValueType);
+    }
+
+    private static bool TrySelectConstructor(
+        INamedTypeSymbol named, Compilation compilation, bool hasWritableMembers, Dictionary<string, IPropertySymbol> propLookup,
+        LocationInfo location, string display, string defaultErrId,
+        out List<CtorParamModel> ctorParams, out bool setsRequiredMembers, out OrmDiagnosticItem? error)
+    {
+        ctorParams = new List<CtorParamModel>();
+        setsRequiredMembers = false;
+        error = null;
+        var marked = new List<IMethodSymbol>();
+        IMethodSymbol? explicitParameterless = null;
+        var parameterized = new List<IMethodSymbol>();
+
+        foreach (IMethodSymbol ctor in named.InstanceConstructors)
+        {
+            if (SourceGenHelpers.HasAttribute(ctor, SqlConstructorAttr)) { marked.Add(ctor); continue; }
+            if (!compilation.IsSymbolAccessibleWithin(ctor, compilation.Assembly)) continue;
+            if (ctor.Parameters.Length == 0)
+            {
+                if (!ctor.IsImplicitlyDeclared || !named.IsValueType) explicitParameterless = ctor;
+            }
+            else if (!(named.IsRecord && ctor.Parameters.Length == 1 && SymbolEqualityComparer.Default.Equals(ctor.Parameters[0].Type, named)))
+                parameterized.Add(ctor);
+        }
+
+        if (marked.Count > 1) { error = new OrmDiagnosticItem("MSQL006", location, display, "multiple constructors marked with [SqlConstructor]"); return false; }
+        if (marked.Count == 1)
+        {
+            IMethodSymbol chosen = marked[0];
+            if (!compilation.IsSymbolAccessibleWithin(chosen, compilation.Assembly))
+            { error = new OrmDiagnosticItem("MSQL006", location, display, "constructor marked with [SqlConstructor] is not accessible"); return false; }
+            if (!TryExtractCtorParams(chosen, propLookup, out ctorParams, out string? paramErr))
+            { error = new OrmDiagnosticItem("MSQL006", location, display, paramErr!); return false; }
+            setsRequiredMembers = SourceGenHelpers.HasAttribute(chosen, SetsRequiredMembersAttr);
+            return true;
+        }
+        if (explicitParameterless is not null) { setsRequiredMembers = SourceGenHelpers.HasAttribute(explicitParameterless, SetsRequiredMembersAttr); return true; }
+        if (named.IsValueType && hasWritableMembers) return true;
+
+        parameterized.Sort(static (a, b) => b.Parameters.Length.CompareTo(a.Parameters.Length));
+        foreach (IMethodSymbol cand in parameterized)
+        {
+            if (TryExtractCtorParams(cand, propLookup, out List<CtorParamModel> extracted, out _))
+            {
+                ctorParams = extracted;
+                setsRequiredMembers = SourceGenHelpers.HasAttribute(cand, SetsRequiredMembersAttr);
+                return true;
+            }
+        }
+        if (named.IsValueType) return true;
+        error = new OrmDiagnosticItem(defaultErrId, location, display, "no accessible parameterless or compatible parameterized constructor found");
+        return false;
+    }
+
+    private static bool TryExtractCtorParams(
+        IMethodSymbol ctor, Dictionary<string, IPropertySymbol> propLookup, out List<CtorParamModel> result, out string? error)
+    {
+        result = new List<CtorParamModel>(ctor.Parameters.Length);
+        error = null;
+        foreach (IParameterSymbol p in ctor.Parameters)
+        {
+            if (p.RefKind != RefKind.None || !TryAnalyzeScalar(p.Type, out ResultScalarModel? scalar))
+            {
+                error = $"constructor parameter '{p.Name}' of type '{p.Type.ToDisplayString()}' is not supported";
+                return false;
+            }
+            propLookup.TryGetValue(p.Name, out IPropertySymbol? pairedProp);
+            bool ignored = SourceGenHelpers.HasAttribute(p, SqlColumnIgnoreAttr)
+                || (pairedProp is not null && SourceGenHelpers.HasAttribute(pairedProp, SqlColumnIgnoreAttr));
+            string? defExpr = p.HasExplicitDefaultValue ? FormatDefaultValue(p) : null;
+            result.Add(new CtorParamModel(p.Name, GetColumnName(p, pairedProp), p.Type.ToDisplayString(FqNullableFormat), scalar!, p.HasExplicitDefaultValue, defExpr, ignored && p.HasExplicitDefaultValue));
+        }
+        return true;
+    }
+
+    internal static List<INamedTypeSymbol> GetHierarchyBaseToDerived(INamedTypeSymbol type)
+    {
+        var list = new List<INamedTypeSymbol>();
+        for (INamedTypeSymbol? cur = type; cur is not null && cur.SpecialType is not (SpecialType.System_Object or SpecialType.System_ValueType); cur = cur.BaseType)
+            list.Add(cur);
+        list.Reverse();
+        return list;
+    }
+
+    internal static IMethodSymbol? GetEffectiveSetter(IPropertySymbol prop)
+    {
+        for (IPropertySymbol? cur = prop; cur is not null; cur = cur.OverriddenProperty)
+            if (cur.SetMethod is not null) return cur.SetMethod;
+        return null;
+    }
+
+    private static string GetColumnName(ISymbol symbol, IPropertySymbol? pairedProp)
+    {
+        AttributeData? attr = SourceGenHelpers.FindAttribute(symbol, SqlColumnAttr)
+            ?? (pairedProp is not null ? SourceGenHelpers.FindAttribute(pairedProp, SqlColumnAttr) : null);
+        if (attr is not null)
+        {
+            if (attr.ConstructorArguments.Length > 0 && attr.ConstructorArguments[0].Value is string ctorName && !string.IsNullOrWhiteSpace(ctorName))
+                return ctorName;
+            foreach (KeyValuePair<string, TypedConstant> kv in attr.NamedArguments)
+                if (kv.Key == "ColumnName" && kv.Value.Value is string cn && !string.IsNullOrWhiteSpace(cn)) return cn;
+        }
+        return symbol.Name;
+    }
+
+    internal static bool ImplementsEnumerableOf(ITypeSymbol type, out ITypeSymbol? elemType)
+    {
+        if (type is IArrayTypeSymbol arr) { elemType = arr.ElementType; return true; }
+        if (type is INamedTypeSymbol named)
+        {
+            if (IsIEnumerableOfT(named, out elemType)) return true;
+            foreach (INamedTypeSymbol iface in named.AllInterfaces)
+                if (IsIEnumerableOfT(iface, out elemType)) return true;
+        }
+        elemType = null;
+        return false;
+    }
+
+    private static bool IsIEnumerableOfT(INamedTypeSymbol iface, out ITypeSymbol? elemType)
+    {
+        if (iface.IsGenericType && iface.TypeArguments.Length == 1 && GetMetadataFullName(iface.OriginalDefinition) == "System.Collections.Generic.IEnumerable")
+        { elemType = iface.TypeArguments[0]; return true; }
+        elemType = null;
+        return false;
+    }
+
+    internal static string GetMetadataFullName(INamedTypeSymbol symbol)
+        => (symbol.ContainingNamespace is { IsGlobalNamespace: false } cns ? cns.ToDisplayString() + "." : string.Empty) + symbol.Name;
+
+    internal static string MakeSafeTypeKey(string display)
+        => SourceGenHelpers.MakeSafeIdentifier(display.Replace("global::", string.Empty));
+
+    private static string FormatDefaultValue(IParameterSymbol p)
+    {
+        object? val = p.ExplicitDefaultValue;
+        if (val is null)
+        {
+            ITypeSymbol coreNull = SourceGenHelpers.UnwrapNullable(p.Type, out bool isNullVal);
+            if (isNullVal) return $"({coreNull.ToDisplayString(FqNullableFormat)}?)null";
+            return p.Type.IsValueType ? "default" : (p.Type.NullableAnnotation == NullableAnnotation.Annotated ? $"({p.Type.ToDisplayString(FqNullableFormat)})null" : "default!");
+        }
+        if (val is bool b) return b ? "true" : "false";
+        if (val is string s) return SourceGenHelpers.EscapeStringLiteral(s);
+        if (val is char c) return SymbolDisplay.FormatLiteral(c, quote: true);
+        if (p.Type.TypeKind == TypeKind.Enum) return $"({p.Type.ToDisplayString(FqNullableFormat)}){Convert.ToString(val, CultureInfo.InvariantCulture)}";
+        if (val is float f) return float.IsNaN(f) ? "float.NaN" : float.IsPositiveInfinity(f) ? "float.PositiveInfinity" : float.IsNegativeInfinity(f) ? "float.NegativeInfinity" : f.ToString("R", CultureInfo.InvariantCulture) + "f";
+        if (val is double d) return double.IsNaN(d) ? "double.NaN" : double.IsPositiveInfinity(d) ? "double.PositiveInfinity" : double.IsNegativeInfinity(d) ? "double.NegativeInfinity" : d.ToString("R", CultureInfo.InvariantCulture) + "d";
+        if (val is decimal m) return m.ToString(CultureInfo.InvariantCulture) + "m";
+        if (val is long l) return l.ToString(CultureInfo.InvariantCulture) + "L";
+        if (val is ulong ul) return ul.ToString(CultureInfo.InvariantCulture) + "UL";
+        if (val is uint ui) return ui.ToString(CultureInfo.InvariantCulture) + "U";
+        return Convert.ToString(val, CultureInfo.InvariantCulture) ?? "default";
+    }
+}

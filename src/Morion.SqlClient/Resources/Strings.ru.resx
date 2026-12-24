@@ -1,0 +1,2232 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!--
+    Microsoft ResX Schema
+
+    Version 2.0
+
+    The primary goals of this format is to allow a simple XML format
+    that is mostly human readable. The generation and parsing of the
+    various data types are done through the TypeConverter classes
+    associated with the data types.
+
+    Example:
+
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+
+    There are any number of "resheader" rows that contain simple
+    name/value pairs.
+
+    Each data row contains a name, and value. The row also contains a
+    type or mimetype. Type corresponds to a .NET class that support
+    text/value conversion through the TypeConverter architecture.
+    Classes that don't support this are serialized and stored with the
+    mimetype set.
+
+    The mimetype is used for serialized objects, and tells the
+    ResXResourceReader how to depersist the object. This is currently not
+    extensible. For a given mimetype the value must be set accordingly:
+
+    Note - application/x-microsoft.net.object.binary.base64 is the format
+    that the ResXResourceWriter will generate, however the reader can
+    read any of the formats listed below.
+
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ADP_CollectionIndexInt32" xml:space="preserve">
+    <value>Недопустимый индекс {0} для этого {1} с Count={2}.</value>
+  </data>
+  <data name="ADP_CollectionIndexString" xml:space="preserve">
+    <value>Элемент {0} со свойством {1} "{2}" не входит в коллекцию {3}.</value>
+  </data>
+  <data name="ADP_CollectionInvalidType" xml:space="preserve">
+    <value>Для {0} могут задаваться только объекты типа {1}, имеющие определенные значения, но не объекты {2}.</value>
+  </data>
+  <data name="ADP_CollectionIsNotParent" xml:space="preserve">
+    <value>{0} уже содержится в другом {1}.</value>
+  </data>
+  <data name="ADP_CollectionNullValue" xml:space="preserve">
+    <value>Для {0} могут задаваться только объекты типа {1} с определенными значениями.</value>
+  </data>
+  <data name="ADP_CollectionRemoveInvalidObject" xml:space="preserve">
+    <value>Попытка удалить {0}, который не содержится в этом {1}.</value>
+  </data>
+  <data name="ADP_ConnectionAlreadyOpen" xml:space="preserve">
+    <value>Подключение не было закрыто. {0}</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg_Closed" xml:space="preserve">
+    <value>Подключение закрыто.</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg_Connecting" xml:space="preserve">
+    <value>Подключение устанавливается.</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg_Open" xml:space="preserve">
+    <value>Подключение открыто.</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg_OpenExecuting" xml:space="preserve">
+    <value>Подключение выполняется.</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg_OpenFetching" xml:space="preserve">
+    <value>Подключение вызывается.</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg" xml:space="preserve">
+    <value>Текущее состояние подключения: {0}.</value>
+  </data>
+  <data name="ADP_ConnectionStringSyntax" xml:space="preserve">
+    <value>Формат строки инициализации не соответствует спецификации, начиная с индекса {0}.</value>
+  </data>
+  <data name="ADP_DataReaderClosed" xml:space="preserve">
+    <value>Недопустимая попытка вызвать {0} при закрытом устройстве чтения.</value>
+  </data>
+  <data name="ADP_EmptyString" xml:space="preserve">
+    <value>Для параметра "{0}" ожидается непустая строка.</value>
+  </data>
+  <data name="ADP_InternalConnectionError" xml:space="preserve">
+    <value>Внутренняя ошибка DbConnection: {0}</value>
+  </data>
+  <data name="ADP_InvalidDataDirectory" xml:space="preserve">
+    <value>Замена DataDirectory не является строкой.</value>
+  </data>
+  <data name="ADP_InvalidEnumerationValue" xml:space="preserve">
+    <value>Недопустимое значение {1} перечисления {0}.</value>
+  </data>
+  <data name="ADP_InvalidKey" xml:space="preserve">
+    <value>Недействительное ключевое слово, содержит "недопустимые знаки, "управляющие знаки, "открывающий или завершающий пробел" либо "открывающие точки с запятой".</value>
+  </data>
+  <data name="ADP_InvalidOffsetValue" xml:space="preserve">
+    <value>Недопустимое значение параметра Offset "{0}". Значение должно быть больше или равно нулю.</value>
+  </data>
+  <data name="ADP_InvalidValue" xml:space="preserve">
+    <value>Значение содержит внедренные нули (\u0000).</value>
+  </data>
+  <data name="ADP_InvalidXMLBadVersion" xml:space="preserve">
+    <value>Недопустимый Xml. Разбор возможен только для элементов версии 1.</value>
+  </data>
+  <data name="ADP_NoConnectionString" xml:space="preserve">
+    <value>Свойство ConnectionString не инициализировано.</value>
+  </data>
+  <data name="ADP_NotAPermissionElement" xml:space="preserve">
+    <value>Указанный элемент безопасности не является элементом разрешений.</value>
+  </data>
+  <data name="ADP_OpenConnectionPropertySet" xml:space="preserve">
+    <value>Изменять свойство "{0}" не разрешается. {1}</value>
+  </data>
+  <data name="ADP_PendingAsyncOperation" xml:space="preserve">
+    <value>Пока ожидается выполнение асинхронной операции, другая операция не запустится.</value>
+  </data>
+  <data name="ADP_PermissionTypeMismatch" xml:space="preserve">
+    <value>Несоответствие типов.</value>
+  </data>
+  <data name="ADP_PooledOpenTimeout" xml:space="preserve">
+    <value>Истекло время ожидания. Время ожидания истекло раньше, чем удалось получить подключение из пула. Возможно, все подключения в пуле уже используются и достигнут максимальный размер пула.</value>
+  </data>
+  <data name="ADP_IsolationLevelResetTimeout" xml:space="preserve">
+    <value>Время ожидания истекло.  Время ожидания подключения истекло до сброса уровня изоляции транзакции общего подключения.</value>
+  </data>
+  <data name="ADP_NonPooledOpenTimeout" xml:space="preserve">
+    <value>Превышено время ожидания открытия соединения. Период времени, прошедший до попытки открыть соединение, превысил максимум. Это могло случиться из-за слишком большого числа одновременных попыток соединения не из пула.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfSecureAndClearCredential" xml:space="preserve">
+    <value>Нельзя использовать слово Credential с ключевыми словами строки соединения UserID, UID, Password или PWD.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfSecureCredentialAndIntegratedSecurity" xml:space="preserve">
+    <value>Нельзя использовать слово Credential с ключевым словом строки соединения Integrated Security.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenAndUserIDPassword" xml:space="preserve">
+    <value>Невозможно задать свойство AccessToken, если в строке подключения указаны ключевые слова "UserID", "UID", "Password" или "PWD".</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenAndIntegratedSecurity" xml:space="preserve">
+    <value>Невозможно задать свойство AccessToken, если для ключевого слова строки подключения "Integrated Security" заданы значения "true" или "SSPI".</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenAndCredential" xml:space="preserve">
+    <value>Невозможно задать свойство AccessToken, если свойство Credential уже задано.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfCredentialAndAccessToken" xml:space="preserve">
+    <value>Невозможно задать свойство Credential, если свойство AccessToken уже задано.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenAndAuthentication" xml:space="preserve">
+    <value>Невозможно задать свойство AccessToken, если в строке подключения указано ключевое слово "Authentication".</value>
+  </data>
+  <data name="ADP_MustBeReadOnly" xml:space="preserve">
+    <value>Элемент {0} должен быть помечен как доступный только для чтения.</value>
+  </data>
+  <data name="DataCategory_Data" xml:space="preserve">
+    <value>Данные</value>
+  </data>
+  <data name="DataCategory_Update" xml:space="preserve">
+    <value>Обновление</value>
+  </data>
+  <data name="DbCommand_CommandTimeout" xml:space="preserve">
+    <value>Время ожидания выполнения команды.</value>
+  </data>
+  <data name="DbConnection_State" xml:space="preserve">
+    <value>ConnectionState, указывающий, открыто или закрыто подключение.</value>
+  </data>
+  <data name="MDF_QueryFailed" xml:space="preserve">
+    <value>Не удается создать коллекцию "{0}", потому что произошел сбой запроса SQL. Дополнительные сведения см. во внутреннем исключении.</value>
+  </data>
+  <data name="MDF_TooManyRestrictions" xml:space="preserve">
+    <value>Указано больше ограничений, чем поддерживается затребованной схемой ("{0}").</value>
+  </data>
+  <data name="MDF_UndefinedCollection" xml:space="preserve">
+    <value>Затребованная коллекция ({0}) не определена.</value>
+  </data>
+  <data name="MDF_UndefinedPopulationMechanism" xml:space="preserve">
+    <value>Механизм заполнения "{0}" не определен.</value>
+  </data>
+  <data name="MDF_UnsupportedVersion" xml:space="preserve">
+    <value>Затребованная коллекция ({0}) не поддерживается поставщиком этой версии.</value>
+  </data>
+  <data name="MDF_MissingRestrictionRow" xml:space="preserve">
+    <value>Для одного из ограничений нет соответствующей строки в коллекции ограничений.</value>
+  </data>
+  <data name="MDF_NoColumns" xml:space="preserve">
+    <value>Таблица схемы не содержит столбцов.</value>
+  </data>
+  <data name="MDF_UnableToBuildCollection" xml:space="preserve">
+    <value>Не удается создать коллекцию схемы "{0}";</value>
+  </data>
+  <data name="MDF_AmbiguousCollectionName" xml:space="preserve">
+    <value>Имя коллекции "{0}" без учета регистра совпадает по меньшей мере с двумя именами коллекций, но с учетом регистра не совпадает ни с одним из них.</value>
+  </data>
+  <data name="MDF_CollectionNameISNotUnique" xml:space="preserve">
+    <value>Существует несколько коллекций с именем "{0}".</value>
+  </data>
+  <data name="MDF_DataTableDoesNotExist" xml:space="preserve">
+    <value>Коллекции "{0}" нет в метаданных XML.</value>
+  </data>
+  <data name="MDF_InvalidXmlInvalidValue" xml:space="preserve">
+    <value>Метаданные XML недействительны. Столбец {1} коллекции {0} должен содержать непустую строку.</value>
+  </data>
+  <data name="DataCategory_Fill" xml:space="preserve">
+    <value>Заливка</value>
+  </data>
+  <data name="DataCategory_InfoMessage" xml:space="preserve">
+    <value>InfoMessage</value>
+  </data>
+  <data name="DataCategory_StatementCompleted" xml:space="preserve">
+    <value>StatementCompleted</value>
+  </data>
+  <data name="DataCategory_Notification" xml:space="preserve">
+    <value>Уведомление</value>
+  </data>
+  <data name="DataCategory_Xml" xml:space="preserve">
+    <value>XML</value>
+  </data>
+  <data name="DataCategory_Advanced" xml:space="preserve">
+    <value>Дополнительно</value>
+  </data>
+  <data name="DataCategory_Context" xml:space="preserve">
+    <value>Контекст</value>
+  </data>
+  <data name="DataCategory_Initialization" xml:space="preserve">
+    <value>Инициализация</value>
+  </data>
+  <data name="DataCategory_Pooling" xml:space="preserve">
+    <value>Объединение</value>
+  </data>
+  <data name="DataCategory_Security" xml:space="preserve">
+    <value>Безопасность</value>
+  </data>
+  <data name="DataCategory_Source" xml:space="preserve">
+    <value>Источник</value>
+  </data>
+  <data name="DataCategory_Replication" xml:space="preserve">
+    <value>Репликация</value>
+  </data>
+  <data name="DataCategory_ConnectionResiliency" xml:space="preserve">
+    <value>Устойчивость подключений</value>
+  </data>
+  <data name="Data_InvalidOffsetLength" xml:space="preserve">
+    <value>Смещение и длина вышли за границы массива или значение счетчика превышает количество элементов от указателя до конца исходной коллекции.</value>
+  </data>
+  <data name="SqlConvert_ConvertFailed" xml:space="preserve">
+    <value>Нельзя преобразовать объект типа "{0}" в объект типа "{1}".</value>
+  </data>
+  <data name="ADP_SingleValuedProperty" xml:space="preserve">
+    <value>Свойство "{0}" может принимать только значение "{1}".</value>
+  </data>
+  <data name="ADP_DoubleValuedProperty" xml:space="preserve">
+    <value>Для свойства "{0}" допустимо только значение "{1}" или "{2}".</value>
+  </data>
+  <data name="ADP_InvalidPrefixSuffix" xml:space="preserve">
+    <value>Несоответствие указанных значений QuotePrefix и QuoteSuffix.</value>
+  </data>
+  <data name="ADP_InvalidArgumentLength" xml:space="preserve">
+    <value>Длина аргумента "{0}" превышает установленное для него ограничение "{1}".</value>
+  </data>
+  <data name="ADP_InvalidConnectionOptionValue" xml:space="preserve">
+    <value>Недопустимое значение ключа "{0}".</value>
+  </data>
+  <data name="ADP_MissingConnectionOptionValue" xml:space="preserve">
+    <value>Использование ключа "{0}" требует наличия ключа "{1}".</value>
+  </data>
+  <data name="ADP_InvalidConnectionOptionValueLength" xml:space="preserve">
+    <value>Длина значения для ключа "{0}" превышает лимит “{1}”.</value>
+  </data>
+  <data name="ADP_KeywordNotSupported" xml:space="preserve">
+    <value>Ключевое слово не поддерживается: "{0}".</value>
+  </data>
+  <data name="ADP_InternalProviderError" xml:space="preserve">
+    <value>Внутренняя ошибка {0} поставщика данных .NET Framework.</value>
+  </data>
+  <data name="ADP_InvalidMultipartName" xml:space="preserve">
+    <value>{0} "{1}".</value>
+  </data>
+  <data name="ADP_InvalidMultipartNameQuoteUsage" xml:space="preserve">
+    <value>{0} "{1}", неправильное использование кавычек.</value>
+  </data>
+  <data name="ADP_InvalidMultipartNameToManyParts" xml:space="preserve">
+    <value>{0} "{1}", недостаточное текущее предельное значение "{2}".</value>
+  </data>
+  <data name="SQL_BulkCopyDestinationTableName" xml:space="preserve">
+    <value>Сбой SqlBulkCopy.WriteToServer, поскольку SqlBulkCopy.DestinationTableName является недействительным составным именем.</value>
+  </data>
+  <data name="SQL_TDSParserTableName" xml:space="preserve">
+    <value>Сбой обработки полученных с сервера SQL Server результатов из-за недопустимого составного имени.</value>
+  </data>
+  <data name="SQL_UDTTypeName" xml:space="preserve">
+    <value>SqlParameter.UdtTypeName является недействительным составным именем.</value>
+  </data>
+  <data name="SQL_TypeName" xml:space="preserve">
+    <value>SqlParameter.TypeName является недопустимым именем, состоящим из нескольких частей</value>
+  </data>
+  <data name="SQL_SqlCommandCommandText" xml:space="preserve">
+    <value>Сбой SqlCommand.DeriveParameters из-за того, что значение свойства SqlCommand.CommandText является недействительным составным именем.</value>
+  </data>
+  <data name="SQLMSF_FailoverPartnerNotSupported" xml:space="preserve">
+    <value>Подключение к зеркальному экземпляру SQL Server с использованием параметра MultiSubnetFailover не поддерживается.</value>
+  </data>
+  <data name="ADP_NotSupportedEnumerationValue" xml:space="preserve">
+    <value>Значение перечисления {0}, {1}, не поддерживается методом {2}.</value>
+  </data>
+  <data name="SQL_NotSupportedEnumerationValue" xml:space="preserve">
+    <value>Поставщик данных .NET Framework для SQL Server (SqlClient) не поддерживает значение перечисления {0} "{1}".</value>
+  </data>
+  <data name="ADP_CommandTextRequired" xml:space="preserve">
+    <value>{0}: Свойство CommandText не инициализировано</value>
+  </data>
+  <data name="ADP_ConnectionRequired" xml:space="preserve">
+    <value>{0}: Свойство Connection не инициализировано.</value>
+  </data>
+  <data name="ADP_OpenConnectionRequired" xml:space="preserve">
+    <value>Для {0} нужно открытое и доступное подключение Connection. {1}</value>
+  </data>
+  <data name="ADP_NoStoredProcedureExists" xml:space="preserve">
+    <value>Сохраненная процедура "{0}" не существует.</value>
+  </data>
+  <data name="ADP_TransactionConnectionMismatch" xml:space="preserve">
+    <value>Транзакция не связана текущим соединением или уже завершена.</value>
+  </data>
+  <data name="ADP_TransactionCompletedButNotDisposed" xml:space="preserve">
+    <value>Транзакция, связанная с текущим соединением, завершена, но не удалена.  Это соединение можно будет использовать для выполнения инструкций SQL только после удаления транзакции.</value>
+  </data>
+  <data name="ADP_TransactionRequired" xml:space="preserve">
+    <value>{0} требует, чтобы команда имела транзакцию, если подключение, назначенное команде, находится в отложенной локальной транзакции Свойство Transaction для команды не инициализировано.</value>
+  </data>
+  <data name="ADP_OpenReaderExists" xml:space="preserve">
+    <value>{0} уже имеет связанный открытый поставщик DataReader, который сначала нужно закрыть.</value>
+  </data>
+  <data name="ADP_DeriveParametersNotSupported" xml:space="preserve">
+    <value>DeriveParameters {0} поддерживает только CommandType.StoredProcedure, но не поддерживает CommandType.{1}.</value>
+  </data>
+  <data name="ADP_CalledTwice" xml:space="preserve">
+    <value>Метод "{0}" не может быть вызван больше одного раза в одном и том же сеансе.</value>
+  </data>
+  <data name="ADP_InvalidCommandTimeout" xml:space="preserve">
+    <value>Недопустимое значение CommandTimeout {0}; значение должно быть &gt;= 0.</value>
+  </data>
+  <data name="ADP_UninitializedParameterSize" xml:space="preserve">
+    <value>{1}[{0}]: Свойство Size имеет недопустимый размер 0.</value>
+  </data>
+  <data name="ADP_PrepareParameterType" xml:space="preserve">
+    <value>Для метода {0}.Prepare требуется, чтобы для всех параметров был явно указан тип.</value>
+  </data>
+  <data name="ADP_PrepareParameterSize" xml:space="preserve">
+    <value>Для метода {0}.Prepare требуется, чтобы всем параметрам переменной длины был в явном виде присвоен ненулевой Size.</value>
+  </data>
+  <data name="ADP_PrepareParameterScale" xml:space="preserve">
+    <value>Для метода {0}.Prepare требуется, чтобы для параметров типа "{1}" были в явном виде заданы Precision и Scale.</value>
+  </data>
+  <data name="ADP_MismatchedAsyncResult" xml:space="preserve">
+    <value>Вызов несоответствующего завершающего метода для asyncResult. Ожидался вызов {0}, но был вызван {1}.</value>
+  </data>
+  <data name="ADP_ClosedConnectionError" xml:space="preserve">
+    <value>Недопустимая операция. Подключение закрыто.</value>
+  </data>
+  <data name="ADP_LocalTransactionPresent" xml:space="preserve">
+    <value>Невозможно включить в транзакцию, т.к. через данное подключение выполняется локальная транзакция. Завершите локальную транзакцию и повторите попытку.</value>
+  </data>
+  <data name="ADP_TransactionPresent" xml:space="preserve">
+    <value>Для этого подключения транзакция уже внесена в список. Завершите текущую транзакцию и повторите попытку.</value>
+  </data>
+  <data name="ADP_EmptyDatabaseName" xml:space="preserve">
+    <value>База данных не может быть пустой, не может являться пустой строкой или строкой, заполненной только пробелами или знаками табуляции.</value>
+  </data>
+  <data name="ADP_InvalidSourceBufferIndex" xml:space="preserve">
+    <value>Недопустимое смещение в исходном буфере (размер: {0}): {1}</value>
+  </data>
+  <data name="ADP_InvalidDestinationBufferIndex" xml:space="preserve">
+    <value>Недопустимое смещение в конечном буфере (размер: {0}): {1}</value>
+  </data>
+  <data name="ADP_StreamClosed" xml:space="preserve">
+    <value>Недопустимая попытка {0} при закрытом потоке.</value>
+  </data>
+  <data name="ADP_InvalidSeekOrigin" xml:space="preserve">
+    <value>Указанное значение SeekOrigin недействительно.</value>
+  </data>
+  <data name="ADP_NonSequentialColumnAccess" xml:space="preserve">
+    <value>Недопустимая попытка считывания из столбца с порядковым номером "{0}". С помощью CommandBehavior.SequentialAccess считывание разрешено только из столбцов с порядковым номером "{1}" и выше.</value>
+  </data>
+  <data name="ADP_InvalidDataType" xml:space="preserve">
+    <value>Недопустимый тип данных параметра {0}.</value>
+  </data>
+  <data name="ADP_UnknownDataType" xml:space="preserve">
+    <value>Отсутствует сопоставление типа объекта {0} с известным собственным типом управляемого поставщика.</value>
+  </data>
+  <data name="ADP_UnknownDataTypeCode" xml:space="preserve">
+    <value>Не удалось обработать неизвестный код TypeCode {0}, возвращенный типом {1}.</value>
+  </data>
+  <data name="ADP_DbTypeNotSupported" xml:space="preserve">
+    <value>Отсутствует сопоставление DbType {0} с известным {1}.</value>
+  </data>
+  <data name="ADP_VersionDoesNotSupportDataType" xml:space="preserve">
+    <value>Используемая версия SQL Server не поддерживает тип данных "{0}".</value>
+  </data>
+  <data name="ADP_ParameterValueOutOfRange" xml:space="preserve">
+    <value>Значение параметра "{0}" вне допустимого диапазона.</value>
+  </data>
+  <data name="ADP_BadParameterName" xml:space="preserve">
+    <value>Указанное имя параметра "{0}" является недопустимым.</value>
+  </data>
+  <data name="ADP_InvalidSizeValue" xml:space="preserve">
+    <value>Недопустимое значение параметра размера "{0}". Значение должно быть больше или равно 0.</value>
+  </data>
+  <data name="ADP_NegativeParameter" xml:space="preserve">
+    <value>Недопустимое значение для аргумента "{0}". Значение должно быть больше или равно нулю.</value>
+  </data>
+  <data name="ADP_InvalidMetaDataValue" xml:space="preserve">
+    <value>Недопустимое значение для этих метаданных.</value>
+  </data>
+  <data name="ADP_ParameterConversionFailed" xml:space="preserve">
+    <value>Не удалось преобразовать значение параметра из {0} в {1}.</value>
+  </data>
+  <data name="ADP_ParallelTransactionsNotSupported" xml:space="preserve">
+    <value>{0} не поддерживает параллельные транзакции.</value>
+  </data>
+  <data name="ADP_TransactionZombied" xml:space="preserve">
+    <value>Данный {0} завершен; его повторное использование невозможно.</value>
+  </data>
+  <data name="ADP_InvalidDataLength2" xml:space="preserve">
+    <value>Указанная длина "{0}" находится вне допустимого диапазона.</value>
+  </data>
+  <data name="ADP_NonSeqByteAccess" xml:space="preserve">
+    <value>Недопустимая попытка {2} для dataIndex "{0}". При CommandBehavior.SequentialAccess считывание разрешается только при dataIndex "{1}" и больше.</value>
+  </data>
+  <data name="ADP_InvalidMinMaxPoolSizeValues" xml:space="preserve">
+    <value>Недопустимое значение минимального или максимального размера пула; минимальный размер пула не может быть больше максимального размера пула.</value>
+  </data>
+  <data name="SQL_CannotGetDTCAddress" xml:space="preserve">
+    <value>Не удалось получить от сервера адрес координатора распределенных транзакций (DTC) для сервера. Убедитесь, что координатор распределенных транзакций (DTC) на сервере включен.</value>
+  </data>
+  <data name="SQL_InvalidPacketSizeValue" xml:space="preserve">
+    <value>Недопустимый "Packet Size". Значение должно быть целым числом в диапазоне от 512 до 32 768 включительно.</value>
+  </data>
+  <data name="SQL_NullEmptyTransactionName" xml:space="preserve">
+    <value>Недопустимая транзакция или недопустимое имя для точки сохранения в транзакции.</value>
+  </data>
+  <data name="SQL_UserInstanceFailoverNotCompatible" xml:space="preserve">
+    <value>Параметры User Instance и Failover несовместимы. Используйте в строке подключения только один из них.</value>
+  </data>
+  <data name="SQL_AuthenticationAndIntegratedSecurity" xml:space="preserve">
+    <value>Нельзя использовать 'Authentication' с 'Integrated Security'.</value>
+  </data>
+  <data name="SQL_IntegratedWithPassword" xml:space="preserve">
+    <value>Невозможно использовать "Authentication=Active Directory Integrated" с ключевыми словами "Password" или "PWD" в строке подключения.</value>
+  </data>
+  <data name="SQL_InteractiveWithPassword" xml:space="preserve">
+    <value>Невозможно использовать "Authentication=Active Directory Interactive" с ключевыми словами "Password" или "PWD" в строке подключения.</value>
+  </data>
+  <data name="SQL_DeviceFlowWithUsernamePassword" xml:space="preserve">
+    <value>Невозможно использовать "Authentication=Active Directory Device Code Flow" с ключевыми словами строки подключения "User ID", "UID", "Password" или "PWD".</value>
+  </data>
+  <data name="SQL_NonInteractiveWithPassword" xml:space="preserve">
+    <value>Невозможно использовать "Authentication={0}" с ключевыми словами Password или PWD в строке подключения.</value>
+  </data>
+  <data name="SQL_SettingIntegratedWithCredential" xml:space="preserve">
+    <value>Не удается использовать "Authentication=Active Directory Integrated", если задано свойство "Credential".</value>
+  </data>
+  <data name="SQL_SettingCredentialWithIntegrated" xml:space="preserve">
+    <value>Не удается задать свойство "Credential", если в строке подключения указано "Authentication=Active Directory Integrated".</value>
+  </data>
+  <data name="SQL_EncryptionNotSupportedByClient" xml:space="preserve">
+    <value>Экземпляр SQL Server, к которому устанавливалось подключение, требует шифрования, но оно не поддерживается этим компьютером.</value>
+  </data>
+  <data name="SQL_EncryptionNotSupportedByServer" xml:space="preserve">
+    <value>Экземпляр SQL Server, к которому устанавливалось подключение, не поддерживает шифрования.</value>
+  </data>
+  <data name="SQL_InvalidSQLServerVersionUnknown" xml:space="preserve">
+    <value>Неподдерживаемая версия SQL Server. Поставщик данных .NET Framework для SQL Server (SqlClient) поддерживает только SQL Server 7.0 и более поздние версии.</value>
+  </data>
+  <data name="SQL_CannotModifyPropertyAsyncOperationInProgress" xml:space="preserve">
+    <value>Нельзя изменить {0}, когда выполняется асинхронная операция.</value>
+  </data>
+  <data name="SQL_ConnectTimeout" xml:space="preserve">
+    <value>Истекло время ожидания для попытки подключения.</value>
+  </data>
+  <data name="SQL_InstanceFailure" xml:space="preserve">
+    <value>Сбой экземпляра.</value>
+  </data>
+  <data name="SQL_CredentialsNotProvided" xml:space="preserve">
+    <value>Должно быть задано либо значение Credential, либо ключевые слова строки подключения 'User ID' и 'Password' (или 'UID' и 'PWD'), если 'Authentication={0}'.</value>
+  </data>
+  <data name="SQL_ChangePasswordArgumentMissing" xml:space="preserve">
+    <value>Аргумент "{0}" не должен быть пустым или неопределенным.</value>
+  </data>
+  <data name="SQL_ChangePasswordConflictsWithSSPI" xml:space="preserve">
+    <value>ChangePassword может использоваться только с аутентификацией SQL, но не со встроенной безопасностью.</value>
+  </data>
+  <data name="SQL_ChangePasswordUseOfUnallowedKey" xml:space="preserve">
+    <value>Ключевое слово "{0}" не должно указываться в аргументе connectionString для ChangePassword.</value>
+  </data>
+  <data name="SQL_UnknownSysTxIsolationLevel" xml:space="preserve">
+    <value>Неопознанное значение перечисления System.Transactions.IsolationLevel: {0}.</value>
+  </data>
+  <data name="SQL_InvalidPartnerConfiguration" xml:space="preserve">
+    <value>Сервер {0}, база данных {1} не настроена для зеркального отражения.</value>
+  </data>
+  <data name="SQL_MarsUnsupportedOnConnection" xml:space="preserve">
+    <value>Подключение не поддерживает MultipleActiveResultSets.</value>
+  </data>
+  <data name="SQL_MSALFailure" xml:space="preserve">
+    <value>Не удалось проверить подлинность пользователя {0} в Active Directory (Authentication={1}).</value>
+  </data>
+  <data name="SQL_MSALInnerException" xml:space="preserve">
+    <value>Код ошибки: 0x{0}</value>
+  </data>
+  <data name="SQL_NonLocalSSEInstance" xml:space="preserve">
+    <value>Перенаправление экземпляра SSE не поддерживается для нелокальных пользовательских интерфейсов.</value>
+  </data>
+  <data name="SQL_CannotFindAuthProvider" xml:space="preserve">
+    <value>Не удается найти поставщик проверки подлинности для "{0}".</value>
+  </data>
+  <data name="SQL_CannotFindActiveDirectoryAuthProvider" xml:space="preserve">
+    <value>Не удается найти поставщик проверки подлинности для "{0}". Зарегистрируйте поставщик с помощью SqlAuthenticationProvider.SetProvider или используйте совместимый пакет NuGet Microsoft.Data.SqlClient.Extensions.Azure с включенным автоматическим обнаружением. Автоматическое обнаружение недоступно, если оно отключено во время публикации. Приложения JIT с удалением неиспользуемого кода требуют сохраненных контрактов рефлексии. Приложения NativeAOT должны отключать пути начальной загрузки на основе рефлексии во время публикации и явно регистрировать поставщики. Проверьте трассировки Microsoft.Data.SqlClient.EventSource (уровень Informational, ключевое слово Trace — 0x2) на наличие сбоев конфигурации или загрузки расширений Azure.</value>
+  </data>
+  <data name="SQL_ParameterCannotBeEmpty" xml:space="preserve">
+    <value>Параметр «{0}» не может иметь значение NULL или быть пустым.</value>
+  </data>
+  <data name="SQL_PendingBeginXXXExists" xml:space="preserve">
+    <value>Выполнение команды не может быть продолжено до завершения отложенной асинхронной операции.</value>
+  </data>
+  <data name="SQL_NonXmlResult" xml:space="preserve">
+    <value>В ExecuteXmlReader передана недопустимая команда. Команда должна возвращать результат Xml.</value>
+  </data>
+  <data name="SQL_InvalidUdt3PartNameFormat" xml:space="preserve">
+    <value>Недопустимый трехэлементный формат имени для UdtTypeName.</value>
+  </data>
+  <data name="SQL_InvalidParameterTypeNameFormat" xml:space="preserve">
+    <value>Недопустимый формат имени из трех частей для TypeName.</value>
+  </data>
+  <data name="SQL_InvalidParameterNameLength" xml:space="preserve">
+    <value>Длина параметра {0} превышает допустимую длину в 128 символов.</value>
+  </data>
+  <data name="SQL_PrecisionValueOutOfRange" xml:space="preserve">
+    <value>Значение точности "{0}" меньше 0 или больше максимально разрешенной точности, равной 38.</value>
+  </data>
+  <data name="SQL_ScaleValueOutOfRange" xml:space="preserve">
+    <value>Значение масштаба "{0}" меньше 0 или больше максимально разрешенного масштаба, равного 38.</value>
+  </data>
+  <data name="SQL_TimeScaleValueOutOfRange" xml:space="preserve">
+    <value>Масштаб "{0}" меньше 0 или больше максимально допустимого масштаба, равного 7.</value>
+  </data>
+  <data name="SQL_ParameterInvalidVariant" xml:space="preserve">
+    <value>Размер параметра "{0}" превышает предельный размер для типа данных sql_variant.</value>
+  </data>
+  <data name="SQL_ParameterTypeNameRequired" xml:space="preserve">
+    <value>Параметр "{1}" типа {0} должен иметь допустимое имя типа.</value>
+  </data>
+  <data name="SQL_InvalidInternalPacketSize" xml:space="preserve">
+    <value>Недопустимый размер внутреннего пакета:</value>
+  </data>
+  <data name="SQL_InvalidTDSVersion" xml:space="preserve">
+    <value>В процессе согласования входа экземпляр SQL Server вернул недопустимую или неподдерживаемую версию протокола.</value>
+  </data>
+  <data name="SQL_InvalidTDSPacketSize" xml:space="preserve">
+    <value>Недопустимый размер пакета.</value>
+  </data>
+  <data name="SQL_ParsingError" xml:space="preserve">
+    <value>Неустранимая ошибка подключения.</value>
+  </data>
+  <data name="SQL_ParsingErrorWithState" xml:space="preserve">
+    <value>Неустранимая ошибка подключения. Состояние ошибки: {0}</value>
+  </data>
+  <data name="SQL_ParsingErrorValue" xml:space="preserve">
+    <value>Неустранимая ошибка подключения. Состояние ошибки: {0}, Значение: {1}</value>
+  </data>
+  <data name="SQL_ParsingErrorOffset" xml:space="preserve">
+    <value>Неустранимая ошибка подключения. Состояние ошибки: {0}, Смещение: {1}</value>
+  </data>
+  <data name="SQL_ParsingErrorFeatureId" xml:space="preserve">
+    <value>Неустранимая ошибка подключения. Состояние ошибки: {0}, Идентификатор компонента: {1}</value>
+  </data>
+  <data name="SQL_ParsingErrorToken" xml:space="preserve">
+    <value>Неустранимая ошибка подключения. Состояние ошибки: {0}, Токен: {1}</value>
+  </data>
+  <data name="SQL_ParsingErrorLength" xml:space="preserve">
+    <value>Неустранимая ошибка подключения. Состояние ошибки: {0}, Длина: {1}</value>
+  </data>
+  <data name="SQL_ParsingErrorStatus" xml:space="preserve">
+    <value>Неустранимая ошибка подключения. Состояние ошибки: {0}, Статус: {1}</value>
+  </data>
+  <data name="SQL_ParsingErrorAuthLibraryType" xml:space="preserve">
+    <value>Неустранимая ошибка подключения. Состояние ошибки: {0}, Тип библиотеки аутентификации: {1}</value>
+  </data>
+  <data name="SQL_ConnectionLockedForBcpEvent" xml:space="preserve">
+    <value>Подключение не может быть использовано, поскольку предварительно должна завершиться выполняемая операция.</value>
+  </data>
+  <data name="SQL_SNIPacketAllocationFailure" xml:space="preserve">
+    <value>Ошибка выделения памяти для внутреннего соединения.</value>
+  </data>
+  <data name="SQL_SmallDateTimeOverflow" xml:space="preserve">
+    <value>Переполнение SqlDbType.SmallDateTime. Значение "{0}" вне допустимого диапазона. Должно находиться в пределах от 1/1/1900 12:00:00 AM и 6/6/2079 11:59:59 PM.</value>
+  </data>
+  <data name="SQL_TimeOverflow" xml:space="preserve">
+    <value>Переполнение SqlDbType.Time.  Значение "{0}" находится за пределами диапазона.  Оно должно быть в диапазоне от 00:00:00.0000000 до 23:59:59.9999999.</value>
+  </data>
+  <data name="SQL_MoneyOverflow" xml:space="preserve">
+    <value>Переполнение SqlDbType.SmallMoney. Значение "{0}" вне допустимого диапазона. Должно находиться в пределах от -214748,3648 до 214748,3647.</value>
+  </data>
+  <data name="SQL_CultureIdError" xml:space="preserve">
+    <value>Порядок следования Collation, заданный сервером SQL Server, не поддерживается.</value>
+  </data>
+  <data name="SQL_OperationCancelled" xml:space="preserve">
+    <value>Операция отменена пользователем.</value>
+  </data>
+  <data name="SQL_SevereError" xml:space="preserve">
+    <value>При выполнении текущей команды произошла серьезная ошибка. Пропустите результаты, если они есть.</value>
+  </data>
+  <data name="SQL_SSPIGenerateError" xml:space="preserve">
+    <value>Неверное имя целевого субъекта. Невозможно создать контекст SSPI.</value>
+  </data>
+  <data name="SQL_InvalidSSPIPacketSize" xml:space="preserve">
+    <value>Недопустимый размер пакета SSPI.</value>
+  </data>
+  <data name="SQL_SSPIInitializeError" xml:space="preserve">
+    <value>Невозможно инициализировать пакет SSPI.</value>
+  </data>
+  <data name="SQL_Timeout_PreLogin_Begin" xml:space="preserve">
+    <value>Истекло время ожидания соединения. Время ожидания подключения истекло на начале этапа предварительного согласования. Это могло произойти из-за недостаточно большого временем ожидания соединения.</value>
+  </data>
+  <data name="SQL_Timeout_PreLogin_InitializeConnection" xml:space="preserve">
+    <value>Истекло время ожидания соединения. Время ожидания подключения истекло при попытке создать и инициализировать сокет для подключения к серверу. Возможно, сервер был недоступен или не смог вовремя ответить.</value>
+  </data>
+  <data name="SQL_Timeout_PreLogin_SendHandshake" xml:space="preserve">
+    <value>Истекло время ожидания соединения. Время ожидания истекло во время запроса на предварительное согласование. Возможно, сервер не смог вовремя ответить.</value>
+  </data>
+  <data name="SQL_Timeout_PreLogin_ConsumeHandshake" xml:space="preserve">
+    <value>Истекло время ожидания соединения. Время ожидания истекло при попытке обработки подтверждения предварительного согласования. Возможно, произошел сбой во время предварительного согласования, или сервер не смог ответить вовремя.</value>
+  </data>
+  <data name="SQL_Timeout_Login_Begin" xml:space="preserve">
+    <value>Истекло время ожидания соединения. Время ожидания истекло на начальном этапе входа. Это могло произойти из-за недостаточно большого временем ожидания соединения.</value>
+  </data>
+  <data name="SQL_Timeout_Login_ProcessConnectionAuth" xml:space="preserve">
+    <value>Истекло время ожидания соединения. Время ожидания истекло при попытке проверки подлинности на входе. Возможно, сервер не смог проверить подлинность пользователя или вовремя ответить.</value>
+  </data>
+  <data name="SQL_Timeout_PostLogin" xml:space="preserve">
+    <value>Истекло время ожидания соединения. Время ожидания истекло на этапе после входа. Возможно, время ожидания соединения истекло, пока сервер выполнял процесс входа в систему и отправки ответа, или это произошло при попытке создать несколько активных соединений.</value>
+  </data>
+  <data name="SQL_Timeout_FailoverInfo" xml:space="preserve">
+    <value>Этот сбой произошел при попытке подключения к серверу {0}.</value>
+  </data>
+  <data name="SQL_Timeout_RoutingDestinationInfo" xml:space="preserve">
+    <value>Эта ошибка произошла при попытке подключиться к цели маршрутизации. Продолжительность этапов попытки подключения к исходному серверу: [перед входом в систему] инициализация = {0}; подтверждение установления связи = {1}; [вход в систему] инициализация = {2}; аутентификация = {3}; [после входа в систему] завершено = {4};  </value>
+  </data>
+  <data name="SQL_Duration_PreLogin_Begin" xml:space="preserve">
+    <value>Время, затраченное на попытки подключиться к этому серверу, составило: [Pre-Login] initialization={0};</value>
+  </data>
+  <data name="SQL_Duration_PreLoginHandshake" xml:space="preserve">
+    <value>Время, затраченное на попытки подключиться к этому серверу, составило: [Pre-Login] initialization={0}; handshake={1}; </value>
+  </data>
+  <data name="SQL_Duration_Login_Begin" xml:space="preserve">
+    <value>Время, затраченное на попытки подключиться к этому серверу, составило: [Pre-Login] initialization={0}; handshake={1}; [Login] initialization={2}; </value>
+  </data>
+  <data name="SQL_Duration_Login_ProcessConnectionAuth" xml:space="preserve">
+    <value>Время, затраченное на попытки подключиться к этому серверу, составило: [Pre-Login] initialization={0}; handshake={1}; [Login] initialization={2}; authentication={3}; </value>
+  </data>
+  <data name="SQL_Duration_PostLogin" xml:space="preserve">
+    <value>Время, затраченное на попытки подключиться к этому серверу, составило: [Pre-Login] initialization={0}; handshake={1}; [Login] initialization={2}; authentication={3}; [Post-Login] complete={4}; </value>
+  </data>
+  <data name="SQL_UserInstanceFailure" xml:space="preserve">
+    <value>В строке подключения был затребован пользовательский экземпляр, но указанный сервер не поддерживает этот параметр.</value>
+  </data>
+  <data name="SQL_InvalidRead" xml:space="preserve">
+    <value>Недопустимая попытка чтения при отсутствии данных.</value>
+  </data>
+  <data name="SQL_NonBlobColumn" xml:space="preserve">
+    <value>Недопустимая попытка использования функции GetBytes для столбца "{0}". Функция GetBytes может использоваться только для столбцов типа Text, NText и Image.</value>
+  </data>
+  <data name="SQL_NonCharColumn" xml:space="preserve">
+    <value>Недопустимая попытка использования функции GetChars для столбца "{0}". Функция GetChars может использоваться только для столбцов типа Text, NText, Xml, VarChar или NVarChar.</value>
+  </data>
+  <data name="SQL_StreamNotSupportOnColumnType" xml:space="preserve">
+    <value>Недопустимая попытка выполнить операцию GetStream со столбцом "{0}". Функция GetStream может использоваться только со столбцами типа Binary, Image, Udt или VarBinary.</value>
+  </data>
+  <data name="SQL_TextReaderNotSupportOnColumnType" xml:space="preserve">
+    <value>Недопустимая попытка выполнить операцию GetTextReader со столбцом "{0}". Функция GetTextReader может использоваться только со столбцами типа Char, NChar, NText, NVarChar, Text или VarChar.</value>
+  </data>
+  <data name="SQL_XmlReaderNotSupportOnColumnType" xml:space="preserve">
+    <value>Недопустимая попытка выполнить операцию GetXmlReader со столбцом "{0}". Функция GetXmlReader может использоваться только со столбцами типа Xml.</value>
+  </data>
+  <data name="SQL_InvalidBufferSizeOrIndex" xml:space="preserve">
+    <value>Смещение в буфере "{1}" и доступные байты "{0}" в сумме больше, чем длина, переданная в буфер.</value>
+  </data>
+  <data name="SQL_InvalidDataLength" xml:space="preserve">
+    <value>Длина данных "{0}" меньше 0.</value>
+  </data>
+  <data name="SQL_BulkLoadMappingInaccessible" xml:space="preserve">
+    <value>Сопоставленная коллекция уже используется и сейчас недоступна;</value>
+  </data>
+  <data name="SQL_BulkLoadMappingsNamesOrOrdinalsOnly" xml:space="preserve">
+    <value>Сопоставление должно основываться на всех именах или всех порядковых номерах.</value>
+  </data>
+  <data name="SQL_BulkLoadCannotConvertValue" xml:space="preserve">
+    <value>Указанное значение {0} типа {1} из источника данных невозможно преобразовать в тип {2} для столбца {3} [{4}] и строки {5}.</value>
+  </data>
+  <data name="SQL_BulkLoadCannotConvertValueWithoutRowNo" xml:space="preserve">
+    <value>Указанное значение {0} типа {1} из источника данных невозможно преобразовать в тип {2} для столбца {3} [{4}].</value>
+  </data>
+  <data name="SQL_BulkLoadNonMatchingColumnMapping" xml:space="preserve">
+    <value>Указанное ColumnMapping не соответствует ни одному столбцу в источнике данных или в пункте назначения.</value>
+  </data>
+  <data name="SQL_BulkLoadNonMatchingColumnName" xml:space="preserve">
+    <value>Указанное ColumnName "{0}" не соответствует ни одному столбцу в источнике данных.</value>
+  </data>
+  <data name="SQL_BulkLoadStringTooLong" xml:space="preserve">
+    <value>Произойдет усечение строковых или двоичных данных в столбце "{1}" таблицы "{0}". Усеченное значение: "{2}".</value>
+  </data>
+  <data name="SQL_BulkLoadInvalidTimeout" xml:space="preserve">
+    <value>Значение времени ожидания Timeout Value "{0}" меньше 0.</value>
+  </data>
+  <data name="SQL_BulkLoadInvalidVariantValue" xml:space="preserve">
+    <value>Невозможно преобразовать значение в SqlVariant.</value>
+  </data>
+  <data name="SQL_BulkLoadExistingTransaction" xml:space="preserve">
+    <value>Непредусмотренная существующая транзакция.</value>
+  </data>
+  <data name="SQL_BulkLoadNoCollation" xml:space="preserve">
+    <value>Не удалось получить сведений о порядке следования столбцов в таблице назначения. Если таблица не входит в состав текущей базы данных, то имя необходимо указать с использованием имени базы данных (например, [mydb]..[mytable]); это относится и к временным таблицам (например #mytable будет указана как tempdb..#mytable).</value>
+  </data>
+  <data name="SQL_BulkLoadConflictingTransactionOption" xml:space="preserve">
+    <value>Не нужно указывать SqlBulkCopyOption.UseInternalTransaction и одновременно передавать внешнюю транзакцию.</value>
+  </data>
+  <data name="SQL_BulkLoadInvalidOperationInsideEvent" xml:space="preserve">
+    <value>Функция не должна вызываться в процессе события.</value>
+  </data>
+  <data name="SQL_BulkLoadMissingDestinationTable" xml:space="preserve">
+    <value>Перед вызовом этого метода необходимо присвоить значение свойству DestinationTableName.</value>
+  </data>
+  <data name="SQL_BulkLoadInvalidDestinationTable" xml:space="preserve">
+    <value>Не удается получить доступ к таблице назначения "{0}".</value>
+  </data>
+  <data name="SQL_BulkLoadNotAllowDBNull" xml:space="preserve">
+    <value>Для столбца "{0}" использование DBNull.Value не разрешено.</value>
+  </data>
+  <data name="Sql_BulkLoadLcidMismatch" xml:space="preserve">
+    <value>Идентификатор языка "{0}" исходного столбца "{1}" и идентификатор языка "{2}" столбца назначения "{3}" не совпадают.</value>
+  </data>
+  <data name="SQL_BulkLoadPendingOperation" xml:space="preserve">
+    <value>Попытка совершить массовое копирование с объектом, с которым выполняется операция.</value>
+  </data>
+  <data name="SQL_ConnectionDoomed" xml:space="preserve">
+    <value>Затребованная операция не может быть завершена из-за разрыва подключения.</value>
+  </data>
+  <data name="SQL_OpenResultCountExceeded" xml:space="preserve">
+    <value>Превышено число открытых результатов.</value>
+  </data>
+  <data name="GT_Disabled" xml:space="preserve">
+    <value>Для этой базы данных SQL Azure глобальные транзакции не включены. Обратитесь за помощью в службу поддержки по базам данных SQL Azure.</value>
+  </data>
+  <data name="GT_UnsupportedSysTxVersion" xml:space="preserve">
+    <value>Загруженная библиотека System.Transactions.dll не поддерживает глобальные транзакции. Перейдите на .NET Framework 4.6.2 или более позднюю версию.</value>
+  </data>
+  <data name="SQL_ContextConnectionIsUnsupported" xml:space="preserve">
+    <value>Подключение к контексту с помощью Microsoft.Data.SqlClient не поддерживается.</value>
+  </data>
+  <data name="SQL_StreamWriteNotSupported" xml:space="preserve">
+    <value>Поток Stream не поддерживает записи.</value>
+  </data>
+  <data name="SQL_StreamReadNotSupported" xml:space="preserve">
+    <value>Поток Stream не поддерживает чтения.</value>
+  </data>
+  <data name="SQL_StreamSeekNotSupported" xml:space="preserve">
+    <value>Поток Stream не поддерживает поиска.</value>
+  </data>
+  <data name="SQL_ExClientConnectionId" xml:space="preserve">
+    <value>ClientConnectionId:{0}</value>
+  </data>
+  <data name="SQL_ExErrorNumberStateClass" xml:space="preserve">
+    <value>Error Number: {0}, State: {1}, Class: {2}</value>
+  </data>
+  <data name="SQL_ExOriginalClientConnectionId" xml:space="preserve">
+    <value>ClientConnectionId before routing:{0}</value>
+  </data>
+  <data name="SQL_ExRoutingDestination" xml:space="preserve">
+    <value>Цель маршрутизации: {0}</value>
+  </data>
+  <data name="SqlMisc_NullString" xml:space="preserve">
+    <value>NULL</value>
+  </data>
+  <data name="SqlMisc_DateTimeOverflowMessage" xml:space="preserve">
+    <value>Переполнение SqlDateTime. Должно находиться в пределах от 1/1/1753 12:00:00 AM и 12/31/9999 11:59:59 PM.</value>
+  </data>
+  <data name="SqlMisc_ConversionOverflowMessage" xml:space="preserve">
+    <value>Переполнение при преобразовании.</value>
+  </data>
+  <data name="SqlMisc_InvalidArraySizeMessage" xml:space="preserve">
+    <value>Недопустимый размер массива.</value>
+  </data>
+  <data name="SqlMisc_InvalidPrecScaleMessage" xml:space="preserve">
+    <value>Недопустимая числовая точность или шкала.</value>
+  </data>
+  <data name="SqlMisc_StreamErrorMessage" xml:space="preserve">
+    <value>Возникла ошибка при чтении.</value>
+  </data>
+  <data name="SqlMisc_TruncationMaxDataMessage" xml:space="preserve">
+    <value>Размер возвращенных данных превышает 2 ГБ (2Gb). Используйте поведение command behavior SequentialAccess для получения всех данных.</value>
+  </data>
+  <data name="SQL_CannotCreateNormalizer" xml:space="preserve">
+    <value>Не удается создать нормализатор для "{0}".</value>
+  </data>
+  <data name="Sql_InternalError" xml:space="preserve">
+    <value>Внутренняя ошибка</value>
+  </data>
+  <data name="ADP_OperationAborted" xml:space="preserve">
+    <value>Операция прервана.</value>
+  </data>
+  <data name="ADP_OperationAbortedExceptionMessage" xml:space="preserve">
+    <value>Операция прервана из-за исключения (дополнительные сведения см. в InnerException).</value>
+  </data>
+  <data name="DbDataAdapter_DeleteCommand" xml:space="preserve">
+    <value>Используется при обновлении для удаленных строк в DataSet.</value>
+  </data>
+  <data name="DbDataAdapter_InsertCommand" xml:space="preserve">
+    <value>Используется при обновлении для новых строк в DataSet.</value>
+  </data>
+  <data name="DbDataAdapter_SelectCommand" xml:space="preserve">
+    <value>Используется при выполнении Fill/FillSchema.</value>
+  </data>
+  <data name="DbDataAdapter_UpdateCommand" xml:space="preserve">
+    <value>Используется при обновлении для измененных строк в DataSet.</value>
+  </data>
+  <data name="DbDataAdapter_RowUpdated" xml:space="preserve">
+    <value>Событие создается перед каждым DataRow во время обновления.</value>
+  </data>
+  <data name="DbDataAdapter_RowUpdating" xml:space="preserve">
+    <value>Событие создается после каждого DataRow во время обновления.</value>
+  </data>
+  <data name="DbConnectionString_ApplicationName" xml:space="preserve">
+    <value>Имя приложения.</value>
+  </data>
+  <data name="DbConnectionString_AttachDBFilename" xml:space="preserve">
+    <value>Имя первичного файла прикрепляемой базы данных, включая полный путь.</value>
+  </data>
+  <data name="DbConnectionString_ConnectTimeout" xml:space="preserve">
+    <value>Продолжительность времени (в секундах) ожидания соединения с сервером перед прекращением попытки и выработкой ошибки.</value>
+  </data>
+  <data name="DbConnectionString_ConnectionReset" xml:space="preserve">
+    <value>Когда true (истина), то указывает, что состояние подключения было сброшено при удалении из пула.</value>
+  </data>
+  <data name="DbConnectionString_CurrentLanguage" xml:space="preserve">
+    <value>Имя записи SQL Server Language.</value>
+  </data>
+  <data name="DbConnectionString_DataSource" xml:space="preserve">
+    <value>Указывает имя источника данных для соединения.</value>
+  </data>
+  <data name="DbConnectionString_Encrypt" xml:space="preserve">
+    <value>Когда true (истина) и на сервере установлен сертификат, то SQL Server использует шифрование SSL для всех данных, которые пересылаются между клиентом и сервером.</value>
+  </data>
+  <data name="DbConnectionString_HostNameInCertificate" xml:space="preserve">
+    <value>Имя узла, ожидаемое в сертификате сервера при согласовании шифрования, если оно отличается от значения по умолчанию, производного от Addr/Address/Server.</value>
+  </data>
+  <data name="DbConnectionString_ServerCertificate" xml:space="preserve">
+    <value>Путь к файлу сертификата для сопоставления с сертификатом TLS/SSL SQL Server.</value>
+  </data>
+  <data name="DbConnectionString_Enlist" xml:space="preserve">
+    <value>Сеансы в среде служб компонентов Component Services (или MTS для Microsoft Windows NT) должны автоматически вноситься в глобальную транзакцию, если это необходимо.</value>
+  </data>
+  <data name="DbConnectionString_InitialCatalog" xml:space="preserve">
+    <value>Имя исходного каталога или базы данных в источнике данных.</value>
+  </data>
+  <data name="DbConnectionString_FailoverPartner" xml:space="preserve">
+    <value>Имя или сетевой адрес экземпляра SQL Server, выступающего в роли партнера при обеспечении отказоустойчивости.</value>
+  </data>
+  <data name="DbConnectionString_IntegratedSecurity" xml:space="preserve">
+    <value>Указывает, должно ли соединение быть безопасным.</value>
+  </data>
+  <data name="DbConnectionString_LoadBalanceTimeout" xml:space="preserve">
+    <value>Минимальное время (в секундах), которое это подключение будет оставаться в пуле до уничтожения.</value>
+  </data>
+  <data name="DbConnectionString_IdleTimeout" xml:space="preserve">
+    <value>Максимальное время (в секундах), в течение которого соединение может оставаться неактивным (в режиме ожидания) в пуле, прежде чем оно будет отклонено при отключенном устаревшем поведении времени ожидания. Значение "0" отключает окончание срока действия неактивности.</value>
+  </data>
+  <data name="DbConnectionString_MaxPoolSize" xml:space="preserve">
+    <value>Максимально допустимое число подключений в пуле.</value>
+  </data>
+  <data name="DbConnectionString_MinPoolSize" xml:space="preserve">
+    <value>Минимально допустимое число подключений в пуле.</value>
+  </data>
+  <data name="DbConnectionString_MultipleActiveResultSets" xml:space="preserve">
+    <value>Если true (истина), то из одного подключения могут быть возвращены и прочитаны несколько наборов данных.</value>
+  </data>
+  <data name="DbConnectionString_MultiSubnetFailover" xml:space="preserve">
+    <value>Если приложение соединяется в других подсетях с группой доступности (AG) с высокой степенью готовности и возможностью аварийного восстановления (к группе "AlwaysOn"), параметр MultiSubnetFailover=Yes настраивает SqlConnection для более быстрого обнаружения активного (на данный момент) сервера и соединения с ним.</value>
+  </data>
+  <data name="DbConnectionString_TransparentNetworkIPResolution" xml:space="preserve">
+    <value>Если приложение подключается к различным сетям, TransparentNetworkIPResolution=Yes настраивает подключение SqlConnection на предоставление прозрачного разрешения подключения для текущего активного сервера независимо от топологии IP-адресов.</value>
+  </data>
+  <data name="DbConnectionString_NetworkLibrary" xml:space="preserve">
+    <value>Сетевая библиотека, использующаяся для подключения к экземпляру SQL Server.</value>
+  </data>
+  <data name="DbConnectionString_PacketSize" xml:space="preserve">
+    <value>Размер (в байтах) сетевых пакетов, которые используются для взаимодействия с экземпляром SQL Server.</value>
+  </data>
+  <data name="DbConnectionString_Password" xml:space="preserve">
+    <value>Отображает пароль, используемый для соединения с источником данных.</value>
+  </data>
+  <data name="DbConnectionString_PersistSecurityInfo" xml:space="preserve">
+    <value>Если имеет значение false, то конфиденциальные данные, например пароль, не возвращаются как часть соединения, если соединение открыто в данный момент или когда-либо находилось в открытом состоянии.</value>
+  </data>
+  <data name="DbConnectionString_Pooling" xml:space="preserve">
+    <value>Когда true (истина), то объект подключения извлекается из соответствующего пула или, в случае необходимости, создается и добавляется в соответствующий пул.</value>
+  </data>
+  <data name="DbConnectionString_Replication" xml:space="preserve">
+    <value>Используется SQL Server для репликации.</value>
+  </data>
+  <data name="DbConnectionString_TransactionBinding" xml:space="preserve">
+    <value>Указывает поведение привязки для соединения с транзакцией System.Transactions при наличии прикрепления.</value>
+  </data>
+  <data name="DbConnectionString_TrustServerCertificate" xml:space="preserve">
+    <value>Когда true (истина) и encrypt=true, то SQL Server использует шифрование SSL для всех данных, которые пересылаются между клиентом и сервером, не проверяя сертификат сервера.</value>
+  </data>
+  <data name="DbConnectionString_TypeSystemVersion" xml:space="preserve">
+    <value>Указывает серверную систему, которую поставщик будет представлять через DataReader</value>
+  </data>
+  <data name="DbConnectionString_UserID" xml:space="preserve">
+    <value>Показывает идентификатор пользователя, применяемый для соединения с источником данных.</value>
+  </data>
+  <data name="DbConnectionString_UserInstance" xml:space="preserve">
+    <value>Указывает, будет ли подключение перенаправляться к экземпляру SQL Server, который запущен с помощью учетной записи пользователя.</value>
+  </data>
+  <data name="DbConnectionString_WorkstationID" xml:space="preserve">
+    <value>Имя рабочей станции, которая устанавливает подключение к SQL Server.</value>
+  </data>
+  <data name="DbConnectionString_ApplicationIntent" xml:space="preserve">
+    <value>Объявляет тип рабочей нагрузки приложения при соединении с сервером.</value>
+  </data>
+  <data name="DbConnectionString_ConnectRetryCount" xml:space="preserve">
+    <value>Число попыток восстановления подключения.</value>
+  </data>
+  <data name="DbConnectionString_ConnectRetryInterval" xml:space="preserve">
+    <value>Задержка между попытками восстановления подключения.</value>
+  </data>
+  <data name="DbConnectionString_Authentication" xml:space="preserve">
+    <value>Указывает метод проверки подлинности с SQL Server.</value>
+  </data>
+  <data name="SqlConnection_AccessToken" xml:space="preserve">
+    <value>Токен доступа, который следует использовать для аутентификации.</value>
+  </data>
+  <data name="SqlConnection_ConnectionString" xml:space="preserve">
+    <value>Информация, используемая для подключения к DataSource, например, "Data Source=x;Initial Catalog=x;Integrated Security=SSPI".</value>
+  </data>
+  <data name="SqlConnection_ConnectionTimeout" xml:space="preserve">
+    <value>Время ожидания текущего подключения; "Connect Timeout=X" в ConnectionString.</value>
+  </data>
+  <data name="SqlConnection_Database" xml:space="preserve">
+    <value>Значение текущей базы данных сервера SQL Server, "Initial Catalog=X" в строке подключения.</value>
+  </data>
+  <data name="SqlConnection_DataSource" xml:space="preserve">
+    <value>Текущий SqlServer, к которому открыто подключение, "Data Source=X" в строке подключения.</value>
+  </data>
+  <data name="SqlConnection_PacketSize" xml:space="preserve">
+    <value>Размер пакета данных в сети, "Packet Size=x" в строке подключения.</value>
+  </data>
+  <data name="SqlConnection_ServerVersion" xml:space="preserve">
+    <value>Версия сервера SQL Server, к которому производит доступ SqlConnection.</value>
+  </data>
+  <data name="SqlConnection_WorkstationId" xml:space="preserve">
+    <value>Идентификатор рабочей станции, "Workstation ID=x" в строке подключения.</value>
+  </data>
+  <data name="SqlConnection_StatisticsEnabled" xml:space="preserve">
+    <value>Сбор статистических данных для этого подключения.</value>
+  </data>
+  <data name="SqlConnection_ClientConnectionId" xml:space="preserve">
+    <value>Идентификатор guid для представления физического соединения.</value>
+  </data>
+  <data name="SqlConnection_Credential" xml:space="preserve">
+    <value>Идентификатор пользователя и пароль для аутентификации.</value>
+  </data>
+  <data name="DbConnection_InfoMessage" xml:space="preserve">
+    <value>Событие создается при поступлении сообщений от DataSource.</value>
+  </data>
+  <data name="DbCommand_CommandText" xml:space="preserve">
+    <value>Текст команды для выполнения.</value>
+  </data>
+  <data name="DbCommand_CommandType" xml:space="preserve">
+    <value>Каким образом интерпретируется CommandText.</value>
+  </data>
+  <data name="DbCommand_Connection" xml:space="preserve">
+    <value>Подключение, используемой данной командой.</value>
+  </data>
+  <data name="DbCommand_Parameters" xml:space="preserve">
+    <value>Коллекция параметров.</value>
+  </data>
+  <data name="DbCommand_Transaction" xml:space="preserve">
+    <value>Транзакция, используемая данной командой.</value>
+  </data>
+  <data name="DbCommand_UpdatedRowSource" xml:space="preserve">
+    <value>При использовании в методе DataAdapter.Update - каким образом результаты выполнения команды применяются к текущему DataRow.</value>
+  </data>
+  <data name="DbCommand_StatementCompleted" xml:space="preserve">
+    <value>Если записи затронуты данным оператором при выполнении команды.</value>
+  </data>
+  <data name="SqlCommand_Notification" xml:space="preserve">
+    <value>Значения уведомлений, использующихся Microsoft SQL Server.</value>
+  </data>
+  <data name="SqlCommand_NotificationAutoEnlist" xml:space="preserve">
+    <value>Автоматический связующий объект в уведомлениях, использующихся Microsoft SQL Server.</value>
+  </data>
+  <data name="SqlCommandBuilder_DataAdapter" xml:space="preserve">
+    <value>DataAdapter, для которого будут автоматически создаваться SqlCommands</value>
+  </data>
+  <data name="SqlParameter_UnsupportedTVPOutputParameter" xml:space="preserve">
+    <value>Для параметра "{1}" не поддерживается указанное значение ParameterDirection, равное "{0}". Возвращающие табличное значение параметры Table-valued parameters поддерживают только ParameterDirection.Input.</value>
+  </data>
+  <data name="SqlParameter_DBNullNotSupportedForTVP" xml:space="preserve">
+    <value>Значение DBNull для параметра "{0}" не поддерживается. Имеющие табличное значение параметры Table-valued parameters не могут иметь значение DBNull.</value>
+  </data>
+  <data name="SqlParameter_InvalidTableDerivedPrecisionForTvp" xml:space="preserve">
+    <value>Точность Precision "{0}", необходимая для отправки всех значений в столбце "{1}", превышает максимальную поддерживаемую точность "{2}". Все значения должны укладываться в одну точность.</value>
+  </data>
+  <data name="SqlParameter_UnexpectedTypeNameForNonStruct" xml:space="preserve">
+    <value>Имя TypeName, заданное для параметра "{0}".  Имя TypeName следует устанавливать только для структурных параметров Structured.</value>
+  </data>
+  <data name="NullSchemaTableDataTypeNotSupported" xml:space="preserve">
+    <value>Столбец DateType для поля "{0}" в таблице схемы имеет значение NULL. Этот столбец должен иметь значение, отличное от null.</value>
+  </data>
+  <data name="InvalidSchemaTableOrdinals" xml:space="preserve">
+    <value>Недопустимые номера столбцов в таблице схемы. Номера столбцов ColumnOrdinals (при их наличии) не должны повторяться, и между ними не должно быть разрывов.</value>
+  </data>
+  <data name="SQL_EnumeratedRecordMetaDataChanged" xml:space="preserve">
+    <value>Метаданные для поля "{0}" записи "{1}" не совпадают с метаданными первоначальной записи.</value>
+  </data>
+  <data name="SQL_EnumeratedRecordFieldCountChanged" xml:space="preserve">
+    <value>Число полей в записи "{0}" не совпадает с числом полей в первоначальной записи.</value>
+  </data>
+  <data name="SQLUDT_Unexpected" xml:space="preserve">
+    <value>Непредвиденная ошибка в поставщике данных SqlClient: {0}</value>
+  </data>
+  <data name="SQLUDT_InvalidUdtTypeName" xml:space="preserve">
+    <value>Свойство UdtTypeName для параметров UDT должно быть установлено.</value>
+  </data>
+  <data name="SQLUDT_UnexpectedUdtTypeName" xml:space="preserve">
+    <value>Свойство UdtTypeName должно быть установлено только для параметров UDT.</value>
+  </data>
+  <data name="SQLUDT_InvalidSqlType" xml:space="preserve">
+    <value>Указанный тип не зарегистрирован на сервере назначения.{0}.</value>
+  </data>
+  <data name="SqlUdtReason_NoUdtAttribute" xml:space="preserve">
+    <value>нет атрибута UDT</value>
+  </data>
+  <data name="SqlFileStream_InvalidPath" xml:space="preserve">
+    <value>Недопустимый путь.</value>
+  </data>
+  <data name="SqlFileStream_InvalidParameter" xml:space="preserve">
+    <value>Функции был передан недопустимый параметр.</value>
+  </data>
+  <data name="SqlFileStream_FileAlreadyInTransaction" xml:space="preserve">
+    <value>Процесс не может получить доступ к указанному файлу, поскольку файл открыт в другой транзакции.</value>
+  </data>
+  <data name="SqlFileStream_PathNotValidDiskResource" xml:space="preserve">
+    <value>Путь является недопустимым или не указывает на файл на диске.</value>
+  </data>
+  <data name="SqlDelegatedTransaction_PromotionFailed" xml:space="preserve">
+    <value>Сбой при попытке активизации транзакции.</value>
+  </data>
+  <data name="SqlDependency_HasChanges" xml:space="preserve">
+    <value>Свойство, позволяющее определить, допустима ли данная зависимость.</value>
+  </data>
+  <data name="SqlDependency_Id" xml:space="preserve">
+    <value>Строка, однозначно идентифицирующая данный объект зависимости.</value>
+  </data>
+  <data name="SqlDependency_OnChange" xml:space="preserve">
+    <value>Событие, которое может быть использовано для подписки на уведомления об изменениях.</value>
+  </data>
+  <data name="SqlDependency_AddCommandDependency" xml:space="preserve">
+    <value>Для добавления команды к существующему объекту зависимости.</value>
+  </data>
+  <data name="SQLNotify_AlreadyHasCommand" xml:space="preserve">
+    <value>Этот объект SqlCommand уже связан с другим объектом SqlDependency.</value>
+  </data>
+  <data name="SqlDependency_DatabaseBrokerDisabled" xml:space="preserve">
+    <value>SQL Server Service Broker для текущей базы данных не включен, поэтому оповещения не поддерживаются. Включите Service Broker для этой базы данных, чтобы использовать оповещения.</value>
+  </data>
+  <data name="SqlDependency_DefaultOptionsButNoStart" xml:space="preserve">
+    <value>Если SqlDependency используется без указания значения для Оptions, то перед выполнением команды, добавленной в экземпляр SqlDependency, необходимо вызвать метод SqlDependency.Start().</value>
+  </data>
+  <data name="SqlDependency_EventNoDuplicate" xml:space="preserve">
+    <value>SqlDependency.OnChange не поддерживает повторной регистрации события для одного делегата.</value>
+  </data>
+  <data name="SqlDependency_DuplicateStart" xml:space="preserve">
+    <value>SqlDependency не поддерживает вызова метода Start() с разными строками подключения для одного и того же сервера, пользователя и базы данных в том же домене применения.</value>
+  </data>
+  <data name="SqlDependency_IdMismatch" xml:space="preserve">
+    <value>Не существует SqlDependency для ключа.</value>
+  </data>
+  <data name="SqlDependency_NoMatchingServerStart" xml:space="preserve">
+    <value>Если SqlDependency используется без указания значения Options, то для каждого затронутого сервера необходимо вызвать SqlDependency.Start().</value>
+  </data>
+  <data name="SqlDependency_NoMatchingServerDatabaseStart" xml:space="preserve">
+    <value>Метод SqlDependency.Start вызван для сервера, по отношению к которому выполняется команда, больше одного раза, но для текущей команды нет соответствующего вызова Start() для сервера/пользователя/базы данных.</value>
+  </data>
+  <data name="SqlDependency_InvalidTimeout" xml:space="preserve">
+    <value>Указано недействительное время ожидания Timeout. Время ожидания не может быть отрицательным.</value>
+  </data>
+  <data name="SqlMetaData_InvalidSqlDbTypeForConstructorFormat" xml:space="preserve">
+    <value>dbType {0} недопустим для этого конструктора.</value>
+  </data>
+  <data name="SqlMetaData_NameTooLong" xml:space="preserve">
+    <value>Слишком длинное имя.</value>
+  </data>
+  <data name="SqlMetaData_SpecifyBothSortOrderAndOrdinal" xml:space="preserve">
+    <value>Порядок сортировки и порядковый номер должны быть указаны оба или их вообще не следует указывать (SortOrder.Unspecified и -1).  Здесь приняты следующие значения: порядок = {0}, порядковый номер = {1}.</value>
+  </data>
+  <data name="SqlProvider_InvalidDataColumnType" xml:space="preserve">
+    <value>Тип столбца "{0}" не поддерживается. Тип равен "{1}"</value>
+  </data>
+  <data name="SqlProvider_InvalidDataColumnMaxLength" xml:space="preserve">
+    <value>Размер столбца "{0}" не поддерживается. Размер равен {1}.</value>
+  </data>
+  <data name="SqlProvider_NotEnoughColumnsInStructuredType" xml:space="preserve">
+    <value>В типе Structured недостаточно полей. В типах Structured должно содержаться не менее одного поля.</value>
+  </data>
+  <data name="SqlProvider_DuplicateSortOrdinal" xml:space="preserve">
+    <value>Порядковый номер сортировки {0} указан дважды.</value>
+  </data>
+  <data name="SqlProvider_MissingSortOrdinal" xml:space="preserve">
+    <value>Порядковый номер сортировки {0} не указан.</value>
+  </data>
+  <data name="SqlProvider_SortOrdinalGreaterThanFieldCount" xml:space="preserve">
+    <value>Порядковый номер сортировки {0} в поле {1} превышает общее число полей.</value>
+  </data>
+  <data name="IEnumerableOfSqlDataRecordHasNoRows" xml:space="preserve">
+    <value>В перечислении SqlDataRecord нет записей. Чтобы передать имеющий табличное значение параметр table-valued parameter, который не содержит строк, используйте неопределенную ссылку null на значение.</value>
+  </data>
+  <data name="SNI_PN0" xml:space="preserve">
+    <value>Поставщик HTTP</value>
+  </data>
+  <data name="SNI_PN1" xml:space="preserve">
+    <value>Поставщик именованных каналов</value>
+  </data>
+  <data name="SNI_PN2" xml:space="preserve">
+    <value>Поставщик сеансов</value>
+  </data>
+  <data name="SNI_PN3" xml:space="preserve">
+    <value>Поставщик входа</value>
+  </data>
+  <data name="SNI_PN4" xml:space="preserve">
+    <value>Поставщик общей памяти</value>
+  </data>
+  <data name="SNI_PN5" xml:space="preserve">
+    <value>Поставщик SMux</value>
+  </data>
+  <data name="SNI_PN6" xml:space="preserve">
+    <value>Поставщик SSL</value>
+  </data>
+  <data name="SNI_PN7" xml:space="preserve">
+    <value>Поставщик TCP</value>
+  </data>
+  <data name="SNI_PN8" xml:space="preserve">
+    <value>Поставщик VIA</value>
+  </data>
+  <data name="SNI_PN9" xml:space="preserve">
+    <value>Поставщик CTAIP</value>
+  </data>
+  <data name="SNI_PN10" xml:space="preserve">
+    <value />
+  </data>
+  <data name="SNI_PN11" xml:space="preserve">
+    <value>Сетевые интерфейсы SQL</value>
+  </data>
+  <data name="SNI_ERROR_1" xml:space="preserve">
+    <value>При выполнении операции чтения-записи возникла ошибка ввода-вывода</value>
+  </data>
+  <data name="SNI_ERROR_2" xml:space="preserve">
+    <value>Подключение прервано</value>
+  </data>
+  <data name="SNI_ERROR_3" xml:space="preserve">
+    <value>Асинхронные операции не поддерживаются</value>
+  </data>
+  <data name="SNI_ERROR_4" xml:space="preserve">
+    <value />
+  </data>
+  <data name="SNI_ERROR_5" xml:space="preserve">
+    <value>Обнаружены недопустимые параметры</value>
+  </data>
+  <data name="SNI_ERROR_6" xml:space="preserve">
+    <value>Указан неподдерживаемый протокол</value>
+  </data>
+  <data name="SNI_ERROR_7" xml:space="preserve">
+    <value>При настройке протокола нового сеанса обнаружено недопустимое соединение</value>
+  </data>
+  <data name="SNI_ERROR_8" xml:space="preserve">
+    <value>Протокол не поддерживается</value>
+  </data>
+  <data name="SNI_ERROR_9" xml:space="preserve">
+    <value>Сбой при сопоставлении порта механизму завершения ввода-вывода</value>
+  </data>
+  <data name="SNI_ERROR_10" xml:space="preserve">
+    <value>Сокет имеет значение NULL</value>
+  </data>
+  <data name="SNI_ERROR_11" xml:space="preserve">
+    <value>Ошибка времени ожидания</value>
+  </data>
+  <data name="SNI_ERROR_12" xml:space="preserve">
+    <value>Отсутствуют поддерживаемые имена сервера</value>
+  </data>
+  <data name="SNI_ERROR_13" xml:space="preserve">
+    <value>Был выполнен вызов TerminateListener()</value>
+  </data>
+  <data name="SNI_ERROR_14" xml:space="preserve">
+    <value>Win9x не поддерживается</value>
+  </data>
+  <data name="SNI_ERROR_15" xml:space="preserve">
+    <value>Функция не поддерживается</value>
+  </data>
+  <data name="SNI_ERROR_16" xml:space="preserve">
+    <value>Ошибка кучи общей памяти Shared-Memory heap</value>
+  </data>
+  <data name="SNI_ERROR_17" xml:space="preserve">
+    <value>Не удается найти ip/ipv6-адрес для подключения</value>
+  </data>
+  <data name="SNI_ERROR_18" xml:space="preserve">
+    <value>Соединение было закрыто удаленным узлом</value>
+  </data>
+  <data name="SNI_ERROR_19" xml:space="preserve">
+    <value>Физическое подключение недоступно</value>
+  </data>
+  <data name="SNI_ERROR_20" xml:space="preserve">
+    <value>Соединение было закрыто</value>
+  </data>
+  <data name="SNI_ERROR_21" xml:space="preserve">
+    <value>Требуется шифрование, однако отсутствуют действительные сертификаты</value>
+  </data>
+  <data name="SNI_ERROR_22" xml:space="preserve">
+    <value>Не удается загрузить библиотеку</value>
+  </data>
+  <data name="SNI_ERROR_23" xml:space="preserve">
+    <value>Не удается открыть новый поток в процессе сервера</value>
+  </data>
+  <data name="SNI_ERROR_24" xml:space="preserve">
+    <value>Не удается отправить событие в порт завершения</value>
+  </data>
+  <data name="SNI_ERROR_25" xml:space="preserve">
+    <value>Недопустимая строка подключения</value>
+  </data>
+  <data name="SNI_ERROR_26" xml:space="preserve">
+    <value>Не удается обнаружить указанный сервер/экземпляр</value>
+  </data>
+  <data name="SNI_ERROR_27" xml:space="preserve">
+    <value>При получении списка разрешенных протоколов из реестра возникла ошибка</value>
+  </data>
+  <data name="SNI_ERROR_28" xml:space="preserve">
+    <value>Сервер не поддерживает запрошенный протокол</value>
+  </data>
+  <data name="SNI_ERROR_29" xml:space="preserve">
+    <value>При подключении к кластерному серверу использование общей памяти не поддерживается</value>
+  </data>
+  <data name="SNI_ERROR_30" xml:space="preserve">
+    <value>Недопустимая попытка привязки к сегменту общей памяти</value>
+  </data>
+  <data name="SNI_ERROR_31" xml:space="preserve">
+    <value>Сбой при согласовании параметров шифрования(ssl/tls)</value>
+  </data>
+  <data name="SNI_ERROR_32" xml:space="preserve">
+    <value>Размер пакета слишком велик для операций шифрования и дешифрования SSL</value>
+  </data>
+  <data name="SNI_ERROR_33" xml:space="preserve">
+    <value>Ошибка SSRP</value>
+  </data>
+  <data name="SNI_ERROR_34" xml:space="preserve">
+    <value>Не удается подключиться к каналу общей памяти</value>
+  </data>
+  <data name="SNI_ERROR_35" xml:space="preserve">
+    <value>Перехвачено внешнее исключение</value>
+  </data>
+  <data name="SNI_ERROR_36" xml:space="preserve">
+    <value>Не найдена библиотека общей памяти, использующаяся для установки соединения с SQL Server 2000</value>
+  </data>
+  <data name="SNI_ERROR_37" xml:space="preserve">
+    <value>Клиентская библиотека общей памяти SQL Server 2000, по всей видимости, недействительна или повреждена</value>
+  </data>
+  <data name="SNI_ERROR_38" xml:space="preserve">
+    <value>Не удается установить соединение общей памяти с SQL Server 2000</value>
+  </data>
+  <data name="SNI_ERROR_39" xml:space="preserve">
+    <value>Соединение общей памяти с SQL Server 2000 запрещено или недоступно на этом компьютере</value>
+  </data>
+  <data name="SNI_ERROR_40" xml:space="preserve">
+    <value>Не удалось открыть соединение с SQL Server</value>
+  </data>
+  <data name="SNI_ERROR_41" xml:space="preserve">
+    <value>Не удается открыть подключение общей памяти Shared Memory к удаленному серверу SQL server</value>
+  </data>
+  <data name="SNI_ERROR_42" xml:space="preserve">
+    <value>Не удалось установить выделенное административное соединение (DAC) для порта по умолчанию. Убедитесь, что использование DAC разрешено</value>
+  </data>
+  <data name="SNI_ERROR_43" xml:space="preserve">
+    <value>Ошибка при получении порта для выделенного административного соединения (DAC). Убедитесь, что служба "браузер SQL" запущена, или найдите номер порта в журнале ошибок</value>
+  </data>
+  <data name="SNI_ERROR_44" xml:space="preserve">
+    <value>Не удалось составить имя участника-службы (SPN) для встроенной проверки подлинности Windows. Возможные причины: неправильно указанные серверы для API-вызовов соединения, сбой при поиске в системе доменных имен (DNS) или недостаток памяти</value>
+  </data>
+  <data name="SNI_ERROR_47" xml:space="preserve">
+    <value>Подключение с использованием параметра MultiSubnetFailover к экземпляру SQL Server, настроенному с использованием более 64 IP-адресов, не поддерживается.</value>
+  </data>
+  <data name="SNI_ERROR_48" xml:space="preserve">
+    <value>Соединение с именованным экземпляром SQL Server с параметром MultiSubnetFailover не поддерживается.</value>
+  </data>
+  <data name="SNI_ERROR_49" xml:space="preserve">
+    <value>Подключение к экземпляру SQL Server с использованием параметра MultiSubnetFailover поддерживается только при использовании протокола TCP.</value>
+  </data>
+  <data name="SNI_ERROR_50" xml:space="preserve">
+    <value>Произошла ошибка Local Database Runtime.</value>
+  </data>
+  <data name="SNI_ERROR_51" xml:space="preserve">
+    <value>Не указано имя экземпляра при соединении с Local Database Runtime. Укажите имя экземпляра в формате (localdb)\instance_name.</value>
+  </data>
+  <data name="SNI_ERROR_52" xml:space="preserve">
+    <value>Не найден компонент Local Database Runtime. Проверьте, что сервер SQL Server Express правильно установлен и использование компонента Local Database Runtime включено.</value>
+  </data>
+  <data name="SNI_ERROR_53" xml:space="preserve">
+    <value>Недопустимая конфигурация реестра для компонента Local Database Runtime. Убедитесь, что SQL Server Express правильно установлен.</value>
+  </data>
+  <data name="SNI_ERROR_54" xml:space="preserve">
+    <value>Не найден параметр реестра для пути к файлу SQLUserInstance.dll. Проверьте, что компонент Local Database Runtime сервера SQL Server Express правильно установлен.</value>
+  </data>
+  <data name="SNI_ERROR_55" xml:space="preserve">
+    <value>Значение реестра содержит недопустимый путь к файлу SQLUserInstance.dll. Проверьте, что компонент Local Database Runtime сервера SQL Server Express правильно установлен.</value>
+  </data>
+  <data name="SNI_ERROR_56" xml:space="preserve">
+    <value>Не удается загрузить файл SQLUserInstance.dll из местоположения, указанного в реестре. Проверьте, что компонент Local Database Runtime сервера SQL Server Express правильно установлен.</value>
+  </data>
+  <data name="SNI_ERROR_57" xml:space="preserve">
+    <value>Недопустимый файл SQLUserInstance.dll по адресу, указанному в реестре. Проверьте, что компонент Local Database Runtime сервера SQL Server Express правильно установлен.</value>
+  </data>
+  <data name="Snix_Connect" xml:space="preserve">
+    <value>При установлении соединения с SQL Server произошла ошибка, связанная с сетью или с определенным экземпляром. Сервер не найден или недоступен. Убедитесь, что имя экземпляра указано правильно и что на SQL Server разрешены удаленные соединения.</value>
+  </data>
+  <data name="Snix_PreLoginBeforeSuccessfulWrite" xml:space="preserve">
+    <value>Клиенту не удалось установить соединение из-за ошибки в процессе инициализации соединения перед входом в систему. Возможные причины включают следующее: клиент попытался подключиться к неподдерживаемой версии SQL Server; сервер был слишком занят, чтобы принимать новые подключения; или на сервере имелось ограничение ресурсов (недостаточно памяти или максимально допустимого количества подключений).</value>
+  </data>
+  <data name="Snix_PreLogin" xml:space="preserve">
+    <value>Подключение к серверу успешно установлено, но затем произошла ошибка в процессе подтверждения, предшествующего входу.</value>
+  </data>
+  <data name="Snix_LoginSspi" xml:space="preserve">
+    <value>Подключение к серверу успешно установлено, но затем произошла ошибка при получении данных безопасности или контекста SSPI для входа с помощью встроенной безопасности.</value>
+  </data>
+  <data name="Snix_Login" xml:space="preserve">
+    <value>Подключение к серверу успешно установлено, но затем произошла ошибка при входе.</value>
+  </data>
+  <data name="Snix_EnableMars" xml:space="preserve">
+    <value>Подключение открыто и успешно выполнен вход, но затем произошла ошибка при попытке включения MARS для этого подключения.</value>
+  </data>
+  <data name="Snix_AutoEnlist" xml:space="preserve">
+    <value>Подключение открыто и успешно выполнен вход, но затем произошла ошибка при внесении подключения в текущую распределенную транзакцию.</value>
+  </data>
+  <data name="Snix_GetMarsSession" xml:space="preserve">
+    <value>Не удалось установить сеанс MARS в процессе подготовки к отправке запроса серверу.</value>
+  </data>
+  <data name="Snix_Execute" xml:space="preserve">
+    <value>Ошибка на транспортном уровне при отправке запроса серверу.</value>
+  </data>
+  <data name="Snix_Read" xml:space="preserve">
+    <value>Ошибка на транспортном уровне при получении результатов с сервера.</value>
+  </data>
+  <data name="Snix_Close" xml:space="preserve">
+    <value>Ошибка на транспортном уровне в процессе очистки подключения.</value>
+  </data>
+  <data name="Snix_SendRows" xml:space="preserve">
+    <value>Ошибка на транспортном уровне при отправке данных на сервер.</value>
+  </data>
+  <data name="Snix_ProcessSspi" xml:space="preserve">
+    <value>Возникла ошибка на транспортном уровне в процессе подтверждения SSPI.</value>
+  </data>
+  <data name="LocalDB_CreateFailed" xml:space="preserve">
+    <value>Local Database Runtime: не удается создать именованный экземпляр.</value>
+  </data>
+  <data name="LocalDB_BadConfigSectionType" xml:space="preserve">
+    <value>Local Database Runtime: раздел файла конфигурации system.data.localdb имеет неизвестный тип.</value>
+  </data>
+  <data name="LocalDB_FailedGetDLLHandle" xml:space="preserve">
+    <value>Local Database Runtime: не удается загрузить SQLUserInstance.dll.</value>
+  </data>
+  <data name="LocalDB_MethodNotFound" xml:space="preserve">
+    <value>Недопустимый файл SQLUserInstance.dll по адресу, указанному в реестре. Проверьте, что компонент Local Database Runtime сервера SQL Server Express правильно установлен.</value>
+  </data>
+  <data name="LocalDB_UnobtainableMessage" xml:space="preserve">
+    <value>Не удается получить сообщение об ошибке среды Local Database Runtime</value>
+  </data>
+  <data name="LocalDB_InvalidVersion" xml:space="preserve">
+    <value>Local Database Runtime: в файле конфигурации обнаружена недопустимая спецификация версии экземпляра.</value>
+  </data>
+  <data name="TCE_InvalidKeyEncryptionAlgorithm" xml:space="preserve">
+    <value>Указан неверный алгоритм шифрования ключа: "{0}". Ожидаемое значение: "{1}".</value>
+  </data>
+  <data name="TCE_InvalidKeyEncryptionAlgorithmSysErr" xml:space="preserve">
+    <value>Внутренняя ошибка. Указан неверный алгоритм шифрования ключа: "{0}". Ожидаемое значение: "{1}".</value>
+  </data>
+  <data name="TCE_NullKeyEncryptionAlgorithm" xml:space="preserve">
+    <value>Алгоритм шифрования ключа не может иметь значение Null.</value>
+  </data>
+  <data name="TCE_NullKeyEncryptionAlgorithmSysErr" xml:space="preserve">
+    <value>Внутренняя ошибка. Алгоритм шифрования ключа не может иметь значение Null.</value>
+  </data>
+  <data name="TCE_EmptyColumnEncryptionKey" xml:space="preserve">
+    <value>Указан пустой ключ шифрования столбца.</value>
+  </data>
+  <data name="TCE_NullColumnEncryptionKey" xml:space="preserve">
+    <value>Ключ шифрования столбца не может иметь значение Null.</value>
+  </data>
+  <data name="TCE_EmptyEncryptedColumnEncryptionKey" xml:space="preserve">
+    <value>Внутренняя ошибка. Указан пустой ключ шифрования для зашифрованного столбца.</value>
+  </data>
+  <data name="TCE_NullEncryptedColumnEncryptionKey" xml:space="preserve">
+    <value>Внутренняя ошибка. Ключ шифрования зашифрованного столбца не может иметь значение Null.</value>
+  </data>
+  <data name="TCE_LargeCertificatePathLength" xml:space="preserve">
+    <value>Указанный путь к сертификату имеет {0} байт, что превышает максимальную длину, равную {1} байт.</value>
+  </data>
+  <data name="TCE_LargeCertificatePathLengthSysErr" xml:space="preserve">
+    <value>Внутренняя ошибка. Указанный путь к сертификату имеет {0} байт, что превышает максимальную длину, равную {1} байт.</value>
+  </data>
+  <data name="TCE_NullCertificatePath" xml:space="preserve">
+    <value>Путь к сертификату не может иметь значение Null. Используйте следующий формат: &lt;расположение_сертификата&gt;{2}&lt;хранилище_сертификатов&gt;{2}&lt;отпечаток_сертификата&gt;, где &lt;расположение_сертификата&gt; имеет значение {0} или {1}.</value>
+  </data>
+  <data name="TCE_NullCertificatePath_Unix" xml:space="preserve">
+    <value>Путь к сертификату не может быть равен null. Используйте следующий формат: &lt;расположение_сертификата&gt;{1}&lt;хранилище_сертификатов&gt;{1}&lt;отпечаток_сертификата&gt;, где &lt;расположение_сертификата&gt; имеет значение "{0}".</value>
+  </data>
+  <data name="TCE_NullCertificatePathSysErr" xml:space="preserve">
+    <value>Внутренняя ошибка. Путь к сертификату не может иметь значение Null. Используйте следующий формат: &lt;расположение_сертификата&gt;{2}&lt;хранилище_сертификатов&gt;{2}&lt;отпечаток_сертификата&gt;, где &lt;расположение_сертификата&gt; имеет значение {0} или {1}.</value>
+  </data>
+  <data name="TCE_NullCertificatePathSysErr_Unix" xml:space="preserve">
+    <value>Внутренняя ошибка. Путь к сертификату не может быть равен null. Используйте следующий формат: &lt;расположение_сертификата&gt;{1}&lt;хранилище_сертификатов&gt;{1}&lt;отпечаток_сертификата&gt;, где &lt;расположение_сертификата&gt; имеет значение "{0}".</value>
+  </data>
+  <data name="TCE_NullCspPath" xml:space="preserve">
+    <value>Путь к главному ключу столбца не может иметь значение NULL. Используйте следующий формат для ключа, хранимого в поставщике служб шифрования Microsoft (CSP): &lt;имя поставщика CNG&gt;{0}&lt;идентификатор ключа&gt;.</value>
+  </data>
+  <data name="TCE_NullCspPathSysErr" xml:space="preserve">
+    <value>Внутренняя ошибка. Путь к главному ключу столбца не может иметь значение NULL. Используйте следующий формат для ключа, хранимого в поставщике служб шифрования Microsoft (CSP): &lt;имя поставщика CNG&gt;{0}&lt;идентификатор ключа&gt;.</value>
+  </data>
+  <data name="TCE_NullCngPath" xml:space="preserve">
+    <value>Путь к главному ключу столбца не может иметь значение NULL. Используйте следующий формат для ключа, хранимого в поставщике Microsoft Cryptography API: Next Generation (CNG): &lt;имя поставщика CNG&gt;{0}&lt;идентификатор ключа&gt;.</value>
+  </data>
+  <data name="TCE_NullCngPathSysErr" xml:space="preserve">
+    <value>Внутренняя ошибка. Путь к главному ключу столбца не может иметь значение NULL. Используйте следующий формат для ключа, хранимого в поставщике Microsoft Cryptography API: Next Generation (CNG): &lt;имя поставщика CNG&gt;{0}&lt;идентификатор ключа&gt;.</value>
+  </data>
+  <data name="TCE_InvalidCertificatePath" xml:space="preserve">
+    <value>Недействительный путь к сертификату: "{0}". Используйте следующий формат: &lt;расположение_сертификата&gt;{3}&lt;хранилище_сертификатов&gt;{3}&lt;отпечаток_сертификата&gt;, где &lt;расположение_сертификата&gt; имеет значение {1} или {2}.</value>
+  </data>
+  <data name="TCE_InvalidCertificatePath_Unix" xml:space="preserve">
+    <value>Недействительный путь к сертификату: "{0}". Используйте следующий формат: &lt;расположение_сертификата&gt;{2}&lt;хранилище_сертификатов&gt;{2}&lt;отпечаток_сертификата&gt;, где &lt;расположение_сертификата&gt; имеет значение "{1}".</value>
+  </data>
+  <data name="TCE_InvalidCertificatePathSysErr" xml:space="preserve">
+    <value>Внутренняя ошибка. Недействительный путь к сертификату: "{0}". Используйте следующий формат: &lt;расположение_сертификата&gt;{3}&lt;хранилище_сертификатов&gt;{3}&lt;отпечаток_сертификата&gt;, где &lt;расположение_сертификата&gt; имеет значение {1} или {2}.</value>
+  </data>
+  <data name="TCE_InvalidCertificatePathSysErr_Unix" xml:space="preserve">
+    <value>Внутренняя ошибка. Недействительный путь к сертификату: "{0}". Используйте следующий формат: &lt;расположение_сертификата&gt;{2}&lt;хранилище_сертификатов&gt;{2}&lt;отпечаток_сертификата&gt;, где &lt;расположение_сертификата&gt; имеет значение "{1}".</value>
+  </data>
+  <data name="TCE_InvalidCspPath" xml:space="preserve">
+    <value>Недопустимый путь к главному ключу столбца: "{0}". Используйте следующий формат для ключа, хранимого в поставщике служб шифрования Microsoft (CSP): &lt;имя поставщика CSP&gt;{1}&lt;идентификатор ключа&gt;.</value>
+  </data>
+  <data name="TCE_InvalidCspPathSysErr" xml:space="preserve">
+    <value>Внутренняя ошибка. Недопустимый путь к главному ключу столбца: "{0}". Используйте следующий формат для ключа, хранимого в поставщике служб шифрования Microsoft (CSP): &lt;имя поставщика CSP&gt;{1}&lt;идентификатор ключа&gt;.</value>
+  </data>
+  <data name="TCE_InvalidCngPath" xml:space="preserve">
+    <value>Недопустимый путь к главному ключу столбца: "{0}". Используйте следующий формат для ключа, хранимого в поставщике Microsoft Cryptography API: Next Generation (CNG): &lt;имя поставщика CNG&gt;{1}&lt;идентификатор ключа&gt;.</value>
+  </data>
+  <data name="TCE_InvalidCngPathSysErr" xml:space="preserve">
+    <value>Внутренняя ошибка. Недопустимый путь к главному ключу столбца: "{0}". Используйте следующий формат для ключа, хранимого в поставщике Microsoft Cryptography API: Next Generation (CNG): &lt;имя поставщика CNG&gt;{1}&lt;идентификатор ключа&gt;.</value>
+  </data>
+  <data name="TCE_InvalidCertificateLocation" xml:space="preserve">
+    <value>Недействительное расположение сертификата "{0}" в пути к сертификату "{1}". Используйте следующий формат: &lt;расположение_сертификата&gt;{4}&lt;хранилище_сертификатов&gt;{4}&lt;отпечаток_сертификата&gt;, где &lt;расположение_сертификата&gt; имеет значение {2} или {3}.</value>
+  </data>
+  <data name="TCE_InvalidCertificateLocation_Unix" xml:space="preserve">
+    <value>Недопустимое расположение сертификата "{0}" в пути к сертификату "{1}". Используйте следующий формат: &lt;расположение_сертификата&gt;{3}&lt;хранилище_сертификатов&gt;{3}&lt;отпечаток_сертификата&gt;, где &lt;расположение_сертификата&gt; имеет значение "{2}".</value>
+  </data>
+  <data name="TCE_InvalidCertificateLocationSysErr" xml:space="preserve">
+    <value>Внутренняя ошибка. Недействительное расположение сертификата "{0}" в пути к сертификату "{1}". Используйте следующий формат: &lt;расположение_сертификата&gt;{4}&lt;хранилище_сертификатов&gt;{4}&lt;отпечаток_сертификата&gt;, где &lt;расположение_сертификата&gt; имеет значение {2} или {3}.</value>
+  </data>
+  <data name="TCE_InvalidCertificateLocationSysErr_Unix" xml:space="preserve">
+    <value>Внутренняя ошибка. Недопустимое расположение сертификата "{0}" в пути к сертификату "{1}". Используйте следующий формат: &lt;расположение_сертификата&gt;{3}&lt;хранилище_сертификатов&gt;{3}&lt;отпечаток_сертификата&gt;, где &lt;расположение_сертификата&gt; имеет значение "{2}".</value>
+  </data>
+  <data name="TCE_InvalidCertificateStore" xml:space="preserve">
+    <value>В пути к сертификату "{1}" указано недействительное хранилище сертификатов "{0}". Ожидается значение "{2}".</value>
+  </data>
+  <data name="TCE_InvalidCertificateStoreSysErr" xml:space="preserve">
+    <value>Внутренняя ошибка. В пути к сертификату "{1}" указано недействительное хранилище сертификатов "{0}". Ожидается значение "{2}".</value>
+  </data>
+  <data name="TCE_EmptyCertificateThumbprint" xml:space="preserve">
+    <value>В пути к сертификату "{0}" указан пустой отпечаток сертификата.</value>
+  </data>
+  <data name="TCE_EmptyCertificateThumbprintSysErr" xml:space="preserve">
+    <value>Внутренняя ошибка. В пути к сертификату "{0}" указан пустой отпечаток сертификата.</value>
+  </data>
+  <data name="TCE_EmptyCspName" xml:space="preserve">
+    <value>Указано пустое имя поставщика служб шифрования Microsoft (CSP) в пути к столбцу главного ключа: "{0}". Используйте следующий формат для ключа, хранимого в поставщике служб шифрования Microsoft (CSP): &lt;имя поставщика CSP&gt;{1}&lt;идентификатор ключа&gt;.</value>
+  </data>
+  <data name="TCE_EmptyCspNameSysErr" xml:space="preserve">
+    <value>Внутренняя ошибка. Указано пустое имя поставщика служб шифрования Microsoft (CSP) в пути к столбцу главного ключа: "{0}". Используйте следующий формат для ключа, хранимого в поставщике служб шифрования Microsoft (CSP): &lt;имя поставщика CSP&gt;{1}&lt;идентификатор ключа&gt;.</value>
+  </data>
+  <data name="TCE_EmptyCngName" xml:space="preserve">
+    <value>Указано пустое имя поставщика Microsoft Cryptography API: Next Generation (CNG) в пути к столбцу главного ключа: "{0}". Используйте следующий формат для ключа, хранимого в поставщике Microsoft Cryptography API: Next Generation (CNG): &lt;имя поставщика CNG&gt;{1}&lt;идентификатор ключа&gt;.</value>
+  </data>
+  <data name="TCE_EmptyCngNameSysErr" xml:space="preserve">
+    <value>Внутренняя ошибка. Указано пустое имя поставщика Microsoft Cryptography API: Next Generation (CNG) в пути к столбцу главного ключа: "{0}". Используйте следующий формат для ключа, хранимого в поставщике Microsoft Cryptography API: Next Generation (CNG): &lt;имя поставщика CNG&gt;{1}&lt;идентификатор ключа&gt;.</value>
+  </data>
+  <data name="TCE_EmptyCspKeyId" xml:space="preserve">
+    <value>Указан пустой идентификатор ключа в пути к столбцу главного ключа: "{0}". Используйте следующий формат для ключа, хранимого в поставщике служб шифрования Microsoft (CSP): &lt;имя поставщика CSP&gt;{1}&lt;идентификатор ключа&gt;.</value>
+  </data>
+  <data name="TCE_EmptyCspKeyIdSysErr" xml:space="preserve">
+    <value>Внутренняя ошибка. Указан пустой идентификатор ключа в пути к столбцу главного ключа: "{0}". Используйте следующий формат для ключа, хранимого в поставщике служб шифрования Microsoft (CSP): &lt;имя поставщика CSP&gt;{1}&lt;идентификатор ключа&gt;.</value>
+  </data>
+  <data name="TCE_EmptyCngKeyId" xml:space="preserve">
+    <value>Указан пустой идентификатор в пути к столбцу главного ключа: "{0}". Используйте следующий формат для ключа, хранимого в поставщике Microsoft Cryptography API: Next Generation (CNG): &lt;имя поставщика CNG&gt;{1}&lt;идентификатор ключа&gt;.</value>
+  </data>
+  <data name="TCE_EmptyCngKeyIdSysErr" xml:space="preserve">
+    <value>Внутренняя ошибка. Указан пустой идентификатор в пути к столбцу главного ключа: "{0}". Используйте следующий формат для ключа, хранимого в поставщике Microsoft Cryptography API: Next Generation (CNG): &lt;имя поставщика CNG&gt;{1}&lt;идентификатор ключа&gt;.</value>
+  </data>
+  <data name="TCE_InvalidCspName" xml:space="preserve">
+    <value>Недопустимое имя поставщика служб шифрования Microsoft (CSP): "{0}". Убедитесь, что имя поставщика CSP в пути к главному ключу столбца "{1}" является допустимым и установлено на машине.</value>
+  </data>
+  <data name="TCE_InvalidCspNameSysErr" xml:space="preserve">
+    <value>Внутренняя ошибка. Недопустимое имя поставщика служб шифрования Microsoft (CSP): "{0}". Убедитесь, что имя поставщика CSP в пути к главному ключу столбца "{1}" является допустимым и установлено на машине.</value>
+  </data>
+  <data name="TCE_InvalidCspKeyId" xml:space="preserve">
+    <value>Недопустимый идентификатор ключа: "{0}". Убедитесь, что идентификатор ключа в пути к главному ключу столбца "{1}" является допустимым и существует в CSP.</value>
+  </data>
+  <data name="TCE_InvalidCspKeyIdSysErr" xml:space="preserve">
+    <value>Внутренняя ошибка. Недопустимый идентификатор ключа: "{0}". Убедитесь, что идентификатор ключа в пути к главному ключу столбца "{1}" является допустимым и существует в CSP.</value>
+  </data>
+  <data name="TCE_InvalidCngKey" xml:space="preserve">
+    <value>Произошла ошибка при открытии ключа "{0}" Microsoft Cryptography API: Next Generation (CNG). Убедитесь, что имя "{1}" поставщика CNG является допустимым, установлено на компьютере и ключ "{2}" существует.</value>
+  </data>
+  <data name="TCE_InvalidCngKeySysErr" xml:space="preserve">
+    <value>Внутренняя ошибка. Произошла ошибка при открытии ключа "{0}" Microsoft Cryptography API: Next Generation (CNG). Убедитесь, что имя "{1}" поставщика CNG является допустимым, установлено на компьютере и ключ "{2}" существует.</value>
+  </data>
+  <data name="TCE_CertificateNotFound" xml:space="preserve">
+    <value>Сертификат с отпечатком "{0}" не найден в хранилище сертификатов "{1}" в расположении сертификата "{2}".</value>
+  </data>
+  <data name="TCE_CertificateNotFoundSysErr" xml:space="preserve">
+    <value>Сертификат с отпечатком "{0}" не найден в хранилище сертификатов "{1}" в расположении сертификата "{2}". Проверьте правильность пути к сертификату в определении главного ключа столбца в базе данных, а также убедитесь, что сертификат был соответствующим образом импортирован в расположение или хранилище сертификатов.</value>
+  </data>
+  <data name="TCE_InvalidAlgorithmVersionInEncryptedCEK" xml:space="preserve">
+    <value>Указанный ключ шифрования зашифрованного столбца содержит недействительную версию алгоритма шифрования "{0}". Ожидается версия "{1}".</value>
+  </data>
+  <data name="TCE_InvalidCiphertextLengthInEncryptedCEK" xml:space="preserve">
+    <value>Указанная длина зашифрованных данных ciphertext ключа шифрования зашифрованного столбца ({0}) не совпадает с длиной зашифрованных данных ({1}) при использовании главного ключа столбца ({2}) в "{3}". Возможно, ключ шифрования для шифруемых столбцов поврежден или путь {4} указан неверно.</value>
+  </data>
+  <data name="TCE_InvalidSignatureInEncryptedCEK" xml:space="preserve">
+    <value>Указанная длина подписи ключа шифрования зашифрованного столбца {0} не совпадает с длиной {1} при использовании главного ключа столбца ({2}) в "{3}". Возможно, ключ шифрования для шифруемых столбцов поврежден или путь {4} указан неверно.</value>
+  </data>
+  <data name="TCE_InvalidSignature" xml:space="preserve">
+    <value>Указанная подпись ключа шифрования зашифрованного столбца не совпадает с подписью, вычисленной с помощью главного ключа столбца ({0}) в "{1}". Возможно, ключ шифрования для шифруемых столбцов поврежден или путь указан неверно.</value>
+  </data>
+  <data name="TCE_CertificateWithNoPrivateKey" xml:space="preserve">
+    <value>У сертификата, указанного в пути ключа "{0}", отсутствует закрытый ключ для шифрования ключа шифрования столбца. Убедитесь, что сертификат был импортирован правильно.</value>
+  </data>
+  <data name="TCE_CertificateWithNoPrivateKeySysErr" xml:space="preserve">
+    <value>У сертификата, указанного в пути ключа "{0}", отсутствует закрытый ключ для расшифровки ключа шифрования столбца. Убедитесь, что сертификат был импортирован правильно.</value>
+  </data>
+  <data name="TCE_NullColumnEncryptionKeySysErr" xml:space="preserve">
+    <value>Внутренняя ошибка. Ключ шифрования столбца не может иметь значение Null.</value>
+  </data>
+  <data name="TCE_InvalidKeySize" xml:space="preserve">
+    <value>Ключ шифрования столбца успешно расшифрован, но его длина ({1}) не совпадает с длиной ({2}) для алгоритма "{0}". Проверьте зашифрованное значение ключа шифрования столбца в базе данных.</value>
+  </data>
+  <data name="TCE_InvalidEncryptionType" xml:space="preserve">
+    <value>Тип шифрования "{1}", указанный для столбца в базе данных, недействителен или поврежден. Следующие типы шифрования являются допустимыми для алгоритма "{0}": {2}</value>
+  </data>
+  <data name="TCE_NullPlainText" xml:space="preserve">
+    <value>Внутренняя ошибка. Открытый текст не может иметь значение Null.</value>
+  </data>
+  <data name="TCE_NullCipherText" xml:space="preserve">
+    <value>Внутренняя ошибка. Зашифрованные данные не могут иметь значение Null.</value>
+  </data>
+  <data name="TCE_InvalidCipherTextSize" xml:space="preserve">
+    <value>Указанные зашифрованные данные имеют недопустимый размер — {0} байт, что меньше минимального допустимого значения, требуемого для расшифровки и составляющего {1} байт.</value>
+  </data>
+  <data name="TCE_InvalidAlgorithmVersion" xml:space="preserve">
+    <value>Указанная версия алгоритма шифрования зашифрованных данных "{0}" не совпадает с ожидаемой версией алгоритма шифрования "{1}".</value>
+  </data>
+  <data name="TCE_InvalidAuthenticationTag" xml:space="preserve">
+    <value>Указанный зашифрованный текст имеет недопустимый тег проверки подлинности.</value>
+  </data>
+  <data name="TCE_NullColumnEncryptionAlgorithm" xml:space="preserve">
+    <value>Внутренняя ошибка. Алгоритм шифрования не может иметь значение Null. Допустимые алгоритмы: {0}.</value>
+  </data>
+  <data name="TCE_UnexpectedDescribeParamFormatParameterMetadata" xml:space="preserve">
+    <value>Внутренняя ошибка. Результат, возвращенный "{0}", недопустим. Отсутствует результирующий набор метаданных параметров.</value>
+  </data>
+  <data name="TCE_UnexpectedDescribeParamFormatAttestationInfo" xml:space="preserve">
+    <value>Внутренняя ошибка. Результат, возвращенный "{0}", недопустим. Отсутствует результирующий набор со сведениями об аттестации для типа анклава "{1}". </value>
+  </data>
+  <data name="TCE_InvalidEncryptionKeyOrdinalEnclaveMetadata" xml:space="preserve">
+    <value>Внутренняя ошибка. Произошла ошибка при заполнении метаданных анклава. Порядковый номер ключа шифрования указанного столбца "{0}" отсутствует в метаданных шифрования, которые вернул SQL Server. Максимальный порядковый номер — "{1}". </value>
+  </data>
+  <data name="TCE_InvalidEncryptionKeyOrdinalParameterMetadata" xml:space="preserve">
+    <value>Внутренняя ошибка. Произошла ошибка при заполнении метаданных параметров. Порядковый номер ключа шифрования указанного столбца "{0}" отсутствует в метаданных шифрования, которые вернул SQL Server. Максимальный порядковый номер — "{1}". </value>
+  </data>
+  <data name="TCE_MultipleRowsReturnedForAttestationInfo" xml:space="preserve">
+    <value>Внутренняя ошибка. Произошла ошибка при анализе результатов "{0}". Ожидается, что результирующий набор со сведениями об аттестации будет содержать только одну строку, но он содержит несколько.</value>
+  </data>
+  <data name="TCE_ParamEncryptionMetaDataMissing" xml:space="preserve">
+    <value>Внутренняя ошибка. Метаданные для параметра "{1}" в инструкции или процедуре "{2}" отсутствуют в результирующем наборе, возвращенном {0}.</value>
+  </data>
+  <data name="TCE_ProcEncryptionMetaDataMissing" xml:space="preserve">
+    <value>Внутренняя ошибка. Метаданные для параметров команды "{1}" в пакете отсутствуют в результирующем наборе, возвращенном {0}.</value>
+  </data>
+  <data name="TCE_ColumnMasterKeySignatureVerificationFailed" xml:space="preserve">
+    <value>Подпись, которую SQL Server вернул для главного ключа столбца, указанного в пути ключа "{0}", недопустима (не соответствует вычисляемой подписи). Повторно создайте метаданные главного ключа столбца, чтобы подпись в метаданных вычислялась с помощью главного ключа столбца, на который указывает ссылка в метаданных. Если ошибка сохраняется, обратитесь в Майкрософт за помощью.</value>
+  </data>
+  <data name="TCE_ColumnMasterKeySignatureNotFound" xml:space="preserve">
+    <value>Внутренняя ошибка. Подпись, возвращенная SQL Server для главного ключа столбца с поддержкой анклава, указанного в пути к ключу "{0}", не может быть пустой или равной NULL.</value>
+  </data>
+  <data name="TCE_UnableToVerifyColumnMasterKeySignature" xml:space="preserve">
+    <value>Не удалось проверить подпись главного ключа столбца. Сообщение об ошибке: {0} </value>
+  </data>
+  <data name="TCE_ParamEncryptionFailed" xml:space="preserve">
+    <value>Не удается зашифровать параметр "{0}".</value>
+  </data>
+  <data name="TCE_ColumnDecryptionFailed" xml:space="preserve">
+    <value>Не удалось расшифровать столбец "{0}".</value>
+  </data>
+  <data name="TCE_ParamDecryptionFailed" xml:space="preserve">
+    <value>Не удается расшифровать параметр "{0}".</value>
+  </data>
+  <data name="TCE_UnknownColumnEncryptionAlgorithm" xml:space="preserve">
+    <value>Алгоритм шифрования "{0}" для столбца в базе данных недопустим или поврежден. Допустимые алгоритмы: {1}.</value>
+  </data>
+  <data name="TCE_UnknownColumnEncryptionAlgorithmId" xml:space="preserve">
+    <value>Идентификатор алгоритма шифрования "{0}" для столбца в базе данных недопустим или поврежден. Допустимые идентификаторы алгоритма шифрования: {1}.</value>
+  </data>
+  <data name="TCE_UnsupportedNormalizationVersion" xml:space="preserve">
+    <value>Версия нормализации "{0}", полученная от {2}, не поддерживается. Допустимые версии нормализации: {1}.</value>
+  </data>
+  <data name="TCE_UnrecognizedKeyStoreProviderName" xml:space="preserve">
+    <value>Не удалось расшифровать ключ шифрования столбца. Недопустимое имя поставщика хранилища ключей: "{0}". Имя поставщика хранилища ключей должно указывать на поставщика хранилища ключей системы или на зарегистрированного пользовательского поставщика хранилища ключей. Допустимые имена поставщиков хранилища ключей системы: {1}. Допустимые (зарегистрированные в настоящее время) имена пользовательских поставщиков хранилища ключей: {2}. Проверьте сведения о поставщике хранилища ключей в определениях главного ключа столбца в базе данных, а также убедитесь, что все пользовательские поставщики хранилища ключей, которые используются в вашем приложении, зарегистрированы надлежащим образом.</value>
+  </data>
+  <data name="TCE_KeyDecryptionFailedCertStore" xml:space="preserve">
+    <value>Не удалось расшифровать ключ шифрования столбца с помощью поставщика хранилища ключей: "{0}". Последние 10 байт ключа шифрования для зашифрованного столбца: "{1}".</value>
+  </data>
+  <data name="TCE_UntrustedKeyPath" xml:space="preserve">
+    <value>Путь к главному ключу столбца "{0}", полученный от сервера "{1}", не является действительным путем ключа.</value>
+  </data>
+  <data name="TCE_KeyDecryptionFailed" xml:space="preserve">
+    <value>Не удалось расшифровать ключ шифрования столбца с помощью поставщика хранилища ключей: "{0}". Проверьте свойства ключа шифрования столбца и его главный ключ столбца в базе данных. Последние 10 байт ключа шифрования для зашифрованного столбца: "{1}".</value>
+  </data>
+  <data name="TCE_UnsupportedDatatype" xml:space="preserve">
+    <value>Шифрование и расшифровка типа данных "{0}" не поддерживается.</value>
+  </data>
+  <data name="TCE_DecryptionFailed" xml:space="preserve">
+    <value>Сбой расшифровки. Последние 10 байт ключа шифрования зашифрованного столбца: "{0}". Первые 10 байт зашифрованных данных: "{1}".</value>
+  </data>
+  <data name="TCE_ExceptionWhenGeneratingEnclavePackage" xml:space="preserve">
+    <value>Произошла ошибка при создании пакета для отправки в анклав. Сообщение об ошибке: {0}</value>
+  </data>
+  <data name="TCE_InvalidKeyIdUnableToCastToUnsignedShort" xml:space="preserve">
+    <value>Внутренняя ошибка. Указанный идентификатор ключа "{0}" недопустим. Произошла ошибка при преобразовании идентификатора ключа в короткое беззнаковое целое число. Сообщение об ошибке: {1}</value>
+  </data>
+  <data name="TCE_InvalidDatabaseIdUnableToCastToUnsignedInt" xml:space="preserve">
+    <value>Внутренняя ошибка. Указанный идентификатор базы данных "{0}" недопустим. Произошла ошибка при преобразовании идентификатора базы данных в беззнаковое целое число. Сообщение об ошибке: {1}</value>
+  </data>
+  <data name="TCE_InvalidAttestationParameterUnableToConvertToUnsignedInt" xml:space="preserve">
+    <value>Поставщик анклава указал недопустимые параметры аттестации для типа анклава "{0}". Произошла ошибка при преобразовании значения "{1}" параметра "{2}" в беззнаковое целое число. Сообщение об ошибке: {3}</value>
+  </data>
+  <data name="TCE_InvalidKeyStoreProviderName" xml:space="preserve">
+    <value>Недопустимое имя поставщика хранилища ключей: "{0}". Имя поставщика хранилища ключей должно указывать на поставщика хранилища ключей системы или на зарегистрированного пользовательского поставщика хранилища ключей. Допустимые имена поставщиков хранилища ключей системы: {1}. Допустимые (зарегистрированные в настоящее время) имена пользовательских поставщиков хранилища ключей: {2}. Проверьте сведения о поставщике хранилища ключей в определениях главного ключа столбца в базе данных, а также убедитесь, что все пользовательские поставщики хранилища ключей, которые используются в вашем приложении, зарегистрированы правильно.</value>
+  </data>
+  <data name="TCE_FailedToEncryptRegisterRulesBytePackage" xml:space="preserve">
+    <value>Внутренняя ошибка. Не удалось зашифровать пакет байтов для отправки в анклав. Сообщение об ошибке: {0} </value>
+  </data>
+  <data name="TCE_OffsetOutOfBounds" xml:space="preserve">
+    <value>Внутренняя ошибка. Не удалось сериализовать ключи для отправки в анклав. Начальное смещение, заданное аргументом "{0}" для метода {1}.{2}, выходит за допустимые пределы.</value>
+  </data>
+  <data name="TCE_InsufficientBuffer" xml:space="preserve">
+    <value>Внутренняя ошибка. В буфере, заданном аргументом "{0}" для метода "{1}.{2}", недостаточно места.</value>
+  </data>
+  <data name="TCE_ColumnEncryptionKeysNotFound" xml:space="preserve">
+    <value>Внутренняя ошибка. Не найдены ключи шифрования зашифрованного столбца при попытке отправить ключи в анклав.</value>
+  </data>
+  <data name="TCE_NullEnclaveSessionDuringQueryExecution" xml:space="preserve">
+    <value>Внутренняя ошибка. Сеанс анклава равен NULL во время выполнения запроса. Тип анклава — "{0}", а enclaveAttestationUrl — "{1}".</value>
+  </data>
+  <data name="TCE_NullEnclavePackageForEnclaveBasedQuery" xml:space="preserve">
+    <value>Внутренняя ошибка. Пакет анклава равен NULL во время выполнения запроса на основе анклава. Тип анклава — "{0}", а enclaveAttestationUrl — "{1}".</value>
+  </data>
+  <data name="TCE_AttestationInfoNotReturnedFromSQLServer" xml:space="preserve">
+    <value>SQL Server не вернул сведения об аттестации. Тип анклава — "{0}", а URL-адрес аттестации анклава — "{1}".</value>
+  </data>
+  <data name="TCE_NullArgumentInConstructorInternal" xml:space="preserve">
+    <value>Внутренняя ошибка. При создании объекта типа "{1}" указан аргумент, равный NULL: "{0}". "{0}" не может быть равен NULL.</value>
+  </data>
+  <data name="TCE_EmptyArgumentInConstructorInternal" xml:space="preserve">
+    <value>Внутренняя ошибка. Указан пустой аргумент "{0}" при создании объекта типа "{1}". "{0}" не может быть пустым.</value>
+  </data>
+  <data name="TCE_NullArgumentInternal" xml:space="preserve">
+    <value>Внутренняя ошибка. Аргумент "{0}" не может быть равен NULL при выполнении метода "{1}.{2}".</value>
+  </data>
+  <data name="TCE_EmptyArgumentInternal" xml:space="preserve">
+    <value>Внутренняя ошибка. Аргумент "{0}" не может быть пустым при выполнении метода "{1}.{2}".</value>
+  </data>
+  <data name="TCE_DbConnectionString_EnclaveAttestationUrl" xml:space="preserve">
+    <value>Указывает конечную точку службы аттестации анклава, которая будет использоваться для проверки того, допустим и безопасен ли анклав, настроенный в экземпляре SQL Server для вычислений в столбцах базы данных, зашифрованных с помощью постоянного шифрования.</value>
+  </data>
+  <data name="TCE_NoAttestationUrlSpecifiedForEnclaveBasedQuerySpDescribe" xml:space="preserve">
+    <value>Возникла ошибка при чтении набора результатов "{0}". Запрос требует вычислений на основе анклава, но в строке подключения не указан URL-адрес аттестации. Тип анклава — "{1}". </value>
+  </data>
+  <data name="TCE_NoAttestationUrlSpecifiedForEnclaveBasedQueryGeneratingEnclavePackage" xml:space="preserve">
+    <value>Возникла ошибка при создании пакета анклава. Запрос требует вычислений на основе анклава, но в строке подключения не указан URL-адрес аттестации. Тип анклава — "{0}". </value>
+  </data>
+  <data name="TCE_EnclaveTypeNullForEnclaveBasedQuery" xml:space="preserve">
+    <value>Внутренняя ошибка. При выполнении запроса, требующего вычислений анклава, из SQL Server получен пустой или равный NULL тип.</value>
+  </data>
+  <data name="TCE_AzureAttestationExtensionNotFound" xml:space="preserve">
+    <value>Протокол аттестации "AAS" требует Microsoft.Data.SqlClient.Extensions. Пакет Azure той же версии, что и Microsoft.Data.SqlClient. Добавьте или обновите ссылку на этот пакет либо укажите другой протокол аттестации в строке подключения.</value>
+  </data>
+  <data name="TCE_EnclaveProviderNotFound" xml:space="preserve">
+    <value>Не найден поставщик для анклава типа "{0}" и протокола аттестации "{1}". Укажите корректный протокол аттестации в строке подключения. </value>
+  </data>
+  <data name="TCE_NullEnclaveSessionReturnedFromProvider" xml:space="preserve">
+    <value>Не удалось связаться с анклавом. Сведения о сеансе анклава, равные NULL, получены от поставщика анклава. Тип анклава — "{0}", а URL-адрес аттестации анклава — "{1}".</value>
+  </data>
+  <data name="TCE_ParamInvalidForceColumnEncryptionSetting" xml:space="preserve">
+    <value>Не удается задать значение {0} для {3} "{1}", так как шифрование не включено для инструкции или процедуры "{2}".</value>
+  </data>
+  <data name="TCE_ParamUnExpectedEncryptionMetadata" xml:space="preserve">
+    <value>Не удается выполнить инструкцию или процедуру "{1}", так как для параметра {3} "{0}" было задано значение {2}, и база данных ожидает, что этот параметр будет отправлен в виде простого текста. Такая ситуация может возникнуть из-за ошибки конфигурации.</value>
+  </data>
+  <data name="TCE_NotSupportedByServer" xml:space="preserve">
+    <value>Используемый экземпляр {0} не поддерживает шифрование столбцов.</value>
+  </data>
+  <data name="TCE_EnclaveComputationsNotSupported" xml:space="preserve">
+    <value>Вы указали в строке подключения URL-адрес и протокол аттестации анклава, но используемый SQL Server не поддерживает вычисления на основе анклава — см. https://go.microsoft.com/fwlink/?linkid=2157649 для получения дополнительных сведений.</value>
+  </data>
+  <data name="TCE_AttestationURLNotSupported" xml:space="preserve">
+    <value>Вы указали URL-адрес аттестации анклава в строке подключения, но используемый SQL Server не поддерживает вычисления на основе анклава — см. https://go.microsoft.com/fwlink/?linkid=2157649 для получения дополнительных сведений.</value>
+  </data>
+  <data name="TCE_AttestationProtocolNotSupported" xml:space="preserve">
+    <value>Вы указали в строке подключения протокол аттестации, но используемый SQL Server не поддерживает вычисления на основе анклава — см. https://go.microsoft.com/fwlink/?linkid=2157649 для получения дополнительных сведений.</value>
+  </data>
+  <data name="TCE_EnclaveTypeNotReturned" xml:space="preserve">
+    <value>В строке подключения указан URL-адрес аттестации анклава, но SQL Server не вернул тип анклава. Убедитесь, что тип анклава правильно настроен в вашем экземпляре — см. https://go.microsoft.com/fwlink/?linkid=2157649 для получения дополнительных сведений.</value>
+  </data>
+  <data name="TCE_BatchedUpdateColumnEncryptionSettingMismatch" xml:space="preserve">
+    <value>Параметр {0} должен быть одинаковым для всех команд ({1}, {2}, {3}, {4}) при выполнении пакетных обновлений.</value>
+  </data>
+  <data name="TCE_StreamNotSupportOnEncryptedColumn" xml:space="preserve">
+    <value>Получение зашифрованного столбца "{0}" в виде {1} не поддерживается.</value>
+  </data>
+  <data name="TCE_SequentialAccessNotSupportedOnEncryptedColumn" xml:space="preserve">
+    <value>Получение зашифрованного столбца "{0}" с помощью {1} не поддерживается.</value>
+  </data>
+  <data name="TCE_CanOnlyCallOnce" xml:space="preserve">
+    <value>Невозможно задать поставщиков хранилища ключей более одного раза.</value>
+  </data>
+  <data name="TCE_NullCustomKeyStoreProviderDictionary" xml:space="preserve">
+    <value>Словарь поставщика хранилища ключей шифрования столбцов не может иметь значение Null. Ожидается значение, отличное от Null.</value>
+  </data>
+  <data name="TCE_InvalidCustomKeyStoreProviderName" xml:space="preserve">
+    <value>Недопустимое имя поставщика хранилища ключей "{0}". Префикс "{1}" зарезервирован для поставщиков хранилища ключей системы.</value>
+  </data>
+  <data name="TCE_NullProviderValue" xml:space="preserve">
+    <value>Указана пустая ссылка для поставщика хранилища ключей "{0}". Ожидается значение, отличное от Null.</value>
+  </data>
+  <data name="TCE_EmptyProviderName" xml:space="preserve">
+    <value>Указано недействительное имя поставщика хранилища ключей. Имена поставщиков хранилища ключей не могут иметь значение Null или быть пустыми.</value>
+  </data>
+  <data name="TCE_SqlCommand_ColumnEncryptionSetting" xml:space="preserve">
+    <value>Параметр шифрования столбца для команды. Переопределяет уровень подключения по умолчанию.</value>
+  </data>
+  <data name="TCE_DbConnectionString_ColumnEncryptionSetting" xml:space="preserve">
+    <value>Параметр шифрования столбца по умолчанию для всех команд подключения.</value>
+  </data>
+  <data name="TCE_SqlConnection_TrustedColumnMasterKeyPaths" xml:space="preserve">
+    <value>Объект словаря, содержащий имена серверов SQL Server и пути к их доверенным главным ключам столбцов.</value>
+  </data>
+  <data name="SQLROR_RecursiveRoutingNotSupported" xml:space="preserve">
+    <value>Произошло слишком много перенаправлений. Допустимое число перенаправлений для каждого входа: {0}.</value>
+  </data>
+  <data name="SQLROR_FailoverNotSupported" xml:space="preserve">
+    <value>Соединение с зеркальным экземпляром SQL Server с параметром ApplicationIntent, установленным в значение ReadOnly, не поддерживается.</value>
+  </data>
+  <data name="SQLROR_InvalidRoutingInfo" xml:space="preserve">
+    <value>Получены недопустимые данные маршрутизации.</value>
+  </data>
+  <data name="SQLROR_InvalidEnhancedRoutingInfo" xml:space="preserve">
+    <value>Получены недопустимые сведения расширенной маршрутизации.</value>
+  </data>
+  <data name="SQLROR_TimeoutAfterRoutingInfo" xml:space="preserve">
+    <value>Сервер предоставил сведения о маршрутизации, но время ожидания уже истекло.</value>
+  </data>
+  <data name="SQLCR_InvalidConnectRetryCountValue" xml:space="preserve">
+    <value>Недопустимое значение ConnectRetryCount (должно быть от 0 до 255).</value>
+  </data>
+  <data name="SQLCR_InvalidConnectRetryIntervalValue" xml:space="preserve">
+    <value>Недопустимое значение ConnectRetryInterval (должно быть от 1 до 60).</value>
+  </data>
+  <data name="SQLCR_NextAttemptWillExceedQueryTimeout" xml:space="preserve">
+    <value>Следующая попытка переподключения превысит время ожидания запроса. Переподключение прервано.</value>
+  </data>
+  <data name="SQLCR_EncryptionChanged" xml:space="preserve">
+    <value>Сервер не сохранил SSL-шифрование при попытке восстановления, восстановление соединения невозможно.</value>
+  </data>
+  <data name="SQLCR_TDSVersionNotPreserved" xml:space="preserve">
+    <value>Сервер не сохранил точную версию TDS клиента, запрошенную в ходе попытки восстановления. Восстановление соединения невозможно.</value>
+  </data>
+  <data name="SQLCR_AllAttemptsFailed" xml:space="preserve">
+    <value>Произошел разрыв подключения и восстановление невозможно. Драйвер клиента предпринял  один или несколько раз попытку восстановить подключение, но все они не удались. Увеличьте значение ConnectRetryCount, чтобы увеличить количество попыток восстановления.</value>
+  </data>
+  <data name="SQLCR_UnrecoverableServer" xml:space="preserve">
+    <value>Сервер считается подключение невосстанавливаемым. Попытки восстановления подключения не предпринимались.</value>
+  </data>
+  <data name="SQLCR_UnrecoverableClient" xml:space="preserve">
+    <value>Произошел разрыв подключения и восстановление невозможно. Драйвер клиента считается подключение невосстанавливаемым. Попытки восстановления подключения не предпринимались.</value>
+  </data>
+  <data name="SQLCR_NoCRAckAtReconnection" xml:space="preserve">
+    <value>Сервер не подтвердил попытку восстановления, восстановление соединения невозможно.</value>
+  </data>
+  <data name="DbConnectionString_VectorTypeSupport" xml:space="preserve">
+    <value>Уровень поддержки векторного типа для согласований с сервером.</value>
+  </data>
+  <data name="DbConnectionString_PoolBlockingPeriod" xml:space="preserve">
+    <value>Задает поведение периода блокировки для пула подключений.</value>
+  </data>
+  <data name="TCE_SqlConnection_ColumnEncryptionQueryMetadataCacheEnabled" xml:space="preserve">
+    <value>Определяет, включено ли кэширование метаданных запросов.</value>
+  </data>
+  <data name="TCE_SqlConnection_ColumnEncryptionKeyCacheTtl" xml:space="preserve">
+    <value>Определяет срок жизни записей в кэше ключа шифрования столбцов.</value>
+  </data>
+  <data name="SQL_Timeout_Execution" xml:space="preserve">
+    <value>Время ожидания выполнения истекло. Время ожидания истекло до завершения операции, или сервер не отвечает.</value>
+  </data>
+  <data name="AttestationTokenSignatureValidationFailed" xml:space="preserve">
+    <value>Проверка токена аттестации не пройдена. Подпись токена не соответствует вычисленной подписи на базе открытого ключа, полученного от конечной точки открытых ключей аттестации по адресу "{0}". Проверьте сопоставление DNS для конечной точки — дополнительные сведения см. на странице https://go.microsoft.com/fwlink/?linkid=2157649. Если оно верно, обратитесь в службу поддержки клиентов.</value>
+  </data>
+  <data name="EnclaveRetrySleepInSecondsValueException" xml:space="preserve">
+    <value>Произошла внутренняя ошибка при повторной попытке скачивания корневого сертификата HGS после сбоя начального запроса. Обратитесь в службу поддержки пользователей.</value>
+  </data>
+  <data name="EnclaveSessionInvalidationFailed" xml:space="preserve">
+    <value>Внутренняя ошибка. Не удалось сделать недействительным запрошенный сеанс анклава, так как он отсутствует в кэше. Обратитесь в службу поддержки пользователей.</value>
+  </data>
+  <data name="ExpiredAttestationToken" xml:space="preserve">
+    <value>Проверка токена аттестации не пройдена. Истек срок действия токена, полученного с SQL Server. Обратитесь в службу поддержки пользователей.</value>
+  </data>
+  <data name="FailToCreateEnclaveSession" xml:space="preserve">
+    <value>Не удалось создать сеанс анклава, так как сервер аттестации занят.</value>
+  </data>
+  <data name="FailToParseAttestationInfo" xml:space="preserve">
+    <value>Проверка сведений об аттестации не пройдена. Недопустимый формат сведений об аттестации. Обратитесь в службу поддержки пользователей. Сведения об ошибке: "{0}".</value>
+  </data>
+  <data name="FailToParseAttestationToken" xml:space="preserve">
+    <value>Проверка токена аттестации не пройдена. Недопустимый формат токена. Обратитесь в службу поддержки пользователей. Сведения об ошибке: "{0}".</value>
+  </data>
+  <data name="GetAttestationSigningCertificateFailedInvalidCertificate" xml:space="preserve">
+    <value>Служба аттестации вернула просроченный корневой сертификат HGS для URL-адреса аттестации "{0}". Проверьте корневой сертификат HGS, настроенный для вашего экземпляра HGS, — дополнительные сведения см. на странице https://go.microsoft.com/fwlink/?linkid=2160553.</value>
+  </data>
+  <data name="GetAttestationSigningCertificateRequestFailedFormat" xml:space="preserve">
+    <value>Полученный корневой сертификат HGS для URL-адреса аттестации "{0}" имеет недопустимый формат. Проверьте правильность URL-адреса аттестации и убедитесь, что сервер HGS подключен к сети и полностью инициализирован — дополнительные сведения см. на странице https://go.microsoft.com/fwlink/?linkid=2160553. Для получения дополнительной поддержки обратитесь в службу поддержки клиентов. Сведения об ошибке: "{1}".</value>
+  </data>
+  <data name="GetAttestationTokenSigningKeysFailed" xml:space="preserve">
+    <value>Проверка токена аттестации не пройдена. Не удается получить открытый ключ из конечной точки открытого ключа аттестации либо полученный ключ имеет недопустимый формат. Сведения об ошибке: "{0}".</value>
+  </data>
+  <data name="GetSharedSecretFailed" xml:space="preserve">
+    <value>Проверка подписи ключа Диффи-Хелмана анклава не пройдена. Обратитесь в службу поддержки пользователей.</value>
+  </data>
+  <data name="InvalidArgumentToBase64UrlDecoder" xml:space="preserve">
+    <value>Проверка токена аттестации не пройдена из-за ошибки при декодировании открытого ключа анклава, полученного с SQL Server. Обратитесь в службу поддержки пользователей.</value>
+  </data>
+  <data name="InvalidArgumentToSHA256" xml:space="preserve">
+    <value>Произошел сбой при проверке токена аттестации из-за ошибки при вычислении хэша открытого ключа анклава, полученного из SQL Server. Обратитесь в службу поддержки пользователей.</value>
+  </data>
+  <data name="InvalidAttestationToken" xml:space="preserve">
+    <value>Проверка токена аттестации не пройдена при проверке подписи. Исключение: "{0}".</value>
+  </data>
+  <data name="InvalidClaimInAttestationToken" xml:space="preserve">
+    <value>Проверка токена аттестации не пройдена. Утверждение "{0}" в токене имеет недопустимое значение "{1}". Проверьте политику аттестации — дополнительные сведения см. на странице https://go.microsoft.com/fwlink/?linkid=2157649. Если политика верна, обратитесь в службу поддержки клиентов.</value>
+  </data>
+  <data name="MissingClaimInAttestationToken" xml:space="preserve">
+    <value>Проверка токена аттестации не пройдена. В токене отсутствует утверждение "{0}". Проверьте политику аттестации — дополнительные сведения см. на странице https://go.microsoft.com/fwlink/?linkid=2157649. Если политика верна, обратитесь в службу поддержки клиентов.</value>
+  </data>
+  <data name="VerifyEnclaveDebuggable" xml:space="preserve">
+    <value>Не удалось проверить, работает ли анклав в рабочем режиме. Обратитесь в службу поддержки пользователей.</value>
+  </data>
+  <data name="VerifyEnclavePolicyFailedFormat" xml:space="preserve">
+    <value>Не удалось проверить политику анклава из-за различий между ожидаемым и фактическим значениями политики в свойстве "{0}". Фактическое: "{1}", ожидаемое: "{2}" — дополнительные сведения см. на странице https://go.microsoft.com/fwlink/?linkid=2160553.</value>
+  </data>
+  <data name="VerifyEnclaveReportFailed" xml:space="preserve">
+    <value>Проверка подписи отчета анклава не пройдена. Подпись отчета не соответствует подписи, вычисленной с помощью корневого сертификата HGS. Проверьте сопоставление DNS для конечной точки — см. https://go.microsoft.com/fwlink/?linkid=2160553 для получения дополнительных сведений. Если оно верно, обратитесь в службу поддержки пользователей.</value>
+  </data>
+  <data name="VerifyEnclaveKeyBindingFailed" xml:space="preserve">
+    <value>Аттестация анклава завершилась сбоем, так как подписанный отчет анклава не был привязан к открытому ключу анклава, использованному для установления сеанса. Открытый ключ анклава должен совпадать со значением, зафиксированным в подписанном отчете; подробнее см. по ссылке https://go.microsoft.com/fwlink/?linkid=2160553. Если это верно, обратитесь в службу поддержки клиентов.</value>
+  </data>
+  <data name="VerifyEnclaveReportFormatFailed" xml:space="preserve">
+    <value>Полученный с SQL Server отчет анклава имеет неправильный формат. Обратитесь в службу поддержки пользователей.</value>
+  </data>
+  <data name="VerifyHealthCertificateChainFormat" xml:space="preserve">
+    <value>Не удалось создать цепь доверия между отчетом о работоспособности узла анклава и корневым сертификатом HGS для URL-адреса аттестации "{0}" с состоянием: "{1}". Убедитесь, что URL-адрес аттестации совпадает с URL-адресом, настроенным на SQL Server — см. https://go.microsoft.com/fwlink/?linkid=2160553 для получения дополнительных сведений. Если клиент и SQL Server используют одну и ту же службу аттестации, обратитесь в службу поддержки пользователей.</value>
+  </data>
+  <data name="TCE_DbConnectionString_AttestationProtocol" xml:space="preserve">
+    <value>Указывает протокол аттестации для соответствующей службы аттестации анклава.</value>
+  </data>
+  <data name="TCE_DbConnectionString_IPAddressPreference" xml:space="preserve">
+    <value>Указывает параметр IP-адреса при подключении к экземплярам SQL Server.</value>
+  </data>
+  <data name="TCE_EnclaveTypeNotSupported" xml:space="preserve">
+    <value>Возвращаемый с сервера анклав типа "{0}" не поддерживается.</value>
+  </data>
+  <data name="TCE_AttestationProtocolNotSupportEnclaveType" xml:space="preserve">
+    <value>Не удалось инициализировать подключение. Протокол аттестации "{0}" не поддерживает анклав типа "{1}".</value>
+  </data>
+  <data name="TCE_AttestationProtocolNotSpecifiedForGeneratingEnclavePackage" xml:space="preserve">
+    <value>Возникла ошибка при создании пакета анклава. Запрос требует вычислений на основе анклава, но в строке подключения не указан протокол аттестации.</value>
+  </data>
+  <data name="SQLUDT_InvalidSize" xml:space="preserve">
+    <value>Размер пользовательского типа должен быть меньше {1}, текущий размер: {0}.</value>
+  </data>
+  <data name="SEC_ProtocolWarning" xml:space="preserve">
+    <value>Предупреждение системы безопасности: согласованный {0} является незащищенным протоколом и поддерживается только в целях обратной совместимости. Рекомендуемая версия протокола — TLS 1.2 или более поздняя.</value>
+  </data>
+  <data name="net_invalid_enum" xml:space="preserve">
+    <value>Указанное значение недействительно в перечислении '{0}'.</value>
+  </data>
+  <data name="SQL_BulkLoadInvalidOrderHint" xml:space="preserve">
+    <value>Задано недопустимое указание порядка столбцов.</value>
+  </data>
+  <data name="SQL_BulkLoadOrderHintDuplicateColumn" xml:space="preserve">
+    <value>Столбец "{0}" был указан несколько раз.</value>
+  </data>
+  <data name="SQL_BulkLoadOrderHintInvalidColumn" xml:space="preserve">
+    <value>Отсортированный столбец "{0}" недопустим в конечной таблице.</value>
+  </data>
+  <data name="SQL_BulkLoadUnspecifiedSortOrder" xml:space="preserve">
+    <value>Указание порядка столбцов не может иметь неопределенный порядок сортировки.</value>
+  </data>
+  <data name="SQL_UnsupportedAuthenticationSpecified" xml:space="preserve">
+    <value>Указан неподдерживаемый в этом контексте режим проверки подлинности: {0}</value>
+  </data>
+  <data name="SQL_SettingInteractiveWithCredential" xml:space="preserve">
+    <value>Невозможно использовать Authentication=Active Directory Interactive, если задано свойство Credential.</value>
+  </data>
+  <data name="SQL_SettingCredentialWithInteractive" xml:space="preserve">
+    <value>Не удается задать свойство Credential, если в строке подключения указано Authentication=Active Directory Interactive.</value>
+  </data>
+  <data name="SqlConnection_ServerProcessId" xml:space="preserve">
+    <value>Идентификатор серверного процесса (SPID) активного подключения.</value>
+  </data>
+  <data name="SQL_SettingCredentialWithDeviceFlow" xml:space="preserve">
+    <value>Не удается задать свойство Credential, если в строке подключения указано "Authentication=Active Directory Device Code Flow".</value>
+  </data>
+  <data name="SQL_SettingCredentialWithNonInteractive" xml:space="preserve">
+    <value>Невозможно задать свойство Credential, если в строке подключения указано "Authentication={0}".</value>
+  </data>
+  <data name="SQL_SettingDeviceFlowWithCredential" xml:space="preserve">
+    <value>Невозможно использовать ", если задано свойство Credential.</value>
+  </data>
+  <data name="SQL_SettingNonInteractiveWithCredential" xml:space="preserve">
+    <value>Невозможно использовать "Authentication={0}", если задано свойство Credential.</value>
+  </data>
+  <data name="SqlDependency_UnexpectedValueOnDeserialize" xml:space="preserve">
+    <value>Обнаружен непредвиденный тип при десериализации.</value>
+  </data>
+  <data name="SqlRetryLogic_InvalidRange" xml:space="preserve">
+    <value>Значение "{0}" выходит за пределы допустимого диапазона между {1} и {2}.</value>
+  </data>
+  <data name="SqlRetryLogic_RetryCanceled" xml:space="preserve">
+    <value>Повторная попытка номер {0} была отменена.</value>
+  </data>
+  <data name="SqlRetryLogic_RetryExceeded" xml:space="preserve">
+    <value>Превышено максимальное число повторных попыток ({0}).</value>
+  </data>
+  <data name="SqlRetryLogic_InvalidMinMaxPair" xml:space="preserve">
+    <value>"{0}" не меньше "{1}"; "{2}" не может быть больше "{3}".</value>
+  </data>
+  <data name="Arg_ArrayPlusOffTooSmall" xml:space="preserve">
+    <value>Длина конечного массива недостаточна для копирования всех элементов коллекции. Проверьте индекс и длину массива.</value>
+  </data>
+  <data name="Arg_RankMultiDimNotSupported" xml:space="preserve">
+    <value>Для запрашиваемого действия поддерживаются только одномерные массивы.</value>
+  </data>
+  <data name="ArgumentOutOfRange_NeedNonNegNum" xml:space="preserve">
+    <value>Требуется неотрицательное число.</value>
+  </data>
+  <data name="SQL_ParameterDirectionInvalidForOptimizedBinding" xml:space="preserve">
+    <value>У параметра "{0}" не может быть направления вывода или InputOutput, если EnableOptimizedParameterBinding включен в родительской команде.</value>
+  </data>
+  <data name="SQL_PrepareNotSupportedForOptimizedBinding" xml:space="preserve">
+    <value>Prepare не поддерживается, если включен EnableOptimizedParameterBinding. Создайте новый SqlCommand и установите для EnableOptimizedParameterBinding значение ЛОЖЬ до первого выполнения или выполните его без вызова Prepare.</value>
+  </data>
+  <data name="AAD_Token_Retrieving_Timeout" xml:space="preserve">
+    <value>Истекло время ожидания подключения при получении маркера доступа с помощью метода проверки подлинности "{0}". Последняя ошибка: {1}: {2}</value>
+  </data>
+  <data name="DbConnectionString_FailoverPartnerSPN" xml:space="preserve">
+    <value>Имя субъекта-службы (SPN) партнера по обеспечению отработки отказа.</value>
+  </data>
+  <data name="DbConnectionString_ServerSPN" xml:space="preserve">
+    <value>Имя субъекта-службы (SPN) сервера.</value>
+  </data>
+  <data name="SNI_PlatformNotSupportedNetFx" xml:space="preserve">
+    <value>Платформа "{0}" не поддерживается, если целью является .NET Framework.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenAndTokenCallback" xml:space="preserve">
+    <value>Если задано свойство AccessTokenCallback, свойство AccessToken задать не удастся.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenCallbackAndIntegratedSecurity" xml:space="preserve">
+    <value>Если ключевому слову строки подключения "Integrated Security" задано значение "true" или "SSPI", свойство "AccessTokenCallback" задать не удастся.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenProperties" xml:space="preserve">
+    <value>Не удается установить несколько свойств AccessToken, AccessTokenCallback или SspiContextProvider.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAuthenticationAndTokenCallback" xml:space="preserve">
+    <value>Если в строке подключения указан параметр "Authentication=Active Directory Default", свойство AccessTokenCallback задать не удастся.</value>
+  </data>
+  <data name="net_MethodNotImplementedException" xml:space="preserve">
+    <value>Этот метод в данном классе не реализован.</value>
+  </data>
+  <data name="SNI_IncorrectPhysicalConnectionType" xml:space="preserve">
+    <value>Неверный тип physicalConnection.</value>
+  </data>
+  <data name="SqlAppContextSwitchManager_InvalidValue" xml:space="preserve">
+    <value>Возникло исключение при попытке настроить параметр AppContext "{0}"={1}.</value>
+  </data>
+  <data name="SQL_GlobalizationInvariantModeRequiresLcid" xml:space="preserve">
+    <value>Если включен Globalization Invariant Mode, экземпляры SqlMetaData, описывающие символьные или текстовые типы, должны указывать LCID.</value>
+  </data>
+  <data name="SQL_GlobalizationInvariantModeNotSupported" xml:space="preserve">
+    <value>Инвариантный режим глобализации не поддерживается.</value>
+  </data>
+  <data name="SQL_NetworkLibraryNotSupported" xml:space="preserve">
+    <value>Ключевое слово "Библиотека сети" не поддерживается этой платформой. Вместо него используйте для параметра "Источник данных" префикс с требуемым протоколом ("tcp:" для TCP-подключения или "np:" для подключения к именованному каналу).</value>
+  </data>
+  <data name="SQL_SocketDidNotThrow" xml:space="preserve">
+    <value>Сокет не вызвал ожидаемый "{0}" с кодом ошибки "{1}".</value>
+  </data>
+  <data name="SQL_UnsupportedKeyword" xml:space="preserve">
+    <value>Ключевое слово "{0}" не поддерживается этой платформой.</value>
+  </data>
+  <data name="SQL_UnsupportedSysTxVersion" xml:space="preserve">
+    <value>Загруженная библиотека System.Transactions.dll не поддерживает глобальные транзакции.</value>
+  </data>
+  <data name="SqlFileStream_NotSupported" xml:space="preserve">
+    <value>SqlFileStream не поддерживается этой платформой.</value>
+  </data>
+  <data name="LocalDBNotSupported" xml:space="preserve">
+    <value>LocalDB не поддерживается этой платформой.</value>
+  </data>
+  <data name="SqlParameter_SourceColumnNullMapping" xml:space="preserve">
+    <value>При использовании в DataAdapter.Update значение параметра изменяется с DBNull.Value на (Int32)1 или (Int32)0, если определено.</value>
+  </data>
+  <data name="SQL_RemoteCertificateChainErrors" xml:space="preserve">
+    <value>Цепочка сертификатов не прошла проверку. Ошибки: "{0}".</value>
+  </data>
+  <data name="SQL_RemoteCertificateNameMismatch" xml:space="preserve">
+    <value>Несоответствие имени сертификата. Указанное имя "DataSource" или "HostNameInCertificate" не соответствует имени в сертификате.</value>
+  </data>
+  <data name="SQL_RemoteCertificateNotAvailable" xml:space="preserve">
+    <value>Сертификат недоступен при проверке сертификата.</value>
+  </data>
+  <data name="SQL_RemoteCertificateDoesNotMatchServerCertificate" xml:space="preserve">
+    <value>Сертификат, предоставленный сервером, не совпадает с сертификатом, указанным в параметре ServerCertificate.</value>
+  </data>
+  <data name="SQL_ServerCertificateFileLoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить или проанализировать файл сертификата, указанный параметром "ServerCertificate": "{0}".</value>
+  </data>
+  <data name="SQL_ServerCertificateNotAvailable" xml:space="preserve">
+    <value>Параметр "ServerCertificate" был указан, но сервер не представил сертификат, с которым можно было бы его сравнить.</value>
+  </data>
+  <data name="SQL_JsonDocumentNotSupportedOnColumnType" xml:space="preserve">
+    <value>Недопустимая попытка получить JsonDocument для столбца "{0}". JsonDocument поддерживается только для столбцов типа JSON.</value>
+  </data>
+  <data name="ArrayBufferWriterAdvancedTooFar" xml:space="preserve">
+    <value>Буфер расширен чрезмерно {0}</value>
+  </data>
+  <data name="ArrayBufferWriterMaximumSizeExceeded" xml:space="preserve">
+    <value>Превышен максимальный размер буфера: {0}</value>
+  </data>
+  <data name="ADP_NoSqlBatchCommandList" xml:space="preserve">
+    <value>Список SqlBatchCommand не инициализирован.</value>
+  </data>
+  <data name="SQL_VectorNotSupportedOnColumnType" xml:space="preserve">
+    <value>Недопустимая попытка получить векторные данные из столбца "{0}". Векторы поддерживаются только для столбцов векторного типа.</value>
+  </data>
+  <data name="SQL_VectorTypeNotSupported" xml:space="preserve">
+    <value>Неподдерживаемый тип вектора "{0}".</value>
+  </data>
+  <data name="ADP_NullOutputParameterValueForVector" xml:space="preserve">
+    <value>Значение null не поддерживается для выходного параметра "{0}" вектора SqlDbType.</value>
+  </data>
+  <data name="ADP_InvalidVectorHeader" xml:space="preserve">
+    <value>Получен недопустимый заголовок вектора.</value>
+  </data>
+  <data name="ADP_InvalidJsonStringForVector" xml:space="preserve">
+    <value>{0} Недопустимая строка JSON для вектора.</value>
+  </data>
+  <data name="SQL_ConnectionPoolNoEmptySlot" xml:space="preserve">
+    <value>Не удалось найти пустой слот в пуле подключений.</value>
+  </data>
+  <data name="SQL_ConnectionPoolReplaceConnectionFailed" xml:space="preserve">
+    <value>Не удалось заменить соединение, поскольку оно больше не находится в пуле соединений.</value>
+  </data>
+  <data name="SQL_ConnectionPoolShutDown" xml:space="preserve">
+    <value>Пул подключений отключен.</value>
+  </data>
+  <data name="SQL_Packet_RequiredLengthUnavailable" xml:space="preserve">
+    <value>Не удается получить RequiredLength, если hasDataLength равно false.</value>
+  </data>
+  <data name="SQL_Multiplexer_PartialPacketNotNull" xml:space="preserve">
+    <value>Частичный пакет не может быть отличным от значения null при настройке значения, отличного от null.</value>
+  </data>
+  <data name="SQL_Multiplexer_ConflictingConsumeModes" xml:space="preserve">
+    <value>MultiplexPackets не может возвращать одновременно consumePartialPacket и consumeInputDirectly.</value>
+  </data>
+  <data name="SQL_FailAsyncPendsEnabled" xml:space="preserve">
+    <value>Попытка отложить чтение при включенном тестовом обработчике асинхронных отложенных сбоев.</value>
+  </data>
+  <data name="SQL_PacketHashNullWithNonNullBuffer" xml:space="preserve">
+    <value>Обнаружено изменение пакета. Хэш равен null, но пакет содержит буфер, отличный от значения null.</value>
+  </data>
+  <data name="SQL_PacketHashMismatch" xml:space="preserve">
+    <value>Обнаружено изменение пакета. Хэш при создании пакета не совпадает с хэшем при проверке пакета.</value>
+  </data>
+  <data name="SQL_ActiveDirectoryInvalidStateTransition" xml:space="preserve">
+    <value>Не удается перейти из состояния "{0}" в "{1}".</value>
+  </data>
+  <data name="SQL_ActiveDirectoryUnsupportedState" xml:space="preserve">
+    <value>Неподдерживаемое состояние: "{0}".</value>
+  </data>
+  <data name="SQLCR_RetryMethodNullOrEmpty" xml:space="preserve">
+    <value>Не удалось создать объект SqlRetryLogicBaseProvider, так как значение retryMethod равно null или пусто.</value>
+  </data>
+  <data name="SQLCR_RetryMethodException" xml:space="preserve">
+    <value>Возникло исключение при выполнении метода "{0}.{1}()".</value>
+  </data>
+  <data name="SQLCR_ResolveMethodFailed" xml:space="preserve">
+    <value>Не удалось разрешить метод "{0}" из типа "{1}".</value>
+  </data>
+  <data name="SQLCR_InvalidReturnType" xml:space="preserve">
+    <value>Недопустимый тип возвращаемого значения; типом возвращаемого значения должен быть "{0}".</value>
+  </data>
+  <data name="SQLCR_InvalidRetryParameters" xml:space="preserve">
+    <value>Не удалось создать объект SqlRetryLogicBaseProvider из-за недопустимых параметров "{0}".{1}Функция должна содержать параметр типа "SqlRetryLogicOption".</value>
+  </data>
+  <data name="SQLCR_InvalidParameterNoDefault" xml:space="preserve">
+    <value>Не удалось создать объект SqlRetryLogicBaseProvider из-за недопустимых параметров retryMethod.{0}У параметра "{1} {2}" нет значения по умолчанию.</value>
+  </data>
+  <data name="SQLCR_SequenceMoreThanOneMatch" xml:space="preserve">
+    <value>Последовательность содержит более одного соответствующего элемента.</value>
+  </data>
+  <data name="SQLCR_SequenceNoMatch" xml:space="preserve">
+    <value>Последовательность не содержит соответствующий элемент.</value>
+  </data>
+  <data name="SQL_ObjectPoolNoCreateDelegate" xml:space="preserve">
+    <value>Выполнить аренду из пула можно только при наличии делегата onCreate.</value>
+  </data>
+  <data name="SQL_InvalidUdtSize" xml:space="preserve">
+    <value>У типа "{0}" недопустимый размер.</value>
+  </data>
+</root>

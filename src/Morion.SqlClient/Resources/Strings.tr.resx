@@ -1,0 +1,2232 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!--
+    Microsoft ResX Schema
+
+    Version 2.0
+
+    The primary goals of this format is to allow a simple XML format
+    that is mostly human readable. The generation and parsing of the
+    various data types are done through the TypeConverter classes
+    associated with the data types.
+
+    Example:
+
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+
+    There are any number of "resheader" rows that contain simple
+    name/value pairs.
+
+    Each data row contains a name, and value. The row also contains a
+    type or mimetype. Type corresponds to a .NET class that support
+    text/value conversion through the TypeConverter architecture.
+    Classes that don't support this are serialized and stored with the
+    mimetype set.
+
+    The mimetype is used for serialized objects, and tells the
+    ResXResourceReader how to depersist the object. This is currently not
+    extensible. For a given mimetype the value must be set accordingly:
+
+    Note - application/x-microsoft.net.object.binary.base64 is the format
+    that the ResXResourceWriter will generate, however the reader can
+    read any of the formats listed below.
+
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ADP_CollectionIndexInt32" xml:space="preserve">
+    <value>Bu {1} için geçersiz {0} dizini, Count={2}.</value>
+  </data>
+  <data name="ADP_CollectionIndexString" xml:space="preserve">
+    <value>{1} '{2}' içeren bir {0} bu {3} içinde değil.</value>
+  </data>
+  <data name="ADP_CollectionInvalidType" xml:space="preserve">
+    <value>{0}, yalnızca null olmayan {1} türündeki nesneleri kabul eder, {2} nesneleri kabul etmez.</value>
+  </data>
+  <data name="ADP_CollectionIsNotParent" xml:space="preserve">
+    <value>{0} zaten başka bir {1} içinde yer alıyor.</value>
+  </data>
+  <data name="ADP_CollectionNullValue" xml:space="preserve">
+    <value>{0}, yalnızca null olmayan {1} türündeki nesneleri kabul eder.</value>
+  </data>
+  <data name="ADP_CollectionRemoveInvalidObject" xml:space="preserve">
+    <value>Bu {1} içinde yer almayan bir {0} kaldırılmaya çalışıldı.</value>
+  </data>
+  <data name="ADP_ConnectionAlreadyOpen" xml:space="preserve">
+    <value>Bağlantı kapatılmadı. {0}</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg_Closed" xml:space="preserve">
+    <value>Bağlantının geçerli durumu: kapalı.</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg_Connecting" xml:space="preserve">
+    <value>Bağlantının geçerli durumu: bağlanıyor.</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg_Open" xml:space="preserve">
+    <value>Bağlantının geçerli durumu: açık.</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg_OpenExecuting" xml:space="preserve">
+    <value>Bağlantının geçerli durumu: yürütülüyor.</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg_OpenFetching" xml:space="preserve">
+    <value>Bağlantının geçerli durumu: getiriliyor.</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg" xml:space="preserve">
+    <value>Bağlantının geçerli durumu: {0}.</value>
+  </data>
+  <data name="ADP_ConnectionStringSyntax" xml:space="preserve">
+    <value>Başlatma dizesinin biçimi, {0} dizininde başlayan belirtime uygun değil.</value>
+  </data>
+  <data name="ADP_DataReaderClosed" xml:space="preserve">
+    <value>Okuyucu kapalıyken {0} öğesini çağırma girişimi geçersiz.</value>
+  </data>
+  <data name="ADP_EmptyString" xml:space="preserve">
+    <value>'{0}' parametresi için boş olmayan dize bekleniyor.</value>
+  </data>
+  <data name="ADP_InternalConnectionError" xml:space="preserve">
+    <value>İç DbConnection Hatası: {0}</value>
+  </data>
+  <data name="ADP_InvalidDataDirectory" xml:space="preserve">
+    <value>DataDirectory yerine geçecek olan bir dize değil.</value>
+  </data>
+  <data name="ADP_InvalidEnumerationValue" xml:space="preserve">
+    <value>{0} numaralandırma değeri {1} geçersiz.</value>
+  </data>
+  <data name="ADP_InvalidKey" xml:space="preserve">
+    <value>Anahtar sözcük geçersiz; bir veya daha fazla 'eksik karakter', 'denetim karakteri', 'başta veya sonda boşluk karakteri' veya 'başta noktalı virgül' içeriyor.</value>
+  </data>
+  <data name="ADP_InvalidOffsetValue" xml:space="preserve">
+    <value>Geçersiz parametre Uzaklık değeri '{0}'. Değer 0'dan büyük veya eşit olmalıdır.</value>
+  </data>
+  <data name="ADP_InvalidValue" xml:space="preserve">
+    <value>Değer, katıştırılmış null değerler (\u0000) içeriyor.</value>
+  </data>
+  <data name="ADP_InvalidXMLBadVersion" xml:space="preserve">
+    <value>Geçersiz Xml; yalnızca sürüm bir öğeleri ayrıştırılabilir.</value>
+  </data>
+  <data name="ADP_NoConnectionString" xml:space="preserve">
+    <value>ConnectionString özelliği başlatılmamış.</value>
+  </data>
+  <data name="ADP_NotAPermissionElement" xml:space="preserve">
+    <value>Verilen güvenlik öğesi, izin öğesi değil.</value>
+  </data>
+  <data name="ADP_OpenConnectionPropertySet" xml:space="preserve">
+    <value>'{0}' özelliğinin değiştirilmesine izin verilmiyor. {1}</value>
+  </data>
+  <data name="ADP_PendingAsyncOperation" xml:space="preserve">
+    <value>Devam eden zaman uyumsuz bir işlem varken başka bir işlem başlatılamaz.</value>
+  </data>
+  <data name="ADP_PermissionTypeMismatch" xml:space="preserve">
+    <value>Tür eşleşmiyor.</value>
+  </data>
+  <data name="ADP_PooledOpenTimeout" xml:space="preserve">
+    <value>Zaman aşımı süresi sona erdi.  Havuzdan bağlantı alınmadan zaman aşımı süresi doldu.  Bu durum, havuza alınmamış tüm bağlantılar kullanımda olduğundan ve havuz boyutu üst sınırına ulaşıldığından olabilir.</value>
+  </data>
+  <data name="ADP_IsolationLevelResetTimeout" xml:space="preserve">
+    <value>Zaman aşımı süresi doldu.  Havuza alınan bağlantının işlem yalıtım düzeyi sıfırlanmadan önce bağlantı zaman aşımı süresi doldu.</value>
+  </data>
+  <data name="ADP_NonPooledOpenTimeout" xml:space="preserve">
+    <value>Bağlantı açılmaya çalışılırken zaman aşımı oluştu.  Bağlantı açılmaya çalışılırken geçen süre aşıldı.  Bu, aynı anda çok fazla sayıda havuza alınmamış bağlantı denemesi nedeniyle oluşmuş olabilir.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfSecureAndClearCredential" xml:space="preserve">
+    <value>UserID, UID, Password veya PWD bağlantı dizesi anahtar sözcükleriyle Credential kullanılamaz.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfSecureCredentialAndIntegratedSecurity" xml:space="preserve">
+    <value>Integrated Security anahtar sözcüğüyle Credential kullanılamaz.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenAndUserIDPassword" xml:space="preserve">
+    <value>'UserID', 'UID', 'Password' veya 'PWD' bağlantı dizesinde belirtilmişse AccessToken özelliği ayarlanamaz.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenAndIntegratedSecurity" xml:space="preserve">
+    <value>'Integrated Security' bağlantı dizesi anahtar sözcüğü 'true' veya 'SSPI' olarak ayarlanmışsa AccessToken özelliği ayarlanamaz.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenAndCredential" xml:space="preserve">
+    <value>Credential özelliği zaten ayarlanmışsa AccessToken özelliği ayarlanamaz.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfCredentialAndAccessToken" xml:space="preserve">
+    <value>AccessToken özelliği zaten ayarlanmışsa Credential özelliği ayarlanamaz.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenAndAuthentication" xml:space="preserve">
+    <value>'Authentication' bağlantı dizesinde belirtilmişse AccessToken özelliği ayarlanamaz.</value>
+  </data>
+  <data name="ADP_MustBeReadOnly" xml:space="preserve">
+    <value>{0} salt okunur olarak işaretlenmelidir.</value>
+  </data>
+  <data name="DataCategory_Data" xml:space="preserve">
+    <value>Veri</value>
+  </data>
+  <data name="DataCategory_Update" xml:space="preserve">
+    <value>Güncelleştir</value>
+  </data>
+  <data name="DbCommand_CommandTimeout" xml:space="preserve">
+    <value>Komutun yürütülmesi için beklenecek süre.</value>
+  </data>
+  <data name="DbConnection_State" xml:space="preserve">
+    <value>Bağlantının açık ya da kapalı olduğunu gösteren ConnectionState.</value>
+  </data>
+  <data name="MDF_QueryFailed" xml:space="preserve">
+    <value>SQL sorgusu yürütülemediğinden '{0}' koleksiyonu oluşturulamıyor. Ayrıntılar için iç özel duruma bakın.</value>
+  </data>
+  <data name="MDF_TooManyRestrictions" xml:space="preserve">
+    <value>İstenen şemanın ('{0}') desteklediğinden daha çok kısıtlama sağlandı.</value>
+  </data>
+  <data name="MDF_UndefinedCollection" xml:space="preserve">
+    <value>İstenen koleksiyon ({0}) tanımlı değil.</value>
+  </data>
+  <data name="MDF_UndefinedPopulationMechanism" xml:space="preserve">
+    <value>Topluluk mekanizması '{0}' tanımlı değil.</value>
+  </data>
+  <data name="MDF_UnsupportedVersion" xml:space="preserve">
+    <value>İstenen ({0}) koleksiyonu, sağlayıcının bu sürümü tarafından desteklenmiyor.</value>
+  </data>
+  <data name="MDF_MissingRestrictionRow" xml:space="preserve">
+    <value>Kısıtlamalar koleksiyonunda kendisiyle eşleşen bir satır olmayan bir kısıtlama var.</value>
+  </data>
+  <data name="MDF_NoColumns" xml:space="preserve">
+    <value>Şema tablosunda hiç sütun yok.</value>
+  </data>
+  <data name="MDF_UnableToBuildCollection" xml:space="preserve">
+    <value>'{0}' şema koleksiyonu oluşturulamadı;</value>
+  </data>
+  <data name="MDF_AmbiguousCollectionName" xml:space="preserve">
+    <value>'{0}' koleksiyon adı, adı aynı olup farklı büyük/küçük harf biçimine sahip en az iki koleksiyonla eşleşiyor, ancak hiçbiriyle tam olarak eşleşmiyor.</value>
+  </data>
+  <data name="MDF_CollectionNameISNotUnique" xml:space="preserve">
+    <value>'{0}' adında birden çok koleksiyon var.</value>
+  </data>
+  <data name="MDF_DataTableDoesNotExist" xml:space="preserve">
+    <value>Meta veri XML’inde '{0}' koleksiyonu eksik.</value>
+  </data>
+  <data name="MDF_InvalidXmlInvalidValue" xml:space="preserve">
+    <value>Meta veri XML’i geçersiz. {0} koleksiyonunun {1} sütunu boş olmayan bir dize içermeli.</value>
+  </data>
+  <data name="DataCategory_Fill" xml:space="preserve">
+    <value>Doldur</value>
+  </data>
+  <data name="DataCategory_InfoMessage" xml:space="preserve">
+    <value>Bilgiİletisi</value>
+  </data>
+  <data name="DataCategory_StatementCompleted" xml:space="preserve">
+    <value>StatementCompleted</value>
+  </data>
+  <data name="DataCategory_Notification" xml:space="preserve">
+    <value>Bildirim</value>
+  </data>
+  <data name="DataCategory_Xml" xml:space="preserve">
+    <value>XML</value>
+  </data>
+  <data name="DataCategory_Advanced" xml:space="preserve">
+    <value>Gelişmiş</value>
+  </data>
+  <data name="DataCategory_Context" xml:space="preserve">
+    <value>Bağlam</value>
+  </data>
+  <data name="DataCategory_Initialization" xml:space="preserve">
+    <value>Başlatma</value>
+  </data>
+  <data name="DataCategory_Pooling" xml:space="preserve">
+    <value>Biriktirme</value>
+  </data>
+  <data name="DataCategory_Security" xml:space="preserve">
+    <value>Güvenlik</value>
+  </data>
+  <data name="DataCategory_Source" xml:space="preserve">
+    <value>Kaynak</value>
+  </data>
+  <data name="DataCategory_Replication" xml:space="preserve">
+    <value>Çoğaltma</value>
+  </data>
+  <data name="DataCategory_ConnectionResiliency" xml:space="preserve">
+    <value>Bağlantı Dayanıklılığı</value>
+  </data>
+  <data name="Data_InvalidOffsetLength" xml:space="preserve">
+    <value>Uzaklık ve uzunluk dizi sınırlarının dışında yada sayı, dizinden kaynak koleksiyonun sonuna kadar olan öğelerin sayısından daha büyük.</value>
+  </data>
+  <data name="SqlConvert_ConvertFailed" xml:space="preserve">
+    <value>'{0}' türündeki nesne '{1}' türündeki nesneye dönüştürülemiyor.</value>
+  </data>
+  <data name="ADP_SingleValuedProperty" xml:space="preserve">
+    <value>'{0}' özelliği için yalnızca '{1}' değeri kabul edilebilir.</value>
+  </data>
+  <data name="ADP_DoubleValuedProperty" xml:space="preserve">
+    <value>'{0}' özelliği için '{1}' veya '{2}' değeri kabul edilebilir.</value>
+  </data>
+  <data name="ADP_InvalidPrefixSuffix" xml:space="preserve">
+    <value>Belirtilen QuotePrefix ve QuoteSuffix değerleri eşleşmiyor.</value>
+  </data>
+  <data name="ADP_InvalidArgumentLength" xml:space="preserve">
+    <value>'{0}' bağımsız değişkeninin uzunluğu, bu değişkenin '{1}' sınırını aştı.</value>
+  </data>
+  <data name="ADP_InvalidConnectionOptionValue" xml:space="preserve">
+    <value>'{0}' anahtarı için geçersiz değer.</value>
+  </data>
+  <data name="ADP_MissingConnectionOptionValue" xml:space="preserve">
+    <value>'{0}' anahtarının kullanımı için '{1}' anahtarının olması gerekir.</value>
+  </data>
+  <data name="ADP_InvalidConnectionOptionValueLength" xml:space="preserve">
+    <value>'{0}' anahtarına ait değerin uzunluğu, anahtarın '{1}' sınırını aştı.</value>
+  </data>
+  <data name="ADP_KeywordNotSupported" xml:space="preserve">
+    <value>Anahtar sözcük desteklenmiyor: '{0}'.</value>
+  </data>
+  <data name="ADP_InternalProviderError" xml:space="preserve">
+    <value>Dahili .NET Framework Veri Sağlayıcısı hatası {0}.</value>
+  </data>
+  <data name="ADP_InvalidMultipartName" xml:space="preserve">
+    <value>{0} "{1}".</value>
+  </data>
+  <data name="ADP_InvalidMultipartNameQuoteUsage" xml:space="preserve">
+    <value>{0} "{1}", tırnak işaretlerinin yanlış kullanımı.</value>
+  </data>
+  <data name="ADP_InvalidMultipartNameToManyParts" xml:space="preserve">
+    <value>{0} "{1}", geçerli "{2}" sınırı yetersiz.</value>
+  </data>
+  <data name="SQL_BulkCopyDestinationTableName" xml:space="preserve">
+    <value>SqlBulkCopy.DestinationTableName geçersiz bir çok parçalı ad olduğundan SqlBulkCopy.WriteToServer başarısız oldu</value>
+  </data>
+  <data name="SQL_TDSParserTableName" xml:space="preserve">
+    <value>Geçersiz bir çok parçalı ad nedeniyle SQL Server sonuçları işlenemedi</value>
+  </data>
+  <data name="SQL_UDTTypeName" xml:space="preserve">
+    <value>SqlParameter.UdtTypeName geçersiz bir çok parçalı ad</value>
+  </data>
+  <data name="SQL_TypeName" xml:space="preserve">
+    <value>SqlParameter.TypeName, geçersiz bir çok parçalı ad</value>
+  </data>
+  <data name="SQL_SqlCommandCommandText" xml:space="preserve">
+    <value>SqlCommand.CommandText özelliğinin değeri, geçersiz çoklu bir ad olduğundan SqlCommand.DeriveParameters başarısız oldu</value>
+  </data>
+  <data name="SQLMSF_FailoverPartnerNotSupported" xml:space="preserve">
+    <value>MultiSubnetFailover bağlantı seçeneğiyle yansıtılmış bir SQL Server örneğine bağlanma desteklenmiyor.</value>
+  </data>
+  <data name="ADP_NotSupportedEnumerationValue" xml:space="preserve">
+    <value>{0} numaralandırma değeri {1}, {2} metodu tarafından desteklenmiyor.</value>
+  </data>
+  <data name="SQL_NotSupportedEnumerationValue" xml:space="preserve">
+    <value>{0} numaralandırma değeri, {1}, .NET Framework SqlClient Veri Sağlayıcısı tarafından desteklenmiyor.</value>
+  </data>
+  <data name="ADP_CommandTextRequired" xml:space="preserve">
+    <value>{0}: CommandText özelliği başlatılmamış</value>
+  </data>
+  <data name="ADP_ConnectionRequired" xml:space="preserve">
+    <value>{0}: Connection özelliği başlatılmamış.</value>
+  </data>
+  <data name="ADP_OpenConnectionRequired" xml:space="preserve">
+    <value>{0} için açık ve kullanılabilen bir Connection gerekiyor. {1}</value>
+  </data>
+  <data name="ADP_NoStoredProcedureExists" xml:space="preserve">
+    <value>'{0}' saklı yordamı yok.</value>
+  </data>
+  <data name="ADP_TransactionConnectionMismatch" xml:space="preserve">
+    <value>İşlem geçerli bağlantıyla ilişkili değil veya tamamlanmış.</value>
+  </data>
+  <data name="ADP_TransactionCompletedButNotDisposed" xml:space="preserve">
+    <value>Geçerli bağlantıyla ilişkili işlem tamamlandı, ancak atılmadı.  Bağlantının SQL deyimlerini yürütmek için kullanılabilmesi için işlemin atılması gerekiyor.</value>
+  </data>
+  <data name="ADP_TransactionRequired" xml:space="preserve">
+    <value>{0}, komuta atanan bağlantı bekleyen bir yerel işlemde olduğunda komutun bir işleme sahip olmasını gerektirir.  Komuta ait Transaction özelliği başlatılmadı.</value>
+  </data>
+  <data name="ADP_OpenReaderExists" xml:space="preserve">
+    <value>Bu {0} ile ilişkili, öncelikle kapatılması gereken açık bir DataReader zaten var.</value>
+  </data>
+  <data name="ADP_DeriveParametersNotSupported" xml:space="preserve">
+    <value>{0} DeriveParameters yalnızca CommandType.StoredProcedure'ı destekler, CommandType.{1} desteklemez.</value>
+  </data>
+  <data name="ADP_CalledTwice" xml:space="preserve">
+    <value>Aynı yürütme işlemi için '{0}' metodu birden fazla kez çağrılamaz.</value>
+  </data>
+  <data name="ADP_InvalidCommandTimeout" xml:space="preserve">
+    <value>CommandTimeout değeri {0} geçersiz; değer &gt;= 0 olmalı.</value>
+  </data>
+  <data name="ADP_UninitializedParameterSize" xml:space="preserve">
+    <value>{1}[{0}]: Size özelliğinin 0 olan boyutu geçersiz.</value>
+  </data>
+  <data name="ADP_PrepareParameterType" xml:space="preserve">
+    <value>{0}.Prepare metodu, tüm parametrelerin açıkça ayarlanmış türe sahip olmalarını gerektirir.</value>
+  </data>
+  <data name="ADP_PrepareParameterSize" xml:space="preserve">
+    <value>{0}.Prepare metodu, değişken uzunluktaki tüm parametrelerin açıkça ayarlanmış, sıfırı olmayan bir Size sahibi olmalarını gerektirir.</value>
+  </data>
+  <data name="ADP_PrepareParameterScale" xml:space="preserve">
+    <value>{0}.Prepare metodu, '{1}' türü parametrelerin açıkça ayarlanmış Precision ve Scale sahibi olmasını gerektirir.</value>
+  </data>
+  <data name="ADP_MismatchedAsyncResult" xml:space="preserve">
+    <value>asyncResult için eşleşmeyen bitiş metot çağrısı.  {0} çağrısı bekleniyordu ancak bunun yerine {1} arandı.</value>
+  </data>
+  <data name="ADP_ClosedConnectionError" xml:space="preserve">
+    <value>Geçersiz işlem. Bağlantı kapalı.</value>
+  </data>
+  <data name="ADP_LocalTransactionPresent" xml:space="preserve">
+    <value>Bağlantı üzerinde devam eden yerel bir işlem olduğundan işleme kaydedilemiyor.  Yerel işlemi bitirip yeniden deneyin.</value>
+  </data>
+  <data name="ADP_TransactionPresent" xml:space="preserve">
+    <value>Bağlantıda şu anda kayıtlı işlem var.  Geçerli işlemi bitirip yeniden deneyin.</value>
+  </data>
+  <data name="ADP_EmptyDatabaseName" xml:space="preserve">
+    <value>Veritabanı null, boş dize veya boşluk karakterlerinden oluşan dize olamaz.</value>
+  </data>
+  <data name="ADP_InvalidSourceBufferIndex" xml:space="preserve">
+    <value>Geçersiz kaynak arabellek (boyutu {0}) uzaklığı: {1}.</value>
+  </data>
+  <data name="ADP_InvalidDestinationBufferIndex" xml:space="preserve">
+    <value>Geçersiz hedef arabellek (boyutu {0}) uzaklığı: {1}</value>
+  </data>
+  <data name="ADP_StreamClosed" xml:space="preserve">
+    <value>Akış kapalıyken geçersiz {0} girişimi.</value>
+  </data>
+  <data name="ADP_InvalidSeekOrigin" xml:space="preserve">
+    <value>Belirtilen SeekOrigin değeri geçersiz.</value>
+  </data>
+  <data name="ADP_NonSequentialColumnAccess" xml:space="preserve">
+    <value>'{0}' sütun sıra değerini okuma girişimi geçersiz.  CommandBehavior.SequentialAccess ile yalnızca '{1}' veya daha büyük bir sıra değerini okuyabilirsiniz.</value>
+  </data>
+  <data name="ADP_InvalidDataType" xml:space="preserve">
+    <value>{0} parametre veri türü geçersiz.</value>
+  </data>
+  <data name="ADP_UnknownDataType" xml:space="preserve">
+    <value>{0} nesne türüyle, bilinen bir yönetilen sağlayıcı yerel türü arasında eşleme yok.</value>
+  </data>
+  <data name="ADP_UnknownDataTypeCode" xml:space="preserve">
+    <value>{1} Türü tarafından döndürülen bilinmeyen bir {0} TypeCode'u işlenemiyor.</value>
+  </data>
+  <data name="ADP_DbTypeNotSupported" xml:space="preserve">
+    <value>{0} DbType'tan bilinen bir {1} öğesine herhangi bir eşleme yok.</value>
+  </data>
+  <data name="ADP_VersionDoesNotSupportDataType" xml:space="preserve">
+    <value>Kullanılan SQL Server sürümü '{0}' veri türünü desteklemiyor.</value>
+  </data>
+  <data name="ADP_ParameterValueOutOfRange" xml:space="preserve">
+    <value>'{0}' parametre değeri aralık dışı.</value>
+  </data>
+  <data name="ADP_BadParameterName" xml:space="preserve">
+    <value>Belirtilen parametre adı '{0}' geçerli değil.</value>
+  </data>
+  <data name="ADP_InvalidSizeValue" xml:space="preserve">
+    <value>Parametre Size değeri '{0}' geçersiz. Değer 0'dan büyük veya eşit olmalıdır.</value>
+  </data>
+  <data name="ADP_NegativeParameter" xml:space="preserve">
+    <value>'{0}' bağımsız değişkeni için değer geçersiz. Değer 0'dan büyük veya eşit olmalıdır.</value>
+  </data>
+  <data name="ADP_InvalidMetaDataValue" xml:space="preserve">
+    <value>Bu meta verileri için geçersiz değer.</value>
+  </data>
+  <data name="ADP_ParameterConversionFailed" xml:space="preserve">
+    <value>{0} olan parametre değeri {1} değerine dönüştürülemedi.</value>
+  </data>
+  <data name="ADP_ParallelTransactionsNotSupported" xml:space="preserve">
+    <value>{0}, paralel işlemleri desteklemiyor.</value>
+  </data>
+  <data name="ADP_TransactionZombied" xml:space="preserve">
+    <value>Bu {0} tamamlandı; artık kullanılabilir değil.</value>
+  </data>
+  <data name="ADP_InvalidDataLength2" xml:space="preserve">
+    <value>Belirtilen uzunluk '{0}', aralık dışında.</value>
+  </data>
+  <data name="ADP_NonSeqByteAccess" xml:space="preserve">
+    <value>dataIndex '{0}' için geçersiz {2} denemesi.  CommandBehavior.SequentialAccess ile yalnızca '{1}' veya daha büyük bir dataIndex değerini okuyabilirsiniz.</value>
+  </data>
+  <data name="ADP_InvalidMinMaxPoolSizeValues" xml:space="preserve">
+    <value>Geçersiz en küçük ve en büyük havuz boyutu değerleri, en küçük havuz boyutu, en büyük havuz boyutundan büyük olamaz.</value>
+  </data>
+  <data name="SQL_CannotGetDTCAddress" xml:space="preserve">
+    <value>Sunucu için dağıtılmış işlem düzenleyicisinin adresi sunucudan alınamıyor.  DTC sunucuda etkin mi?</value>
+  </data>
+  <data name="SQL_InvalidPacketSizeValue" xml:space="preserve">
+    <value>Geçersiz 'Paket Boyutu'.  Değer &gt;= 512 ve &lt;= 32768 bir tamsayı olmalıdır.</value>
+  </data>
+  <data name="SQL_NullEmptyTransactionName" xml:space="preserve">
+    <value>Geçersiz işlem veya işlem içinde kaydedilecek nokta için geçersiz ad.</value>
+  </data>
+  <data name="SQL_UserInstanceFailoverNotCompatible" xml:space="preserve">
+    <value>Kullanıcı Örneği ve Yük Devretme uyumlu seçenekler değil.  Lütfen bağlantı dizesinde ikisinden yalnızca birini seçin.</value>
+  </data>
+  <data name="SQL_AuthenticationAndIntegratedSecurity" xml:space="preserve">
+    <value>'Integrated Security' ile 'Authentication' kullanılamıyor.</value>
+  </data>
+  <data name="SQL_IntegratedWithPassword" xml:space="preserve">
+    <value>'Password' veya 'PWD' bağlantı dizesi anahtar sözcükleriyle 'Authentication=Active Directory Integrated' kullanılamaz.</value>
+  </data>
+  <data name="SQL_InteractiveWithPassword" xml:space="preserve">
+    <value>'Password' veya 'PWD' bağlantı dizesi anahtar sözcükleriyle 'Authentication=Active Directory Interactive' kullanılamaz.</value>
+  </data>
+  <data name="SQL_DeviceFlowWithUsernamePassword" xml:space="preserve">
+    <value>'Authentication=Active Directory Device Code Flow', 'User ID', 'UID', 'Password' veya 'PWD' bağlantı dizesi anahtar sözcükleriyle birlikte kullanılamaz.</value>
+  </data>
+  <data name="SQL_NonInteractiveWithPassword" xml:space="preserve">
+    <value>'Authentication={0}', 'Password' veya 'PWD' bağlantı dizesi anahtar sözcükleriyle birlikte kullanılamaz.</value>
+  </data>
+  <data name="SQL_SettingIntegratedWithCredential" xml:space="preserve">
+    <value>Credential özelliği ayarlandıysa 'Authentication=Active Directory Integrated' kullanılamaz.</value>
+  </data>
+  <data name="SQL_SettingCredentialWithIntegrated" xml:space="preserve">
+    <value>Bağlantı dizesinde 'Authentication=Active Directory Integrated' belirtildiyse, Credential özelliği ayarlanamaz.</value>
+  </data>
+  <data name="SQL_EncryptionNotSupportedByClient" xml:space="preserve">
+    <value>Bağlanmaya çalıştığınız SQL Server örneği şifreleme gerektiriyor, ancak bu makine şifrelemeyi desteklemiyor.</value>
+  </data>
+  <data name="SQL_EncryptionNotSupportedByServer" xml:space="preserve">
+    <value>Bağlanmaya çalıştığınız SQL Server örneği şifrelemeyi desteklemiyor.</value>
+  </data>
+  <data name="SQL_InvalidSQLServerVersionUnknown" xml:space="preserve">
+    <value>Desteklenmeyen SQL Server sürümü.  .NET Framework SqlClient Veri Sağlayıcısı yalnızca SQL Server sürüm 7.0 ve üstü ile kullanılabilir.</value>
+  </data>
+  <data name="SQL_CannotModifyPropertyAsyncOperationInProgress" xml:space="preserve">
+    <value>Zaman uyumsuz işlem yürütülürken {0} değiştirilemez.</value>
+  </data>
+  <data name="SQL_ConnectTimeout" xml:space="preserve">
+    <value>Bağlantı denemesi zaman aşımına uğradı.</value>
+  </data>
+  <data name="SQL_InstanceFailure" xml:space="preserve">
+    <value>Örnek hatası.</value>
+  </data>
+  <data name="SQL_CredentialsNotProvided" xml:space="preserve">
+    <value>'Authentication={0}' ise, Credential veya hem 'User ID' hem de 'Password' (ya da 'UID' ve 'PWD') bağlantı dizesi anahtar sözcükleri belirtilmelidir.</value>
+  </data>
+  <data name="SQL_ChangePasswordArgumentMissing" xml:space="preserve">
+    <value>'{0}' bağımsız değişkeni null veya boş olmamalı.</value>
+  </data>
+  <data name="SQL_ChangePasswordConflictsWithSSPI" xml:space="preserve">
+    <value>ChangePassword, yalnızca SQL kimlik doğrulamayla kullanılabilir, tümleşik güvenlikle kullanılamaz.</value>
+  </data>
+  <data name="SQL_ChangePasswordUseOfUnallowedKey" xml:space="preserve">
+    <value>'{0}' anahtar sözcüğü, ChangePassword'e yönelik connectionString bağımsız değişkeninde belirtilmemeli.</value>
+  </data>
+  <data name="SQL_UnknownSysTxIsolationLevel" xml:space="preserve">
+    <value>Tanınmayan System.Transactions.IsolationLevel numaralandırma değeri: {0}.</value>
+  </data>
+  <data name="SQL_InvalidPartnerConfiguration" xml:space="preserve">
+    <value>Sunucu {0}, veritabanı {1} veritabanı yansıtma için yapılandırılmadı.</value>
+  </data>
+  <data name="SQL_MarsUnsupportedOnConnection" xml:space="preserve">
+    <value>Bağlantı, MultipleActiveResultSets'i desteklemiyor.</value>
+  </data>
+  <data name="SQL_MSALFailure" xml:space="preserve">
+    <value>{0} kullanıcısının kimliği, Active Directory’de doğrulanamadı (Authentication={1}).</value>
+  </data>
+  <data name="SQL_MSALInnerException" xml:space="preserve">
+    <value>Hata kodu 0x{0}</value>
+  </data>
+  <data name="SQL_NonLocalSSEInstance" xml:space="preserve">
+    <value>SSE Örneği yeniden yönlendirmesi, yerel olmayan kullanıcı örnekleri için desteklenmiyor.</value>
+  </data>
+  <data name="SQL_CannotFindAuthProvider" xml:space="preserve">
+    <value>'{0}' için kimlik doğrulama sağlayıcısı bulunamıyor.</value>
+  </data>
+  <data name="SQL_CannotFindActiveDirectoryAuthProvider" xml:space="preserve">
+    <value>'{0}' için kimlik doğrulaması sağlayıcısı bulunamıyor. SqlAuthenticationProvider.SetProvider ile bir sağlayıcı kaydedin veya otomatik keşif etkinleştirilmiş uyumlu bir 'Microsoft.Data.SqlClient.Extensions.Azure' NuGet paketi kullanın. Otomatik keşif, yayımlama sırasında devre dışı bırakıldığında kullanılamaz. Kırpılmış JIT uygulamaları, korunan yansıma sözleşmeleri gerektirir; NativeAOT uygulamaları, yayımlama zamanında yansıtıcı önyükleme yollarını devre dışı bırakmalı ve sağlayıcıları açıkça kaydetmelisiniz. Yapılandırma veya Azure uzantısının yüklenmesiyle ilgili hatalar için Microsoft.Data.SqlClient.EventSource izlemelerini (Bilgi düzeyi, 0x2 izleme anahtar sözcüğü) denetleyin.</value>
+  </data>
+  <data name="SQL_ParameterCannotBeEmpty" xml:space="preserve">
+    <value>'{0}' parametresi null veya boş olamaz.</value>
+  </data>
+  <data name="SQL_PendingBeginXXXExists" xml:space="preserve">
+    <value>Beklemedeki zaman uyumsuz bir işlem sürdüğünden, komutun yürütülmesine devam edilemiyor.</value>
+  </data>
+  <data name="SQL_NonXmlResult" xml:space="preserve">
+    <value>ExecuteXmlReader'a geçersiz komut gönderildi.  Komut bir Xml sonucu döndürmelidir.</value>
+  </data>
+  <data name="SQL_InvalidUdt3PartNameFormat" xml:space="preserve">
+    <value>UdtTypeName için geçersiz 3 parçalı ad biçimi.</value>
+  </data>
+  <data name="SQL_InvalidParameterTypeNameFormat" xml:space="preserve">
+    <value>TypeName'in 3 parçalı ad biçimi geçersiz.</value>
+  </data>
+  <data name="SQL_InvalidParameterNameLength" xml:space="preserve">
+    <value>'{0}' parametresinin uzunluğu, 128 karakter sınırını aşıyor.</value>
+  </data>
+  <data name="SQL_PrecisionValueOutOfRange" xml:space="preserve">
+    <value>Kesinlik değeri '{0}', ya 0'dan küçük ya da izin verilen en fazla kesinlik olan 38'den büyük.</value>
+  </data>
+  <data name="SQL_ScaleValueOutOfRange" xml:space="preserve">
+    <value>'{0}' ölçek değeri, ya 0'dan küçük ya da izin verilen maksimum ölçek olan 38'den büyük olmalıdır.</value>
+  </data>
+  <data name="SQL_TimeScaleValueOutOfRange" xml:space="preserve">
+    <value>'{0}' ölçek değeri, ya 0'dan küçük ya da izin verilen maksimum ölçek olan 7'den büyük olmalıdır.</value>
+  </data>
+  <data name="SQL_ParameterInvalidVariant" xml:space="preserve">
+    <value>'{0}' parametresi, sql_variant veri türünün boyut sınırını aşıyor.</value>
+  </data>
+  <data name="SQL_ParameterTypeNameRequired" xml:space="preserve">
+    <value>{0} tür parametresi '{1}' geçerli bir tür adına sahip olmalıdır.</value>
+  </data>
+  <data name="SQL_InvalidInternalPacketSize" xml:space="preserve">
+    <value>Geçersiz iç paket boyutu:</value>
+  </data>
+  <data name="SQL_InvalidTDSVersion" xml:space="preserve">
+    <value>SQL Server örneği, oturum açma anlaşması sırasında geçersiz veya desteklenmeyen bir protokol döndürdü.</value>
+  </data>
+  <data name="SQL_InvalidTDSPacketSize" xml:space="preserve">
+    <value>Geçersiz Paket boyutu.</value>
+  </data>
+  <data name="SQL_ParsingError" xml:space="preserve">
+    <value>Önemli iç bağlantı hatası.</value>
+  </data>
+  <data name="SQL_ParsingErrorWithState" xml:space="preserve">
+    <value>Önemli iç bağlantı hatası. Hata durumu: {0}</value>
+  </data>
+  <data name="SQL_ParsingErrorValue" xml:space="preserve">
+    <value>Önemli iç bağlantı hatası. Hata durumu:{0}, Değer: {1}</value>
+  </data>
+  <data name="SQL_ParsingErrorOffset" xml:space="preserve">
+    <value>Önemli iç bağlantı hatası. Hata durumu:{0}, Uzaklık: {1}</value>
+  </data>
+  <data name="SQL_ParsingErrorFeatureId" xml:space="preserve">
+    <value>Önemli iç bağlantı hatası. Hata durumu:{0}, Özellik Kimliği: {1}</value>
+  </data>
+  <data name="SQL_ParsingErrorToken" xml:space="preserve">
+    <value>Önemli iç bağlantı hatası. Hata durumu:{0}, Belirteç : {1}</value>
+  </data>
+  <data name="SQL_ParsingErrorLength" xml:space="preserve">
+    <value>Önemli iç bağlantı hatası. Hata durumu:{0}, Uzunluk: {1}</value>
+  </data>
+  <data name="SQL_ParsingErrorStatus" xml:space="preserve">
+    <value>Önemli iç bağlantı hatası. Hata durumu:{0}, Durum: {1}</value>
+  </data>
+  <data name="SQL_ParsingErrorAuthLibraryType" xml:space="preserve">
+    <value>Önemli iç bağlantı hatası. Hata durumu:{0}, Kimlik Doğrulama Kitaplığı Türü: {1}</value>
+  </data>
+  <data name="SQL_ConnectionLockedForBcpEvent" xml:space="preserve">
+    <value>Bağlantı, bitirilmesi gereken bir işlem olduğundan kullanılamıyor.</value>
+  </data>
+  <data name="SQL_SNIPacketAllocationFailure" xml:space="preserve">
+    <value>İç bağlantı için bellek ayrılamadı.</value>
+  </data>
+  <data name="SQL_SmallDateTimeOverflow" xml:space="preserve">
+    <value>SqlDbType.SmallDateTime taşması.  {0} değeri aralığın dışında.  1/1/1900 00:00:00 ile 6/6/2079 11:59:59 arasında olmalıdır.</value>
+  </data>
+  <data name="SQL_TimeOverflow" xml:space="preserve">
+    <value>SqlDbType.Time taşması.  {0} değeri aralığın dışında.  00:00:00.0000000 ile 23:59:59.9999999 arasında olmalıdır.</value>
+  </data>
+  <data name="SQL_MoneyOverflow" xml:space="preserve">
+    <value>SqlDbType.SmallMoney taşması.  {0} değeri aralığın dışında.  214,748.3648 ile 214,748.3647 arasında olmalıdır.</value>
+  </data>
+  <data name="SQL_CultureIdError" xml:space="preserve">
+    <value>SQL Server tarafından belirtilen Collation desteklenmiyor.</value>
+  </data>
+  <data name="SQL_OperationCancelled" xml:space="preserve">
+    <value>İşlem kullanıcı tarafından iptal edildi.</value>
+  </data>
+  <data name="SQL_SevereError" xml:space="preserve">
+    <value>Geçerli komutta önemli bir hata oluştu.  Varsa, sonuçlar atılmalıdır.</value>
+  </data>
+  <data name="SQL_SSPIGenerateError" xml:space="preserve">
+    <value>Hedef asıl adı yanlış.  SSPI bağlamı üretilemiyor.</value>
+  </data>
+  <data name="SQL_InvalidSSPIPacketSize" xml:space="preserve">
+    <value>Geçersiz SSPI paket boyutu.</value>
+  </data>
+  <data name="SQL_SSPIInitializeError" xml:space="preserve">
+    <value>SSPI paketi başlatılamıyor.</value>
+  </data>
+  <data name="SQL_Timeout_PreLogin_Begin" xml:space="preserve">
+    <value>Bağlantı Zaman Aşımı Süresi Doldu.  Ön oturum açma aşaması başında zaman aşımı süresi doldu.  Bunun nedeni bağlantı zaman aşımı için sağlanan sürenin yetersiz olması olabilir.</value>
+  </data>
+  <data name="SQL_Timeout_PreLogin_InitializeConnection" xml:space="preserve">
+    <value>Bağlantı Zaman Aşımı Süresi Doldu.  Sunucuya bir yuva oluşturulmaya ve başlatılmaya çalışılırken zaman aşımı süresi doldu.  Bunun nedeni sunucuya ulaşılamaması ya da zamanında yanıt verilememesi olabilir.</value>
+  </data>
+  <data name="SQL_Timeout_PreLogin_SendHandshake" xml:space="preserve">
+    <value>Bağlantı Zaman Aşımı Süresi Doldu.  Ön oturum açma el sıkışma isteği yapılırken zaman aşımı süresi doldu.  Bunun nedeni sunucunun zamanında yanıt verememesi olabilir.</value>
+  </data>
+  <data name="SQL_Timeout_PreLogin_ConsumeHandshake" xml:space="preserve">
+    <value>Bağlantı Zaman Aşımı Süresi Doldu.  Ön oturum açma el sıkışma onayını tüketmeye çalışırken zaman aşımı süresi doldu.  Bunun nedeni ön oturum açma el sıkışmasının başarısız olması veya sunucunun zamanında yanıt verememesi olabilir.</value>
+  </data>
+  <data name="SQL_Timeout_Login_Begin" xml:space="preserve">
+    <value>Bağlantı Zaman Aşımı Süresi Doldu.  Oturum açma aşaması başında zaman aşımı süresi doldu.  Bunun nedeni bağlantı zaman aşımı için sağlanan sürenin yetersiz olması olabilir.</value>
+  </data>
+  <data name="SQL_Timeout_Login_ProcessConnectionAuth" xml:space="preserve">
+    <value>Bağlantı Zaman Aşımı Süresi Doldu.  Oturum açma kimliğini doğrulamaya çalışırken zaman aşımı süresi doldu.  Bunun nedeni, sunucunun kullanıcının kimliğini doğrulayamaması veya sunucunun zamanında yanıt verememesi olabilir.</value>
+  </data>
+  <data name="SQL_Timeout_PostLogin" xml:space="preserve">
+    <value>Bağlantı Zaman Aşımı Süresi Doldu.  Oturum açma sonrası aşamada zaman aşımı süresi doldu.  Bağlantı sunucunun oturum açma işlemini tamamlaması ve yanıt vermesi için beklerken veya birden fazla etkin bağlantı oluşturmaya çalışırken zaman aşımına uğramış olabilir.</value>
+  </data>
+  <data name="SQL_Timeout_FailoverInfo" xml:space="preserve">
+    <value>Bu hata {0} sunucusuna bağlanmaya çalışılırken meydana geldi.</value>
+  </data>
+  <data name="SQL_Timeout_RoutingDestinationInfo" xml:space="preserve">
+    <value>Bu hata, yönlendirme hedefine bağlanmaya çalışılırken meydana geldi. Orijinal sunucuya bağlanmaya çalışırken harcanan süre - [Oturum Açma Öncesi] başlatma={0}; el sıkışma={0}; [Oturum Açma] başlatma={1}; kimlik doğrulaması={2}; [Oturum Açma Sonrası] tamamlandı={3};  </value>
+  </data>
+  <data name="SQL_Duration_PreLogin_Begin" xml:space="preserve">
+    <value>Bu sunucuya bağlanmaya çalışırken harcanan süre - [Oturum Açma Öncesi] başlatma={0};</value>
+  </data>
+  <data name="SQL_Duration_PreLoginHandshake" xml:space="preserve">
+    <value>Bu sunucuya bağlanmaya çalışırken harcanan süre - [Oturum Açma Öncesi] başlatma={0}; el sıkışma={1}; </value>
+  </data>
+  <data name="SQL_Duration_Login_Begin" xml:space="preserve">
+    <value>Bu sunucuya bağlanmaya çalışırken harcanan süre - [Oturum Açma Öncesi] başlatma={0}; el sıkışma={1}; [Oturum Açma] başlatma={2}; </value>
+  </data>
+  <data name="SQL_Duration_Login_ProcessConnectionAuth" xml:space="preserve">
+    <value>Bu sunucuya bağlanmaya çalışırken harcanan süre - [Oturum Açma Öncesi] başlatma={0}; el sıkışma={1}; [Oturum Açma] başlatma={2}; kimlik doğrulaması={3}; </value>
+  </data>
+  <data name="SQL_Duration_PostLogin" xml:space="preserve">
+    <value>Bu sunucuya bağlanmaya çalışırken harcanan süre - [Oturum Açma Öncesi] başlatma={0}; el sıkışma={1}; [Oturum Açma] başlatma={2}; kimlik doğrulaması={3}; [Oturum Açma Sonrası] tamamlandı={4}; </value>
+  </data>
+  <data name="SQL_UserInstanceFailure" xml:space="preserve">
+    <value>Bağlantı dizesinde kullanıcı örneği istendi, ancak belirtilen sunucu bu seçeneği desteklemiyor.</value>
+  </data>
+  <data name="SQL_InvalidRead" xml:space="preserve">
+    <value>Hiç veri yokken okuma girişimi geçersiz.</value>
+  </data>
+  <data name="SQL_NonBlobColumn" xml:space="preserve">
+    <value>'{0}' sütununda geçersiz GetBytes denemesi.  GetBytes işlevi yalnızca Text, NText veya Image türündeki sütunlarda kullanılabilir.</value>
+  </data>
+  <data name="SQL_NonCharColumn" xml:space="preserve">
+    <value>'{0}' sütununda geçersiz GetChars denemesi.  GetChars işlevi yalnızca Text, NText, Xml, VarChar veya NVarChar türündeki sütunlarda kullanılabilir.</value>
+  </data>
+  <data name="SQL_StreamNotSupportOnColumnType" xml:space="preserve">
+    <value>'{0}' sütununda geçersiz GetStream denemesi. GetStream işlevi yalnızca Binary, Image, Udt veya VarBinary türündeki sütunlarda kullanılabilir.</value>
+  </data>
+  <data name="SQL_TextReaderNotSupportOnColumnType" xml:space="preserve">
+    <value>'{0}' sütununda geçersiz GetTextReader denemesi. GetTextReader işlevi yalnızca Char, NChar, NText, NVarChar, Text veya VarChar türündeki sütunlarda kullanılabilir.</value>
+  </data>
+  <data name="SQL_XmlReaderNotSupportOnColumnType" xml:space="preserve">
+    <value>'{0}' sütununda geçersiz GetXmlReader denemesi. GetXmlReader işlevi yalnızca Xml türündeki sütunlarda kullanılabilir.</value>
+  </data>
+  <data name="SQL_InvalidBufferSizeOrIndex" xml:space="preserve">
+    <value>Arabellek uzaklığı '{1}' artı kullanılabilir bayt sayısı '{0}', geçirilen arabelleğin uzunluğundan büyük.</value>
+  </data>
+  <data name="SQL_InvalidDataLength" xml:space="preserve">
+    <value>Veri uzunluğu '{0}' 0'dan küçük.</value>
+  </data>
+  <data name="SQL_BulkLoadMappingInaccessible" xml:space="preserve">
+    <value>Eşlenen koleksiyon kullanımda ve şu anda erişilemez;</value>
+  </data>
+  <data name="SQL_BulkLoadMappingsNamesOrOrdinalsOnly" xml:space="preserve">
+    <value>Eşlemeler tamamen ad veya tamamen sıra sayısı tabanlı olmalı.</value>
+  </data>
+  <data name="SQL_BulkLoadCannotConvertValue" xml:space="preserve">
+    <value>Veri kaynağından {1} türünde verilen{0} değeri, Sütun {3} [{4}] Satır {5} için {2} türüne dönüştürülemez.</value>
+  </data>
+  <data name="SQL_BulkLoadCannotConvertValueWithoutRowNo" xml:space="preserve">
+    <value>Veri kaynağından {1} türünde verilen {0} değeri, {3} [{4}] sütunu için {2} türüne dönüştürülemez.</value>
+  </data>
+  <data name="SQL_BulkLoadNonMatchingColumnMapping" xml:space="preserve">
+    <value>Verilen ColumnMapping, kaynak veya hedefteki hiçbir sütunla eşleşmiyor .</value>
+  </data>
+  <data name="SQL_BulkLoadNonMatchingColumnName" xml:space="preserve">
+    <value>Verilen ColumnName '{0}', veri kaynağındaki hiçbir sütunla eşleşmiyor.</value>
+  </data>
+  <data name="SQL_BulkLoadStringTooLong" xml:space="preserve">
+    <value>Dize veya ikili veriler, '{0}' tablosu, '{1}' sütununda kesilecek. Kesilmiş değer: '{2}'.</value>
+  </data>
+  <data name="SQL_BulkLoadInvalidTimeout" xml:space="preserve">
+    <value>Zaman Aşımı Değeri '{0}' 0'dan küçük.</value>
+  </data>
+  <data name="SQL_BulkLoadInvalidVariantValue" xml:space="preserve">
+    <value>Değer SqlVariant'a dönüştürülemiyor.</value>
+  </data>
+  <data name="SQL_BulkLoadExistingTransaction" xml:space="preserve">
+    <value>Beklenmeyen var olan işlem.</value>
+  </data>
+  <data name="SQL_BulkLoadNoCollation" xml:space="preserve">
+    <value>Hedef tablo için sütun harmanlama bilgisi alınamadı. Tablo geçerli veritabanında değilse ad, veritabanı adı kullanılarak nitelendirilmelidir (örn. [mydb]..[mytable](örn. [mydb]..[mytable]); bu, geçici tablolar için de geçerlidir (örn. #mytable tempdb..#mytable olarak belirtilebilir).</value>
+  </data>
+  <data name="SQL_BulkLoadConflictingTransactionOption" xml:space="preserve">
+    <value>Aynı anda hem SqlBulkCopyOption.UseInternalTransaction belirtilip hem de dış bir İşlem geçirilmemelidir.</value>
+  </data>
+  <data name="SQL_BulkLoadInvalidOperationInsideEvent" xml:space="preserve">
+    <value>İşlev, olay sırasında çağrılmamalı.</value>
+  </data>
+  <data name="SQL_BulkLoadMissingDestinationTable" xml:space="preserve">
+    <value>Bu metodu çağırmadan önce DestinationTableName özelliği ayarlanmalı.</value>
+  </data>
+  <data name="SQL_BulkLoadInvalidDestinationTable" xml:space="preserve">
+    <value>‘{0}’ hedef tablosuna erişilemiyor.</value>
+  </data>
+  <data name="SQL_BulkLoadNotAllowDBNull" xml:space="preserve">
+    <value>'{0}' sütunu DBNull.Value kullanımına izin vermiyor.</value>
+  </data>
+  <data name="Sql_BulkLoadLcidMismatch" xml:space="preserve">
+    <value>'{1}' kaynak sütunun yerel ayar kimliği '{0}' ile '{3}' hedef sütunun yerel ayar kimliği '{2}' eşleşmiyor.</value>
+  </data>
+  <data name="SQL_BulkLoadPendingOperation" xml:space="preserve">
+    <value>Bekleyen bir işlemi olan nesne üzerinde toplu kopyalama başlatma girişimi.</value>
+  </data>
+  <data name="SQL_ConnectionDoomed" xml:space="preserve">
+    <value>İstenen işlem, bağlantı kesildiği için tamamlanamıyor.</value>
+  </data>
+  <data name="SQL_OpenResultCountExceeded" xml:space="preserve">
+    <value>Açık sonuç sayısı aşıldı.</value>
+  </data>
+  <data name="GT_Disabled" xml:space="preserve">
+    <value>Bu Azure SQL Veritabanı’nda Genel İşlemler etkin değil. Yardım için lütfen Azure SQL Veritabanı destek birimine başvurun.</value>
+  </data>
+  <data name="GT_UnsupportedSysTxVersion" xml:space="preserve">
+    <value>Şu anda yüklü olan System.Transactions.dll, Genel İşlemleri desteklemiyor. Lütfen .NET Framework 4.6.2 veya sonraki bir sürüme yükseltin.</value>
+  </data>
+  <data name="SQL_ContextConnectionIsUnsupported" xml:space="preserve">
+    <value>Microsoft.Data.SqlClient kullanarak bağlam bağlantısına bağlanma desteklenmiyor.</value>
+  </data>
+  <data name="SQL_StreamWriteNotSupported" xml:space="preserve">
+    <value>Stream yazmayı desteklemiyor.</value>
+  </data>
+  <data name="SQL_StreamReadNotSupported" xml:space="preserve">
+    <value>Stream okumayı desteklemiyor.</value>
+  </data>
+  <data name="SQL_StreamSeekNotSupported" xml:space="preserve">
+    <value>Stream aramayı desteklemiyor.</value>
+  </data>
+  <data name="SQL_ExClientConnectionId" xml:space="preserve">
+    <value>ClientConnectionId:{0}</value>
+  </data>
+  <data name="SQL_ExErrorNumberStateClass" xml:space="preserve">
+    <value>Hata Numarası: {0},Durum: {1},Sınıf:{2}</value>
+  </data>
+  <data name="SQL_ExOriginalClientConnectionId" xml:space="preserve">
+    <value>Yönlendirmeden önce ClientConnectionId:{0}</value>
+  </data>
+  <data name="SQL_ExRoutingDestination" xml:space="preserve">
+    <value>Yönlendirme Hedefi:{0}</value>
+  </data>
+  <data name="SqlMisc_NullString" xml:space="preserve">
+    <value>Null</value>
+  </data>
+  <data name="SqlMisc_DateTimeOverflowMessage" xml:space="preserve">
+    <value>SqlDateTime taşması. 1/1/1753 00:00:00 ile 31/12/9999 23:59:59 arasında olmalıdır.</value>
+  </data>
+  <data name="SqlMisc_ConversionOverflowMessage" xml:space="preserve">
+    <value>Dönüştürmede taşma.</value>
+  </data>
+  <data name="SqlMisc_InvalidArraySizeMessage" xml:space="preserve">
+    <value>Geçersiz dizi boyutu.</value>
+  </data>
+  <data name="SqlMisc_InvalidPrecScaleMessage" xml:space="preserve">
+    <value>Geçersiz sayısal kesinlik/ölçek.</value>
+  </data>
+  <data name="SqlMisc_StreamErrorMessage" xml:space="preserve">
+    <value>Okuma sırasında hata oluştu.</value>
+  </data>
+  <data name="SqlMisc_TruncationMaxDataMessage" xml:space="preserve">
+    <value>Döndürülen veri boyutu 2 Gb'den büyük. Tüm verileri almak için SequentialAccess komut davranışını kullanın.</value>
+  </data>
+  <data name="SQL_CannotCreateNormalizer" xml:space="preserve">
+    <value>'{0}' için normalleştirici oluşturulamıyor.</value>
+  </data>
+  <data name="Sql_InternalError" xml:space="preserve">
+    <value>İç Hata</value>
+  </data>
+  <data name="ADP_OperationAborted" xml:space="preserve">
+    <value>İşlem durduruldu.</value>
+  </data>
+  <data name="ADP_OperationAbortedExceptionMessage" xml:space="preserve">
+    <value>İşlem özel bir durum nedeniyle durduruldu (ayrıntılar için bkz: InnerException).</value>
+  </data>
+  <data name="DbDataAdapter_DeleteCommand" xml:space="preserve">
+    <value>DataSet'teki silinen satırlara yönelik Update işleminde kullanılır.</value>
+  </data>
+  <data name="DbDataAdapter_InsertCommand" xml:space="preserve">
+    <value>DataSet'teki yeni satırların Update'i sırasında kullanılır.</value>
+  </data>
+  <data name="DbDataAdapter_SelectCommand" xml:space="preserve">
+    <value>Fill/FillSchema sırasında kullanılır.</value>
+  </data>
+  <data name="DbDataAdapter_UpdateCommand" xml:space="preserve">
+    <value>DataSet'te değiştirilen satırların Update'i sırasında kullanılır.</value>
+  </data>
+  <data name="DbDataAdapter_RowUpdated" xml:space="preserve">
+    <value>Update sırasında her DataRow'dan önce harekete geçirilen olay.</value>
+  </data>
+  <data name="DbDataAdapter_RowUpdating" xml:space="preserve">
+    <value>Update sırasında her DataRow'dan sonra harekete geçirilen olay.</value>
+  </data>
+  <data name="DbConnectionString_ApplicationName" xml:space="preserve">
+    <value>Uygulamanın adı.</value>
+  </data>
+  <data name="DbConnectionString_AttachDBFilename" xml:space="preserve">
+    <value>Bağlanabilen veritabanının, tam yol adını içerecek şekilde belirtilen birincil dosya adı.</value>
+  </data>
+  <data name="DbConnectionString_ConnectTimeout" xml:space="preserve">
+    <value>Girişimi sonlandırıp hata oluşturmadan önce sunucuya bağlantı için bekleme süresi (saniye olarak).</value>
+  </data>
+  <data name="DbConnectionString_ConnectionReset" xml:space="preserve">
+    <value>Doğru olduğunda, havuzdan çıkarıldığında bağlantı durumunun sıfırlandığını gösterir.</value>
+  </data>
+  <data name="DbConnectionString_CurrentLanguage" xml:space="preserve">
+    <value>SQL Server Dili kayıt adı.</value>
+  </data>
+  <data name="DbConnectionString_DataSource" xml:space="preserve">
+    <value>Bağlanılacak veri kaynağının adını gösterir.</value>
+  </data>
+  <data name="DbConnectionString_Encrypt" xml:space="preserve">
+    <value>Doğru olduğunda, sunucunun yüklü bir sertifikası varsa istemci ile sunucu arasında gönderilen tüm veriler için SQL Server tarafından SSL şifrelemesi kullanılır.</value>
+  </data>
+  <data name="DbConnectionString_HostNameInCertificate" xml:space="preserve">
+    <value>Addr/Address/Server'dan türetilen varsayılan değerden farklıysa, şifreleme anlaşması yapıldığında sunucunun sertifikasında beklenecek ana bilgisayar adı.</value>
+  </data>
+  <data name="DbConnectionString_ServerCertificate" xml:space="preserve">
+    <value>SQL Server TLS/SSL sertifikasıyla eşleştirilecek sertifika dosyasının yolu.</value>
+  </data>
+  <data name="DbConnectionString_Enlist" xml:space="preserve">
+    <value>Bileşen Hizmetleri (veya Microsoft Windows NT kullanıyorsanız, MTS) ortamındaki oturumlar, gerektiğinde genel bir işlemde otomatik olarak kaydedilmelidir.</value>
+  </data>
+  <data name="DbConnectionString_InitialCatalog" xml:space="preserve">
+    <value>Veri kaynağındaki ilk kataloğun veya veritabanının adı.</value>
+  </data>
+  <data name="DbConnectionString_FailoverPartner" xml:space="preserve">
+    <value>Yük devretme ortağı olarak davranan SQL Server örneğinin adı veya ağ adresi.</value>
+  </data>
+  <data name="DbConnectionString_IntegratedSecurity" xml:space="preserve">
+    <value>Bağlantının güvenli bir bağlantı olup olmayacağı.</value>
+  </data>
+  <data name="DbConnectionString_LoadBalanceTimeout" xml:space="preserve">
+    <value>Bu bağlantının, yok edilmeden önce havuzda en az ne süreyle (saniye olarak) etkin kalacağı.</value>
+  </data>
+  <data name="DbConnectionString_IdleTimeout" xml:space="preserve">
+    <value>Eski boşta kalma zaman aşımı davranışı devre dışı bırakıldığında, bir bağlantının havuzda kullanılmadan boşta kalabileceği ve atılmadan önce geçebileceği en fazla süreyi saniye cinsinden belirtir. 0 değeri, boşta kalma süresi sonunu devre dışı bırakır.</value>
+  </data>
+  <data name="DbConnectionString_MaxPoolSize" xml:space="preserve">
+    <value>Havuzda izin verilen en çok bağlantı sayısı.</value>
+  </data>
+  <data name="DbConnectionString_MinPoolSize" xml:space="preserve">
+    <value>Havuzda izin verilen en az bağlantı sayısı.</value>
+  </data>
+  <data name="DbConnectionString_MultipleActiveResultSets" xml:space="preserve">
+    <value>Doğru olduğunda, bir bağlantıdan birden çok sonuç kümesi döndürülebilir ve okunabilir.</value>
+  </data>
+  <data name="DbConnectionString_MultiSubnetFailover" xml:space="preserve">
+    <value>Uygulamanız farklı alt ağlarda kullanılabilirliği yüksek bir olağanüstü durum kurtarma (AlwaysOn) kullanılabilirlik grubuna (AG) bağlanıyorsa MultiSubnetFailover=Yes, SqlConnection'ı, mevcut aktif sunucuyu daha hızlı tespit edip bağlanacak şekilde yapılandırır.</value>
+  </data>
+  <data name="DbConnectionString_TransparentNetworkIPResolution" xml:space="preserve">
+    <value>Uygulamanız farklı ağlara bağlanıyorsa, TransparentNetworkIPResolution=Yes, SqlConnection'ı ağ IP topolojisinden bağımsız olarak mevcut aktif sunucuya şeffaf bağlantı çözümlemesi sağlayacak şekilde yapılandırır.</value>
+  </data>
+  <data name="DbConnectionString_NetworkLibrary" xml:space="preserve">
+    <value>SQL Server örneğiyle bağlantı kurmak için kullanılacak ağ kitaplığı.</value>
+  </data>
+  <data name="DbConnectionString_PacketSize" xml:space="preserve">
+    <value>SQL Server örneğiyle iletişim kurmak için kullanılacak ağ paketlerinin bayt olarak boyutu.</value>
+  </data>
+  <data name="DbConnectionString_Password" xml:space="preserve">
+    <value>Veri kaynağına bağlanırken kullanılacak parolayı gösterir.</value>
+  </data>
+  <data name="DbConnectionString_PersistSecurityInfo" xml:space="preserve">
+    <value>Yanlış olduğunda, parola gibi güvenlik bakımından hassas bilgiler bağlantı açıksa veya herhangi bir zamanda açık durumda kaldıysa, bağlantının bir parçası olarak döndürülmez.</value>
+  </data>
+  <data name="DbConnectionString_Pooling" xml:space="preserve">
+    <value>Doğru olduğunda, bağlantı nesnesi ilgili havuzdan çekilir veya gerekiyorsa oluşturulur ve ilgili havuza eklenir.</value>
+  </data>
+  <data name="DbConnectionString_Replication" xml:space="preserve">
+    <value>SQL Server tarafından Çoğaltma işleminde kullanılır.</value>
+  </data>
+  <data name="DbConnectionString_TransactionBinding" xml:space="preserve">
+    <value>Kaydedildiğinde bir System.Transactions İşlemine yönelik bağlantının bağlama davranışını gösterir.</value>
+  </data>
+  <data name="DbConnectionString_TrustServerCertificate" xml:space="preserve">
+    <value>Doğru olduğunda (ve encrypt=true olduğunda), SQL Server, sunucu sertifikasını doğrulamadan, istemci ve sunucu arasında gönderilen tüm veriler için SSL şifrelemesi kullanır.</value>
+  </data>
+  <data name="DbConnectionString_TypeSystemVersion" xml:space="preserve">
+    <value>Sağlayıcının DataReader aracılığıyla açacağı sunucu türü sistemini gösterir.</value>
+  </data>
+  <data name="DbConnectionString_UserID" xml:space="preserve">
+    <value>Veri kaynağına bağlanırken kullanılacak kullanıcı kimliğini gösterir.</value>
+  </data>
+  <data name="DbConnectionString_UserInstance" xml:space="preserve">
+    <value>Bağlantının, kullanıcı hesabının altında çalışan SQL Server örneğine bağlanmak için yeniden yönlendirilip yönlendirilmeyeceğini gösterir.</value>
+  </data>
+  <data name="DbConnectionString_WorkstationID" xml:space="preserve">
+    <value>SQL Server'a bağlanan iş istasyonunun adı.</value>
+  </data>
+  <data name="DbConnectionString_ApplicationIntent" xml:space="preserve">
+    <value>Bir sunucuya bağlanırken uygulama iş yükü türünün bildirimini yapar.</value>
+  </data>
+  <data name="DbConnectionString_ConnectRetryCount" xml:space="preserve">
+    <value>Bağlantıyı geri yüklemek için yapılan deneme sayısı.</value>
+  </data>
+  <data name="DbConnectionString_ConnectRetryInterval" xml:space="preserve">
+    <value>Bağlantıyı geri yükleme denemeleri arasındaki gecikme.</value>
+  </data>
+  <data name="DbConnectionString_Authentication" xml:space="preserve">
+    <value>SQL Server ile kimlik doğrulama metodunu belirtir.</value>
+  </data>
+  <data name="SqlConnection_AccessToken" xml:space="preserve">
+    <value>Kimlik doğrulama için kullanılacak erişim belirteci.</value>
+  </data>
+  <data name="SqlConnection_ConnectionString" xml:space="preserve">
+    <value>Bir DataSource'a bağlanmak için kullanılan bilgiler, 'Data Source=x;Initial Catalog=x;Integrated Security=SSPI' gibi.</value>
+  </data>
+  <data name="SqlConnection_ConnectionTimeout" xml:space="preserve">
+    <value>Geçerli bağlantı zaman aşımı süresi, ConnectionString’de 'Connect Timeout=X'.</value>
+  </data>
+  <data name="SqlConnection_Database" xml:space="preserve">
+    <value>Geçerli SQL Server veritabanı, bağlantı dizesindeki 'Initial Catalog=X'.</value>
+  </data>
+  <data name="SqlConnection_DataSource" xml:space="preserve">
+    <value>Bağlantının açıldığı geçerli SqlServer, bağlantı dizesindeki 'Data Source=X'.</value>
+  </data>
+  <data name="SqlConnection_PacketSize" xml:space="preserve">
+    <value>Ağ paket boyutu, bağlantı dizesindeki 'Packet Size=x'.</value>
+  </data>
+  <data name="SqlConnection_ServerVersion" xml:space="preserve">
+    <value>SqlConnection tarafından erişilen SQL Server'ın sürümü.</value>
+  </data>
+  <data name="SqlConnection_WorkstationId" xml:space="preserve">
+    <value>İş istasyonu kimliği, bağlantı dizesindeki 'Workstation ID=x'.</value>
+  </data>
+  <data name="SqlConnection_StatisticsEnabled" xml:space="preserve">
+    <value>Bu bağlantı için istatistik topla.</value>
+  </data>
+  <data name="SqlConnection_ClientConnectionId" xml:space="preserve">
+    <value>Fiziksel bağlantıyı temsil eden bir guid.</value>
+  </data>
+  <data name="SqlConnection_Credential" xml:space="preserve">
+    <value>Kimlik doğrulaması için kullanılacak kullanıcı kimliği ve güvenlik parolası.</value>
+  </data>
+  <data name="DbConnection_InfoMessage" xml:space="preserve">
+    <value>DataSource'tan iletiler geldiğinde harekete geçirilen olay.</value>
+  </data>
+  <data name="DbCommand_CommandText" xml:space="preserve">
+    <value>Yürütülecek komut metni.</value>
+  </data>
+  <data name="DbCommand_CommandType" xml:space="preserve">
+    <value>CommandText metninin yorumlanması.</value>
+  </data>
+  <data name="DbCommand_Connection" xml:space="preserve">
+    <value>Komut tarafından kullanılan bağlantı.</value>
+  </data>
+  <data name="DbCommand_Parameters" xml:space="preserve">
+    <value>Parametreler koleksiyonu.</value>
+  </data>
+  <data name="DbCommand_Transaction" xml:space="preserve">
+    <value>Komut tarafından kullanılan işlem.</value>
+  </data>
+  <data name="DbCommand_UpdatedRowSource" xml:space="preserve">
+    <value>DataAdapter.Update tarafından kullanıldığında, komut sonuçlarının geçerli DataRow'a nasıl uygulanacağını gösterir.</value>
+  </data>
+  <data name="DbCommand_StatementCompleted" xml:space="preserve">
+    <value>Kayıtlar, komutun yürütülmesi sırasında verilen bir deyimden etkilendikleri zaman.</value>
+  </data>
+  <data name="SqlCommand_Notification" xml:space="preserve">
+    <value>Microsoft SQL Server tarafından kullanılan bildirim değerleri.</value>
+  </data>
+  <data name="SqlCommand_NotificationAutoEnlist" xml:space="preserve">
+    <value>Bildirimlerde Microsoft SQL Server tarafından kullanılan otomatik kayıt.</value>
+  </data>
+  <data name="SqlCommandBuilder_DataAdapter" xml:space="preserve">
+    <value>Kendisi için otomatik olarak SqlCommands üretilecek DataAdapter</value>
+  </data>
+  <data name="SqlParameter_UnsupportedTVPOutputParameter" xml:space="preserve">
+    <value>'{1}' parametresi için belirtilen ParameterDirection '{0}' desteklenmiyor. Tablo değerli parametreler yalnızca ParameterDirection.Input'u destekler.</value>
+  </data>
+  <data name="SqlParameter_DBNullNotSupportedForTVP" xml:space="preserve">
+    <value>'{0}' parametresi için DBNull değeri desteklenmiyor. Tablo değerli parametreler DBNull olamaz.</value>
+  </data>
+  <data name="SqlParameter_InvalidTableDerivedPrecisionForTvp" xml:space="preserve">
+    <value>'{1}' sütunundaki tüm değerleri göndermek için gereken '{0}' duyarlığı, desteklenen maksimum '{2}' duyarlığını aşıyor. Değerlerin tümü tek bir duyarlığa sığmalıdır.</value>
+  </data>
+  <data name="SqlParameter_UnexpectedTypeNameForNonStruct" xml:space="preserve">
+    <value>'{0}' parametresi için TypeName belirtildi.  TypeName yalnızca Yapılandırılmış parametreler için ayarlanmalıdır.</value>
+  </data>
+  <data name="NullSchemaTableDataTypeNotSupported" xml:space="preserve">
+    <value>Şema tablosundaki '{0}' alanı için DateType sütunu null.  DataType null olmamalıdır.</value>
+  </data>
+  <data name="InvalidSchemaTableOrdinals" xml:space="preserve">
+    <value>Şema tablosunda geçersiz sütun sıra sayısı.  Varsa ColumnOrdinals, yinelenen öğelere veya boşluklara sahip olmamalıdır.</value>
+  </data>
+  <data name="SQL_EnumeratedRecordMetaDataChanged" xml:space="preserve">
+    <value>'{0}' kaydının '{1}' alanındaki meta veriler, özgün kaydın meta verileriyle eşleşmiyor.</value>
+  </data>
+  <data name="SQL_EnumeratedRecordFieldCountChanged" xml:space="preserve">
+    <value>'{0}' kaydındaki alanların sayısı, özgün kayıttaki sayıyla eşleşmiyor.</value>
+  </data>
+  <data name="SQLUDT_Unexpected" xml:space="preserve">
+    <value>SqlClient veri sağlayıcısında beklenmedik bir hatayla karşılaşıldı.{0}</value>
+  </data>
+  <data name="SQLUDT_InvalidUdtTypeName" xml:space="preserve">
+    <value>UdtTypeName özelliği UDT parametreleri için ayarlanmalı.</value>
+  </data>
+  <data name="SQLUDT_UnexpectedUdtTypeName" xml:space="preserve">
+    <value>UdtTypeName özelliği yalnızca UDT parametreleri için ayarlanmalı.</value>
+  </data>
+  <data name="SQLUDT_InvalidSqlType" xml:space="preserve">
+    <value>Belirtilen tür, hedef sunucuya kayıtlı değil.{0}.</value>
+  </data>
+  <data name="SqlUdtReason_NoUdtAttribute" xml:space="preserve">
+    <value>UDT özniteliği yok</value>
+  </data>
+  <data name="SqlFileStream_InvalidPath" xml:space="preserve">
+    <value>Yol adı geçerli değil.</value>
+  </data>
+  <data name="SqlFileStream_InvalidParameter" xml:space="preserve">
+    <value>İşleve geçersiz bir parametre geçirildi.</value>
+  </data>
+  <data name="SqlFileStream_FileAlreadyInTransaction" xml:space="preserve">
+    <value>İşlem başka bir harekette açık olduğundan belirtilen dosyaya erişemedi.</value>
+  </data>
+  <data name="SqlFileStream_PathNotValidDiskResource" xml:space="preserve">
+    <value>Yol adı geçerli değil veya diskteki bir dosyayı göstermiyor.</value>
+  </data>
+  <data name="SqlDelegatedTransaction_PromotionFailed" xml:space="preserve">
+    <value>İşlem yükseltilmeye çalışılırken hata oluştu.</value>
+  </data>
+  <data name="SqlDependency_HasChanges" xml:space="preserve">
+    <value>Bu bağımlılığın geçersiz olup olmadığını gösteren özellik.</value>
+  </data>
+  <data name="SqlDependency_Id" xml:space="preserve">
+    <value>Bu bağımlılık nesnesini benzersiz bir biçimde tanımlayan dize.</value>
+  </data>
+  <data name="SqlDependency_OnChange" xml:space="preserve">
+    <value>Değişiklik bildirimlerine abone olmak için kullanılabilecek olay.</value>
+  </data>
+  <data name="SqlDependency_AddCommandDependency" xml:space="preserve">
+    <value>Var olan bağımlılık nesnesine komut eklemek için.</value>
+  </data>
+  <data name="SQLNotify_AlreadyHasCommand" xml:space="preserve">
+    <value>Bu SqlCommand nesnesi, zaten başka bir SqlDependency nesnesiyle ilişkilendirildi.</value>
+  </data>
+  <data name="SqlDependency_DatabaseBrokerDisabled" xml:space="preserve">
+    <value>Geçerli veritabanı için SQL Server Hizmet Aracısı etkin değil ve sonuç olarak sorgu bildirimleri desteklenmiyor.  Bildirimleri kullanmak istiyorsanız lütfen bu veritabanı için Hizmet Aracısını etkinleştirin.</value>
+  </data>
+  <data name="SqlDependency_DefaultOptionsButNoStart" xml:space="preserve">
+    <value>SqlDependency, seçenek değeri sağlamadan kullanıldığında, SqlDependency örneğine eklenen komut yürütülmeden önce SqlDependency.Start() çağrılmalı.</value>
+  </data>
+  <data name="SqlDependency_EventNoDuplicate" xml:space="preserve">
+    <value>SqlDependency.OnChange, aynı temsilci için birden çok olay kaydını desteklemiyor.</value>
+  </data>
+  <data name="SqlDependency_DuplicateStart" xml:space="preserve">
+    <value>SqlDependency, aynı uygulama etki alanında aynı sunucu, kullanıcı ve veritabanına sahip farklı bağlantı dizeleri kullanılarak Start() çağrılmasını desteklemiyor.</value>
+  </data>
+  <data name="SqlDependency_IdMismatch" xml:space="preserve">
+    <value>Anahtar için SqlDependency yok.</value>
+  </data>
+  <data name="SqlDependency_NoMatchingServerStart" xml:space="preserve">
+    <value>SqlDependency seçenek sağlanmadan kullanıldığında, yürütüldüğü her kullanıcı için SqlDependency.Start() çağrılmalıdır.</value>
+  </data>
+  <data name="SqlDependency_NoMatchingServerDatabaseStart" xml:space="preserve">
+    <value>SqlDependency.Start, komutun yürütüldüğü sunucuda birkaç defa çağrıldı, ancak geçerli komut için eşleşen bir sunucu/kullanıcı/veritabanı Start() çağrısı yok.</value>
+  </data>
+  <data name="SqlDependency_InvalidTimeout" xml:space="preserve">
+    <value>Belirtilen zaman aşımı geçersiz. Zaman aşımı &lt; 0 olamaz.</value>
+  </data>
+  <data name="SqlMetaData_InvalidSqlDbTypeForConstructorFormat" xml:space="preserve">
+    <value>dbType {0} bu oluşturucu için geçersiz.</value>
+  </data>
+  <data name="SqlMetaData_NameTooLong" xml:space="preserve">
+    <value>Ad çok uzun.</value>
+  </data>
+  <data name="SqlMetaData_SpecifyBothSortOrderAndOrdinal" xml:space="preserve">
+    <value>Hem sıralama düzeni hem de sıra sayısı belirtilmeli veya her ikisi de belirtilmemelidir (SortOrder.Unspecified ve -1).  Girilen değerler: sıra = {0}, sıra sayısı = {1}.</value>
+  </data>
+  <data name="SqlProvider_InvalidDataColumnType" xml:space="preserve">
+    <value>'{0}' sütun türü desteklenmiyor.  Tür '{1}'</value>
+  </data>
+  <data name="SqlProvider_InvalidDataColumnMaxLength" xml:space="preserve">
+    <value>'{0}' sütununun boyutu desteklenmiyor. Boyut: {1}.</value>
+  </data>
+  <data name="SqlProvider_NotEnoughColumnsInStructuredType" xml:space="preserve">
+    <value>Yapılandırılmış türde yeterli alan yok.  Yapılandırılmış türler en az bir alana sahip olmalıdır.</value>
+  </data>
+  <data name="SqlProvider_DuplicateSortOrdinal" xml:space="preserve">
+    <value>Sıra sayısı {0} iki kez belirtildi.</value>
+  </data>
+  <data name="SqlProvider_MissingSortOrdinal" xml:space="preserve">
+    <value>Sıra sayısı {0} belirtilmedi.</value>
+  </data>
+  <data name="SqlProvider_SortOrdinalGreaterThanFieldCount" xml:space="preserve">
+    <value>{1} alanındaki {0} sıra sayısı toplam alan sayısını aşıyor.</value>
+  </data>
+  <data name="IEnumerableOfSqlDataRecordHasNoRows" xml:space="preserve">
+    <value>SqlDataRecord numaralandırması içinde kayıt yok. Satır içermeyen tablo değerli bir parametre göndermek için değer olarak bunun yerine bir null başvuru kullanın.</value>
+  </data>
+  <data name="SNI_PN0" xml:space="preserve">
+    <value>HTTP Sağlayıcısı</value>
+  </data>
+  <data name="SNI_PN1" xml:space="preserve">
+    <value>Adlandırılmış Kanal Sağlayıcısı</value>
+  </data>
+  <data name="SNI_PN2" xml:space="preserve">
+    <value>Oturum Sağlayıcısı</value>
+  </data>
+  <data name="SNI_PN3" xml:space="preserve">
+    <value>İşaret Sağlayıcı</value>
+  </data>
+  <data name="SNI_PN4" xml:space="preserve">
+    <value>Paylaşılan Bellek Sağlayıcısı</value>
+  </data>
+  <data name="SNI_PN5" xml:space="preserve">
+    <value>SMux Sağlayıcısı</value>
+  </data>
+  <data name="SNI_PN6" xml:space="preserve">
+    <value>SSL Sağlayıcısı</value>
+  </data>
+  <data name="SNI_PN7" xml:space="preserve">
+    <value>TCP Sağlayıcısı</value>
+  </data>
+  <data name="SNI_PN8" xml:space="preserve">
+    <value>VIA Sağlayıcısı</value>
+  </data>
+  <data name="SNI_PN9" xml:space="preserve">
+    <value>CTAIP Sağlayıcısı</value>
+  </data>
+  <data name="SNI_PN10" xml:space="preserve">
+    <value />
+  </data>
+  <data name="SNI_PN11" xml:space="preserve">
+    <value>SQL Ağ Arabirimleri</value>
+  </data>
+  <data name="SNI_ERROR_1" xml:space="preserve">
+    <value>Okuma/yazma işleminde G/Ç Hatası algılandı</value>
+  </data>
+  <data name="SNI_ERROR_2" xml:space="preserve">
+    <value>Bağlantı sonlandırıldı</value>
+  </data>
+  <data name="SNI_ERROR_3" xml:space="preserve">
+    <value>Zaman uyumsuz işlemler desteklenmiyor</value>
+  </data>
+  <data name="SNI_ERROR_4" xml:space="preserve">
+    <value />
+  </data>
+  <data name="SNI_ERROR_5" xml:space="preserve">
+    <value>Geçersiz parametreler bulundu</value>
+  </data>
+  <data name="SNI_ERROR_6" xml:space="preserve">
+    <value>Desteklenmeyen protokol belirtildi</value>
+  </data>
+  <data name="SNI_ERROR_7" xml:space="preserve">
+    <value>Yeni oturum protokolü kurulurken geçersiz bağlantı bulundu</value>
+  </data>
+  <data name="SNI_ERROR_8" xml:space="preserve">
+    <value>Protokol desteklenmiyor</value>
+  </data>
+  <data name="SNI_ERROR_9" xml:space="preserve">
+    <value>Bağlantı noktasını G/Ç tamamlama mekanizması ile ilişkilendirme hatası</value>
+  </data>
+  <data name="SNI_ERROR_10" xml:space="preserve">
+    <value>Yuva değeri null</value>
+  </data>
+  <data name="SNI_ERROR_11" xml:space="preserve">
+    <value>Zaman aşımı hatası</value>
+  </data>
+  <data name="SNI_ERROR_12" xml:space="preserve">
+    <value>Sunucu adı sağlanmadı</value>
+  </data>
+  <data name="SNI_ERROR_13" xml:space="preserve">
+    <value>TerminateListener() çağırıldı</value>
+  </data>
+  <data name="SNI_ERROR_14" xml:space="preserve">
+    <value>Win9x desteklenmiyor</value>
+  </data>
+  <data name="SNI_ERROR_15" xml:space="preserve">
+    <value>İşlev desteklenmiyor</value>
+  </data>
+  <data name="SNI_ERROR_16" xml:space="preserve">
+    <value>Shared-Memory heap hatası</value>
+  </data>
+  <data name="SNI_ERROR_17" xml:space="preserve">
+    <value>Bağlanılacak ip/ipv6 türü bir adres bulunamıyor</value>
+  </data>
+  <data name="SNI_ERROR_18" xml:space="preserve">
+    <value>Bağlantı, eş tarafından kapatıldı</value>
+  </data>
+  <data name="SNI_ERROR_19" xml:space="preserve">
+    <value>Fiziksel bağlantı kullanılamıyor</value>
+  </data>
+  <data name="SNI_ERROR_20" xml:space="preserve">
+    <value>Bağlantı kapatıldı</value>
+  </data>
+  <data name="SNI_ERROR_21" xml:space="preserve">
+    <value>Şifreleme uygulanmaya çalışılıyor ancak geçerli sertifika yok</value>
+  </data>
+  <data name="SNI_ERROR_22" xml:space="preserve">
+    <value>Kitaplık yüklenemedi</value>
+  </data>
+  <data name="SNI_ERROR_23" xml:space="preserve">
+    <value>Sunucu işlemindeki yeni iş parçacığı açılamıyor</value>
+  </data>
+  <data name="SNI_ERROR_24" xml:space="preserve">
+    <value>Olay, tamamlama bağlantı noktasına gönderilemiyor</value>
+  </data>
+  <data name="SNI_ERROR_25" xml:space="preserve">
+    <value>Bağlantı dizesi geçerli değil</value>
+  </data>
+  <data name="SNI_ERROR_26" xml:space="preserve">
+    <value>Belirtilen Sunucuyu/Örneği Bulma Hatası</value>
+  </data>
+  <data name="SNI_ERROR_27" xml:space="preserve">
+    <value>Kayıt defterinden etkinleştirilen protokollerin listesini alma hatası</value>
+  </data>
+  <data name="SNI_ERROR_28" xml:space="preserve">
+    <value>Sunucu istenen protokolü desteklemiyor</value>
+  </data>
+  <data name="SNI_ERROR_29" xml:space="preserve">
+    <value>Shared Memory kümelenmiş sunucu bağlantısı için desteklenmiyor</value>
+  </data>
+  <data name="SNI_ERROR_30" xml:space="preserve">
+    <value>Paylaşılan bellek kesimine bağlama girişimi geçersiz</value>
+  </data>
+  <data name="SNI_ERROR_31" xml:space="preserve">
+    <value>Şifreleme (ssl/tls) el sıkışması başarısız oldu</value>
+  </data>
+  <data name="SNI_ERROR_32" xml:space="preserve">
+    <value>Paket boyutu SSL Şifreleme/Şifre Çözme işlemleri için çok büyük</value>
+  </data>
+  <data name="SNI_ERROR_33" xml:space="preserve">
+    <value>SSRP hatası</value>
+  </data>
+  <data name="SNI_ERROR_34" xml:space="preserve">
+    <value>Shared Memory kanalına bağlanılamadı</value>
+  </data>
+  <data name="SNI_ERROR_35" xml:space="preserve">
+    <value>Bir iç özel durum yakalandı</value>
+  </data>
+  <data name="SNI_ERROR_36" xml:space="preserve">
+    <value>SQL Server 2000'e bağlanmak için kullanılan Paylaşılan Bellek dll'si bulunamadı</value>
+  </data>
+  <data name="SNI_ERROR_37" xml:space="preserve">
+    <value>SQL Server 2000 Shared Memory istemci dll'si geçersiz/bozuk görünüyor</value>
+  </data>
+  <data name="SNI_ERROR_38" xml:space="preserve">
+    <value>SQL Server 2000 için bir Shared Memory bağlantısı açılamıyor</value>
+  </data>
+  <data name="SNI_ERROR_39" xml:space="preserve">
+    <value>SQL Server 2000'e yönelik paylaşılan bellek bağlantısı devre dışı veya bu makinede kullanılamıyor</value>
+  </data>
+  <data name="SNI_ERROR_40" xml:space="preserve">
+    <value>SQL Server için bağlantı açılamadı</value>
+  </data>
+  <data name="SNI_ERROR_41" xml:space="preserve">
+    <value>Uzak SQL server'a yönelik bir Shared Memory bağlantısı açılamıyor</value>
+  </data>
+  <data name="SNI_ERROR_42" xml:space="preserve">
+    <value>Varsayılan bağlantı noktasında ayrılmış yönetici bağlantısı (DAC) kurulamadı. DAC'nin etkin olduğundan emin olun</value>
+  </data>
+  <data name="SNI_ERROR_43" xml:space="preserve">
+    <value>Ayrılmış yönetici bağlantısı (DAC) bağlantı noktası alınırken bir hata oluştu. SQL Browser'ın çalıştığından emin olun veya bağlantı noktası numarası için hata günlüğünü kontrol edin</value>
+  </data>
+  <data name="SNI_ERROR_44" xml:space="preserve">
+    <value>Windows Tümleşik Kimlik Doğrulaması için Hizmet Asıl Adı (SPN) oluşturulamadı. Bunun sebebi; bağlantı API çağrıları için yanlış belirtilen sunucular, Etki Alanı Adı Sistemi (DNS) arama hatası veya bellek yetersizliği olabilir</value>
+  </data>
+  <data name="SNI_ERROR_47" xml:space="preserve">
+    <value>MultiSubnetFailover bağlantı seçeneğiyle 64 taneden fazla IP adresiyle yapılandırılmış bir SQL Server örneğine bağlanma desteklenmiyor.</value>
+  </data>
+  <data name="SNI_ERROR_48" xml:space="preserve">
+    <value>MultiSubnetFailover bağlantı seçeneğiyle adlandırılmış bir SQL Server örneğine bağlanma desteklenmiyor.</value>
+  </data>
+  <data name="SNI_ERROR_49" xml:space="preserve">
+    <value>MultiSubnetFailover bağlantı seçeneğini kullanarak bir SQL Server örneğine bağlanma yalnızca TCP protokolü kullanıldığında desteklenir.</value>
+  </data>
+  <data name="SNI_ERROR_50" xml:space="preserve">
+    <value>Local Database Runtime hatası oluştu. </value>
+  </data>
+  <data name="SNI_ERROR_51" xml:space="preserve">
+    <value>Yerel Veritabanı Çalışma Zamanına bağlanırken bir örnek adı belirtilmedi. (localdb)\örnek_adı biçiminde bir örnek adı belirtin.</value>
+  </data>
+  <data name="SNI_ERROR_52" xml:space="preserve">
+    <value>Yerel Veritabanı Çalışma Zamanı yüklemesi bulunamıyor. SQL Server Express'in düzgün bir şekilde yüklendiğini ve Yerel Veritabanı Çalışma Zamanı özelliğinin etkinleştirildiğini doğrulayın.</value>
+  </data>
+  <data name="SNI_ERROR_53" xml:space="preserve">
+    <value>Geçersiz Yerel Veritabanı Çalışma Zamanı kayıt defteri yapılandırması bulundu. SQL Server Express'in düzgün yüklendiğini doğrulayın.</value>
+  </data>
+  <data name="SNI_ERROR_54" xml:space="preserve">
+    <value>SQLUserInstance.dll dosya yolunun kayıt defteri girdisi bulunamıyor. SQL Server Express'in Yerel Veritabanı Çalışma Zamanı özelliğinin düzgün yüklendiğini doğrulayın.</value>
+  </data>
+  <data name="SNI_ERROR_55" xml:space="preserve">
+    <value>Kayıt defteri değeri geçersiz bir SQLUserInstance.dll dosya yolu içeriyor. SQL Server Express'in Yerel Veritabanı Çalışma Zamanı özelliğinin düzgün yüklendiğini doğrulayın.</value>
+  </data>
+  <data name="SNI_ERROR_56" xml:space="preserve">
+    <value>Kayıt defterinde belirtilen konumdan SQLUserInstance.dll yüklenemiyor. SQL Server Express'in Yerel Veritabanı Çalışma Zamanı özelliğinin düzgün yüklendiğini doğrulayın.</value>
+  </data>
+  <data name="SNI_ERROR_57" xml:space="preserve">
+    <value>Kayıt defterinde belirtilen konumda geçersiz SQLUserInstance.dll bulundu. SQL Server Express'in Yerel Veritabanı Çalışma Zamanı özelliğinin düzgün yüklendiğini doğrulayın.</value>
+  </data>
+  <data name="Snix_Connect" xml:space="preserve">
+    <value>SQL Server'a bağlantı kurulurken ağla ilgili veya örneğe özel bir hata oluştu. Sunucu bulunamadı ya da sunucuya erişilemiyor. Örnek adının doğru olduğunu ve SQL Server'ın uzaktan bağlantılara izin verecek şekilde yapılandırıldığını doğrulayın.</value>
+  </data>
+  <data name="Snix_PreLoginBeforeSuccessfulWrite" xml:space="preserve">
+    <value>İstemci, oturum açmadan önce bağlantı başlatma işlemi sırasında oluşan bir hata nedeniyle bağlantı kuramadı. Olası nedenlerden bazıları şunlardır: İstemci, SQL Server'ın desteklenmeyen bir sürümüne bağlanmaya çalıştı, sunucu yeni bağlantı kabul edemeyecek kadar meşguldü veya sunucuda bir kaynak sınırlandırması vardı (yetersiz bellek ya da izin verilen maksimum bağlantı sayısı).</value>
+  </data>
+  <data name="Snix_PreLogin" xml:space="preserve">
+    <value>Sunucuyla başarılı bir şekilde bağlantı kuruldu, ancak sonra oturum açma öncesi el sıkışması sırasında hata oluştu.</value>
+  </data>
+  <data name="Snix_LoginSspi" xml:space="preserve">
+    <value>Sunucuyla başarılı bir şekilde bağlantı kuruldu, ancak sonra tümleşik güvenlik oturumu için güvenlik/SSPI içeriği bilgisi alınırken hata oluştu.</value>
+  </data>
+  <data name="Snix_Login" xml:space="preserve">
+    <value>Sunucuyla başarılı bir şekilde bağlantı kuruldu, ancak sonra oturum açma işlemi sırasında hata oluştu.</value>
+  </data>
+  <data name="Snix_EnableMars" xml:space="preserve">
+    <value>Bağlantı açık ve oturum açma işlemi başarılıydı, ancak bu bağlantı için MARS etkinleştirilirken hata oluştu.</value>
+  </data>
+  <data name="Snix_AutoEnlist" xml:space="preserve">
+    <value>Bağlantı açık ve oturum açma işlemi başarılıydı, ancak sonra bağlantıyı geçerli dağıtılmış işleme kaydederken hata oluştu.</value>
+  </data>
+  <data name="Snix_GetMarsSession" xml:space="preserve">
+    <value>İsteği sunucuya gönderme hazırlığı sırasında MARS oturumu açılamadı.</value>
+  </data>
+  <data name="Snix_Execute" xml:space="preserve">
+    <value>Sunucuya istek gönderilirken aktarım düzeyi hatası oluştu.</value>
+  </data>
+  <data name="Snix_Read" xml:space="preserve">
+    <value>Sunucudan sonuçlar alınırken aktarım düzeyi hatası oluştu.</value>
+  </data>
+  <data name="Snix_Close" xml:space="preserve">
+    <value>Bağlantı temizleme sırasında bir aktarım düzeyi hata oluştu.</value>
+  </data>
+  <data name="Snix_SendRows" xml:space="preserve">
+    <value>Sunucuya bilgi gönderilirken aktarım düzeyi hatası oluştu.</value>
+  </data>
+  <data name="Snix_ProcessSspi" xml:space="preserve">
+    <value>SSPI el sıkışması sırasında aktarım düzeyi hatası oluştu.</value>
+  </data>
+  <data name="LocalDB_CreateFailed" xml:space="preserve">
+    <value>Local Database Runtime: Adlandırılmış örnek oluşturulamıyor.</value>
+  </data>
+  <data name="LocalDB_BadConfigSectionType" xml:space="preserve">
+    <value>Local Database Runtime: system.data.localdb yapılandırma dosyası bölümünün türü bilinmiyor.</value>
+  </data>
+  <data name="LocalDB_FailedGetDLLHandle" xml:space="preserve">
+    <value>Local Database Runtime: SQLUserInstance.dll yüklenemiyor.</value>
+  </data>
+  <data name="LocalDB_MethodNotFound" xml:space="preserve">
+    <value>Kayıt defterinde belirtilen konumda geçersiz SQLUserInstance.dll bulundu. SQL Server Express'in Yerel Veritabanı Çalışma Zamanı özelliğinin düzgün yüklendiğini doğrulayın.</value>
+  </data>
+  <data name="LocalDB_UnobtainableMessage" xml:space="preserve">
+    <value>Local Database Runtime hata iletisi alınamıyor</value>
+  </data>
+  <data name="LocalDB_InvalidVersion" xml:space="preserve">
+    <value>Local Database Runtime: Yapılandırma dosyasında geçersiz örnek sürümü belirtimi bulundu.</value>
+  </data>
+  <data name="TCE_InvalidKeyEncryptionAlgorithm" xml:space="preserve">
+    <value>Geçersiz anahtar şifreleme algoritması belirtildi: '{0}'. Beklenen değer: '{1}'.</value>
+  </data>
+  <data name="TCE_InvalidKeyEncryptionAlgorithmSysErr" xml:space="preserve">
+    <value>İç hata. Geçersiz anahtar şifreleme algoritması belirtildi: '{0}'. Beklenen değer: '{1}'.</value>
+  </data>
+  <data name="TCE_NullKeyEncryptionAlgorithm" xml:space="preserve">
+    <value>Anahtar şifreleme algoritması null olamaz.</value>
+  </data>
+  <data name="TCE_NullKeyEncryptionAlgorithmSysErr" xml:space="preserve">
+    <value>İç hata. Anahtar şifreleme algoritması null olamaz.</value>
+  </data>
+  <data name="TCE_EmptyColumnEncryptionKey" xml:space="preserve">
+    <value>Boş sütun şifreleme anahtarı belirtildi.</value>
+  </data>
+  <data name="TCE_NullColumnEncryptionKey" xml:space="preserve">
+    <value>Sütun şifreleme anahtarı null olamaz.</value>
+  </data>
+  <data name="TCE_EmptyEncryptedColumnEncryptionKey" xml:space="preserve">
+    <value>İç hata. Boş şifrelenmiş sütun şifreleme anahtarı belirtildi.</value>
+  </data>
+  <data name="TCE_NullEncryptedColumnEncryptionKey" xml:space="preserve">
+    <value>İç hata. Şifrelenmiş sütun şifreleme anahtarı null olamaz.</value>
+  </data>
+  <data name="TCE_LargeCertificatePathLength" xml:space="preserve">
+    <value>Belirtilen sertifika yolunun içerdiği {0} bayt, uzunluk üst sınırı olan {1} baytı aşıyor.</value>
+  </data>
+  <data name="TCE_LargeCertificatePathLengthSysErr" xml:space="preserve">
+    <value>İç hata. Belirtilen sertifika yolunun içerdiği {0} bayt, uzunluk üst sınırı olan {1} baytı aşıyor.</value>
+  </data>
+  <data name="TCE_NullCertificatePath" xml:space="preserve">
+    <value>Sertifika yolu null olamaz. Şu biçimi kullanın: &lt;sertifika konumu&gt;{2}&lt;sertifika deposu&gt;{2}&lt;sertifika parmak izi&gt;; burada &lt;sertifika konumu&gt;, '{0}' veya '{1}' değerindedir.</value>
+  </data>
+  <data name="TCE_NullCertificatePath_Unix" xml:space="preserve">
+    <value>Sertifika yolu null olamaz. Aşağıdaki biçimi kullanın: &lt;sertifika konumu&gt;{1}&lt;sertifika depolama alanı&gt;{1}&lt;sertifika parmak izi&gt;, burada &lt;sertifika konumu&gt; '{0}'.</value>
+  </data>
+  <data name="TCE_NullCertificatePathSysErr" xml:space="preserve">
+    <value>İç hata. Sertifika yolu null olamaz. Şu biçimi kullanın: &lt;sertifika konumu&gt;{2}&lt;sertifika deposu&gt;{2}&lt;sertifika parmak izi&gt;; burada &lt;sertifika konumu&gt;, '{0}' veya '{1}' değerindedir.</value>
+  </data>
+  <data name="TCE_NullCertificatePathSysErr_Unix" xml:space="preserve">
+    <value>İç hata. Sertifika yolu null olamaz. Aşağıdaki biçimi kullanın: &lt;sertifika konumu&gt;{1}&lt;sertifika depolama alanı&gt;{1}&lt;sertifika parmak izi&gt;, burada &lt;sertifika konumu&gt; '{0}'.</value>
+  </data>
+  <data name="TCE_NullCspPath" xml:space="preserve">
+    <value>Sütun ana anahtar yolu null olamaz. Microsoft şifreleme hizmeti sağlayıcısı (CSP) içinde depolanan bir anahtar için şu biçimi kullanın: &lt;CSP Sağlayıcısı Adı&gt;{0}&lt;Anahtar Tanımlayıcısı&gt;.</value>
+  </data>
+  <data name="TCE_NullCspPathSysErr" xml:space="preserve">
+    <value>İç hata. Sütun ana anahtar yolu null olamaz. Microsoft şifreleme hizmeti sağlayıcısı (CSP) içinde depolanan bir anahtar için şu biçimi kullanın: &lt;CSP Sağlayıcısı Adı&gt;{0}&lt;Anahtar Tanımlayıcısı&gt;.</value>
+  </data>
+  <data name="TCE_NullCngPath" xml:space="preserve">
+    <value>Sütun ana anahtar yolu null olamaz. Microsoft Şifreleme API'si: Yeni Nesil Şifreleme (CNG) sağlayıcısı içinde depolanan bir anahtar için şu biçimi kullanın: &lt;CNG Sağlayıcısı Adı&gt;{0}&lt;Anahtar Tanımlayıcısı&gt;.</value>
+  </data>
+  <data name="TCE_NullCngPathSysErr" xml:space="preserve">
+    <value>İç hata. Sütun ana anahtar yolu null olamaz. Microsoft Şifreleme API'si: Yeni Nesil Şifreleme (CNG) sağlayıcısı içinde depolanan bir anahtar için şu biçimi kullanın: &lt;CNG Sağlayıcısı Adı&gt;{0}&lt;Anahtar Tanımlayıcısı&gt;.</value>
+  </data>
+  <data name="TCE_InvalidCertificatePath" xml:space="preserve">
+    <value>Geçerli sertifika yolu: '{0}'. Şu biçimi kullanın: &lt;sertifika konumu&gt;{3}&lt;sertifika deposu&gt;{3}&lt;sertifika parmak izi&gt;; burada &lt;sertifika konumu&gt;, '{1}' veya '{2}' değerindedir.</value>
+  </data>
+  <data name="TCE_InvalidCertificatePath_Unix" xml:space="preserve">
+    <value>Geçerli sertifika yolu: '{0}'. Aşağıdaki biçimi kullanın: &lt;sertifika konumu&gt;{2}&lt;sertifika depolama alanı&gt;{2}&lt;sertifika parmak izi&gt;, burada &lt;sertifika konumu&gt; '{1}'.</value>
+  </data>
+  <data name="TCE_InvalidCertificatePathSysErr" xml:space="preserve">
+    <value>İç hata. Geçerli sertifika yolu: '{0}'. Şu biçimi kullanın: &lt;sertifika konumu&gt;{3}&lt;sertifika deposu&gt;{3}&lt;sertifika parmak izi&gt;; burada &lt;sertifika konumu&gt;, '{1}' veya '{2}' değerindedir.</value>
+  </data>
+  <data name="TCE_InvalidCertificatePathSysErr_Unix" xml:space="preserve">
+    <value>İç hata. Geçerli sertifika yolu: '{0}'. Aşağıdaki biçimi kullanın: &lt;sertifika konumu&gt;{2}&lt;sertifika depolama alanı&gt;{2}&lt;sertifika parmak izi&gt;, burada &lt;sertifika konumu&gt; '{1}'.</value>
+  </data>
+  <data name="TCE_InvalidCspPath" xml:space="preserve">
+    <value>Geçersiz sütun ana anahtar yolu: '{0}'. Microsoft şifreleme hizmeti sağlayıcısı (CSP) içinde depolanan bir anahtar için şu biçimi kullanın: &lt;CSP Sağlayıcısı Adı&gt;{1}&lt;Anahtar Tanımlayıcısı&gt;.</value>
+  </data>
+  <data name="TCE_InvalidCspPathSysErr" xml:space="preserve">
+    <value>İç hata. Geçersiz sütun ana anahtar yolu: '{0}'. Microsoft şifreleme hizmeti sağlayıcısı (CSP) içinde depolanan bir anahtar için şu biçimi kullanın: &lt;CSP Sağlayıcısı Adı&gt;{1}&lt;Anahtar Tanımlayıcısı&gt;.</value>
+  </data>
+  <data name="TCE_InvalidCngPath" xml:space="preserve">
+    <value>Geçersiz sütun ana anahtar yolu: '{0}'. Microsoft Şifreleme API'si: Yeni Nesil Şifreleme (CNG) sağlayıcısı içinde depolanan bir anahtar için şu biçimi kullanın: &lt;CNG Sağlayıcısı Adı&gt;{1}&lt;Anahtar Tanımlayıcısı&gt;.</value>
+  </data>
+  <data name="TCE_InvalidCngPathSysErr" xml:space="preserve">
+    <value>İç hata. Geçersiz sütun ana anahtar yolu: '{0}'. Microsoft Şifreleme API'si: Yeni Nesil Şifreleme (CNG) sağlayıcısı içinde depolanan bir anahtar için şu biçimi kullanın: &lt;CNG Sağlayıcısı Adı&gt;{1}&lt;Anahtar Tanımlayıcısı&gt;.</value>
+  </data>
+  <data name="TCE_InvalidCertificateLocation" xml:space="preserve">
+    <value>Sertifika yolu '{1}'de geçersiz sertifika konumu '{0}'. Şu biçimi kullanın: &lt;sertifika konumu&gt;{4}&lt;sertifika deposu&gt;{4}&lt;sertifika parmak izi&gt;; burada &lt;sertifika konumu&gt;, '{2}' veya '{3}' değerindedir.</value>
+  </data>
+  <data name="TCE_InvalidCertificateLocation_Unix" xml:space="preserve">
+    <value>Sertifika yolu '{1}'de geçersiz sertifika konumu '{0}'. Aşağıdaki biçimi kullanın: &lt;sertifika konumu&gt;{3}&lt;sertifika depolama alanı&gt;{3}&lt;sertifika parmak izi&gt;, burada &lt;sertifika konumu&gt; '{2}'.</value>
+  </data>
+  <data name="TCE_InvalidCertificateLocationSysErr" xml:space="preserve">
+    <value>İç hata. Sertifika yolu '{1}'de geçersiz sertifika konumu '{0}'. Şu biçimi kullanın: &lt;sertifika konumu&gt;{4}&lt;sertifika deposu&gt;{4}&lt;sertifika parmak izi&gt;; burada &lt;sertifika konumu&gt;, '{2}' veya '{3}' değerindedir.</value>
+  </data>
+  <data name="TCE_InvalidCertificateLocationSysErr_Unix" xml:space="preserve">
+    <value>İç hata. Sertifika yolu '{1}'de geçersiz sertifika konumu '{0}'. Aşağıdaki biçimi kullanın: &lt;sertifika konumu&gt;{3}&lt;sertifika depolama alanı&gt;{3}&lt;sertifika parmak izi&gt;, burada &lt;sertifika konumu&gt; '{2}'.</value>
+  </data>
+  <data name="TCE_InvalidCertificateStore" xml:space="preserve">
+    <value>Sertifika yolu '{1}'de belirtilen geçersiz sertifika deposu '{0}'. Beklenen değer: '{2}'.</value>
+  </data>
+  <data name="TCE_InvalidCertificateStoreSysErr" xml:space="preserve">
+    <value>İç hata. Sertifika yolu '{1}'de belirtilen geçersiz sertifika deposu '{0}'. Beklenen değer: '{2}'.</value>
+  </data>
+  <data name="TCE_EmptyCertificateThumbprint" xml:space="preserve">
+    <value>'{0}' sertifika yolunda belirtilen boş sertifika parmak izi.</value>
+  </data>
+  <data name="TCE_EmptyCertificateThumbprintSysErr" xml:space="preserve">
+    <value>İç hata. '{0}' sertifika yolunda belirtilen boş sertifika parmak izi.</value>
+  </data>
+  <data name="TCE_EmptyCspName" xml:space="preserve">
+    <value>Sütun ana anahtar yolunda belirtilen boş Microsoft şifreleme hizmeti sağlayıcısı (CSP) adı: '{0}'. Microsoft şifreleme hizmeti sağlayıcısı (CSP) içinde depolanan bir anahtar için şu biçimi kullanın: &lt;CSP Sağlayıcısı Adı&gt;{1}&lt;Anahtar Tanımlayıcısı&gt;.</value>
+  </data>
+  <data name="TCE_EmptyCspNameSysErr" xml:space="preserve">
+    <value>İç hata. Sütun ana anahtar yolunda belirtilen boş Microsoft şifreleme hizmeti sağlayıcısı (CSP) adı: '{0}'. Microsoft şifreleme hizmeti sağlayıcısı (CSP) içinde depolanan bir anahtar için şu biçimi kullanın: &lt;CSP Sağlayıcısı Adı&gt;{1}&lt;Anahtar Tanımlayıcısı&gt;.</value>
+  </data>
+  <data name="TCE_EmptyCngName" xml:space="preserve">
+    <value>Boş Microsoft Şifreleme API'si: Sütun ana anahtar yolunda belirtilen Yeni Nesil (CNG) sağlayıcı adı: '{0}'. Microsoft Şifreleme API'si: Yeni Nesil Şifreleme (CNG) sağlayıcısı içinde depolanan bir anahtar için şu biçimi kullanın: &lt;CNG Sağlayıcısı Adı&gt;{1}&lt;Anahtar Tanımlayıcısı&gt;.</value>
+  </data>
+  <data name="TCE_EmptyCngNameSysErr" xml:space="preserve">
+    <value>İç hata. Boş Microsoft Şifreleme API'si: Sütun ana anahtar yolunda belirtilen Yeni Nesil (CNG) sağlayıcı adı: '{0}'. Microsoft Şifreleme API'si: Yeni Nesil Şifreleme (CNG) sağlayıcısı içinde depolanan bir anahtar için şu biçimi kullanın: &lt;CNG Sağlayıcısı Adı&gt;{1}&lt;Anahtar Tanımlayıcısı&gt;.</value>
+  </data>
+  <data name="TCE_EmptyCspKeyId" xml:space="preserve">
+    <value>Sütun ana anahtar yolunda belirtilen boş anahtar tanımlayıcısı: '{0}'. Microsoft şifreleme hizmeti sağlayıcısı (CSP) içinde depolanan bir anahtar için şu biçimi kullanın: &lt;CSP Sağlayıcısı Adı&gt;{1}&lt;Anahtar Tanımlayıcısı&gt;.</value>
+  </data>
+  <data name="TCE_EmptyCspKeyIdSysErr" xml:space="preserve">
+    <value>İç hata. Sütun ana anahtar yolunda belirtilen boş anahtar tanımlayıcısı: '{0}'. Microsoft şifreleme hizmeti sağlayıcısı (CSP) içinde depolanan bir anahtar için şu biçimi kullanın: &lt;CSP Sağlayıcısı Adı&gt;{1}&lt;Anahtar Tanımlayıcısı&gt;.</value>
+  </data>
+  <data name="TCE_EmptyCngKeyId" xml:space="preserve">
+    <value>Sütun ana anahtar yolunda belirtilen boş anahtar tanımlayıcısı: '{0}'. Microsoft Şifreleme API'si: Yeni Nesil Şifreleme (CNG) sağlayıcısı içinde depolanan bir anahtar için şu biçimi kullanın: &lt;CNG Sağlayıcısı Adı&gt;{1}&lt;Anahtar Tanımlayıcısı&gt;.</value>
+  </data>
+  <data name="TCE_EmptyCngKeyIdSysErr" xml:space="preserve">
+    <value>İç hata. Sütun ana anahtar yolunda belirtilen boş anahtar tanımlayıcısı: '{0}'. Microsoft Şifreleme API'si: Yeni Nesil Şifreleme (CNG) sağlayıcısı içinde depolanan bir anahtar için şu biçimi kullanın: &lt;CNG Sağlayıcısı Adı&gt;{1}&lt;Anahtar Tanımlayıcısı&gt;.</value>
+  </data>
+  <data name="TCE_InvalidCspName" xml:space="preserve">
+    <value>Geçersiz Microsoft şifreleme hizmeti sağlayıcısı (CSP) adı: '{0}'. Sütun ana anahtar yolu '{1}' içindeki CSP sağlayıcı adının geçerli olduğunu ve makinede yüklü olduğunu doğrulayın.</value>
+  </data>
+  <data name="TCE_InvalidCspNameSysErr" xml:space="preserve">
+    <value>İç hata. Geçersiz Microsoft şifreleme hizmeti sağlayıcısı (CSP) adı: '{0}'. Sütun ana anahtar yolu '{1}' içindeki CSP sağlayıcı adının geçerli olduğunu ve makinede yüklü olduğunu doğrulayın.</value>
+  </data>
+  <data name="TCE_InvalidCspKeyId" xml:space="preserve">
+    <value>Geçersiz anahtar tanımlayıcısı: '{0}'. '{1}' sütun ana anahtar yolundaki anahtar tanımlayıcısının geçerli olduğunu ve CSP'de bulunduğunu doğrulayın.</value>
+  </data>
+  <data name="TCE_InvalidCspKeyIdSysErr" xml:space="preserve">
+    <value>İç hata. Geçersiz anahtar tanımlayıcısı: '{0}'. '{1}' sütun ana anahtar yolundaki anahtar tanımlayıcısının geçerli olduğunu ve CSP'de bulunduğunu doğrulayın.</value>
+  </data>
+  <data name="TCE_InvalidCngKey" xml:space="preserve">
+    <value>Microsoft Şifreleme API'si açılırken bir hata oluştu: Yeni Nesil (CNG) anahtarı: '{0}'. CNG sağlayıcı adı '{1}'nin geçerli olduğunu, makineye yüklendiğini ve '{2}' anahtarının mevcut olduğunu doğrulayın.</value>
+  </data>
+  <data name="TCE_InvalidCngKeySysErr" xml:space="preserve">
+    <value>İç hata. Microsoft Şifreleme API'si açılırken bir hata oluştu: Yeni Nesil (CNG) anahtarı: '{0}'. CNG sağlayıcı adı '{1}'nin geçerli olduğunu, makineye yüklendiğini ve '{2}' anahtarının mevcut olduğunu doğrulayın.</value>
+  </data>
+  <data name="TCE_CertificateNotFound" xml:space="preserve">
+    <value>'{0}' parmak izine sahip sertifika, '{2}' sertifika konumundaki '{1}' sertifika deposunda bulunamadı.</value>
+  </data>
+  <data name="TCE_CertificateNotFoundSysErr" xml:space="preserve">
+    <value>'{0}' parmak izine sahip sertifika, '{2}' sertifika konumundaki '{1}' sertifika deposunda bulunamadı. Veritabanındaki sütun ana anahtar tanımındaki sertifika yolunun doğru olduğunu ve sertifikanın sertifika konumuna/deposuna doğru şekilde aktarıldığını doğrulayın.</value>
+  </data>
+  <data name="TCE_InvalidAlgorithmVersionInEncryptedCEK" xml:space="preserve">
+    <value>Belirtilen şifreli sütun şifreleme anahtarı, geçersiz bir şifreleme algoritması sürümü ('{0}') içeriyor. Beklenen sürüm: '{1}'.</value>
+  </data>
+  <data name="TCE_InvalidCiphertextLengthInEncryptedCEK" xml:space="preserve">
+    <value>Belirtilen şifrelenmiş sütun şifreleme anahtarının şifreli metin uzunluğu {0}, '{3}' konumundaki sütun ana anahtarı ({2}) kullanılırken şifreli metin uzunluğu {1} ile eşleşmiyor. Şifrelenmiş sütun şifreleme anahtarı bozuk veya belirtilen {4} yol hatalı olabilir.</value>
+  </data>
+  <data name="TCE_InvalidSignatureInEncryptedCEK" xml:space="preserve">
+    <value>Belirtilen şifrelenmiş sütun şifreleme anahtarının imza uzunluğu {0}, '{3}' konumundaki sütun ana anahtarı ({2}) kullanılırken imza uzunluğu {1} ile eşleşmiyor. Şifrelenmiş sütun şifreleme anahtarı bozuk veya belirtilen {4} yol hatalı olabilir.</value>
+  </data>
+  <data name="TCE_InvalidSignature" xml:space="preserve">
+    <value>Belirtilen şifrelenmiş sütun şifreleme anahtarı imzası, '{1}' konumundaki sütun ana anahtarı ({0}) ile hesaplanan imzayla eşleşmiyor. Şifrelenmiş sütun şifreleme anahtarı bozuk veya belirtilen yol hatalı olabilir.</value>
+  </data>
+  <data name="TCE_CertificateWithNoPrivateKey" xml:space="preserve">
+    <value>'{0}' anahtar yolunda belirtilen sertifika, bir sütun şifreleme anahtarını şifreleyecek özel anahtara sahip değil. Sertifikanın doğru şekilde içe aktarıldığını doğrulayın.</value>
+  </data>
+  <data name="TCE_CertificateWithNoPrivateKeySysErr" xml:space="preserve">
+    <value>'{0}' anahtar yolunda belirtilen sertifika, sütun şifreleme anahtarının şifresini çözmek için özel bir anahtara sahip değil. Sertifikanın doğru şekilde içe aktarıldığını doğrulayın.</value>
+  </data>
+  <data name="TCE_NullColumnEncryptionKeySysErr" xml:space="preserve">
+    <value>İç hata. Sütun şifreleme anahtarı null olamaz.</value>
+  </data>
+  <data name="TCE_InvalidKeySize" xml:space="preserve">
+    <value>Sütun şifreleme anahtarının şifresi başarıyla çözüldü, ancak uzunluğu {1}, '{0}' algoritmasının uzunluğu {2} ile eşleşmiyor. Veritabanındaki sütun şifreleme anahtarının şifreli değerini doğrulayın.</value>
+  </data>
+  <data name="TCE_InvalidEncryptionType" xml:space="preserve">
+    <value>Veritabanındaki sütun için belirtilen şifreleme türü '{1}' geçersiz veya bozuk. '{0}' algoritması için geçerli şifreleme türleri: {2}.</value>
+  </data>
+  <data name="TCE_NullPlainText" xml:space="preserve">
+    <value>İç hata. Düz metin değeri null olamaz.</value>
+  </data>
+  <data name="TCE_NullCipherText" xml:space="preserve">
+    <value>İç hata. Şifreli metin değeri null olamaz.</value>
+  </data>
+  <data name="TCE_InvalidCipherTextSize" xml:space="preserve">
+    <value>Belirtilen şifreli metin, şifre çözme için gerekli olan en az {1} bayt değerinin altında {0} bayt'lık geçersiz bir boyuta sahip.</value>
+  </data>
+  <data name="TCE_InvalidAlgorithmVersion" xml:space="preserve">
+    <value>Belirtilen şifreli metnin şifreleme algoritma sürümü '{0}', beklenen şifreleme algoritma sürümü '{1}' ile eşleşmiyor.</value>
+  </data>
+  <data name="TCE_InvalidAuthenticationTag" xml:space="preserve">
+    <value>Belirtilen şifreli metin geçersiz bir kimlik doğrulama etiketi içeriyor.</value>
+  </data>
+  <data name="TCE_NullColumnEncryptionAlgorithm" xml:space="preserve">
+    <value>İç hata. Şifreleme algoritması null olamaz. Geçerli algoritmalar:{0}.</value>
+  </data>
+  <data name="TCE_UnexpectedDescribeParamFormatParameterMetadata" xml:space="preserve">
+    <value>İç hata. '{0}' tarafından döndürülen sonuç geçersiz. Meta veri sonuç kümesi parametresi eksik.</value>
+  </data>
+  <data name="TCE_UnexpectedDescribeParamFormatAttestationInfo" xml:space="preserve">
+    <value>İç hata. '{0}' tarafından döndürülen sonuç geçersiz. Kapanım türü '{1}' için kanıtlama bilgileri sonuç kümesi eksik. </value>
+  </data>
+  <data name="TCE_InvalidEncryptionKeyOrdinalEnclaveMetadata" xml:space="preserve">
+    <value>İç hata. Kapanım meta verileri doldurulurken hata oluştu. Başvurulan sütun şifreleme anahtarı sıra numarası '{0}', SQL Server tarafından döndürülen şifreleme meta verilerinde eksik. En fazla sıra sayısı '{1}'. </value>
+  </data>
+  <data name="TCE_InvalidEncryptionKeyOrdinalParameterMetadata" xml:space="preserve">
+    <value>İç hata. Parametre meta verileri doldurulurken hata oluştu. Başvurulan sütun şifreleme anahtarı sıra numarası '{0}', SQL Server tarafından döndürülen şifreleme meta verilerinde eksik. En fazla sıra sayısı '{1}'. </value>
+  </data>
+  <data name="TCE_MultipleRowsReturnedForAttestationInfo" xml:space="preserve">
+    <value>İç hata. '{0}' sonuçları ayrıştırılırken hata oluştu. Kanıtlama bilgileri sonuç kümesinin yalnızca bir satır içermesi beklenir, ancak birden çok satır içeriyor.</value>
+  </data>
+  <data name="TCE_ParamEncryptionMetaDataMissing" xml:space="preserve">
+    <value>İç hata. '{2}' deyimindeki veya yordamındaki '{1}' parametresine ait meta veri {0} tarafından döndürülen sonuç kümesinde yok.</value>
+  </data>
+  <data name="TCE_ProcEncryptionMetaDataMissing" xml:space="preserve">
+    <value>İç hata. Bir toplu işteki '{1}' komutu için parametrelerin meta verisi {0} tarafından döndürülen sonuç kümesinde yok.</value>
+  </data>
+  <data name="TCE_ColumnMasterKeySignatureVerificationFailed" xml:space="preserve">
+    <value>'{0}' anahtar yolunda belirtilen sütun ana anahtarı için SQL Server tarafından döndürülen imza geçersiz (hesaplanan imzayla eşleşmiyor). Sütun ana anahtar meta verilerini yeniden oluşturun ve meta verilerin içindeki imzanın meta verilerde başvurulan sütun ana anahtarı kullanılarak hesaplandığından emin olun. Hata devam ederse lütfen yardım için Microsoft ile iletişime geçin.</value>
+  </data>
+  <data name="TCE_ColumnMasterKeySignatureNotFound" xml:space="preserve">
+    <value>İç hata. '{0}' anahtar yolunda belirtilen kapanım özellikli sütun ana anahtarı için SQL Server tarafından döndürülen imza null veya boş olamaz.</value>
+  </data>
+  <data name="TCE_UnableToVerifyColumnMasterKeySignature" xml:space="preserve">
+    <value>Sütun ana anahtarı imzası doğrulanamıyor. Hata iletisi: {0} </value>
+  </data>
+  <data name="TCE_ParamEncryptionFailed" xml:space="preserve">
+    <value>'{0}' parametresini şifreleme işlemi başarısız oldu.</value>
+  </data>
+  <data name="TCE_ColumnDecryptionFailed" xml:space="preserve">
+    <value>'{0}' sütununun şifresini çözme işlemi başarısız.</value>
+  </data>
+  <data name="TCE_ParamDecryptionFailed" xml:space="preserve">
+    <value>'{0}' parametresinin şifre çözme işlemi başarısız oldu.</value>
+  </data>
+  <data name="TCE_UnknownColumnEncryptionAlgorithm" xml:space="preserve">
+    <value>Veritabanındaki sütun için '{0}' şifreleme algoritması geçersiz veya bozuk. Geçerli algoritmalar:{1}.</value>
+  </data>
+  <data name="TCE_UnknownColumnEncryptionAlgorithmId" xml:space="preserve">
+    <value>Veritabanındaki sütun için '{0}' şifreleme algoritması kimliği geçersiz veya bozuk. Geçerli şifreleme algoritması kimlikleri: {1}.</value>
+  </data>
+  <data name="TCE_UnsupportedNormalizationVersion" xml:space="preserve">
+    <value>{2}'den alınan '{0}' normalleştirme sürümü desteklenmiyor. Geçerli normalleştirme sürümleri: {1}.</value>
+  </data>
+  <data name="TCE_UnrecognizedKeyStoreProviderName" xml:space="preserve">
+    <value>Bir sütun şifreleme anahtarının şifresi çözülemedi. Geçersiz anahtar deposu sağlayıcı adı: '{0}'. Bir anahtar deposu sağlayıcısı adı ya bir sistem anahtar deposu sağlayıcısını ya da kayıtlı bir özel anahtar deposu sağlayıcısını göstermelidir. Geçerli sistem anahtar deposu sağlayıcı adları: {1}. Geçerli (şu anda kayıtlı) özel anahtar deposu sağlayıcı adları:{0}. Lütfen veritabanındaki sütun ana anahtar tanımlarında anahtar deposu sağlayıcısı bilgilerini doğrulayın ve uygulamanızda kullanılan tüm özel anahtar deposu sağlayıcılarının doğru şekilde kaydedildiğini doğrulayın.</value>
+  </data>
+  <data name="TCE_KeyDecryptionFailedCertStore" xml:space="preserve">
+    <value>Anahtar deposu sağlayıcısı kullanılarak bir sütun şifreleme anahtarının şifresi çözülemedi: '{0}'. Şifrelenmiş sütun şifreleme anahtarının son 10 baytı: '{1}'.</value>
+  </data>
+  <data name="TCE_UntrustedKeyPath" xml:space="preserve">
+    <value>'{1}' sunucusundan alınan sütun ana anahtar yolu '{0}', güvenilen bir anahtar yolu değil.</value>
+  </data>
+  <data name="TCE_KeyDecryptionFailed" xml:space="preserve">
+    <value>Anahtar deposu sağlayıcısı kullanılarak bir sütun şifreleme anahtarının şifresi çözülemedi: '{0}'. Veritabanınızdaki sütun şifreleme anahtarının ve sütun ana anahtarının özelliklerini doğrulayın. Şifrelenmiş sütun şifreleme anahtarının son 10 baytı: '{1}'.</value>
+  </data>
+  <data name="TCE_UnsupportedDatatype" xml:space="preserve">
+    <value>'{0}' veri türünün şifrelenmesi veya şifresinin çözülmesi desteklenmiyor.</value>
+  </data>
+  <data name="TCE_DecryptionFailed" xml:space="preserve">
+    <value>Şifre çözülemedi. Şifrelenmiş sütun şifreleme anahtarının son 10 baytı: '{0}'. Şifre metinlerinin ilk 10 baytı: '{1}'.</value>
+  </data>
+  <data name="TCE_ExceptionWhenGeneratingEnclavePackage" xml:space="preserve">
+    <value>Kapanıma gönderilecek paket oluşturulurken hata oluştu. Hata iletisi: {0}</value>
+  </data>
+  <data name="TCE_InvalidKeyIdUnableToCastToUnsignedShort" xml:space="preserve">
+    <value>İç Hata. Verilen anahtar kimliği '{0}' geçerli değil. Anahtar kimliği işaretsiz kısaya dönüştürülürken hata oluştu. Hata İletisi: {1}</value>
+  </data>
+  <data name="TCE_InvalidDatabaseIdUnableToCastToUnsignedInt" xml:space="preserve">
+    <value>İç Hata. Verilen veritabanı kimliği '{0}' geçerli değil. Veritabanı kimliği işaretsiz int’e dönüştürülürken hata oluştu. Hata İletisi: {1}</value>
+  </data>
+  <data name="TCE_InvalidAttestationParameterUnableToConvertToUnsignedInt" xml:space="preserve">
+    <value>Kapanım sağlayıcısı tarafından '{0}' kapanım türü için belirtilen geçersiz kanıtlama parametreleri. '{2}' parametresinin '{1}' değeri işaretsiz int'e dönüştürülürken hata oluştu. Hata İletisi: {3}</value>
+  </data>
+  <data name="TCE_InvalidKeyStoreProviderName" xml:space="preserve">
+    <value>Geçersiz anahtar deposu sağlayıcı adı: '{0}'. Bir anahtar deposu sağlayıcısı adı ya bir sistem anahtar deposu sağlayıcısını ya da kayıtlı bir özel anahtar deposu sağlayıcısını göstermelidir. Geçerli sistem anahtar deposu sağlayıcı adları: {1}. Geçerli (şu anda kayıtlı) özel anahtar deposu sağlayıcı adları:{0}. Lütfen veritabanındaki sütun ana anahtar tanımlarında anahtar deposu sağlayıcısı bilgilerini doğrulayın ve uygulamanızda kullanılan tüm özel anahtar deposu sağlayıcılarının doğru şekilde kaydedildiğini doğrulayın.</value>
+  </data>
+  <data name="TCE_FailedToEncryptRegisterRulesBytePackage" xml:space="preserve">
+    <value>İç Hata.  Kapanıma gönderilecek bayt paketi şifrelenemedi. Hata İletisi: {0} </value>
+  </data>
+  <data name="TCE_OffsetOutOfBounds" xml:space="preserve">
+    <value>İç Hata. Kapanıma gönderilecek anahtarlar seri hale getirilemedi. Yöntem {1} için '{0}' bağımsız değişkeni tarafından belirtilen başlangıç kaydırması.{2} sınırların dışında.</value>
+  </data>
+  <data name="TCE_InsufficientBuffer" xml:space="preserve">
+    <value>İç Hata. '{1}.{2}' metodu için '{0}' bağımsız değişkeni tarafından belirtilen arabellekteki alan yetersiz.</value>
+  </data>
+  <data name="TCE_ColumnEncryptionKeysNotFound" xml:space="preserve">
+    <value>İç Hata. Şifreli sütun şifreleme anahtarları kapanıma gönderilmeye çalışılırken bulunamadı.</value>
+  </data>
+  <data name="TCE_NullEnclaveSessionDuringQueryExecution" xml:space="preserve">
+    <value>İç Hata. Kapanım oturumu sorgu yürütme sırasında null. Kapanım tipi '{0}' ve enclaveAttestationUrl '{1}'.</value>
+  </data>
+  <data name="TCE_NullEnclavePackageForEnclaveBasedQuery" xml:space="preserve">
+    <value>İç Hata. Kapanım tabanlı bir sorgunun yürütülmesi sırasında kapanım paketi null. Kapanım tipi '{0}' ve enclaveAttestationUrl '{1}'.</value>
+  </data>
+  <data name="TCE_AttestationInfoNotReturnedFromSQLServer" xml:space="preserve">
+    <value>Kanıtlama bilgileri SQL Server tarafından döndürülmedi. Kapanım türü '{0}' ve kapanım kanıtlama URL'si '{1}'.</value>
+  </data>
+  <data name="TCE_NullArgumentInConstructorInternal" xml:space="preserve">
+    <value>İç Hata. '{1}' türünde bir nesne oluşturulurken '{0}' null bağımsız değişkeni belirtildi. '{0}' null olamaz.</value>
+  </data>
+  <data name="TCE_EmptyArgumentInConstructorInternal" xml:space="preserve">
+    <value>İç Hata. '{1}' türünde bir nesne oluşturulurken boş '{0}' bağımsız değişkeni belirtildi. '{0}' boş olamaz.</value>
+  </data>
+  <data name="TCE_NullArgumentInternal" xml:space="preserve">
+    <value>İç Hata. '{0}' bağımsız değişkeni '{1}.{2}' metodu yürütülürken null olamaz.</value>
+  </data>
+  <data name="TCE_EmptyArgumentInternal" xml:space="preserve">
+    <value>İç Hata. '{0}' bağımsız değişkeni '{1}.{2}' metodu yürütülürken boş olamaz.</value>
+  </data>
+  <data name="TCE_DbConnectionString_EnclaveAttestationUrl" xml:space="preserve">
+    <value>Always Encrypted kullanılarak şifrelenen veritabanı sütunlarındaki hesaplamalar için SQL Server örneğinde yapılandırılan kapanımın geçerli ve güvenli olup olmadığını doğrulamak amacıyla kullanılacak bir kapanım kanıtlama hizmeti uç noktası belirtir.</value>
+  </data>
+  <data name="TCE_NoAttestationUrlSpecifiedForEnclaveBasedQuerySpDescribe" xml:space="preserve">
+    <value>'{0}' sonuç kümesi okunurken hata oluştu. Kanıtlama URL'si bağlantı dizesinde belirtilmemiş, ancak sorgu kapanım hesaplamaları gerektiriyor.  Kapanım Türü '{1}'. </value>
+  </data>
+  <data name="TCE_NoAttestationUrlSpecifiedForEnclaveBasedQueryGeneratingEnclavePackage" xml:space="preserve">
+    <value>Kapanım paketi oluşturulurken hata oluştu. Kanıtlama URL'si bağlantı dizesinde belirtilmemiş, ancak sorgu kapanım hesaplamaları gerektiriyor.  Kapanım türü '{0}'. </value>
+  </data>
+  <data name="TCE_EnclaveTypeNullForEnclaveBasedQuery" xml:space="preserve">
+    <value>İç Hata. Kapanım hesaplamaları gerektiren bir sorgu yürütülürken SQL Server'dan alınan kapanım türü null veya boş.</value>
+  </data>
+  <data name="TCE_AzureAttestationExtensionNotFound" xml:space="preserve">
+    <value>'AAS' kanıtlama protokolü Microsoft.Data.SqlClient.Extensions gerektirir. AzureAzure paketi, Microsoft.Data.SqlClient ile aynı sürümde. Bu pakete başvuru ekleyin veya güncelleştirin ya da bağlantı dizesi farklı bir kanıtlama protokolü belirtin.</value>
+  </data>
+  <data name="TCE_EnclaveProviderNotFound" xml:space="preserve">
+    <value>Kapanım türü '{0}' ve kanıtlama protokolü '{1}' için kapanım sağlayıcısı bulunamadı. Lütfen bağlantı dizesinde doğru kanıtlama protokolünü belirtin. </value>
+  </data>
+  <data name="TCE_NullEnclaveSessionReturnedFromProvider" xml:space="preserve">
+    <value>Kapanımla iletişim kurulamıyor. Kapanım sağlayıcısından alınan null kapanım oturum bilgisi. Kapanım türü '{0}' ve kapanım kanıtlama URL'si '{1}'.</value>
+  </data>
+  <data name="TCE_ParamInvalidForceColumnEncryptionSetting" xml:space="preserve">
+    <value>'{2}' deyimi veya yordamı için şifreleme etkinleştirilmediğinden, {3} '{1}' için {0} ayarlanamıyor.</value>
+  </data>
+  <data name="TCE_ParamUnExpectedEncryptionMetadata" xml:space="preserve">
+    <value>{2}, {3} '{0}' için ayarlandığından ve veritabanı bu parametrenin düz metin olarak gönderilmesini beklediğinden, '{1}' deyimi veya yordamı yürütülemiyor. Bunun nedeni bir yapılandırma hatası olabilir.</value>
+  </data>
+  <data name="TCE_NotSupportedByServer" xml:space="preserve">
+    <value>Kullanımdaki {0} örneği sütun şifrelemeyi desteklemiyor.</value>
+  </data>
+  <data name="TCE_EnclaveComputationsNotSupported" xml:space="preserve">
+    <value>Bağlantı dizesinde kapanım kanıtlama URL'sini ve kanıtlama protokolünü belirttiniz, ancak kullanılan SQL Server kapanım tabanlı hesaplamaları desteklemiyor - daha fazla ayrıntı için https://go.microsoft.com/fwlink/?linkid=2157649 adresine bakın.</value>
+  </data>
+  <data name="TCE_AttestationURLNotSupported" xml:space="preserve">
+    <value>Bağlantı dizesinde kapanım kanıtlama URL'sini belirttiniz, ancak kullanılan SQL Server kapanım tabanlı hesaplamaları desteklemiyor - daha fazla ayrıntı için bkz. https://go.microsoft.com/fwlink/?linkid=2157649.</value>
+  </data>
+  <data name="TCE_AttestationProtocolNotSupported" xml:space="preserve">
+    <value>Bağlantı dizesinde kanıtlama protokolünü belirttiniz, ancak kullanılan SQL Server kapanım tabanlı hesaplamaları desteklemiyor - Daha fazla ayrıntı için bkz. https://go.microsoft.com/fwlink/?linkid=2157649.</value>
+  </data>
+  <data name="TCE_EnclaveTypeNotReturned" xml:space="preserve">
+    <value>Bağlantı dizesinde kapanım kanıtı URL'sini belirttiniz ancak SQL Server bir kapanım türü döndürmedi. Lütfen kapanım türünün örneğinizde doğru yapılandırıldığından emin olun - daha fazla ayrıntı için https://go.microsoft.com/fwlink/?linkid=2157649 adresine bakın.</value>
+  </data>
+  <data name="TCE_BatchedUpdateColumnEncryptionSettingMismatch" xml:space="preserve">
+    <value>Toplu güncelleştirme yapılırken, {0} tüm komutlarda ({1}, {2}, {3}, {4}) aynı olmalıdır.</value>
+  </data>
+  <data name="TCE_StreamNotSupportOnEncryptedColumn" xml:space="preserve">
+    <value>'{0}' şifreli sütununun {1} olarak alınması desteklenmiyor.</value>
+  </data>
+  <data name="TCE_SequentialAccessNotSupportedOnEncryptedColumn" xml:space="preserve">
+    <value>'{0}' şifreli sütununun {1} ile alınması desteklenmiyor.</value>
+  </data>
+  <data name="TCE_CanOnlyCallOnce" xml:space="preserve">
+    <value>Anahtar deposu sağlayıcıları bir kereden fazla ayarlanamaz.</value>
+  </data>
+  <data name="TCE_NullCustomKeyStoreProviderDictionary" xml:space="preserve">
+    <value>Sütun şifreleme anahtar deposu sağlayıcı sözlüğü null olamaz. Null olmayan bir değer bekleniyor.</value>
+  </data>
+  <data name="TCE_InvalidCustomKeyStoreProviderName" xml:space="preserve">
+    <value>Anahtar deposu sağlayıcı adı '{0}' geçersiz. '{1}' öneki, sistem anahtar deposu sağlayıcıları için ayrılmıştır.</value>
+  </data>
+  <data name="TCE_NullProviderValue" xml:space="preserve">
+    <value>Anahtar deposu sağlayıcısı '{0}' için null referans belirtildi. Null olmayan bir değer bekleniyor.</value>
+  </data>
+  <data name="TCE_EmptyProviderName" xml:space="preserve">
+    <value>Geçersiz anahtar deposu sağlayıcı adı belirtildi. Anahtar deposu sağlayıcı adları null veya boş olamaz.</value>
+  </data>
+  <data name="TCE_SqlCommand_ColumnEncryptionSetting" xml:space="preserve">
+    <value>Komut için sütun şifreleme ayarı. Varsayılan bağlantı düzeyini geçersiz kılar.</value>
+  </data>
+  <data name="TCE_DbConnectionString_ColumnEncryptionSetting" xml:space="preserve">
+    <value>Bağlantıdaki tüm komutlar için varsayılan sütun şifreleme ayarı.</value>
+  </data>
+  <data name="TCE_SqlConnection_TrustedColumnMasterKeyPaths" xml:space="preserve">
+    <value>SQL Server adlarını ve bunların güvenilen sütun ana anahtar yollarını içeren sözlük nesnesi.</value>
+  </data>
+  <data name="SQLROR_RecursiveRoutingNotSupported" xml:space="preserve">
+    <value>Çok fazla yeniden yönlendirme oluştu. Her oturumda yalnızca {0} yeniden yönlendirmeye izin verilir.</value>
+  </data>
+  <data name="SQLROR_FailoverNotSupported" xml:space="preserve">
+    <value>ApplicationIntent ReadOnly bağlantı seçeneğiyle yansıtılmış bir SQL Server örneğine bağlanma desteklenmiyor.</value>
+  </data>
+  <data name="SQLROR_InvalidRoutingInfo" xml:space="preserve">
+    <value>Geçersiz yönlendirme bilgisi alındı.</value>
+  </data>
+  <data name="SQLROR_InvalidEnhancedRoutingInfo" xml:space="preserve">
+    <value>Geçersiz gelişmiş yönlendirme bilgisi alındı.</value>
+  </data>
+  <data name="SQLROR_TimeoutAfterRoutingInfo" xml:space="preserve">
+    <value>Sunucu yönlendirme bilgisi sağladı ancak zaman aşımı gerçekleşmişti.</value>
+  </data>
+  <data name="SQLCR_InvalidConnectRetryCountValue" xml:space="preserve">
+    <value>Geçersiz ConnectRetryCount değeri (0-255 arasında olmalıdır).</value>
+  </data>
+  <data name="SQLCR_InvalidConnectRetryIntervalValue" xml:space="preserve">
+    <value>Geçersiz ConnectRetryInterval değeri (1-60 arasında olmalıdır).</value>
+  </data>
+  <data name="SQLCR_NextAttemptWillExceedQueryTimeout" xml:space="preserve">
+    <value>Bir sonraki yeniden bağlanma girişimi, sorgu zaman aşımı değerini aşacak. Yeniden bağlanma girişimi sonlandırıldı.</value>
+  </data>
+  <data name="SQLCR_EncryptionChanged" xml:space="preserve">
+    <value>Sunucu, geri yükleme sırasında SSL şifrelemesini korumadı; bağlantı geri yüklemesi mümkün değil.</value>
+  </data>
+  <data name="SQLCR_TDSVersionNotPreserved" xml:space="preserve">
+    <value>Sunucu, geri yükleme denemesi sırasında istenen tam istemci TDS sürümünü korumadı; bağlantı geri yüklemesi mümkün değil.</value>
+  </data>
+  <data name="SQLCR_AllAttemptsFailed" xml:space="preserve">
+    <value>Bağlantı kesildi ve kurtarma mümkün değil.  İstemci sürücüsü bağlantıyı bir veya daha fazla kez kurtarmayı denedi ancak tüm denemeler başarısız oldu.  Kurtarma denemelerinin sayısını artırmak için ConnectRetryCount değerini yükseltin.</value>
+  </data>
+  <data name="SQLCR_UnrecoverableServer" xml:space="preserve">
+    <value>Bağlantı kesildi ve kurtarma mümkün değil.  Bağlantı, sunucu tarafından kurtarılamaz olarak işaretlendi.  Bağlantıyı geri yükleme girişiminde bulunulmadı.</value>
+  </data>
+  <data name="SQLCR_UnrecoverableClient" xml:space="preserve">
+    <value>Bağlantı kesildi ve kurtarma mümkün değil.  Bağlantı, istemci sürücüsü tarafından kurtarılamaz olarak işaretlendi.  Bağlantıyı geri yükleme girişiminde bulunulmadı.</value>
+  </data>
+  <data name="SQLCR_NoCRAckAtReconnection" xml:space="preserve">
+    <value>Sunucu, geri yükleme denemesini onaylamadı; bağlantı geri yüklemesi mümkün değil.</value>
+  </data>
+  <data name="DbConnectionString_VectorTypeSupport" xml:space="preserve">
+    <value>Sunucuyla anlaşmaya varılacak vektör türü desteği düzeyi.</value>
+  </data>
+  <data name="DbConnectionString_PoolBlockingPeriod" xml:space="preserve">
+    <value>Bir bağlantı havuzundaki bağlantılar için engelleme dönemi davranışını tanımlar.</value>
+  </data>
+  <data name="TCE_SqlConnection_ColumnEncryptionQueryMetadataCacheEnabled" xml:space="preserve">
+    <value>Sorgu meta verilerini önbelleğe almanın etkin olup olmadığını tanımlar.</value>
+  </data>
+  <data name="TCE_SqlConnection_ColumnEncryptionKeyCacheTtl" xml:space="preserve">
+    <value>Sütun şifreleme anahtar önbelleğindeki girişlerin yaşam süresini tanımlar.</value>
+  </data>
+  <data name="SQL_Timeout_Execution" xml:space="preserve">
+    <value>Yürütme Zaman Aşımı Süresi Doldu.  İşlem tamamlanmadan zaman aşımı süresi doldu veya sunucu yanıt vermiyor.</value>
+  </data>
+  <data name="AttestationTokenSignatureValidationFailed" xml:space="preserve">
+    <value>Bir kanıtlama belirteci doğrulanamadı. Belirteç imzası, '{0}' konumundaki kanıtlama ortak anahtarı uç noktasından alınan ortak anahtar kullanılarak hesaplanan imzayla eşleşmiyor. Uç nokta için DNS eşlemesini doğrulayın. Daha fazla bilgi için bkz. https://go.microsoft.com/fwlink/?linkid=2157649. Doğruysa Müşteri Destek Hizmetleri'ne başvurun.</value>
+  </data>
+  <data name="EnclaveRetrySleepInSecondsValueException" xml:space="preserve">
+    <value>İlk istek başarısız olduktan sonra HGS kök sertifikasının indirilmesi yeniden denenirken iç hata oluştu. Müşteri Destek Hizmetleri'ne başvurun.</value>
+  </data>
+  <data name="EnclaveSessionInvalidationFailed" xml:space="preserve">
+    <value>İç hata. İstenen kapanım oturumu önbellekte mevcut olmadığından geçersiz kılınamıyor. Müşteri Destek Hizmetleri'ne başvurun.</value>
+  </data>
+  <data name="ExpiredAttestationToken" xml:space="preserve">
+    <value>Bir kanıtlama belirteci doğrulanamadı. SQL Server’dan alınan belirtecin süresi doldu. Müşteri Destek Hizmetleri'ne başvurun.</value>
+  </data>
+  <data name="FailToCreateEnclaveSession" xml:space="preserve">
+    <value>Kanıtlama sunucusu meşgul olduğundan kapanım oturumu oluşturulamadı.</value>
+  </data>
+  <data name="FailToParseAttestationInfo" xml:space="preserve">
+    <value>Kanıtlama bilgileri doğrulanamadı. Kanıtlama bilgileri geçersiz bir biçime sahip. Müşteri Destek Hizmetleri'ne başvurun. Hata ayrıntıları: '{0}'.</value>
+  </data>
+  <data name="FailToParseAttestationToken" xml:space="preserve">
+    <value>Bir kanıtlama belirteci doğrulanamadı. Belirteç geçersiz bir biçime sahip. Müşteri Destek Hizmetleri'ne başvurun. Hata ayrıntıları: '{0}'.</value>
+  </data>
+  <data name="GetAttestationSigningCertificateFailedInvalidCertificate" xml:space="preserve">
+    <value>Kanıtlama hizmeti, '{0}' kanıtlama URL'si için süresi dolmuş bir HGS kök sertifikası döndürdü. HGS örneğiniz için yapılandırılmış HGS kök sertifikasını kontrol edin - daha fazla ayrıntı için bkz. https://go.microsoft.com/fwlink/?linkid=2160553.</value>
+  </data>
+  <data name="GetAttestationSigningCertificateRequestFailedFormat" xml:space="preserve">
+    <value>'{0}' kanıtlama URL'si için alınan HGS kök sertifikası geçersiz bir biçime sahip. Kanıtlama URL'sinin doğru olduğunu ve HGS sunucusunun çevrimiçi ve tamamen başlatılmış olduğunu doğrulayın - daha fazla ayrıntı için bkz. https://go.microsoft.com/fwlink/?linkid=2160553. Daha fazla destek için Müşteri Destek Hizmetleri'ne başvurun. Hata ayrıntıları: '{1}'.</value>
+  </data>
+  <data name="GetAttestationTokenSigningKeysFailed" xml:space="preserve">
+    <value>Bir kanıtlama belirteci doğrulanamadı. Kanıtlama ortak anahtar uç noktasından ortak anahtar alınamıyor veya alınan anahtarın biçimi geçersiz. Hata ayrıntıları: '{0}'.</value>
+  </data>
+  <data name="GetSharedSecretFailed" xml:space="preserve">
+    <value>Kapanım Diffie-Hellman anahtarının imza doğrulaması başarısız oldu. Müşteri Destek Hizmetleri'ne başvurun.</value>
+  </data>
+  <data name="InvalidArgumentToBase64UrlDecoder" xml:space="preserve">
+    <value>Bir kanıt belirtecinin doğrulanması, SQL Server'dan alınan kapanım ortak anahtarının kodu çözülürken oluşan bir hata nedeniyle başarısız oldu. Müşteri Destek Hizmetleri'ne başvurun.</value>
+  </data>
+  <data name="InvalidArgumentToSHA256" xml:space="preserve">
+    <value>Kanıtlama belirtecinin doğrulanması, SQL Server'dan elde edilen kapanım ortak anahtarının karmasını hesaplarken oluşan bir hata nedeniyle başarısız oldu. Müşteri Destek Hizmetleri'ne başvurun.</value>
+  </data>
+  <data name="InvalidAttestationToken" xml:space="preserve">
+    <value>İmza doğrulaması sırasında kanıtlama belirteci doğrulanamadı. Özel durum: '{0}'.</value>
+  </data>
+  <data name="InvalidClaimInAttestationToken" xml:space="preserve">
+    <value>Bir kanıtlama belirteci doğrulanamadı. Belirteçteki '{0}' talebi geçersiz '{1}' değerine sahip. Kanıtlama politikasını doğrulayın - daha fazla bilgi için bkz. https://go.microsoft.com/fwlink/?linkid=2157649. İlke doğruysa Müşteri Destek Hizmetleri'ne başvurun.</value>
+  </data>
+  <data name="MissingClaimInAttestationToken" xml:space="preserve">
+    <value>Kanıtlama belirteci doğrulanamadı. Belirteçte '{0}' talebi eksik. Kanıtlama politikasını doğrulayın - daha fazla bilgi için bkz. https://go.microsoft.com/fwlink/?linkid=2157649. İlke doğruysa Müşteri Destek Hizmetleri'ne başvurun.</value>
+  </data>
+  <data name="VerifyEnclaveDebuggable" xml:space="preserve">
+    <value>Kapanımın üretim modunda çalışıp çalışmadığı denetlenemedi. Müşteri Destek Hizmetleri'ne başvurun.</value>
+  </data>
+  <data name="VerifyEnclavePolicyFailedFormat" xml:space="preserve">
+    <value>'{0}' özelliğindeki ilkenin beklenen ve gerçek değerleri arasındaki fark nedeniyle kapanım ilkesi doğrulanamadı. Gerçek: '{1}', Beklenen: '{2}' - daha fazla bilgi için bkz. https://go.microsoft.com/fwlink/?linkid=2160553.</value>
+  </data>
+  <data name="VerifyEnclaveReportFailed" xml:space="preserve">
+    <value>Kapanım raporunun imza doğrulaması başarısız oldu. Rapor imzası, HGS kök sertifikası kullanılarak hesaplanan imzayla eşleşmiyor. Uç nokta için DNS eşlemesini doğrulayın - daha fazla için bkz. https://go.microsoft.com/fwlink/?linkid=2160553. Doğruysa Müşteri Destek Hizmetleri'ne başvurun.</value>
+  </data>
+  <data name="VerifyEnclaveKeyBindingFailed" xml:space="preserve">
+    <value>İmzalı kapanım raporu oturum oluşturulurken kullanılan kapanım ortak anahtarına bağlanmadığı için, kapanım kanıtlaması başarısız oldu. Kapanım ortak anahtarı, imzalı rapor tarafından işlenen değerle eşleşmelidir - diğer ayrıntılar için bkz. see https://go.microsoft.com/fwlink/?linkid=2160553. Doğruysa, Müşteri Destek Hizmetleri'ne başvurun.</value>
+  </data>
+  <data name="VerifyEnclaveReportFormatFailed" xml:space="preserve">
+    <value>SQL Server'dan alınan kapanım raporu doğru biçimde değil. Müşteri Destek Hizmetleri'ne başvurun.</value>
+  </data>
+  <data name="VerifyHealthCertificateChainFormat" xml:space="preserve">
+    <value>Kapanım konağının sistem durumu raporu ile '{1}' durumlu '{0}' kanıtlama URL'si için HGS kök sertifikası arasında bir güven zinciri oluşturulamadı. Kanıtlama URL'sinin SQL Server'da yapılandırılan URL ile eşleştiğini doğrulayın - daha fazla ayrıntı için bkz. https://go.microsoft.com/fwlink/?linkid=2160553. Hem istemci hem de SQL Server aynı kanıtlama hizmetini kullanıyorsa Müşteri Destek Hizmetleri'ne başvurun.</value>
+  </data>
+  <data name="TCE_DbConnectionString_AttestationProtocol" xml:space="preserve">
+    <value>İlgili kapanım kanıtlama hizmeti için bir onaylama protokolü belirtir.</value>
+  </data>
+  <data name="TCE_DbConnectionString_IPAddressPreference" xml:space="preserve">
+    <value>SQL örneklerine bağlanırken bir IP adresi tercihi belirtir.</value>
+  </data>
+  <data name="TCE_EnclaveTypeNotSupported" xml:space="preserve">
+    <value>Sunucudan döndürülen '{0}' kapanım türü desteklenmiyor.</value>
+  </data>
+  <data name="TCE_AttestationProtocolNotSupportEnclaveType" xml:space="preserve">
+    <value>Bağlantı başlatılamadı. Doğrulama protokolü '{0}', kapanım türü türünü '{1}'.</value>
+  </data>
+  <data name="TCE_AttestationProtocolNotSpecifiedForGeneratingEnclavePackage" xml:space="preserve">
+    <value>Kapanım paketi oluşturulurken hata oluştu. Kanıtlama Protokolü bağlantı dizesinde belirtilmemiş, ancak sorgu kapanım hesaplamaları gerektiriyor.</value>
+  </data>
+  <data name="SQLUDT_InvalidSize" xml:space="preserve">
+    <value>UDT boyutu {1}'den küçük olmalıdır, boyut: {0}</value>
+  </data>
+  <data name="SEC_ProtocolWarning" xml:space="preserve">
+    <value>Güvenlik Uyarısı: Anlaşmalı {0} güvensiz bir protokol olup yalnızca geriye dönük uyumluluk için desteklenir. Önerilen protokol sürümü TLS 1.2 ve üzeridir.</value>
+  </data>
+  <data name="net_invalid_enum" xml:space="preserve">
+    <value>Belirtilen değer '{0}' sabit listesinde geçerli değil.</value>
+  </data>
+  <data name="SQL_BulkLoadInvalidOrderHint" xml:space="preserve">
+    <value>Verilen sütun sırası ipucu geçerli değil.</value>
+  </data>
+  <data name="SQL_BulkLoadOrderHintDuplicateColumn" xml:space="preserve">
+    <value>'{0}' sütunu birden fazla kez belirtildi.</value>
+  </data>
+  <data name="SQL_BulkLoadOrderHintInvalidColumn" xml:space="preserve">
+    <value>Sıralanan '{0}' sütunu hedef tabloda geçerli değil.</value>
+  </data>
+  <data name="SQL_BulkLoadUnspecifiedSortOrder" xml:space="preserve">
+    <value>Bir sütun sırası ipucu belirtilmemiş bir sıralama düzenine sahip olamaz.</value>
+  </data>
+  <data name="SQL_UnsupportedAuthenticationSpecified" xml:space="preserve">
+    <value>Bu bağlamda belirtilen desteklenmeyen kimlik doğrulama: {0}</value>
+  </data>
+  <data name="SQL_SettingInteractiveWithCredential" xml:space="preserve">
+    <value>Kimlik Bilgisi özelliği ayarlanmışsa 'Authentication=Active Directory Interactive' kullanılamaz.</value>
+  </data>
+  <data name="SQL_SettingCredentialWithInteractive" xml:space="preserve">
+    <value>Bağlantı dizesinde 'Authentication=Active Directory Interactive' belirtildiyse, Kimlik Bilgisi özelliği ayarlanamaz.</value>
+  </data>
+  <data name="SqlConnection_ServerProcessId" xml:space="preserve">
+    <value>Etkin bağlantının Sunucu İşlem Kimliği (SPID).</value>
+  </data>
+  <data name="SQL_SettingCredentialWithDeviceFlow" xml:space="preserve">
+    <value>Bağlantı dizesinde 'Authentication=Active Directory Device Code Flow' belirtildiyse, Kimlik Bilgisi özelliği ayarlanamaz.</value>
+  </data>
+  <data name="SQL_SettingCredentialWithNonInteractive" xml:space="preserve">
+    <value>Bağlantı dizesinde 'Authentication={0}' belirtilmişse Kimlik Bilgisi özelliği ayarlanamaz.</value>
+  </data>
+  <data name="SQL_SettingDeviceFlowWithCredential" xml:space="preserve">
+    <value>Kimlik Bilgisi özelliği ayarlanmışsa 'Authentication=Active Directory Device Code Flow' kullanılamaz.</value>
+  </data>
+  <data name="SQL_SettingNonInteractiveWithCredential" xml:space="preserve">
+    <value>Kimlik Bilgisi özelliği ayarlanmışsa 'Authentication={0}' kullanılamaz.</value>
+  </data>
+  <data name="SqlDependency_UnexpectedValueOnDeserialize" xml:space="preserve">
+    <value>Seri durumdan çıkarma sırasında beklenmeyen tür algılandı.</value>
+  </data>
+  <data name="SqlRetryLogic_InvalidRange" xml:space="preserve">
+    <value>{0} değeri aralığın dışında. {1} ile {2} arasında olmalıdır.</value>
+  </data>
+  <data name="SqlRetryLogic_RetryCanceled" xml:space="preserve">
+    <value>Yeniden deneme {0} denemesinde iptal edildi.</value>
+  </data>
+  <data name="SqlRetryLogic_RetryExceeded" xml:space="preserve">
+    <value>Yeniden deneme sayısı maksimum {0} denemeyi aştı.</value>
+  </data>
+  <data name="SqlRetryLogic_InvalidMinMaxPair" xml:space="preserve">
+    <value>'{0}', '{1}'den küçük değil; '{2}', '{3}'ten büyük olamaz.</value>
+  </data>
+  <data name="Arg_ArrayPlusOffTooSmall" xml:space="preserve">
+    <value>Hedef dizi, koleksiyondaki tüm öğeleri kopyalamak için yeterince uzun değil. Dizi dizinini ve uzunluğunu denetleyin.</value>
+  </data>
+  <data name="Arg_RankMultiDimNotSupported" xml:space="preserve">
+    <value>Yalnızca tek boyutlu diziler, istenen eylem için destekleniyor.</value>
+  </data>
+  <data name="ArgumentOutOfRange_NeedNonNegNum" xml:space="preserve">
+    <value>Negatif olmayan sayı gerekiyor.</value>
+  </data>
+  <data name="SQL_ParameterDirectionInvalidForOptimizedBinding" xml:space="preserve">
+    <value>Üst komutta EnableOptimizedParameterBinding etkinleştirildiğinde '{0}' parametresinin Yön Çıkışı veya InputOutput’u olamaz.</value>
+  </data>
+  <data name="SQL_PrepareNotSupportedForOptimizedBinding" xml:space="preserve">
+    <value>EnableOptimizedParameterBinding etkinleştirildiğinde Prepare desteklenmez. Yeni bir SqlCommand oluşturun ve ilk yürütmesinden önce EnableOptimizedParameterBinding özelliğini false olarak ayarlayın veya Prepare çağrısı yapmadan yürütün.</value>
+  </data>
+  <data name="AAD_Token_Retrieving_Timeout" xml:space="preserve">
+    <value>'{0}' kimlik doğrulama yöntemi kullanılarak bir erişim belirteci alınırken bağlantı zaman aşımına uğradı. Son Hata: {1}: {2}</value>
+  </data>
+  <data name="DbConnectionString_FailoverPartnerSPN" xml:space="preserve">
+    <value>Yük devretme ortağının hizmet asıl adı (SPN).</value>
+  </data>
+  <data name="DbConnectionString_ServerSPN" xml:space="preserve">
+    <value>Sunucunun hizmet asıl adı (SPN).</value>
+  </data>
+  <data name="SNI_PlatformNotSupportedNetFx" xml:space="preserve">
+    <value>.NET Framework hedeflenirken '{0}' platformu desteklenmez.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenAndTokenCallback" xml:space="preserve">
+    <value>AccessTokenCallback ayarlanmışsa AccessToken özelliği ayarlanamaz.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenCallbackAndIntegratedSecurity" xml:space="preserve">
+    <value>'Integrated Security' bağlantı dizesi anahtar sözcüğü 'true' veya 'SSPI' olarak ayarlanmışsa AccessTokenCallback özelliği ayarlanamaz.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenProperties" xml:space="preserve">
+    <value>AccessToken, AccessTokenCallback veya SspiContextProvider özelliklerinden birden fazlası ayarlanamaz.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAuthenticationAndTokenCallback" xml:space="preserve">
+    <value>Bağlantı dizesinde 'Authentication=Active Directory Default' belirtilmişse AccessTokenCallback özelliği ayarlanamaz.</value>
+  </data>
+  <data name="net_MethodNotImplementedException" xml:space="preserve">
+    <value>Bu metot, bu sınıf tarafından uygulanmıyor.</value>
+  </data>
+  <data name="SNI_IncorrectPhysicalConnectionType" xml:space="preserve">
+    <value>Yanlış physicalConnection türü.</value>
+  </data>
+  <data name="SqlAppContextSwitchManager_InvalidValue" xml:space="preserve">
+    <value>AppContext Switch '{0}'={1} ayarlanırken özel durum oluştu.</value>
+  </data>
+  <data name="SQL_GlobalizationInvariantModeRequiresLcid" xml:space="preserve">
+    <value>Globalleştirme Değişmez Modu etkinleştirildiğinde karakter ya da metin türlerini açıklayan SqlMetaData örnekleri bir LCID belirtmelidir.</value>
+  </data>
+  <data name="SQL_GlobalizationInvariantModeNotSupported" xml:space="preserve">
+    <value>Küreselleşme Değişmez Modu desteklenmiyor.</value>
+  </data>
+  <data name="SQL_NetworkLibraryNotSupported" xml:space="preserve">
+    <value>'Ağ Kitaplığı' anahtar sözcüğü bu platformda desteklenmiyor. Bunun yerine istenen protokolle 'Veri Kaynağı' ön eki ekleyin (TCP bağlantısı için 'tcp:', Adlandırılmış Kanal bağlantısı için 'np:').</value>
+  </data>
+  <data name="SQL_SocketDidNotThrow" xml:space="preserve">
+    <value>Yuva, '{1}' hata kodunu vererek beklenen '{0}' durumunu oluşturmadı.</value>
+  </data>
+  <data name="SQL_UnsupportedKeyword" xml:space="preserve">
+    <value>'{0}' anahtar sözcüğü, bu platformda desteklenmiyor.</value>
+  </data>
+  <data name="SQL_UnsupportedSysTxVersion" xml:space="preserve">
+    <value>Şu anda yüklü olan System.Transactions.dll, Genel İşlemleri desteklemiyor.</value>
+  </data>
+  <data name="SqlFileStream_NotSupported" xml:space="preserve">
+    <value>SqlFileStream, bu platformda desteklenmiyor.</value>
+  </data>
+  <data name="LocalDBNotSupported" xml:space="preserve">
+    <value>LocalDB, bu platformda desteklenmiyor.</value>
+  </data>
+  <data name="SqlParameter_SourceColumnNullMapping" xml:space="preserve">
+    <value>DataAdapter.Update tarafından kullanıldığında, parametre değeri DBNull.Value değerinden (Int32)1 değerine veya null değilse, (Int32)0 değerine değiştirilir.</value>
+  </data>
+  <data name="SQL_RemoteCertificateChainErrors" xml:space="preserve">
+    <value>Sertifika zincir doğrulaması başarısız oldu. Hata: '{0}'.</value>
+  </data>
+  <data name="SQL_RemoteCertificateNameMismatch" xml:space="preserve">
+    <value>Sertifika adı uyumsuzluğu. Sağlanan 'DataSource' veya 'HostNameInCertificate', sertifikadaki adla eşleşmiyor.</value>
+  </data>
+  <data name="SQL_RemoteCertificateNotAvailable" xml:space="preserve">
+    <value>Sertifika doğrulanırken sertifika mevcut değil.</value>
+  </data>
+  <data name="SQL_RemoteCertificateDoesNotMatchServerCertificate" xml:space="preserve">
+    <value>Sunucu tarafından sağlanan sertifika, ServerCertificate seçeneği tarafından sağlanan sertifikayla eşleşmiyor.</value>
+  </data>
+  <data name="SQL_ServerCertificateFileLoadFailed" xml:space="preserve">
+    <value>'ServerCertificate' seçeneğiyle belirtilen sertifika dosyası yüklenemedi veya ayrıştırılamadı: '{0}'.</value>
+  </data>
+  <data name="SQL_ServerCertificateNotAvailable" xml:space="preserve">
+    <value>'ServerCertificate' seçeneği belirtildi, ancak sunucu bununla karşılaştırılabilecek bir sertifika sunmadı.</value>
+  </data>
+  <data name="SQL_JsonDocumentNotSupportedOnColumnType" xml:space="preserve">
+    <value>'{0}' sütununda JsonDocument alma denemesi geçersiz. JsonDocument yalnızca json türündeki sütunlar için desteklenir.</value>
+  </data>
+  <data name="ArrayBufferWriterAdvancedTooFar" xml:space="preserve">
+    <value>Arabellek çok fazla ilerledi {0}</value>
+  </data>
+  <data name="ArrayBufferWriterMaximumSizeExceeded" xml:space="preserve">
+    <value>Arabellek boyut üst sınırı aşıldı: {0}</value>
+  </data>
+  <data name="ADP_NoSqlBatchCommandList" xml:space="preserve">
+    <value>SqlBatchCommand listesi başlatılmadı.</value>
+  </data>
+  <data name="SQL_VectorNotSupportedOnColumnType" xml:space="preserve">
+    <value>'{0}' sütunundan vektör verilerini alma  denemesi geçersiz. Vektörler yalnızca vektör türündeki sütunlar için desteklenir.</value>
+  </data>
+  <data name="SQL_VectorTypeNotSupported" xml:space="preserve">
+    <value>'{0}' vektör türü desteklenmiyor.</value>
+  </data>
+  <data name="ADP_NullOutputParameterValueForVector" xml:space="preserve">
+    <value>SqlDbType Vector'ın '{0}' çıkış parametresi için 'null' değeri desteklenmiyor.</value>
+  </data>
+  <data name="ADP_InvalidVectorHeader" xml:space="preserve">
+    <value>Geçersiz vektör başlığı alındı.</value>
+  </data>
+  <data name="ADP_InvalidJsonStringForVector" xml:space="preserve">
+    <value>Vektör JSON dizesi {0} geçersiz.</value>
+  </data>
+  <data name="SQL_ConnectionPoolNoEmptySlot" xml:space="preserve">
+    <value>Bağlantı havuzunda boş bir yuva bulunamadı.</value>
+  </data>
+  <data name="SQL_ConnectionPoolReplaceConnectionFailed" xml:space="preserve">
+    <value>Bağlantı artık bağlantı havuzunda yer almadığı için değiştirilemedi.</value>
+  </data>
+  <data name="SQL_ConnectionPoolShutDown" xml:space="preserve">
+    <value>Bağlantı havuzu kapatıldı.</value>
+  </data>
+  <data name="SQL_Packet_RequiredLengthUnavailable" xml:space="preserve">
+    <value>HasDataLength değeri false olduğunda RequiredLength elde edilemiyor.</value>
+  </data>
+  <data name="SQL_Multiplexer_PartialPacketNotNull" xml:space="preserve">
+    <value>Kısmi paket, null olmayan bir değere ayarlandığında null olamaz.</value>
+  </data>
+  <data name="SQL_Multiplexer_ConflictingConsumeModes" xml:space="preserve">
+    <value>MultiplexPackets, hem consumePartialPacket hem de consumeInputDirectly yöntemini döndüremez.</value>
+  </data>
+  <data name="SQL_FailAsyncPendsEnabled" xml:space="preserve">
+    <value>“Asenkron işlem başarısız olduğunda askıya alma” test kancası etkin durumdayken okuma işlemi askıya alınmaya çalışıldı.</value>
+  </data>
+  <data name="SQL_PacketHashNullWithNonNullBuffer" xml:space="preserve">
+    <value>Paket değişikliği algılandı. Karma değeri boş, ancak paket boş olmayan bir arabellek içeriyor.</value>
+  </data>
+  <data name="SQL_PacketHashMismatch" xml:space="preserve">
+    <value>Paket değişikliği algılandı. Paket oluşturulurken hesaplanan karma değeri, paket kontrolü sırasında hesaplanan karma değeriyle eşleşmiyor.</value>
+  </data>
+  <data name="SQL_ActiveDirectoryInvalidStateTransition" xml:space="preserve">
+    <value>‘{0}’ durumundan ‘{1}’ durumuna geçilemiyor.</value>
+  </data>
+  <data name="SQL_ActiveDirectoryUnsupportedState" xml:space="preserve">
+    <value>Desteklenmeyen durum: ‘{0}’.</value>
+  </data>
+  <data name="SQLCR_RetryMethodNullOrEmpty" xml:space="preserve">
+    <value>retryMethod değeri null veya boş olduğu için SqlRetryLogicBaseProvider nesnesi oluşturulamadı.</value>
+  </data>
+  <data name="SQLCR_RetryMethodException" xml:space="preserve">
+    <value>'{0}.{1}()' yöntemi çalıştırılırken bir hata oluştu.</value>
+  </data>
+  <data name="SQLCR_ResolveMethodFailed" xml:space="preserve">
+    <value>‘{1}’ türündeki ‘{0}’ yöntemi çözümlenemedi.</value>
+  </data>
+  <data name="SQLCR_InvalidReturnType" xml:space="preserve">
+    <value>Geçersiz dönüş türü; dönüş türü ‘{0}’ türünde olmalıdır.</value>
+  </data>
+  <data name="SQLCR_InvalidRetryParameters" xml:space="preserve">
+    <value>Geçersiz ‘{0}’ parametreleri nedeniyle SqlRetryLogicBaseProvider nesnesi oluşturulamadı.{1}İşlevin ‘SqlRetryLogicOption’ türünde bir parametresi olmalıdır.</value>
+  </data>
+  <data name="SQLCR_InvalidParameterNoDefault" xml:space="preserve">
+    <value>Geçersiz retryMethod parametreleri nedeniyle SqlRetryLogicBaseProvider nesnesi oluşturulamadı.{0}'{1} {2}' parametresinin varsayılan değeri yok.</value>
+  </data>
+  <data name="SQLCR_SequenceMoreThanOneMatch" xml:space="preserve">
+    <value>Sıra birden çok eşleşen öğe içeriyor.</value>
+  </data>
+  <data name="SQLCR_SequenceNoMatch" xml:space="preserve">
+    <value>Sıra eşleşen öğe içermiyor.</value>
+  </data>
+  <data name="SQL_ObjectPoolNoCreateDelegate" xml:space="preserve">
+    <value>Yalnızca onCreate delegesi mevcutsa havuzdan kiralama yapılabilir.</value>
+  </data>
+  <data name="SQL_InvalidUdtSize" xml:space="preserve">
+    <value>‘{0}’ türü geçersiz bir boyuta sahiptir.</value>
+  </data>
+</root>

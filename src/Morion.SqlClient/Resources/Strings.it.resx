@@ -1,0 +1,2232 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!--
+    Microsoft ResX Schema
+
+    Version 2.0
+
+    The primary goals of this format is to allow a simple XML format
+    that is mostly human readable. The generation and parsing of the
+    various data types are done through the TypeConverter classes
+    associated with the data types.
+
+    Example:
+
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+
+    There are any number of "resheader" rows that contain simple
+    name/value pairs.
+
+    Each data row contains a name, and value. The row also contains a
+    type or mimetype. Type corresponds to a .NET class that support
+    text/value conversion through the TypeConverter architecture.
+    Classes that don't support this are serialized and stored with the
+    mimetype set.
+
+    The mimetype is used for serialized objects, and tells the
+    ResXResourceReader how to depersist the object. This is currently not
+    extensible. For a given mimetype the value must be set accordingly:
+
+    Note - application/x-microsoft.net.object.binary.base64 is the format
+    that the ResXResourceWriter will generate, however the reader can
+    read any of the formats listed below.
+
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ADP_CollectionIndexInt32" xml:space="preserve">
+    <value>Indice {0} non valido per {1} con Count={2}.</value>
+  </data>
+  <data name="ADP_CollectionIndexString" xml:space="preserve">
+    <value>{3} non contiene {0} con {1} '{2}'.</value>
+  </data>
+  <data name="ADP_CollectionInvalidType" xml:space="preserve">
+    <value>{0} accetta solo oggetti di tipo {1} non null, non oggetti {2}.</value>
+  </data>
+  <data name="ADP_CollectionIsNotParent" xml:space="preserve">
+    <value>{0} è già contenuto in un altro {1}.</value>
+  </data>
+  <data name="ADP_CollectionNullValue" xml:space="preserve">
+    <value>{0} accetta solo oggetti di tipo {1} non null.</value>
+  </data>
+  <data name="ADP_CollectionRemoveInvalidObject" xml:space="preserve">
+    <value>Tentativo di rimuovere un {0} non contenuto in {1}.</value>
+  </data>
+  <data name="ADP_ConnectionAlreadyOpen" xml:space="preserve">
+    <value>La connessione non è stata chiusa. {0}</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg_Closed" xml:space="preserve">
+    <value>Lo stato attuale della connessione è chiuso.</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg_Connecting" xml:space="preserve">
+    <value>Lo stato attuale della connessione è connessione in corso.</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg_Open" xml:space="preserve">
+    <value>Lo stato attuale della connessione è aperto.</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg_OpenExecuting" xml:space="preserve">
+    <value>Lo stato attuale della connessione è esecuzione in corso.</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg_OpenFetching" xml:space="preserve">
+    <value>Lo stato attuale della connessione è recupero in corso.</value>
+  </data>
+  <data name="ADP_ConnectionStateMsg" xml:space="preserve">
+    <value>Lo stato attuale della connessione è: {0}.</value>
+  </data>
+  <data name="ADP_ConnectionStringSyntax" xml:space="preserve">
+    <value>Il formato della stringa di inizializzazione non è conforme alla specifica che inizia dall'indice {0}.</value>
+  </data>
+  <data name="ADP_DataReaderClosed" xml:space="preserve">
+    <value>Tentativo non valido di chiamare {0} con reader chiuso.</value>
+  </data>
+  <data name="ADP_EmptyString" xml:space="preserve">
+    <value>Prevista stringa non vuota per il parametro "{0}".</value>
+  </data>
+  <data name="ADP_InternalConnectionError" xml:space="preserve">
+    <value>Errore interno DbConnection: {0}</value>
+  </data>
+  <data name="ADP_InvalidDataDirectory" xml:space="preserve">
+    <value>Il sostituto DataDirectory non è una stringa.</value>
+  </data>
+  <data name="ADP_InvalidEnumerationValue" xml:space="preserve">
+    <value>Il valore di enumerazione di {0}, {1}, non è valido.</value>
+  </data>
+  <data name="ADP_InvalidKey" xml:space="preserve">
+    <value>La parola chiave non è valida. Contiene uno o più 'caratteri di controllo', 'spazi iniziali o finali', 'punti e virgola iniziali' oppure 'nessun carattere'.</value>
+  </data>
+  <data name="ADP_InvalidOffsetValue" xml:space="preserve">
+    <value>Valore "{0}" del parametro Offset non valido. Il valore deve essere maggiore o uguale a zero.</value>
+  </data>
+  <data name="ADP_InvalidValue" xml:space="preserve">
+    <value>Il valore contiene valori null incorporati (\u0000).</value>
+  </data>
+  <data name="ADP_InvalidXMLBadVersion" xml:space="preserve">
+    <value>Xml non valido. È possibile analizzare solo gli elementi della versione 1.</value>
+  </data>
+  <data name="ADP_NoConnectionString" xml:space="preserve">
+    <value>La proprietà ConnectionString non è stata inizializzata.</value>
+  </data>
+  <data name="ADP_NotAPermissionElement" xml:space="preserve">
+    <value>L'elemento di sicurezza specificato non è un elemento di autorizzazione.</value>
+  </data>
+  <data name="ADP_OpenConnectionPropertySet" xml:space="preserve">
+    <value>Impossibile modificare la proprietà "{0}". {1}</value>
+  </data>
+  <data name="ADP_PendingAsyncOperation" xml:space="preserve">
+    <value>Impossibile avviare un'altra operazione se è in sospeso un'operazione asincrona.</value>
+  </data>
+  <data name="ADP_PermissionTypeMismatch" xml:space="preserve">
+    <value>Tipo non corrispondente.</value>
+  </data>
+  <data name="ADP_PooledOpenTimeout" xml:space="preserve">
+    <value>Timeout scaduto. Il tempo disponibile è scaduto prima di aver ottenuto la connessione dal pool.  Ciò potrebbe essere accaduto perché tutte le connessioni dal pool erano in uso ed era già stata raggiunta la dimensione massima del pool.</value>
+  </data>
+  <data name="ADP_IsolationLevelResetTimeout" xml:space="preserve">
+    <value>Timeout scaduto.  Il periodo di timeout della connessione è trascorso prima che fosse possibile reimpostare il livello di isolamento della transazione della connessione in pool.</value>
+  </data>
+  <data name="ADP_NonPooledOpenTimeout" xml:space="preserve">
+    <value>Timeout durante il tentativo di aprire la connessione. È stato superato il periodo di tempo trascorso prima del tentativo di apertura della connessione. È possibile che si siano verificati troppi tentativi di connessione simultanei non in pool.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfSecureAndClearCredential" xml:space="preserve">
+    <value>Impossibile utilizzare Credential con le parole chiave per la stringa di connessione UserID, UID, Password o PWD.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfSecureCredentialAndIntegratedSecurity" xml:space="preserve">
+    <value>Impossibile utilizzare Credential con la parola chiave per la stringa di connessione Integrated Security.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenAndUserIDPassword" xml:space="preserve">
+    <value>Non è possibile impostare la proprietà AccessToken se nella stringa di connessione è stato specificato 'UserID', 'UID', 'Password' o 'PWD'.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenAndIntegratedSecurity" xml:space="preserve">
+    <value>Non è possibile impostare la proprietà AccessToken se la parola chiave della stringa di connessione 'Integrated Security' è stata impostata su 'true' o 'SSPI'.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenAndCredential" xml:space="preserve">
+    <value>Non è possibile impostare la proprietà AccessToken se la proprietà Credential è già impostata.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfCredentialAndAccessToken" xml:space="preserve">
+    <value>Non è possibile impostare la proprietà Credential se la proprietà AccessToken è già impostata.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenAndAuthentication" xml:space="preserve">
+    <value>Non è possibile impostare la proprietà AccessToken se nella stringa di connessione è stato specificato 'Authentication'.</value>
+  </data>
+  <data name="ADP_MustBeReadOnly" xml:space="preserve">
+    <value>{0} deve essere contrassegnato come di sola lettura.</value>
+  </data>
+  <data name="DataCategory_Data" xml:space="preserve">
+    <value>Dati</value>
+  </data>
+  <data name="DataCategory_Update" xml:space="preserve">
+    <value>Aggiornamento</value>
+  </data>
+  <data name="DbCommand_CommandTimeout" xml:space="preserve">
+    <value>Tempo di attesa per l'esecuzione del comando.</value>
+  </data>
+  <data name="DbConnection_State" xml:space="preserve">
+    <value>ConnectionState indicante se la connessione è aperta o chiusa.</value>
+  </data>
+  <data name="MDF_QueryFailed" xml:space="preserve">
+    <value>Impossibile compilare la raccolta "{0}". Esecuzione della query SQL non riuscita. Per ulteriori informazioni, vedere l'eccezione interna.</value>
+  </data>
+  <data name="MDF_TooManyRestrictions" xml:space="preserve">
+    <value>Sono state fornite più restrizioni di quante ne possa supportare lo schema richiesto ("{0}").</value>
+  </data>
+  <data name="MDF_UndefinedCollection" xml:space="preserve">
+    <value>La raccolta richiesta ({0}) non è definita.</value>
+  </data>
+  <data name="MDF_UndefinedPopulationMechanism" xml:space="preserve">
+    <value>Il meccanismo di popolamento "{0}" non è definito.</value>
+  </data>
+  <data name="MDF_UnsupportedVersion" xml:space="preserve">
+    <value>La raccolta richiesta ({0}) non è supportata da questa versione del provider.</value>
+  </data>
+  <data name="MDF_MissingRestrictionRow" xml:space="preserve">
+    <value>Esiste una restrizione per la quale non c'è nessuna riga corrispondente nella raccolta di restrizioni.</value>
+  </data>
+  <data name="MDF_NoColumns" xml:space="preserve">
+    <value>La tabella dello schema non contiene colonne.</value>
+  </data>
+  <data name="MDF_UnableToBuildCollection" xml:space="preserve">
+    <value>Impossibile compilare la raccolta di schemi '{0}';</value>
+  </data>
+  <data name="MDF_AmbiguousCollectionName" xml:space="preserve">
+    <value>Il nome della raccolta "{0}" corrisponde ad almeno due raccolte i cui nomi differiscono solo per l'uso delle maiuscole, ma non corrisponde a nessuno dei due esattamente.</value>
+  </data>
+  <data name="MDF_CollectionNameISNotUnique" xml:space="preserve">
+    <value>Esistono più raccolte denominate "{0}".</value>
+  </data>
+  <data name="MDF_DataTableDoesNotExist" xml:space="preserve">
+    <value>Dai metadati XML manca la raccolta "{0}".</value>
+  </data>
+  <data name="MDF_InvalidXmlInvalidValue" xml:space="preserve">
+    <value>I metadati XML non sono validi. La colonna {1} della raccolta {0} deve contenere una stringa non vuota.</value>
+  </data>
+  <data name="DataCategory_Fill" xml:space="preserve">
+    <value>Riempimento</value>
+  </data>
+  <data name="DataCategory_InfoMessage" xml:space="preserve">
+    <value>InfoMessage</value>
+  </data>
+  <data name="DataCategory_StatementCompleted" xml:space="preserve">
+    <value>StatementCompleted</value>
+  </data>
+  <data name="DataCategory_Notification" xml:space="preserve">
+    <value>Notifica</value>
+  </data>
+  <data name="DataCategory_Xml" xml:space="preserve">
+    <value>XML</value>
+  </data>
+  <data name="DataCategory_Advanced" xml:space="preserve">
+    <value>Avanzate</value>
+  </data>
+  <data name="DataCategory_Context" xml:space="preserve">
+    <value>Contesto</value>
+  </data>
+  <data name="DataCategory_Initialization" xml:space="preserve">
+    <value>Inizializzazione</value>
+  </data>
+  <data name="DataCategory_Pooling" xml:space="preserve">
+    <value>Pooling</value>
+  </data>
+  <data name="DataCategory_Security" xml:space="preserve">
+    <value>Sicurezza</value>
+  </data>
+  <data name="DataCategory_Source" xml:space="preserve">
+    <value>Origine</value>
+  </data>
+  <data name="DataCategory_Replication" xml:space="preserve">
+    <value>Replica</value>
+  </data>
+  <data name="DataCategory_ConnectionResiliency" xml:space="preserve">
+    <value>Resilienza connessione</value>
+  </data>
+  <data name="Data_InvalidOffsetLength" xml:space="preserve">
+    <value>Offset e lunghezza eccedono i limiti della matrice oppure il conteggio è maggiore del numero di elementi presenti dall'indice alla fine della raccolta di origine.</value>
+  </data>
+  <data name="SqlConvert_ConvertFailed" xml:space="preserve">
+    <value>Non è possibile convertire oggetti di tipo '{0}' in oggetti di tipo '{1}'.</value>
+  </data>
+  <data name="ADP_SingleValuedProperty" xml:space="preserve">
+    <value>L'unico valore accettabile per la proprietà "{0}" è "{1}".</value>
+  </data>
+  <data name="ADP_DoubleValuedProperty" xml:space="preserve">
+    <value>I valori accettabili per la proprietà "{0}" sono "{1}" oppure "{2}".</value>
+  </data>
+  <data name="ADP_InvalidPrefixSuffix" xml:space="preserve">
+    <value>I valori specificati per QuotePrefix e QuoteSuffix non corrispondono.</value>
+  </data>
+  <data name="ADP_InvalidArgumentLength" xml:space="preserve">
+    <value>La lunghezza dell'argomento '{0}' supera il limite di '{1}'.</value>
+  </data>
+  <data name="ADP_InvalidConnectionOptionValue" xml:space="preserve">
+    <value>Valore non valido per la chiave '{0}'.</value>
+  </data>
+  <data name="ADP_MissingConnectionOptionValue" xml:space="preserve">
+    <value>L'utilizzo della chiave "{0}" richiede la presenza della chiave "{1}".</value>
+  </data>
+  <data name="ADP_InvalidConnectionOptionValueLength" xml:space="preserve">
+    <value>La lunghezza del valore per la chiave '{0}' supera il limite di '{1}'.</value>
+  </data>
+  <data name="ADP_KeywordNotSupported" xml:space="preserve">
+    <value>Parola chiave non supportata: '{0}'.</value>
+  </data>
+  <data name="ADP_InternalProviderError" xml:space="preserve">
+    <value>Errore interno del provider di dati .NET Framework {0}.</value>
+  </data>
+  <data name="ADP_InvalidMultipartName" xml:space="preserve">
+    <value>{0} "{1}".</value>
+  </data>
+  <data name="ADP_InvalidMultipartNameQuoteUsage" xml:space="preserve">
+    <value>{0} "{1}", uso incorretto delle virgolette.</value>
+  </data>
+  <data name="ADP_InvalidMultipartNameToManyParts" xml:space="preserve">
+    <value>{0} "{1}", il limite corrente di "{2}" è insufficiente.</value>
+  </data>
+  <data name="SQL_BulkCopyDestinationTableName" xml:space="preserve">
+    <value>SqlBulkCopy.WriteToServer non riuscito perché SqlBulkCopy.DestinationTableName è un nome a più parti non valido</value>
+  </data>
+  <data name="SQL_TDSParserTableName" xml:space="preserve">
+    <value>Elaborazione dei risultati da SQL Server fallita a causa di un nome a più parti non valido</value>
+  </data>
+  <data name="SQL_UDTTypeName" xml:space="preserve">
+    <value>SqlParameter.UdtTypeName è un nome a più parti non valido</value>
+  </data>
+  <data name="SQL_TypeName" xml:space="preserve">
+    <value>SqlParameter.TypeName è un nome a più parti non valido</value>
+  </data>
+  <data name="SQL_SqlCommandCommandText" xml:space="preserve">
+    <value>SqlCommand.DeriveParameters fallito perché il valore di proprietà SqlCommand.CommandText è un nome a più parti non valido</value>
+  </data>
+  <data name="SQLMSF_FailoverPartnerNotSupported" xml:space="preserve">
+    <value>La connessione a un'istanza di SQL Server con mirroring utilizzando l'opzione di connessione MultiSubnetFailover non è supportata.</value>
+  </data>
+  <data name="ADP_NotSupportedEnumerationValue" xml:space="preserve">
+    <value>Il valore {1} dell'enumerazione {0} non è supportato dal metodo {2}.</value>
+  </data>
+  <data name="SQL_NotSupportedEnumerationValue" xml:space="preserve">
+    <value>Il valore di enumerazione di {0}, {1}, non è supportato dal provider di dati .NET Framework SqlClient.</value>
+  </data>
+  <data name="ADP_CommandTextRequired" xml:space="preserve">
+    <value>{0}: la proprietà CommandText non è stata inizializzata</value>
+  </data>
+  <data name="ADP_ConnectionRequired" xml:space="preserve">
+    <value>{0}: la proprietà Connection non è stata inizializzata.</value>
+  </data>
+  <data name="ADP_OpenConnectionRequired" xml:space="preserve">
+    <value>{0} richiede una oggetto Connection aperto e disponibile. {1}</value>
+  </data>
+  <data name="ADP_NoStoredProcedureExists" xml:space="preserve">
+    <value>Stored procedure '{0}' inesistente.</value>
+  </data>
+  <data name="ADP_TransactionConnectionMismatch" xml:space="preserve">
+    <value>La transazione non è associata alla connessione corrente oppure è stata completata.</value>
+  </data>
+  <data name="ADP_TransactionCompletedButNotDisposed" xml:space="preserve">
+    <value>La transazione associata alla connessione corrente è stata completata, ma non è stata eliminata. Per poter utilizzare la connessione per eseguire istruzioni SQL, è necessario eliminare la transazione.</value>
+  </data>
+  <data name="ADP_TransactionRequired" xml:space="preserve">
+    <value>{0} richiede che il comando abbia una transazione quando la connessione assegnata al comando è in una transazione locale in sospeso. La proprietà Transaction del comando non è stata inizializzata.</value>
+  </data>
+  <data name="ADP_OpenReaderExists" xml:space="preserve">
+    <value>A {0} è già associato un DataReader aperto, che deve prima essere chiuso.</value>
+  </data>
+  <data name="ADP_DeriveParametersNotSupported" xml:space="preserve">
+    <value>DeriveParameters {0} supporta solo CommandType.StoredProcedure, non CommandType.{1}.</value>
+  </data>
+  <data name="ADP_CalledTwice" xml:space="preserve">
+    <value>Impossibile chiamare il metodo "{0}" più di una volta per la stessa esecuzione.</value>
+  </data>
+  <data name="ADP_InvalidCommandTimeout" xml:space="preserve">
+    <value>Valore di CommandTimeout non valido: {0}. Il valore deve essere &gt;= 0.</value>
+  </data>
+  <data name="ADP_UninitializedParameterSize" xml:space="preserve">
+    <value>{1}[{0}]: la proprietà Size ha una dimensione 0 non valida.</value>
+  </data>
+  <data name="ADP_PrepareParameterType" xml:space="preserve">
+    <value>Il metodo {0}.Prepare richiede l'impostazione esplicita del tipo per tutti i parametri.</value>
+  </data>
+  <data name="ADP_PrepareParameterSize" xml:space="preserve">
+    <value>Il metodo {0}.Prepare richiede l'impostazione esplicita di Size diversa da zero per tutti i parametri di lunghezza variabile.</value>
+  </data>
+  <data name="ADP_PrepareParameterScale" xml:space="preserve">
+    <value>Il metodo {0}.Prepare richiede l'impostazione esplicita di Scale e Precision per i parametri di tipo '{1}'.</value>
+  </data>
+  <data name="ADP_MismatchedAsyncResult" xml:space="preserve">
+    <value>Chiamata non corrispondente al metodo di fine per asyncResult. Era prevista una chiamata a {0} ma è stato chiamato {1}.</value>
+  </data>
+  <data name="ADP_ClosedConnectionError" xml:space="preserve">
+    <value>Operazione non valida. La connessione è chiusa.</value>
+  </data>
+  <data name="ADP_LocalTransactionPresent" xml:space="preserve">
+    <value>Impossibile inserire la transazione nell'elenco. È in corso una transazione locale sulla connessione. Terminare la transazione locale e riprovare.</value>
+  </data>
+  <data name="ADP_TransactionPresent" xml:space="preserve">
+    <value>La connessione ha una transazione correntemente inserita nell'elenco. Completare la transazione corrente e riprovare.</value>
+  </data>
+  <data name="ADP_EmptyDatabaseName" xml:space="preserve">
+    <value>Database non può essere null, una stringa vuota o una stringa di soli spazi.</value>
+  </data>
+  <data name="ADP_InvalidSourceBufferIndex" xml:space="preserve">
+    <value>Offset buffer di origine (dimensione {0}) non valido: {1}</value>
+  </data>
+  <data name="ADP_InvalidDestinationBufferIndex" xml:space="preserve">
+    <value>Offset buffer di destinazione (dimensione {0}) non valido: {1}</value>
+  </data>
+  <data name="ADP_StreamClosed" xml:space="preserve">
+    <value>Tentativo non valido di {0} con flusso chiuso.</value>
+  </data>
+  <data name="ADP_InvalidSeekOrigin" xml:space="preserve">
+    <value>Il valore specificato per SeekOrigin non è valido.</value>
+  </data>
+  <data name="ADP_NonSequentialColumnAccess" xml:space="preserve">
+    <value>Tentativo non valido di leggere dall'ordinale di colonna "{0}". Con CommandBehavior.SequentialAccess è possibile leggere solo a partire dall'ordinale di colonna "{1}".</value>
+  </data>
+  <data name="ADP_InvalidDataType" xml:space="preserve">
+    <value>Il tipo di dati del parametro di {0} non è valido.</value>
+  </data>
+  <data name="ADP_UnknownDataType" xml:space="preserve">
+    <value>Nessun mapping esistente dal tipo di oggetto {0} a un tipo nativo di provider gestito noto.</value>
+  </data>
+  <data name="ADP_UnknownDataTypeCode" xml:space="preserve">
+    <value>Impossibile gestire un TypeCode {0} sconosciuto restituito da Type {1}.</value>
+  </data>
+  <data name="ADP_DbTypeNotSupported" xml:space="preserve">
+    <value>Nessun mapping esistente dal DbType {0} a un {1} riconosciuto.</value>
+  </data>
+  <data name="ADP_VersionDoesNotSupportDataType" xml:space="preserve">
+    <value>La versione di SQL Server in uso non supporta il tipo di dati "{0}".</value>
+  </data>
+  <data name="ADP_ParameterValueOutOfRange" xml:space="preserve">
+    <value>Il valore "{0}" del parametro non è compreso nell'intervallo.</value>
+  </data>
+  <data name="ADP_BadParameterName" xml:space="preserve">
+    <value>Il nome di parametro specificato "{0}" non è valido.</value>
+  </data>
+  <data name="ADP_InvalidSizeValue" xml:space="preserve">
+    <value>Valore '{0}' del parametro Size non valido. Il valore deve essere maggiore o uguale a zero.</value>
+  </data>
+  <data name="ADP_NegativeParameter" xml:space="preserve">
+    <value>Valore non valido per l'argomento '{0}'. Il valore deve essere maggiore o uguale a 0.</value>
+  </data>
+  <data name="ADP_InvalidMetaDataValue" xml:space="preserve">
+    <value>Valore non valido per questi metadati.</value>
+  </data>
+  <data name="ADP_ParameterConversionFailed" xml:space="preserve">
+    <value>Impossibile convertire il valore del parametro da un {0} a un {1}.</value>
+  </data>
+  <data name="ADP_ParallelTransactionsNotSupported" xml:space="preserve">
+    <value>{0} non supporta le transazioni parallele.</value>
+  </data>
+  <data name="ADP_TransactionZombied" xml:space="preserve">
+    <value>La {0} è completata e non può più essere utilizzata.</value>
+  </data>
+  <data name="ADP_InvalidDataLength2" xml:space="preserve">
+    <value>La lunghezza specificata "{0}" non è compresa nell'intervallo.</value>
+  </data>
+  <data name="ADP_NonSeqByteAccess" xml:space="preserve">
+    <value>Tentativo di {2} nel dataIndex '{0}' non valido. Con CommandBehavior.SequentialAccess è possibile iniziare la lettura solo dal dataIndex '{1}'.</value>
+  </data>
+  <data name="ADP_InvalidMinMaxPoolSizeValues" xml:space="preserve">
+    <value>Valori minimo e massimo delle dimensioni di pool non validi. La dimensione di pool minima deve essere inferiore a quella massima.</value>
+  </data>
+  <data name="SQL_CannotGetDTCAddress" xml:space="preserve">
+    <value>Impossibile ottenere dal server l'indirizzo del coordinatore della transazione distribuita per il server.  Il DTC è abilitato sul server?</value>
+  </data>
+  <data name="SQL_InvalidPacketSizeValue" xml:space="preserve">
+    <value>Valore di "Packet Size" non valido. Il valore deve essere un integer &gt;= 512 e &lt;= 32768.</value>
+  </data>
+  <data name="SQL_NullEmptyTransactionName" xml:space="preserve">
+    <value>Transazione o nome non valido per un punto della transazione in cui effettuare il salvataggio.</value>
+  </data>
+  <data name="SQL_UserInstanceFailoverNotCompatible" xml:space="preserve">
+    <value>User Instance e Failover non sono opzioni compatibili.  Scegliere una delle due nella stringa della connessione.</value>
+  </data>
+  <data name="SQL_AuthenticationAndIntegratedSecurity" xml:space="preserve">
+    <value>Non è possibile usare 'Authentication' con 'Integrated Security'.</value>
+  </data>
+  <data name="SQL_IntegratedWithPassword" xml:space="preserve">
+    <value>Impossibile usare 'Authentication=Active Directory Integrated' con le parole chiave della stringa di connessione 'Password' o 'PWD'.</value>
+  </data>
+  <data name="SQL_InteractiveWithPassword" xml:space="preserve">
+    <value>Non è possibile usare 'Authentication=Active Directory Interactive' con le parole chiave della stringa di connessione 'Password' o 'PWD'.</value>
+  </data>
+  <data name="SQL_DeviceFlowWithUsernamePassword" xml:space="preserve">
+    <value>Non è possibile usare 'Authentication=Active Directory Device Code Flow' con le parole chiave della stringa di connessione 'User ID', 'UID', 'Password' o 'PWD'.</value>
+  </data>
+  <data name="SQL_NonInteractiveWithPassword" xml:space="preserve">
+    <value>Non è possibile usare 'Authentication={0}' con le parole chiave della stringa di connessione 'Password' o 'PWD'.</value>
+  </data>
+  <data name="SQL_SettingIntegratedWithCredential" xml:space="preserve">
+    <value>Non è possibile usare 'Authentication=Active Directory Integrated' se è stata impostata la proprietà Credential.</value>
+  </data>
+  <data name="SQL_SettingCredentialWithIntegrated" xml:space="preserve">
+    <value>Non è possibile impostare la proprietà Credential se nella stringa di connessione è stato specificato 'Authentication=Active Directory Integrated'.</value>
+  </data>
+  <data name="SQL_EncryptionNotSupportedByClient" xml:space="preserve">
+    <value>L'istanza di SQL Server a cui si è tentato di connettersi richiede la crittografia, ma questo computer non la supporta.</value>
+  </data>
+  <data name="SQL_EncryptionNotSupportedByServer" xml:space="preserve">
+    <value>L'istanza di SQL Server a cui si è tentato di connettersi non supporta la crittografia.</value>
+  </data>
+  <data name="SQL_InvalidSQLServerVersionUnknown" xml:space="preserve">
+    <value>Versione di SQL Server non supportata. È possibile usare il provider di dati di .NET Framework SqlClient solo con SQL Server versioni 7.0 e successive.</value>
+  </data>
+  <data name="SQL_CannotModifyPropertyAsyncOperationInProgress" xml:space="preserve">
+    <value>{0} non può essere modificata mentre è in corso l'operazione asincrona.</value>
+  </data>
+  <data name="SQL_ConnectTimeout" xml:space="preserve">
+    <value>Timeout del tentativo di connessione.</value>
+  </data>
+  <data name="SQL_InstanceFailure" xml:space="preserve">
+    <value>Errore dell'istanza.</value>
+  </data>
+  <data name="SQL_CredentialsNotProvided" xml:space="preserve">
+    <value>Se 'Authentication={0}', è necessario specificare le parole chiave della stringa di connessione Credential oppure 'User ID' e 'Password' (o 'UID' e 'PWD').</value>
+  </data>
+  <data name="SQL_ChangePasswordArgumentMissing" xml:space="preserve">
+    <value>L'argomento "{0}" non deve essere null o vuoto.</value>
+  </data>
+  <data name="SQL_ChangePasswordConflictsWithSSPI" xml:space="preserve">
+    <value>È possibile utilizzare ChangePassword solo con l'autenticazione SQL, non con la sicurezza integrata.</value>
+  </data>
+  <data name="SQL_ChangePasswordUseOfUnallowedKey" xml:space="preserve">
+    <value>La parola chiave "{0}" non deve essere specificata nell'argomento connectionString per ChangePassword.</value>
+  </data>
+  <data name="SQL_UnknownSysTxIsolationLevel" xml:space="preserve">
+    <value>Valore di enumerazione System.Transactions.IsolationLevel non riconosciuto: {0}.</value>
+  </data>
+  <data name="SQL_InvalidPartnerConfiguration" xml:space="preserve">
+    <value>Server {0}, database {1} non è configurato per il mirroring del database.</value>
+  </data>
+  <data name="SQL_MarsUnsupportedOnConnection" xml:space="preserve">
+    <value>La connessione non supporta MultipleActiveResultSets.</value>
+  </data>
+  <data name="SQL_MSALFailure" xml:space="preserve">
+    <value>Non è possibile autenticare l'utente {0} in Active Directory (Authentication={1}).</value>
+  </data>
+  <data name="SQL_MSALInnerException" xml:space="preserve">
+    <value>Codice errore: 0x{0}</value>
+  </data>
+  <data name="SQL_NonLocalSSEInstance" xml:space="preserve">
+    <value>Il reindirizzamento dell'istanza SSE non è supportato per le istanze di utenti non locali.</value>
+  </data>
+  <data name="SQL_CannotFindAuthProvider" xml:space="preserve">
+    <value>Non è possibile trovare un provider di autenticazione per '{0}'.</value>
+  </data>
+  <data name="SQL_CannotFindActiveDirectoryAuthProvider" xml:space="preserve">
+    <value>Non è possibile trovare un provider di autenticazione per '{0}'. Registrare un provider con SqlAuthenticationProvider.SetProvider oppure usare un pacchetto NuGet 'Microsoft.Data.SqlClient.Extensions.Azure' compatibile con l'individuazione automatica abilitata. L'individuazione automatica non è disponibile se è stata disabilitata in fase di pubblicazione. Le applicazioni JIT con trimming richiedono contratti basati su riflessione conservati; le applicazioni NativeAOT devono disabilitare i percorsi di bootstrap basati su riflessione in fase di pubblicazione e registrare i provider in modo esplicito. Esaminare le tracce di Microsoft.Data.SqlClient.EventSource (livello Informational, parola chiave Trace 0x2) per individuare errori di configurazione o di caricamento dell'estensione di Azure.</value>
+  </data>
+  <data name="SQL_ParameterCannotBeEmpty" xml:space="preserve">
+    <value>Il parametro '{0}' non può essere Null o vuoto.</value>
+  </data>
+  <data name="SQL_PendingBeginXXXExists" xml:space="preserve">
+    <value>Impossibile eseguire il comando a causa di un'operazione asincrona in sospeso già in esecuzione.</value>
+  </data>
+  <data name="SQL_NonXmlResult" xml:space="preserve">
+    <value>Comando non valido inviato a ExecuteXmlReader. Il comando deve restituire un risultato Xml.</value>
+  </data>
+  <data name="SQL_InvalidUdt3PartNameFormat" xml:space="preserve">
+    <value>Formato del nome in tre parti non valido per UdtTypeName.</value>
+  </data>
+  <data name="SQL_InvalidParameterTypeNameFormat" xml:space="preserve">
+    <value>Formato del nome in tre parti non valido per TypeName.</value>
+  </data>
+  <data name="SQL_InvalidParameterNameLength" xml:space="preserve">
+    <value>La lunghezza del parametro "{0}" supera il limite di 128 caratteri.</value>
+  </data>
+  <data name="SQL_PrecisionValueOutOfRange" xml:space="preserve">
+    <value>Il valore di precisione '{0}' è minore di zero o maggiore della precisione massima consentita (38).</value>
+  </data>
+  <data name="SQL_ScaleValueOutOfRange" xml:space="preserve">
+    <value>Il valore di scala "{0}" è minore di 0 o maggiore della scala massima consentita di 38.</value>
+  </data>
+  <data name="SQL_TimeScaleValueOutOfRange" xml:space="preserve">
+    <value>Il valore di scala "{0}" è minore di 0 o maggiore della scala massima consentita di 7.</value>
+  </data>
+  <data name="SQL_ParameterInvalidVariant" xml:space="preserve">
+    <value>Il parametro '{0}' eccede il limite di dimensione del tipo di dati sql_variant.</value>
+  </data>
+  <data name="SQL_ParameterTypeNameRequired" xml:space="preserve">
+    <value>Il parametro '{1}' del tipo {0} deve avere un nome di tipo valido.</value>
+  </data>
+  <data name="SQL_InvalidInternalPacketSize" xml:space="preserve">
+    <value>Dimensioni del pacchetto interno non valide:</value>
+  </data>
+  <data name="SQL_InvalidTDSVersion" xml:space="preserve">
+    <value>L'istanza di SQL Server ha restituito una versione del protocollo non valida o non supportata durante la negoziazione dell'accesso.</value>
+  </data>
+  <data name="SQL_InvalidTDSPacketSize" xml:space="preserve">
+    <value>Dimensioni del pacchetto non valide.</value>
+  </data>
+  <data name="SQL_ParsingError" xml:space="preserve">
+    <value>Errore irreversibile della connessione interna.</value>
+  </data>
+  <data name="SQL_ParsingErrorWithState" xml:space="preserve">
+    <value>Errore irreversibile di connessione interno. Stato errore: {0}</value>
+  </data>
+  <data name="SQL_ParsingErrorValue" xml:space="preserve">
+    <value>Errore irreversibile di connessione interno. Stato errore: {0}. Valore: {1}</value>
+  </data>
+  <data name="SQL_ParsingErrorOffset" xml:space="preserve">
+    <value>Errore irreversibile di connessione interno. Stato errore: {0}. Offset: {1}</value>
+  </data>
+  <data name="SQL_ParsingErrorFeatureId" xml:space="preserve">
+    <value>Errore irreversibile di connessione interno. Stato errore: {0}. ID funzionalità: {1}</value>
+  </data>
+  <data name="SQL_ParsingErrorToken" xml:space="preserve">
+    <value>Errore irreversibile di connessione interno. Stato errore: {0}. Token: {1}</value>
+  </data>
+  <data name="SQL_ParsingErrorLength" xml:space="preserve">
+    <value>Errore irreversibile di connessione interno. Stato errore: {0}. Durata: {1}</value>
+  </data>
+  <data name="SQL_ParsingErrorStatus" xml:space="preserve">
+    <value>Errore irreversibile di connessione interno. Stato errore: {0}. Stato: {1}</value>
+  </data>
+  <data name="SQL_ParsingErrorAuthLibraryType" xml:space="preserve">
+    <value>Errore irreversibile di connessione interno. Stato errore: {0}. Tipo della libreria di autenticazione: {1}</value>
+  </data>
+  <data name="SQL_ConnectionLockedForBcpEvent" xml:space="preserve">
+    <value>La connessione non può essere utilizzata perché l'operazione in corso non è ancora terminata.</value>
+  </data>
+  <data name="SQL_SNIPacketAllocationFailure" xml:space="preserve">
+    <value>Allocazione della memoria per la connessione interna non riuscita.</value>
+  </data>
+  <data name="SQL_SmallDateTimeOverflow" xml:space="preserve">
+    <value>Overflow di SqlDbType.SmallDateTime. Il valore '{0}' non è incluso nell'intervallo. Deve essere compreso fra 1/1/1900 00.00.00 e 6/6/2079 23.59.59.</value>
+  </data>
+  <data name="SQL_TimeOverflow" xml:space="preserve">
+    <value>Overflow di SqlDbType.Time. Valore '{0}' non incluso nell'intervallo: deve essere compreso fra 00.00.00.0000000 e 23.59.59.9999999.</value>
+  </data>
+  <data name="SQL_MoneyOverflow" xml:space="preserve">
+    <value>Overflow di SqlDbType.SmallMoney. Valore '{0}' non incluso nell'intervallo: deve essere compreso fra -214.748,3648 e 214.748,3647.</value>
+  </data>
+  <data name="SQL_CultureIdError" xml:space="preserve">
+    <value>Collation specificato da SQL Server non supportato.</value>
+  </data>
+  <data name="SQL_OperationCancelled" xml:space="preserve">
+    <value>Operazione annullata dall'utente.</value>
+  </data>
+  <data name="SQL_SevereError" xml:space="preserve">
+    <value>Si è verificato un errore grave durante l'esecuzione del comando corrente. I risultati, se presenti, dovranno essere ignorati.</value>
+  </data>
+  <data name="SQL_SSPIGenerateError" xml:space="preserve">
+    <value>Nome dell'entità di destinazione non corretto. Impossibile generare il contesto SSPI.</value>
+  </data>
+  <data name="SQL_InvalidSSPIPacketSize" xml:space="preserve">
+    <value>Dimensioni del pacchetto SSPI non valide.</value>
+  </data>
+  <data name="SQL_SSPIInitializeError" xml:space="preserve">
+    <value>Impossibile inizializzare il pacchetto SSPI.</value>
+  </data>
+  <data name="SQL_Timeout_PreLogin_Begin" xml:space="preserve">
+    <value>Timeout di connessione scaduto. Il tempo disponibile è scaduto all'inizio della fase di pre-accesso. È possibile che il tempo fornito per il timeout della connessione non sia stato sufficiente.</value>
+  </data>
+  <data name="SQL_Timeout_PreLogin_InitializeConnection" xml:space="preserve">
+    <value>Timeout di connessione scaduto. Il tempo disponibile è scaduto durante il tentativo di creazione e inizializzazione di un socket nel server. È possibile che il server non sia stato raggiungibile o in grado di rispondere in tempo.</value>
+  </data>
+  <data name="SQL_Timeout_PreLogin_SendHandshake" xml:space="preserve">
+    <value>Timeout di connessione scaduto. Il tempo disponibile è scaduto durante una richiesta di handshake di pre-accesso. È possibile che il server non sia stato in grado di rispondere in tempo.</value>
+  </data>
+  <data name="SQL_Timeout_PreLogin_ConsumeHandshake" xml:space="preserve">
+    <value>Timeout di connessione scaduto. Il tempo disponibile è scaduto durante il tentativo di utilizzo dell'acknowledgement dell'handshake di pre-accesso. È possibile che si sia verificato un errore durante l'handshake di pre-accesso o che il server non sia stato in grado di rispondere in tempo.</value>
+  </data>
+  <data name="SQL_Timeout_Login_Begin" xml:space="preserve">
+    <value>Timeout di connessione scaduto. Il tempo disponibile è scaduto all'inizio della fase di accesso. È possibile che il tempo fornito per il timeout di connessione non sia stato sufficiente.</value>
+  </data>
+  <data name="SQL_Timeout_Login_ProcessConnectionAuth" xml:space="preserve">
+    <value>Timeout di connessione scaduto. Il tempo disponibile è scaduto durante il tentativo di autenticazione dell'accesso. È possibile che si sia verificato un errore nel server durante l'autenticazione dell'utente o che il server non sia stato in grado di rispondere in tempo.</value>
+  </data>
+  <data name="SQL_Timeout_PostLogin" xml:space="preserve">
+    <value>Timeout di connessione scaduto. Il tempo disponibile è scaduto durante la fase di post-accesso. È possibile che si sia verificato un timeout della connessione durante l'attesa del completamento del processo di accesso e di una risposta dal server oppure durante il tentativo di creazione di più connessioni attive.</value>
+  </data>
+  <data name="SQL_Timeout_FailoverInfo" xml:space="preserve">
+    <value>Questo errore si è verificato durante il tentativo di connessione al server {0}.</value>
+  </data>
+  <data name="SQL_Timeout_RoutingDestinationInfo" xml:space="preserve">
+    <value>Errore durante il tentativo di connessione alla destinazione di routing. Tempo impiegato per il tentativo di connessione al server originale: - [Pre-Login] inizializzazione={0}; handshake={1}; [Login] inizializzazione={2}; autenticazione={3}; [Post-Login] completato={4};  </value>
+  </data>
+  <data name="SQL_Duration_PreLogin_Begin" xml:space="preserve">
+    <value>Tempo impiegato nel tentativo di connettersi a questo server: inizializzazione [Pre-Login]={0};</value>
+  </data>
+  <data name="SQL_Duration_PreLoginHandshake" xml:space="preserve">
+    <value>Tempo impiegato nel tentativo di connettersi a questo server: inizializzazione [Pre-Login]={0}; handshake={1}; </value>
+  </data>
+  <data name="SQL_Duration_Login_Begin" xml:space="preserve">
+    <value>Tempo impiegato nel tentativo di connettersi a questo server: inizializzazione [Pre-Login]={0}; handshake={1}; inizializzazione [Login]={2}; </value>
+  </data>
+  <data name="SQL_Duration_Login_ProcessConnectionAuth" xml:space="preserve">
+    <value>Tempo impiegato nel tentativo di connettersi a questo server: inizializzazione [Pre-Login]={0}; handshake={1}; inizializzazione [Login]={2}; autenticazione={3}; </value>
+  </data>
+  <data name="SQL_Duration_PostLogin" xml:space="preserve">
+    <value>Tempo impiegato nel tentativo di connettersi a questo server: inizializzazione [Pre-Login]={0}; handshake={1}; inizializzazione [Login]={2}; autenticazione={3}; completamento [Post-Login]={4}; </value>
+  </data>
+  <data name="SQL_UserInstanceFailure" xml:space="preserve">
+    <value>Nella stringa della connessione è stata richiesta un'istanza utente, ma il server specificato non supporta questa opzione.</value>
+  </data>
+  <data name="SQL_InvalidRead" xml:space="preserve">
+    <value>Tentativo non valido di eseguire la lettura in assenza di dati.</value>
+  </data>
+  <data name="SQL_NonBlobColumn" xml:space="preserve">
+    <value>Tentativo non valido di eseguire GetBytes sulla colonna '{0}'. La funzione GetBytes può essere utilizzata solo su colonne di tipo Text, NText o Image.</value>
+  </data>
+  <data name="SQL_NonCharColumn" xml:space="preserve">
+    <value>Tentativo non valido di utilizzare GetChars nella colonna "{0}". La funzione GetChars può essere utilizzata solo in colonne di tipo Text, NText, Xml, VarChar oppure NVarChar.</value>
+  </data>
+  <data name="SQL_StreamNotSupportOnColumnType" xml:space="preserve">
+    <value>Tentativo non valido di eseguire la funzione GetStream sulla colonna '{0}'. La funzione GetStream può essere utilizzata solo su colonne di tipo Binary, Image, Udt o VarBinary.</value>
+  </data>
+  <data name="SQL_TextReaderNotSupportOnColumnType" xml:space="preserve">
+    <value>Tentativo non valido di eseguire la funzione GetTextReader sulla colonna '{0}'. La funzione GetTextReader può essere utilizzata solo su colonne di tipo Char, NChar, NText, NVarChar, Text o VarChar.</value>
+  </data>
+  <data name="SQL_XmlReaderNotSupportOnColumnType" xml:space="preserve">
+    <value>Tentativo non valido di eseguire la funzione GetXmlReader sulla colonna '{0}'. La funzione GetXmlReader può essere utilizzata solo su colonne di tipo Xml.</value>
+  </data>
+  <data name="SQL_InvalidBufferSizeOrIndex" xml:space="preserve">
+    <value>L'offset del buffer '{1}' sommato ai byte disponibili '{0}' è maggiore della lunghezza del buffer passato.</value>
+  </data>
+  <data name="SQL_InvalidDataLength" xml:space="preserve">
+    <value>Lunghezza dei dati '{0}' minore di 0.</value>
+  </data>
+  <data name="SQL_BulkLoadMappingInaccessible" xml:space="preserve">
+    <value>Non è possibile accedere alla raccolta mappata perché è attualmente in uso;</value>
+  </data>
+  <data name="SQL_BulkLoadMappingsNamesOrOrdinalsOnly" xml:space="preserve">
+    <value>I mapping devono essere tutti basati sul nome o sull'ordinale.</value>
+  </data>
+  <data name="SQL_BulkLoadCannotConvertValue" xml:space="preserve">
+    <value>Il valore specificato {0} di tipo {1} dell'origine dati non può essere convertito nel tipo {2} per la colonna {3} [{4}] riga {5}.</value>
+  </data>
+  <data name="SQL_BulkLoadCannotConvertValueWithoutRowNo" xml:space="preserve">
+    <value>Il valore specificato {0} di tipo {1} dell'origine dati non può essere convertito nel tipo {2} per la colonna {3} [{4}].</value>
+  </data>
+  <data name="SQL_BulkLoadNonMatchingColumnMapping" xml:space="preserve">
+    <value>Il ColumnMapping specificato non corrisponde a nessuna colonna dell'origine o della destinazione.</value>
+  </data>
+  <data name="SQL_BulkLoadNonMatchingColumnName" xml:space="preserve">
+    <value>Il ColumnName specificato "{0}" non corrisponde a nessuna colonna nell'origine dati.</value>
+  </data>
+  <data name="SQL_BulkLoadStringTooLong" xml:space="preserve">
+    <value>I dati stringa o binari verranno troncati nella tabella '{0}', colonna '{1}'. Valore troncato: '{2}'.</value>
+  </data>
+  <data name="SQL_BulkLoadInvalidTimeout" xml:space="preserve">
+    <value>Il valore di Timeout "{0}" è minore di 0.</value>
+  </data>
+  <data name="SQL_BulkLoadInvalidVariantValue" xml:space="preserve">
+    <value>Impossibile convertire il valore in SqlVariant.</value>
+  </data>
+  <data name="SQL_BulkLoadExistingTransaction" xml:space="preserve">
+    <value>Transazione esistente imprevista.</value>
+  </data>
+  <data name="SQL_BulkLoadNoCollation" xml:space="preserve">
+    <value>Impossibile ottenere le informazioni sulle regole di confronto delle colonne per la tabella di destinazione. Se la tabella non è nel database corrente, il nome deve essere specificato utilizzando il nome del database (es. [mydb]..[mytable](es. [mydb]..[mytable]); applicabile anche alle tabelle temporanee (es. #mytable verrà specificata come tempdb..#mytable).</value>
+  </data>
+  <data name="SQL_BulkLoadConflictingTransactionOption" xml:space="preserve">
+    <value>Non si deve specificare SqlBulkCopyOption.UseInternalTransaction e simultaneamente passare una transazione esterna.</value>
+  </data>
+  <data name="SQL_BulkLoadInvalidOperationInsideEvent" xml:space="preserve">
+    <value>La funzione non deve essere chiamata durante l'evento.</value>
+  </data>
+  <data name="SQL_BulkLoadMissingDestinationTable" xml:space="preserve">
+    <value>Prima di chiamare questo metodo, è necessario impostare la proprietà DestinationTableName.</value>
+  </data>
+  <data name="SQL_BulkLoadInvalidDestinationTable" xml:space="preserve">
+    <value>Impossibile accedere alla tabella di destinazione "{0}".</value>
+  </data>
+  <data name="SQL_BulkLoadNotAllowDBNull" xml:space="preserve">
+    <value>DBNull.Value non consentito per la colonna '{0}'.</value>
+  </data>
+  <data name="Sql_BulkLoadLcidMismatch" xml:space="preserve">
+    <value>L'ID delle impostazioni locali '{0}' della colonna di origine '{1}' e L'ID delle impostazioni locali '{2}' della colonna di destinazione '{3}' non corrispondono.</value>
+  </data>
+  <data name="SQL_BulkLoadPendingOperation" xml:space="preserve">
+    <value>Tentativo di richiamare la copia bulk su un oggetto per cui è in sospeso un'operazione.</value>
+  </data>
+  <data name="SQL_ConnectionDoomed" xml:space="preserve">
+    <value>L'operazione richiesta non può essere completata perché la connessione è stata interrotta.</value>
+  </data>
+  <data name="SQL_OpenResultCountExceeded" xml:space="preserve">
+    <value>È stato superato il numero di risultati aperti.</value>
+  </data>
+  <data name="GT_Disabled" xml:space="preserve">
+    <value>Le transazioni globali non sono abilitate per questo database SQL di Azure. Per assistenza, contattare il supporto del database SQL di Azure.</value>
+  </data>
+  <data name="GT_UnsupportedSysTxVersion" xml:space="preserve">
+    <value>Il file System.Transactions.dll attualmente caricato non supporta le transazioni globali. Eseguire l'aggiornamento a .NET Framework 4.6.2 o versione successiva.</value>
+  </data>
+  <data name="SQL_ContextConnectionIsUnsupported" xml:space="preserve">
+    <value>La connessione alla connessione di contesto tramite Microsoft.Data.SqlClient non è supportata.</value>
+  </data>
+  <data name="SQL_StreamWriteNotSupported" xml:space="preserve">
+    <value>Stream non supporta la scrittura.</value>
+  </data>
+  <data name="SQL_StreamReadNotSupported" xml:space="preserve">
+    <value>Stream non supporta la lettura.</value>
+  </data>
+  <data name="SQL_StreamSeekNotSupported" xml:space="preserve">
+    <value>Stream non supporta la ricerca.</value>
+  </data>
+  <data name="SQL_ExClientConnectionId" xml:space="preserve">
+    <value>ClientConnectionId:{0}</value>
+  </data>
+  <data name="SQL_ExErrorNumberStateClass" xml:space="preserve">
+    <value>Error Number:{0},State:{1},Class:{2}</value>
+  </data>
+  <data name="SQL_ExOriginalClientConnectionId" xml:space="preserve">
+    <value>ClientConnectionId prima del routing:{0}</value>
+  </data>
+  <data name="SQL_ExRoutingDestination" xml:space="preserve">
+    <value>Destinazione di routing:{0}</value>
+  </data>
+  <data name="SqlMisc_NullString" xml:space="preserve">
+    <value>Null</value>
+  </data>
+  <data name="SqlMisc_DateTimeOverflowMessage" xml:space="preserve">
+    <value>Overflow di SqlDateTime. Deve essere compreso tra 1/1/1753 12:00:00 AM e 12/31/9999 11:59:59 PM.</value>
+  </data>
+  <data name="SqlMisc_ConversionOverflowMessage" xml:space="preserve">
+    <value>Overflow di conversione.</value>
+  </data>
+  <data name="SqlMisc_InvalidArraySizeMessage" xml:space="preserve">
+    <value>Dimensione matrice non valida.</value>
+  </data>
+  <data name="SqlMisc_InvalidPrecScaleMessage" xml:space="preserve">
+    <value>Scala/precisione numerica non valida.</value>
+  </data>
+  <data name="SqlMisc_StreamErrorMessage" xml:space="preserve">
+    <value>Errore durante la lettura.</value>
+  </data>
+  <data name="SqlMisc_TruncationMaxDataMessage" xml:space="preserve">
+    <value>I dati restituiti hanno una dimensione maggiore di 2Gb. Utilizzare SequentialAccess command behavior per ottenere tutti i dati.</value>
+  </data>
+  <data name="SQL_CannotCreateNormalizer" xml:space="preserve">
+    <value>Impossibile creare un normalizzatore per '{0}'.</value>
+  </data>
+  <data name="Sql_InternalError" xml:space="preserve">
+    <value>Errore interno</value>
+  </data>
+  <data name="ADP_OperationAborted" xml:space="preserve">
+    <value>Operazione interrotta.</value>
+  </data>
+  <data name="ADP_OperationAbortedExceptionMessage" xml:space="preserve">
+    <value>Operazione interrotta a causa di un eccezione (per ulteriori informazioni, vedere InnerException).</value>
+  </data>
+  <data name="DbDataAdapter_DeleteCommand" xml:space="preserve">
+    <value>Utilizzato durante l'aggiornamento per le righe eliminate dal DataSet.</value>
+  </data>
+  <data name="DbDataAdapter_InsertCommand" xml:space="preserve">
+    <value>Utilizzato durante l'aggiornamento per le nuove righe del DataSet.</value>
+  </data>
+  <data name="DbDataAdapter_SelectCommand" xml:space="preserve">
+    <value>Utilizzato durante le operazioni di Fill e FillSchema.</value>
+  </data>
+  <data name="DbDataAdapter_UpdateCommand" xml:space="preserve">
+    <value>Utilizzato durante l'aggiornamento per le righe modificate nel DataSet.</value>
+  </data>
+  <data name="DbDataAdapter_RowUpdated" xml:space="preserve">
+    <value>Evento generato prima di ogni DataRow durante un'operazione di aggiornamento.</value>
+  </data>
+  <data name="DbDataAdapter_RowUpdating" xml:space="preserve">
+    <value>Evento generato dopo ogni DataRow durante un'operazione di aggiornamento.</value>
+  </data>
+  <data name="DbConnectionString_ApplicationName" xml:space="preserve">
+    <value>Nome dell'applicazione.</value>
+  </data>
+  <data name="DbConnectionString_AttachDBFilename" xml:space="preserve">
+    <value>Nome del file primario, incluso il nome completo del percorso, di un database collegabile.</value>
+  </data>
+  <data name="DbConnectionString_ConnectTimeout" xml:space="preserve">
+    <value>Quantità di tempo (in secondi) per cui attendere la connessione al server prima di interrompere il tentativo e generare un errore.</value>
+  </data>
+  <data name="DbConnectionString_ConnectionReset" xml:space="preserve">
+    <value>Se il valore è true, indica che lo stato della connessione viene reimpostato quando viene rimosso dal pool.</value>
+  </data>
+  <data name="DbConnectionString_CurrentLanguage" xml:space="preserve">
+    <value>Nome del record di lingua di SQL Server.</value>
+  </data>
+  <data name="DbConnectionString_DataSource" xml:space="preserve">
+    <value>Indica il nome dell'origine dati con cui stabilire la connessione.</value>
+  </data>
+  <data name="DbConnectionString_Encrypt" xml:space="preserve">
+    <value>Se il valore è true, SQL Server utilizza la crittografia SSL per tutti i dati scambiati tra il client e il server, se nel server è installato un certificato.</value>
+  </data>
+  <data name="DbConnectionString_HostNameInCertificate" xml:space="preserve">
+    <value>Nome host previsto nel certificato del server quando viene negoziata la crittografia, se diverso dal valore predefinito derivato da Addr/Address/Server.</value>
+  </data>
+  <data name="DbConnectionString_ServerCertificate" xml:space="preserve">
+    <value>Percorso di un file di certificato da confrontare con il certificato TLS/SSL di SQL Server.</value>
+  </data>
+  <data name="DbConnectionString_Enlist" xml:space="preserve">
+    <value>Le sessioni in un ambiente Component Services (o MTS, se si utilizza Microsoft Windows NT) devono essere automaticamente inserite in una transazione globale, se richiesto.</value>
+  </data>
+  <data name="DbConnectionString_InitialCatalog" xml:space="preserve">
+    <value>Nome del database o catalogo iniziale nell'origine dati.</value>
+  </data>
+  <data name="DbConnectionString_FailoverPartner" xml:space="preserve">
+    <value>Nome o indirizzo di rete dell'istanza di SQL Server che funge come partner di failover.</value>
+  </data>
+  <data name="DbConnectionString_IntegratedSecurity" xml:space="preserve">
+    <value>Specifica se la connessione deve essere protetta.</value>
+  </data>
+  <data name="DbConnectionString_LoadBalanceTimeout" xml:space="preserve">
+    <value>Tempo minimo di attesa (in secondi) perché la connessione sia attiva nel pool prima di essere eliminata.</value>
+  </data>
+  <data name="DbConnectionString_IdleTimeout" xml:space="preserve">
+    <value>Il periodo massimo di tempo (in secondi) durante il quale una connessione può rimanere inutilizzata (inattiva) nel pool prima di essere eliminata quando il comportamento legacy del timeout di inattività è disabilitato. Un valore di 0 disabilita la scadenza per inattività.</value>
+  </data>
+  <data name="DbConnectionString_MaxPoolSize" xml:space="preserve">
+    <value>Numero massimo di connessioni consentite nel pool.</value>
+  </data>
+  <data name="DbConnectionString_MinPoolSize" xml:space="preserve">
+    <value>Numero minimo di connessioni consentite nel pool.</value>
+  </data>
+  <data name="DbConnectionString_MultipleActiveResultSets" xml:space="preserve">
+    <value>Se il valore è true, possono essere restituiti e letti più set di risultati da un'unica connessione.</value>
+  </data>
+  <data name="DbConnectionString_MultiSubnetFailover" xml:space="preserve">
+    <value>Se l'applicazione viene connessa a un gruppo di disponibilità per il ripristino di emergenza (AlwaysOn) a elevata disponibilità in subnet diverse, MultiSubnetFailover=Yes configura SqlConnection in modo da fornire un rilevamento più rapido del server attualmente attivo e consentirne la connessione.</value>
+  </data>
+  <data name="DbConnectionString_TransparentNetworkIPResolution" xml:space="preserve">
+    <value>Se l'applicazione si connette a reti diverse, specificando TransparentNetworkIPResolution=Yes SqlConnection verrà configurato in modo da offrire la risoluzione trasparente delle connessioni per il server attualmente attivo indipendentemente dalla topologia IP della rete.</value>
+  </data>
+  <data name="DbConnectionString_NetworkLibrary" xml:space="preserve">
+    <value>Libreria di rete utilizzata per stabilire la connessione a un'istanza di SQL Server.</value>
+  </data>
+  <data name="DbConnectionString_PacketSize" xml:space="preserve">
+    <value>Dimensione in byte dei pacchetti di rete utilizzati per comunicare con un'istanza di SQL Server.</value>
+  </data>
+  <data name="DbConnectionString_Password" xml:space="preserve">
+    <value>Indica la password da utilizzare per la connessione all'origine dati.</value>
+  </data>
+  <data name="DbConnectionString_PersistSecurityInfo" xml:space="preserve">
+    <value>Se ha valore false, le informazioni basate sulla sicurezza, ad esempio la password, non vengono restituite nell'ambito della connessione se quest'ultima è aperta o se in precedenza si è trovata in uno stato aperto.</value>
+  </data>
+  <data name="DbConnectionString_Pooling" xml:space="preserve">
+    <value>Se il valore è true, l'oggetto di connessione viene prelevato dal pool appropriato oppure, se necessario, viene creato e aggiunto al pool appropriato.</value>
+  </data>
+  <data name="DbConnectionString_Replication" xml:space="preserve">
+    <value>Utilizzato da SQL Server nella replica.</value>
+  </data>
+  <data name="DbConnectionString_TransactionBinding" xml:space="preserve">
+    <value>Indica il comportamento dell'associazione della connessione a una transazione System.Transactions se inserita nell'elenco.</value>
+  </data>
+  <data name="DbConnectionString_TrustServerCertificate" xml:space="preserve">
+    <value>Se il valore è true (e encrypt=true), SQL Server utilizza la crittografia SSL per tutti i dati inviati tra il client e il server senza convalidare il certificato del server.</value>
+  </data>
+  <data name="DbConnectionString_TypeSystemVersion" xml:space="preserve">
+    <value>Indica quale sistema di tipi di server il provider esporrà mediante il DataReader.</value>
+  </data>
+  <data name="DbConnectionString_UserID" xml:space="preserve">
+    <value>Indica l'ID utente da utilizzare per la connessione all'origine dati.</value>
+  </data>
+  <data name="DbConnectionString_UserInstance" xml:space="preserve">
+    <value>Indica se la connessione verrà reindirizzata per connettersi a un istanza di SQL Server eseguita dall'account utente.</value>
+  </data>
+  <data name="DbConnectionString_WorkstationID" xml:space="preserve">
+    <value>Nome della workstation che si connette a SQL Server.</value>
+  </data>
+  <data name="DbConnectionString_ApplicationIntent" xml:space="preserve">
+    <value>Dichiara il tipo di carico di lavoro dell'applicazione per la connessione a un server.</value>
+  </data>
+  <data name="DbConnectionString_ConnectRetryCount" xml:space="preserve">
+    <value>Numero di tentativi di ripristino della connessione.</value>
+  </data>
+  <data name="DbConnectionString_ConnectRetryInterval" xml:space="preserve">
+    <value>Ritardo tra tentativi di ripristino della connessione.</value>
+  </data>
+  <data name="DbConnectionString_Authentication" xml:space="preserve">
+    <value>Specifica il metodo di autenticazione con SQL Server.</value>
+  </data>
+  <data name="SqlConnection_AccessToken" xml:space="preserve">
+    <value>Token di accesso da usare per l'autenticazione.</value>
+  </data>
+  <data name="SqlConnection_ConnectionString" xml:space="preserve">
+    <value>Informazioni utilizzate per effettuare la connessione a un DataSource, quali 'Data Source=x;Initial Catalog=x;Integrated Security=SSPI'.</value>
+  </data>
+  <data name="SqlConnection_ConnectionTimeout" xml:space="preserve">
+    <value>Valore di timeout della connessione corrente. 'Connect Timeout=X' in ConnectionString.</value>
+  </data>
+  <data name="SqlConnection_Database" xml:space="preserve">
+    <value>Database SQL Server attuale. 'Initial Catalog=X' nella stringa di connessione.</value>
+  </data>
+  <data name="SqlConnection_DataSource" xml:space="preserve">
+    <value>SqlServer con cui è attualmente stabilita la connessione. "Data Source=X" nella stringa di connessione.</value>
+  </data>
+  <data name="SqlConnection_PacketSize" xml:space="preserve">
+    <value>Dimensione pacchetto di rete. 'Packet Size=x' nella stringa di connessione.</value>
+  </data>
+  <data name="SqlConnection_ServerVersion" xml:space="preserve">
+    <value>Versione di SQL Server a cui accede SqlConnection.</value>
+  </data>
+  <data name="SqlConnection_WorkstationId" xml:space="preserve">
+    <value>ID Workstation. 'Workstation ID=x' nella stringa di connessione.</value>
+  </data>
+  <data name="SqlConnection_StatisticsEnabled" xml:space="preserve">
+    <value>Raccogliere dati statistici per la connessione.</value>
+  </data>
+  <data name="SqlConnection_ClientConnectionId" xml:space="preserve">
+    <value>Guid che rappresenta la connessione fisica.</value>
+  </data>
+  <data name="SqlConnection_Credential" xml:space="preserve">
+    <value>ID utente e password di protezione per l'autenticazione.</value>
+  </data>
+  <data name="DbConnection_InfoMessage" xml:space="preserve">
+    <value>Evento generato all'arrivo dei messaggi dal DataSource.</value>
+  </data>
+  <data name="DbCommand_CommandText" xml:space="preserve">
+    <value>Testo del comando da eseguire.</value>
+  </data>
+  <data name="DbCommand_CommandType" xml:space="preserve">
+    <value>Interpretazione di CommandText.</value>
+  </data>
+  <data name="DbCommand_Connection" xml:space="preserve">
+    <value>Connessione utilizzata dal comando.</value>
+  </data>
+  <data name="DbCommand_Parameters" xml:space="preserve">
+    <value>Raccolta dei parametri.</value>
+  </data>
+  <data name="DbCommand_Transaction" xml:space="preserve">
+    <value>Transazione utilizzata dal comando.</value>
+  </data>
+  <data name="DbCommand_UpdatedRowSource" xml:space="preserve">
+    <value>Se utilizzata da DataAdapter.Update, indica il modo in cui i risultati del comando vengono applicati al DataRow corrente.</value>
+  </data>
+  <data name="DbCommand_StatementCompleted" xml:space="preserve">
+    <value>Indica quando i record vengono modificati da una specifica istruzione durante l'esecuzione del comando.</value>
+  </data>
+  <data name="SqlCommand_Notification" xml:space="preserve">
+    <value>Valori di notifica utilizzati da Microsoft SQL Server.</value>
+  </data>
+  <data name="SqlCommand_NotificationAutoEnlist" xml:space="preserve">
+    <value>Inserimento automatico nelle notifiche utilizzato da Microsoft SQL Server.</value>
+  </data>
+  <data name="SqlCommandBuilder_DataAdapter" xml:space="preserve">
+    <value>DataAdapter per cui generare automaticamente SqlCommands</value>
+  </data>
+  <data name="SqlParameter_UnsupportedTVPOutputParameter" xml:space="preserve">
+    <value>ParameterDirection '{0}' specificato per il parametro '{1}' non è supportato. Table-valued parameters supportano solo ParameterDirection.Input.</value>
+  </data>
+  <data name="SqlParameter_DBNullNotSupportedForTVP" xml:space="preserve">
+    <value>Il valore DBNull per il parametro '{0}' non è supportato. Table-valued parameters non possono essere DBNull.</value>
+  </data>
+  <data name="SqlParameter_InvalidTableDerivedPrecisionForTvp" xml:space="preserve">
+    <value>Precision '{0}' necessario per inviare tutti i valori nella colonna '{1}' supera la precisione massima supportata '{2}'. Tutti i valori devono essere inclusi in una precisione singola.</value>
+  </data>
+  <data name="SqlParameter_UnexpectedTypeNameForNonStruct" xml:space="preserve">
+    <value>TypeName specificato per il parametro '{0}'. TypeName deve essere impostato solo per i parametri Structured.</value>
+  </data>
+  <data name="NullSchemaTableDataTypeNotSupported" xml:space="preserve">
+    <value>La colonna DateType per il campo '{0}' nello schema di tabella  è null. Il valore di DataType deve essere non Null.</value>
+  </data>
+  <data name="InvalidSchemaTableOrdinals" xml:space="preserve">
+    <value>Numeri di colonna ordinali non validi nella tabella dello schema.  ColumnOrdinals, se presenti, non devono avere duplicati o spazi vuoti.</value>
+  </data>
+  <data name="SQL_EnumeratedRecordMetaDataChanged" xml:space="preserve">
+    <value>I metadati per il campo '{0}' del record '{1}' non corrispondono ai metadati del record originale.</value>
+  </data>
+  <data name="SQL_EnumeratedRecordFieldCountChanged" xml:space="preserve">
+    <value>Il numero di campi nel record '{0}' non corrisponde al numero contenuto nel record originale.</value>
+  </data>
+  <data name="SQLUDT_Unexpected" xml:space="preserve">
+    <value>Errore imprevisto nel provider dati di SqlClient. {0}</value>
+  </data>
+  <data name="SQLUDT_InvalidUdtTypeName" xml:space="preserve">
+    <value>È necessario impostare la proprietà UdtTypeName per i parametri UDT.</value>
+  </data>
+  <data name="SQLUDT_UnexpectedUdtTypeName" xml:space="preserve">
+    <value>È necessario impostare la proprietà UdtTypeName property solo per i parametri UDT.</value>
+  </data>
+  <data name="SQLUDT_InvalidSqlType" xml:space="preserve">
+    <value>I tipo specificato non è registrato sul server di destinazione.{0}.</value>
+  </data>
+  <data name="SqlUdtReason_NoUdtAttribute" xml:space="preserve">
+    <value>nessun attributo UDT disponibile</value>
+  </data>
+  <data name="SqlFileStream_InvalidPath" xml:space="preserve">
+    <value>Nome di percorso non valido.</value>
+  </data>
+  <data name="SqlFileStream_InvalidParameter" xml:space="preserve">
+    <value>Parametro non valido passato a una funzione.</value>
+  </data>
+  <data name="SqlFileStream_FileAlreadyInTransaction" xml:space="preserve">
+    <value>Il processo non può accedere al file specificato perché è stato aperto in un'altra transazione.</value>
+  </data>
+  <data name="SqlFileStream_PathNotValidDiskResource" xml:space="preserve">
+    <value>Il nome del percorso non è valido o non punta a un file del disco.</value>
+  </data>
+  <data name="SqlDelegatedTransaction_PromotionFailed" xml:space="preserve">
+    <value>Errore durante il tentativo di promuovere la transazione.</value>
+  </data>
+  <data name="SqlDependency_HasChanges" xml:space="preserve">
+    <value>Proprietà per indicare se la dipendenza non è valida.</value>
+  </data>
+  <data name="SqlDependency_Id" xml:space="preserve">
+    <value>Una stringa per identificare in modo univoco l'oggetto dipendenza.</value>
+  </data>
+  <data name="SqlDependency_OnChange" xml:space="preserve">
+    <value>Evento che può essere utilizzato per richiedere l'invio di notifiche di variazione.</value>
+  </data>
+  <data name="SqlDependency_AddCommandDependency" xml:space="preserve">
+    <value>Per aggiungere un comando all'oggetto dipendenza esistente.</value>
+  </data>
+  <data name="SQLNotify_AlreadyHasCommand" xml:space="preserve">
+    <value>L'oggetto SqlCommand è già associato a un altro oggetto SqlDependency.</value>
+  </data>
+  <data name="SqlDependency_DatabaseBrokerDisabled" xml:space="preserve">
+    <value>SQL Server Service Broker non è attivato per il database corrente, pertanto non sono supportate le notifiche di query.  Attivare il servizio Service Broker per questo database se si desidera utilizzare le notifiche.</value>
+  </data>
+  <data name="SqlDependency_DefaultOptionsButNoStart" xml:space="preserve">
+    <value>Quando si utilizza SqlDependency senza indicare un valore per le opzioni, è necessario chiamare SqlDependency.Start() prima di aggiungere all'istanza SqlDependency l'esecuzione di un comando.</value>
+  </data>
+  <data name="SqlDependency_EventNoDuplicate" xml:space="preserve">
+    <value>SqlDependency.OnChange non supporta più registrazioni eventi per lo stesso delegato.</value>
+  </data>
+  <data name="SqlDependency_DuplicateStart" xml:space="preserve">
+    <value>SqlDependency non supporta la chiamata di Start() se più stringhe di connessione hanno server, utente e database identici nello stesso dominio app.</value>
+  </data>
+  <data name="SqlDependency_IdMismatch" xml:space="preserve">
+    <value>Nessun SqlDependency esistente per la chiave.</value>
+  </data>
+  <data name="SqlDependency_NoMatchingServerStart" xml:space="preserve">
+    <value>Quando si utilizza SqlDependency senza fornire un valore per le opzioni, è necessario chiamare SqlDependency.Start() per ogni server contro il quale si sta eseguendo.</value>
+  </data>
+  <data name="SqlDependency_NoMatchingServerDatabaseStart" xml:space="preserve">
+    <value>È stato chiamato più di una volta SqlDependency.Start per il server contro cui il comando sta eseguendo, ma non c'è nessuna chiamata Start() server/utente/data per il comando corrente.</value>
+  </data>
+  <data name="SqlDependency_InvalidTimeout" xml:space="preserve">
+    <value>Timeout specificato non valido. Il timeout non può essere &lt; 0.</value>
+  </data>
+  <data name="SqlMetaData_InvalidSqlDbTypeForConstructorFormat" xml:space="preserve">
+    <value>dbType {0} non è valido per questo costruttore.</value>
+  </data>
+  <data name="SqlMetaData_NameTooLong" xml:space="preserve">
+    <value>Il nome è troppo lungo.</value>
+  </data>
+  <data name="SqlMetaData_SpecifyBothSortOrderAndOrdinal" xml:space="preserve">
+    <value>Il criterio ordinamento e l'ordinale devono essere entrambi specificati o entrambi assenti (SortOrder.Unspecified e -1). I valori forniti sono: order = {0}, ordinal = {1}.</value>
+  </data>
+  <data name="SqlProvider_InvalidDataColumnType" xml:space="preserve">
+    <value>Il tipo della colonna '{0}' non è supportato. Il tipo è '{1}'</value>
+  </data>
+  <data name="SqlProvider_InvalidDataColumnMaxLength" xml:space="preserve">
+    <value>La dimensione della colonna '{0}' non è supportata. La dimensione è {1}.</value>
+  </data>
+  <data name="SqlProvider_NotEnoughColumnsInStructuredType" xml:space="preserve">
+    <value>Campi insufficienti nel tipo Structured. I tipi Structured devono avere almeno un campo.</value>
+  </data>
+  <data name="SqlProvider_DuplicateSortOrdinal" xml:space="preserve">
+    <value>Ordinale {0} specificato due volte.</value>
+  </data>
+  <data name="SqlProvider_MissingSortOrdinal" xml:space="preserve">
+    <value>Ordinale {0} non specificato.</value>
+  </data>
+  <data name="SqlProvider_SortOrdinalGreaterThanFieldCount" xml:space="preserve">
+    <value>L'ordinale {0} del campo {1} supera il numero totale di campi.</value>
+  </data>
+  <data name="IEnumerableOfSqlDataRecordHasNoRows" xml:space="preserve">
+    <value>Non sono disponibili record nell'enumerazione SqlDataRecord. Utilizzare un riferimento con valore null, per inviare un table-valued parameter senza righe.</value>
+  </data>
+  <data name="SNI_PN0" xml:space="preserve">
+    <value>Provider HTTP</value>
+  </data>
+  <data name="SNI_PN1" xml:space="preserve">
+    <value>Provider named pipe</value>
+  </data>
+  <data name="SNI_PN2" xml:space="preserve">
+    <value>Provider sessione</value>
+  </data>
+  <data name="SNI_PN3" xml:space="preserve">
+    <value>Provider firma</value>
+  </data>
+  <data name="SNI_PN4" xml:space="preserve">
+    <value>Provider memoria condivisa</value>
+  </data>
+  <data name="SNI_PN5" xml:space="preserve">
+    <value>Provider SMux</value>
+  </data>
+  <data name="SNI_PN6" xml:space="preserve">
+    <value>Provider SSL</value>
+  </data>
+  <data name="SNI_PN7" xml:space="preserve">
+    <value>Provider TCP</value>
+  </data>
+  <data name="SNI_PN8" xml:space="preserve">
+    <value>Provider VIA</value>
+  </data>
+  <data name="SNI_PN9" xml:space="preserve">
+    <value>Provider CTAIP</value>
+  </data>
+  <data name="SNI_PN10" xml:space="preserve">
+    <value />
+  </data>
+  <data name="SNI_PN11" xml:space="preserve">
+    <value>Interfacce di rete SQL</value>
+  </data>
+  <data name="SNI_ERROR_1" xml:space="preserve">
+    <value>Errore di I/O rilevato nell'operazione di lettura/scrittura</value>
+  </data>
+  <data name="SNI_ERROR_2" xml:space="preserve">
+    <value>La connessione è stata interrotta</value>
+  </data>
+  <data name="SNI_ERROR_3" xml:space="preserve">
+    <value>Operazioni asincrone non supportate</value>
+  </data>
+  <data name="SNI_ERROR_4" xml:space="preserve">
+    <value />
+  </data>
+  <data name="SNI_ERROR_5" xml:space="preserve">
+    <value>Rilevati parametri non validi</value>
+  </data>
+  <data name="SNI_ERROR_6" xml:space="preserve">
+    <value>Protocollo specificato non supportato</value>
+  </data>
+  <data name="SNI_ERROR_7" xml:space="preserve">
+    <value>Rilevata connessione non valida durante l'impostazione del nuovo protocollo di sessione</value>
+  </data>
+  <data name="SNI_ERROR_8" xml:space="preserve">
+    <value>Protocollo non supportato</value>
+  </data>
+  <data name="SNI_ERROR_9" xml:space="preserve">
+    <value>Associazione della porta al meccanismo di completamento I/O non riuscita</value>
+  </data>
+  <data name="SNI_ERROR_10" xml:space="preserve">
+    <value>Il socket è null</value>
+  </data>
+  <data name="SNI_ERROR_11" xml:space="preserve">
+    <value>Errore di timeout</value>
+  </data>
+  <data name="SNI_ERROR_12" xml:space="preserve">
+    <value>Nessun nome server fornito</value>
+  </data>
+  <data name="SNI_ERROR_13" xml:space="preserve">
+    <value>È stato chiamato il metodo TerminateListener()</value>
+  </data>
+  <data name="SNI_ERROR_14" xml:space="preserve">
+    <value>Win9x non supportato</value>
+  </data>
+  <data name="SNI_ERROR_15" xml:space="preserve">
+    <value>Funzione non supportata</value>
+  </data>
+  <data name="SNI_ERROR_16" xml:space="preserve">
+    <value>Errore di heap di Shared-Memory</value>
+  </data>
+  <data name="SNI_ERROR_17" xml:space="preserve">
+    <value>Impossibile trovare un indirizzo di tipo ip/ipv6 a cui connettersi</value>
+  </data>
+  <data name="SNI_ERROR_18" xml:space="preserve">
+    <value>La connessione è stata chiusa da un computer peer</value>
+  </data>
+  <data name="SNI_ERROR_19" xml:space="preserve">
+    <value>La connessione fisica non è utilizzabile</value>
+  </data>
+  <data name="SNI_ERROR_20" xml:space="preserve">
+    <value>La connessione è stata chiusa</value>
+  </data>
+  <data name="SNI_ERROR_21" xml:space="preserve">
+    <value>La crittografia è stata imposta ma non sono disponibili certificati validi</value>
+  </data>
+  <data name="SNI_ERROR_22" xml:space="preserve">
+    <value>Impossibile caricare la libreria</value>
+  </data>
+  <data name="SNI_ERROR_23" xml:space="preserve">
+    <value>Impossibile aprire un nuovo thread nel processo server</value>
+  </data>
+  <data name="SNI_ERROR_24" xml:space="preserve">
+    <value>Impossibile inserire l'evento nella porta di completamento</value>
+  </data>
+  <data name="SNI_ERROR_25" xml:space="preserve">
+    <value>Stringa di connessione non valida</value>
+  </data>
+  <data name="SNI_ERROR_26" xml:space="preserve">
+    <value>Errore nell'individuazione del server/dell'istanza specificati</value>
+  </data>
+  <data name="SNI_ERROR_27" xml:space="preserve">
+    <value>Errore durante la lettura dell'elenco di protocolli abilitati dal registro di sistema</value>
+  </data>
+  <data name="SNI_ERROR_28" xml:space="preserve">
+    <value>Il server non supporta il protocollo richiesto</value>
+  </data>
+  <data name="SNI_ERROR_29" xml:space="preserve">
+    <value>Memoria condivisa non supportata per la connettività di server cluster</value>
+  </data>
+  <data name="SNI_ERROR_30" xml:space="preserve">
+    <value>Tentativo non valido di eseguire l'associazione al segmento di memoria condivisa</value>
+  </data>
+  <data name="SNI_ERROR_31" xml:space="preserve">
+    <value>Handshake di crittografia (ssl/tls) non riuscita</value>
+  </data>
+  <data name="SNI_ERROR_32" xml:space="preserve">
+    <value>Dimensione pacchetto troppo grande per le operazioni di crittografia/decrittografia SSL</value>
+  </data>
+  <data name="SNI_ERROR_33" xml:space="preserve">
+    <value>Errore SSRP</value>
+  </data>
+  <data name="SNI_ERROR_34" xml:space="preserve">
+    <value>Impossibile connettersi alla pipe di memoria condivisa</value>
+  </data>
+  <data name="SNI_ERROR_35" xml:space="preserve">
+    <value>È stata intercettata un'eccezione interna</value>
+  </data>
+  <data name="SNI_ERROR_36" xml:space="preserve">
+    <value>La dll di memoria condivisa utilizzata per la connessione a SQL Server 2000 non è stata trovata</value>
+  </data>
+  <data name="SNI_ERROR_37" xml:space="preserve">
+    <value>La dll del client di memoria condivisa di SQL Server 2000 potrebbe essere danneggiata o non valida</value>
+  </data>
+  <data name="SNI_ERROR_38" xml:space="preserve">
+    <value>Impossibile aprire una connessione di memoria condivisa a SQL Server 2000</value>
+  </data>
+  <data name="SNI_ERROR_39" xml:space="preserve">
+    <value>La connettività di memoria condivisa a SQL Server 2000 è stata disabilitata oppure non è disponibile nel computer</value>
+  </data>
+  <data name="SNI_ERROR_40" xml:space="preserve">
+    <value>Impossibile aprire una connessione a SQL Server</value>
+  </data>
+  <data name="SNI_ERROR_41" xml:space="preserve">
+    <value>Impossibile aprire una connessione a Shared Memory con un SQL server remoto</value>
+  </data>
+  <data name="SNI_ERROR_42" xml:space="preserve">
+    <value>Impossibile stabilire una connessione amministrativa dedicata (DAC) sulla porta predefinita. Assicurarsi che la DAC sia abilitata.</value>
+  </data>
+  <data name="SNI_ERROR_43" xml:space="preserve">
+    <value>Si è verificato un errore durante il recupero della porta della connessione amministrativa dedicata (DAC). Assicurarsi che il visualizzatore SQL sia in esecuzione oppure controllare il numero di porta nel log degli errori.</value>
+  </data>
+  <data name="SNI_ERROR_44" xml:space="preserve">
+    <value>Impossibile creare il nome SPN per l'autenticazione integrata di Windows. È possibile che i server siano specificati in modo non corretto nelle chiamate API di connessione, si sia verificato un errore di ricerca DNS (Domain Name System) o un'insufficienza di memoria.</value>
+  </data>
+  <data name="SNI_ERROR_47" xml:space="preserve">
+    <value>La connessione a un'istanza di SQL Server configurata con più di 64 indirizzi IP utilizzando l'opzione di connessione ServerMultiSubnetFailover non è supportata.</value>
+  </data>
+  <data name="SNI_ERROR_48" xml:space="preserve">
+    <value>La connessione a un'istanza denominata di SQL Server con l'opzione MultiSubnetFailover non è supportata.</value>
+  </data>
+  <data name="SNI_ERROR_49" xml:space="preserve">
+    <value>La connessione a un'istanza di SQL Server utilizzando l'opzione di connessione MultiSubnetFailover è supportata unicamente con il protocollo TCP.</value>
+  </data>
+  <data name="SNI_ERROR_50" xml:space="preserve">
+    <value>Errore di Local Database Runtime. </value>
+  </data>
+  <data name="SNI_ERROR_51" xml:space="preserve">
+    <value>Nome istanza non specificato durante la connessione a Local Database Runtime. Specificare un nome di istanza nel formato (localdb)\instance_name.</value>
+  </data>
+  <data name="SNI_ERROR_52" xml:space="preserve">
+    <value>Impossibile individuare l'installazione di Local Database Runtime. Verificare che SQL Server Express sia installato correttamente e che la funzionalità Local Database Runtime sia abilitata.</value>
+  </data>
+  <data name="SNI_ERROR_53" xml:space="preserve">
+    <value>Rilevata configurazione del Registro di sistema di Local Database Runtime non valida. Verificare che SQL Server Express sia installato correttamente.</value>
+  </data>
+  <data name="SNI_ERROR_54" xml:space="preserve">
+    <value>Impossibile individuare la voce del Registro di sistema per il percorso del file SQLUserInstance.dll. Verificare che la funzionalità Local Database Runtime di SQL Server Express sia installata correttamente.</value>
+  </data>
+  <data name="SNI_ERROR_55" xml:space="preserve">
+    <value>Il valore del Registro di sistema contiene un percorso del file SQLUserInstance.dll non valido. Verificare che la funzionalità Local Database Runtime di SQL Server Express sia installata correttamente.</value>
+  </data>
+  <data name="SNI_ERROR_56" xml:space="preserve">
+    <value>Impossibile caricare SQLUserInstance.dll dal percorso specificato nel Registro di sistema. Verificare che la funzionalità Local Database Runtime di SQL Server Express sia installata correttamente.</value>
+  </data>
+  <data name="SNI_ERROR_57" xml:space="preserve">
+    <value>SQLUserInstance.dll non valido trovato nel percorso specificato nel Registro di sistema. Verificare che la funzionalità Local Database Runtime di SQL Server Express sia installata correttamente.</value>
+  </data>
+  <data name="Snix_Connect" xml:space="preserve">
+    <value>Si è verificato un errore di rete o specifico dell'istanza mentre si cercava di stabilire una connessione con SQL Server. Il server non è stato trovato o non è accessibile. Verificare che il nome dell'istanza sia corretto e che SQL Server sia configurato in modo da consentire connessioni remote.</value>
+  </data>
+  <data name="Snix_PreLoginBeforeSuccessfulWrite" xml:space="preserve">
+    <value>Il client non è riuscito a stabilire una connessione a causa di un errore durante il processo di inizializzazione della connessione prima dell'accesso. Cause possibili: il client ha tentato di connettersi a una versione non supportata di SQL Server, il server era troppo occupato per accettare nuove connessioni oppure c'era una limitazione delle risorse (memoria insufficiente o numero massimo di connessioni consentite) nel server.</value>
+  </data>
+  <data name="Snix_PreLogin" xml:space="preserve">
+    <value>La connessione con il server è stata stabilita correttamente, ma poi si è verificato un errore durante l'handshake pre-login.</value>
+  </data>
+  <data name="Snix_LoginSspi" xml:space="preserve">
+    <value>La connessione con il server è stata stabilita correttamente, ma poi si è verificato un errore mentre si stavano richiedendo le informazioni sulla sicurezza/contesto SSPI per il login a sicurezza integrata.</value>
+  </data>
+  <data name="Snix_Login" xml:space="preserve">
+    <value>La connessione con il server è stata stabilita correttamente, ma poi si è verificato un errore durante la procedura di login.</value>
+  </data>
+  <data name="Snix_EnableMars" xml:space="preserve">
+    <value>Apertura e login connessione eseguite correttamente, ma poi si è verificato un errore mentre si stava abilitando MARS per questa connessione.</value>
+  </data>
+  <data name="Snix_AutoEnlist" xml:space="preserve">
+    <value>Apertura e login connessione eseguite correttamente, ma poi si è verificato un errore mentre si stava inserendo la connessione nella transazione attualmente distribuita.</value>
+  </data>
+  <data name="Snix_GetMarsSession" xml:space="preserve">
+    <value>Impossibile stabilire una sessione MARS in preparazione all'invio della richiesta al server.</value>
+  </data>
+  <data name="Snix_Execute" xml:space="preserve">
+    <value>Si è verificato un errore a livello di trasporto mentre si stava inviando la richiesta al server.</value>
+  </data>
+  <data name="Snix_Read" xml:space="preserve">
+    <value>Si è verificato un errore a livello di trasporto durante la ricezione dei risultati dal server.</value>
+  </data>
+  <data name="Snix_Close" xml:space="preserve">
+    <value>Durante la pulizia della connessione si è verificato un errore a livello di trasporto.</value>
+  </data>
+  <data name="Snix_SendRows" xml:space="preserve">
+    <value>Si è verificato un errore a livello di trasporto durante l'invio di informazioni al server.</value>
+  </data>
+  <data name="Snix_ProcessSspi" xml:space="preserve">
+    <value>Si è verificato un errore a livello di trasporto durante l'handshake SSPI.</value>
+  </data>
+  <data name="LocalDB_CreateFailed" xml:space="preserve">
+    <value>Local Database Runtime: impossibile creare l'istanza denominata.</value>
+  </data>
+  <data name="LocalDB_BadConfigSectionType" xml:space="preserve">
+    <value>Local Database Runtime: il tipo della sezione del file di configurazione system.data.localdb è sconosciuto.</value>
+  </data>
+  <data name="LocalDB_FailedGetDLLHandle" xml:space="preserve">
+    <value>Local Database Runtime: impossibile caricare SQLUserInstance.dll.</value>
+  </data>
+  <data name="LocalDB_MethodNotFound" xml:space="preserve">
+    <value>SQLUserInstance.dll non valido trovato nel percorso specificato nel Registro di sistema. Verificare che la funzionalità Local Database Runtime di SQL Server Express sia installata correttamente.</value>
+  </data>
+  <data name="LocalDB_UnobtainableMessage" xml:space="preserve">
+    <value>Impossibile ottenere il messaggio di errore di Local Database Runtime</value>
+  </data>
+  <data name="LocalDB_InvalidVersion" xml:space="preserve">
+    <value>Local Database Runtime: specifica di versione dell'istanza non valida trovata nel file di configurazione.</value>
+  </data>
+  <data name="TCE_InvalidKeyEncryptionAlgorithm" xml:space="preserve">
+    <value>L'algoritmo di crittografia a chiave specificato non è valido: '{0}'. Valore previsto: '{1}'.</value>
+  </data>
+  <data name="TCE_InvalidKeyEncryptionAlgorithmSysErr" xml:space="preserve">
+    <value>Errore interno. L'algoritmo di crittografia a chiave specificato non è valido: '{0}'. Valore previsto: '{1}'.</value>
+  </data>
+  <data name="TCE_NullKeyEncryptionAlgorithm" xml:space="preserve">
+    <value>L'algoritmo di crittografia a chiave non può essere Null.</value>
+  </data>
+  <data name="TCE_NullKeyEncryptionAlgorithmSysErr" xml:space="preserve">
+    <value>Errore interno. L'algoritmo di crittografia a chiave non può essere Null.</value>
+  </data>
+  <data name="TCE_EmptyColumnEncryptionKey" xml:space="preserve">
+    <value>La chiave di crittografia di colonna specificata è vuota.</value>
+  </data>
+  <data name="TCE_NullColumnEncryptionKey" xml:space="preserve">
+    <value>La chiave di crittografia di colonna non può essere Null.</value>
+  </data>
+  <data name="TCE_EmptyEncryptedColumnEncryptionKey" xml:space="preserve">
+    <value>Errore interno. La chiave di crittografia di colonna crittografata specificata è vuota.</value>
+  </data>
+  <data name="TCE_NullEncryptedColumnEncryptionKey" xml:space="preserve">
+    <value>Errore interno. La chiave di crittografia di colonna crittografata non può essere Null.</value>
+  </data>
+  <data name="TCE_LargeCertificatePathLength" xml:space="preserve">
+    <value>Il percorso certificato specificato è di {0} byte e supera la lunghezza massima pari a {1} byte.</value>
+  </data>
+  <data name="TCE_LargeCertificatePathLengthSysErr" xml:space="preserve">
+    <value>Errore interno. Il percorso certificato specificato è di {0} byte e supera la lunghezza massima pari a {1} byte.</value>
+  </data>
+  <data name="TCE_NullCertificatePath" xml:space="preserve">
+    <value>Il percorso certificato non può essere Null. Usare il formato seguente: &lt;posizione certificato&gt;{2}&lt;archivio certificati&gt;{2}&lt;identificazione personale certificato&gt;, dove &lt;posizione certificato&gt; è '{0}' o '{1}'.</value>
+  </data>
+  <data name="TCE_NullCertificatePath_Unix" xml:space="preserve">
+    <value>Il percorso del certificato non può essere null. Usare il formato seguente: &lt;certificate location&gt;{1}&lt;certificate store&gt;{1}&lt;certificate thumbprint&gt;, in cui &lt;certificate location&gt; è "{0}".</value>
+  </data>
+  <data name="TCE_NullCertificatePathSysErr" xml:space="preserve">
+    <value>Errore interno. Il percorso certificato non può essere Null. Usare il formato seguente: &lt;posizione certificato&gt;{2}&lt;archivio certificati&gt;{2}&lt;identificazione personale certificato&gt;, dove &lt;posizione certificato&gt; è '{0}' o '{1}'.</value>
+  </data>
+  <data name="TCE_NullCertificatePathSysErr_Unix" xml:space="preserve">
+    <value>Errore interno. Il percorso del certificato non può essere null. Usare il formato seguente: &lt;certificate location&gt;{1}&lt;certificate store&gt;{1}&lt;certificate thumbprint&gt;, in cui &lt;certificate location&gt; è "{0}".</value>
+  </data>
+  <data name="TCE_NullCspPath" xml:space="preserve">
+    <value>Il percorso della chiave master di colonna non può essere Null. Usare il formato seguente per una chiave archiviata in un provider del servizio di crittografia Microsoft (CSP): &lt;nome provider CSP&gt;{0}&lt;identificatore chiave&gt;.</value>
+  </data>
+  <data name="TCE_NullCspPathSysErr" xml:space="preserve">
+    <value>Errore interno. Il percorso della chiave master di colonna non può essere Null. Usare il formato seguente per una chiave archiviata in un provider del servizio di crittografia Microsoft (CSP): &lt;nome provider CSP&gt;{0}&lt;identificatore chiave&gt;.</value>
+  </data>
+  <data name="TCE_NullCngPath" xml:space="preserve">
+    <value>Il percorso della chiave master di colonna non può essere Null. Usare il formato seguente per una chiave archiviata in un provider dell'API Criptography Next Generation (CNG) Microsoft: &lt;nome provider CNG&gt;{0}&lt;identificatore chiave&gt;.</value>
+  </data>
+  <data name="TCE_NullCngPathSysErr" xml:space="preserve">
+    <value>Errore interno. Il percorso della chiave master di colonna non può essere Null. Usare il formato seguente per una chiave archiviata in un provider dell'API Criptography Next Generation (CNG) Microsoft: &lt;nome provider CNG&gt;{0}&lt;identificatore chiave&gt;.</value>
+  </data>
+  <data name="TCE_InvalidCertificatePath" xml:space="preserve">
+    <value>Il percorso certificato '{0}' non è valido. Usare il formato seguente: &lt;posizione certificato&gt;{3}&lt;archivio certificati&gt;{3}&lt;identificazione personale certificato&gt;, dove &lt;posizione certificato&gt; è '{1}' o '{2}'.</value>
+  </data>
+  <data name="TCE_InvalidCertificatePath_Unix" xml:space="preserve">
+    <value>Percorso del certificato non valido: "{0}". Usare il formato seguente: &lt;certificate location&gt;{2}&lt;certificate store&gt;{2}&lt;certificate thumbprint&gt;, in cui &lt;certificate location&gt; è "{1}".</value>
+  </data>
+  <data name="TCE_InvalidCertificatePathSysErr" xml:space="preserve">
+    <value>Errore interno. Il percorso certificato '{0}' non è valido. Usare il formato seguente: &lt;posizione certificato&gt;{3}&lt;archivio certificati&gt;{3}&lt;identificazione personale certificato&gt;, dove &lt;posizione certificato&gt; è '{1}' o '{2}'.</value>
+  </data>
+  <data name="TCE_InvalidCertificatePathSysErr_Unix" xml:space="preserve">
+    <value>Errore interno. Percorso del certificato non valido: "{0}". Usare il formato seguente: &lt;certificate location&gt;{2}&lt;certificate store&gt;{2}&lt;certificate thumbprint&gt;, in cui &lt;certificate location&gt; è "{1}".</value>
+  </data>
+  <data name="TCE_InvalidCspPath" xml:space="preserve">
+    <value>Il percorso della chiave master di colonna non è valido: '{0}'. Usare il formato seguente per una chiave archiviata in un provider del servizio di crittografia Microsoft (CSP): &lt;nome provider CSP&gt;{1}&lt;identificatore chiave&gt;.</value>
+  </data>
+  <data name="TCE_InvalidCspPathSysErr" xml:space="preserve">
+    <value>Errore interno. Il percorso della chiave master di colonna non è valido: '{0}'. Usare il formato seguente per una chiave archiviata in un provider del servizio di crittografia Microsoft (CSP): &lt;nome provider CSP&gt;{1}&lt;identificatore chiave&gt;.</value>
+  </data>
+  <data name="TCE_InvalidCngPath" xml:space="preserve">
+    <value>Il percorso della chiave master di colonna non è valido: '{0}'. Usare il formato seguente per una chiave archiviata in un provider dell'API Criptography Next Generation (CNG) Microsoft: &lt;nome provider CNG&gt;{1}&lt;identificatore chiave&gt;.</value>
+  </data>
+  <data name="TCE_InvalidCngPathSysErr" xml:space="preserve">
+    <value>Errore interno. Il percorso della chiave master di colonna non è valido: '{0}'. Usare il formato seguente per una chiave archiviata in un provider dell'API Criptography Next Generation (CNG) Microsoft: &lt;nome provider CNG&gt;{1}&lt;identificatore chiave&gt;.</value>
+  </data>
+  <data name="TCE_InvalidCertificateLocation" xml:space="preserve">
+    <value>La posizione del certificato '{0}' non è valida nel percorso certificato '{1}'. Usare il formato seguente: &lt;posizione certificato&gt;{4}&lt;archivio certificati&gt;{4}&lt;identificazione personale certificato&gt;, dove &lt;posizione certificato&gt; è '{2}' o '{3}'.</value>
+  </data>
+  <data name="TCE_InvalidCertificateLocation_Unix" xml:space="preserve">
+    <value>Posizione certificato non valida "{0}" nel percorso del certificato "{1}". Usare il formato seguente: &lt;certificate location&gt;{3}&lt;certificate store&gt;{3}&lt;certificate thumbprint&gt;, in cui &lt;certificate location&gt; è "{2}".</value>
+  </data>
+  <data name="TCE_InvalidCertificateLocationSysErr" xml:space="preserve">
+    <value>Errore interno. La posizione del certificato '{0}' non è valida nel percorso certificato '{1}'. Usare il formato seguente: &lt;posizione certificato&gt;{4}&lt;archivio certificati&gt;{4}&lt;identificazione personale certificato&gt;, dove &lt;posizione certificato&gt; è '{2}' o '{3}'.</value>
+  </data>
+  <data name="TCE_InvalidCertificateLocationSysErr_Unix" xml:space="preserve">
+    <value>Errore interno. Posizione certificato non valida "{0}" nel percorso del certificato "{1}". Usare il formato seguente: &lt;certificate location&gt;{3}&lt;certificate store&gt;{3}&lt;certificate thumbprint&gt;, in cui &lt;certificate location&gt; è "{2}".</value>
+  </data>
+  <data name="TCE_InvalidCertificateStore" xml:space="preserve">
+    <value>L'archivio certificati '{0}' specificato nel percorso certificato '{1}' non è valido. Valore previsto: '{2}'.</value>
+  </data>
+  <data name="TCE_InvalidCertificateStoreSysErr" xml:space="preserve">
+    <value>Errore interno. L'archivio certificati '{0}' specificato nel percorso certificato '{1}' non è valido. Valore previsto: '{2}'.</value>
+  </data>
+  <data name="TCE_EmptyCertificateThumbprint" xml:space="preserve">
+    <value>Nel percorso certificato '{0}' è stata specificata un'identificazione personale vuota per il certificato.</value>
+  </data>
+  <data name="TCE_EmptyCertificateThumbprintSysErr" xml:space="preserve">
+    <value>Errore interno. Nel percorso certificato '{0}' è stata specificata un'identificazione personale vuota per il certificato.</value>
+  </data>
+  <data name="TCE_EmptyCspName" xml:space="preserve">
+    <value>Nel percorso della chiave master di colonna è stato specificato un nome di provider del servizio di crittografia Microsoft (CSP) vuoto: '{0}'. Usare il formato seguente per una chiave archiviata in un provider del servizio di crittografia Microsoft (CSP): &lt;nome provider CSP&gt;{1}&lt;identificatore chiave&gt;.</value>
+  </data>
+  <data name="TCE_EmptyCspNameSysErr" xml:space="preserve">
+    <value>Errore interno. Nel percorso della chiave master di colonna è stato specificato un nome di provider del servizio di crittografia Microsoft (CSP) vuoto: '{0}'. Usare il formato seguente per una chiave archiviata in un provider del servizio di crittografia Microsoft (CSP): &lt;nome provider CSP&gt;{1}&lt;identificatore chiave&gt;.</value>
+  </data>
+  <data name="TCE_EmptyCngName" xml:space="preserve">
+    <value>L'API di crittografia Microsoft è vuota. Nome del provider CNG di prossima generazione specificato nel percorso della chiave master di colonna: '{0}'. Usare il formato seguente per una chiave archiviata in un provider dell'API Criptography Next Generation (CNG) Microsoft: &lt;nome provider CNG&gt;{1}&lt;identificatore chiave&gt;.</value>
+  </data>
+  <data name="TCE_EmptyCngNameSysErr" xml:space="preserve">
+    <value>Errore interno. L'API di crittografia Microsoft è vuota. Nome del provider CNG di prossima generazione specificato nel percorso della chiave master di colonna: '{0}'. Usare il formato seguente per una chiave archiviata in un provider dell'API Criptography Next Generation (CNG) Microsoft: &lt;nome provider CNG&gt;{1}&lt;identificatore chiave&gt;.</value>
+  </data>
+  <data name="TCE_EmptyCspKeyId" xml:space="preserve">
+    <value>Nel percorso della chiave master di colonna è stato specificato un identificatore chiave vuoto: '{0}'. Usare il formato seguente per una chiave archiviata in un provider del servizio di crittografia Microsoft (CSP): &lt;nome provider CSP&gt;{1}&lt;identificatore chiave&gt;.</value>
+  </data>
+  <data name="TCE_EmptyCspKeyIdSysErr" xml:space="preserve">
+    <value>Errore interno. Nel percorso della chiave master di colonna è stato specificato un identificatore chiave vuoto: '{0}'. Usare il formato seguente per una chiave archiviata in un provider del servizio di crittografia Microsoft (CSP): &lt;nome provider CSP&gt;{1}&lt;identificatore chiave&gt;.</value>
+  </data>
+  <data name="TCE_EmptyCngKeyId" xml:space="preserve">
+    <value>Nel percorso della chiave master di colonna è stato specificato un identificatore chiave vuoto: '{0}'. Usare il formato seguente per una chiave archiviata in un provider dell'API Criptography Next Generation (CNG) Microsoft: &lt;nome provider CNG&gt;{1}&lt;identificatore chiave&gt;.</value>
+  </data>
+  <data name="TCE_EmptyCngKeyIdSysErr" xml:space="preserve">
+    <value>Errore interno. Nel percorso della chiave master di colonna è stato specificato un identificatore chiave vuoto: '{0}'. Usare il formato seguente per una chiave archiviata in un provider dell'API Criptography Next Generation (CNG) Microsoft: &lt;nome provider CNG&gt;{1}&lt;identificatore chiave&gt;.</value>
+  </data>
+  <data name="TCE_InvalidCspName" xml:space="preserve">
+    <value>Il nome del provider del servizio di crittografia (CSP) Microsoft non è valido: '{0}'. Verificare che il nome del provider CSP specificato nel percorso della chiave master di colonna '{1}' sia valido e installato nel computer.</value>
+  </data>
+  <data name="TCE_InvalidCspNameSysErr" xml:space="preserve">
+    <value>Errore interno. Il nome del provider del servizio di crittografia (CSP) Microsoft non è valido: '{0}'. Verificare che il nome del provider CSP specificato nel percorso della chiave master di colonna '{1}' sia valido e installato nel computer.</value>
+  </data>
+  <data name="TCE_InvalidCspKeyId" xml:space="preserve">
+    <value>L'identificatore chiave non è valido: '{0}'. Verificare che l'identificatore chiave nel percorso della chiave master di colonna '{1}' sia valido e presente nel provider CSP.</value>
+  </data>
+  <data name="TCE_InvalidCspKeyIdSysErr" xml:space="preserve">
+    <value>Errore interno. L'identificatore chiave non è valido: '{0}'. Verificare che l'identificatore chiave nel percorso della chiave master di colonna '{1}' sia valido e presente nel provider CSP.</value>
+  </data>
+  <data name="TCE_InvalidCngKey" xml:space="preserve">
+    <value>Si è verificato un errore durante l'apertura della chiave dell'API Cryptography Next Generation (CNG) Microsoft: '{0}'. Verificare che il nome del provider CNG '{1}' sia valido e installato nel computer e che la chiave '{2}' sia presente.</value>
+  </data>
+  <data name="TCE_InvalidCngKeySysErr" xml:space="preserve">
+    <value>Errore interno. Si è verificato un errore durante l'apertura della chiave dell'API Cryptography Next Generation (CNG) Microsoft: '{0}'. Verificare che il nome del provider CNG '{1}' sia valido e installato nel computer e che la chiave '{2}' sia presente.</value>
+  </data>
+  <data name="TCE_CertificateNotFound" xml:space="preserve">
+    <value>Il certificato con identificazione personale '{0}' non è stato trovato nella posizione '{2}' dell'archivio certificati '{1}'.</value>
+  </data>
+  <data name="TCE_CertificateNotFoundSysErr" xml:space="preserve">
+    <value>Il certificato con identificazione personale '{0}' non è stato trovato nella posizione '{2}' dell'archivio certificati '{1}'. Verificare che il percorso certificato nella definizione della chiave master della colonna nel database sia corretto e che il certificato sia stato importato correttamente nella posizione e/o nell'archivio certificati.</value>
+  </data>
+  <data name="TCE_InvalidAlgorithmVersionInEncryptedCEK" xml:space="preserve">
+    <value>La chiave di crittografia di colonna crittografata specificata contiene una versione non valida '{0}' dell'algoritmo di crittografia. La versione prevista è '{1}'.</value>
+  </data>
+  <data name="TCE_InvalidCiphertextLengthInEncryptedCEK" xml:space="preserve">
+    <value>La lunghezza {0} del testo crittografato della chiave di crittografia di colonna crittografata specificata non corrisponde alla lunghezza {1} del testo crittografato quando si usa la chiave master di colonna ({2}) in "{3}". La chiave di crittografia di colonna crittografata potrebbe essere danneggiata oppure il percorso specificato {4} potrebbe essere errato.</value>
+  </data>
+  <data name="TCE_InvalidSignatureInEncryptedCEK" xml:space="preserve">
+    <value>La lunghezza {0} della firma della chiave di crittografia di colonna crittografata specificata non corrisponde alla lunghezza {1} della firma quando si usa la chiave master di colonna ({2}) in "{3}". La chiave di crittografia di colonna crittografata potrebbe essere danneggiata oppure il percorso specificato {4} potrebbe essere errato.</value>
+  </data>
+  <data name="TCE_InvalidSignature" xml:space="preserve">
+    <value>La firma della chiave di crittografia di colonna crittografata specificata non corrisponde a quella calcolata con la chiave master di colonna ({0}) in "{1}". La chiave di crittografia di colonna crittografata potrebbe essere danneggiata oppure il percorso specificato potrebbe essere errato.</value>
+  </data>
+  <data name="TCE_CertificateWithNoPrivateKey" xml:space="preserve">
+    <value>Il certificato specificato nel percorso chiave '{0}' non include una chiave privata per crittografare una chiave di crittografia di colonna. Verificare che il certificato sia stato importato correttamente.</value>
+  </data>
+  <data name="TCE_CertificateWithNoPrivateKeySysErr" xml:space="preserve">
+    <value>Il certificato specificato nel percorso chiave '{0}' non include una chiave privata per decrittografare una chiave di crittografia di colonna. Verificare che il certificato sia stato importato correttamente.</value>
+  </data>
+  <data name="TCE_NullColumnEncryptionKeySysErr" xml:space="preserve">
+    <value>Errore interno. La chiave di crittografia di colonna non può essere Null.</value>
+  </data>
+  <data name="TCE_InvalidKeySize" xml:space="preserve">
+    <value>La chiave di crittografia di colonna è stata decrittografata ma la relativa lunghezza {1} non corrisponde alla lunghezza {2} per l'algoritmo '{0}'. Verificare il valore crittografato della chiave di crittografia di colonna nel database.</value>
+  </data>
+  <data name="TCE_InvalidEncryptionType" xml:space="preserve">
+    <value>Il tipo di crittografia '{1}' specificato per la colonna nel database non è valido oppure è danneggiato. I tipi di crittografia validi per l'algoritmo '{0}' sono: {2}.</value>
+  </data>
+  <data name="TCE_NullPlainText" xml:space="preserve">
+    <value>Errore interno. Il valore del testo normale non può essere Null.</value>
+  </data>
+  <data name="TCE_NullCipherText" xml:space="preserve">
+    <value>Errore interno. Il valore del testo crittografato non può essere Null.</value>
+  </data>
+  <data name="TCE_InvalidCipherTextSize" xml:space="preserve">
+    <value>Le dimensioni del testo crittografato specificato sono pari a {0} byte e non sono valide perché questo valore è inferiore al minimo di {1} byte richiesto per la decrittografia.</value>
+  </data>
+  <data name="TCE_InvalidAlgorithmVersion" xml:space="preserve">
+    <value>La versione '{0}' specificata per l'algoritmo di crittografia del testo crittografato non corrisponde alla versione prevista '{1}'.</value>
+  </data>
+  <data name="TCE_InvalidAuthenticationTag" xml:space="preserve">
+    <value>Il testo crittografato specificato contiene un tag di autenticazione non valido.</value>
+  </data>
+  <data name="TCE_NullColumnEncryptionAlgorithm" xml:space="preserve">
+    <value>Errore interno. L'algoritmo di crittografia non può essere Null. Algoritmi validi: {0}.</value>
+  </data>
+  <data name="TCE_UnexpectedDescribeParamFormatParameterMetadata" xml:space="preserve">
+    <value>Errore interno. Il risultato restituito da '{0}' non è valido. Manca il set di risultati dei metadati dei parametri.</value>
+  </data>
+  <data name="TCE_UnexpectedDescribeParamFormatAttestationInfo" xml:space="preserve">
+    <value>Errore interno. Il risultato restituito da '{0}' non è valido. Manca il set di risultati delle informazioni dell'attestazione per il tipo di enclave '{1}'. </value>
+  </data>
+  <data name="TCE_InvalidEncryptionKeyOrdinalEnclaveMetadata" xml:space="preserve">
+    <value>Errore interno. Si è verificato un errore durante il popolamento dei metadati dell'enclave. Nei metadati di crittografia restituiti da SQL Server manca l'ordinale di chiave di crittografia di colonna di riferimento '{0}' L'ordinale massimo è '{1}'. </value>
+  </data>
+  <data name="TCE_InvalidEncryptionKeyOrdinalParameterMetadata" xml:space="preserve">
+    <value>Errore interno. Si è verificato un errore durante il popolamento dei metadati dei parametri. Nei metadati di crittografia restituiti da SQL Server manca l'ordinale di chiave di crittografia di colonna di riferimento '{0}' L'ordinale massimo è '{1}'. </value>
+  </data>
+  <data name="TCE_MultipleRowsReturnedForAttestationInfo" xml:space="preserve">
+    <value>Errore interno. Si è verificato un errore durante l'analisi dei risultati di '{0}'. Il set di risultati delle informazioni dell'attestazione dovrebbe contenere una sola riga, ma ne contiene di più.</value>
+  </data>
+  <data name="TCE_ParamEncryptionMetaDataMissing" xml:space="preserve">
+    <value>Errore interno. Nel set di risultati restituito da {0} mancano i metadati per il parametro '{1}' nell'istruzione o nella routine '{2}'.</value>
+  </data>
+  <data name="TCE_ProcEncryptionMetaDataMissing" xml:space="preserve">
+    <value>Errore interno. Nel set di risultati restituito da {0} mancano i metadati per i parametri del comando '{1}' in un batch.</value>
+  </data>
+  <data name="TCE_ColumnMasterKeySignatureVerificationFailed" xml:space="preserve">
+    <value>La firma restituita da SQL Server per la chiave master di colonna, specificata nel percorso chiave '{0}', non è valida, ovvero non corrisponde alla firma calcolata. Ricreare i metadati della chiave master di colonna, assicurandosi che la firma all'interno dei metadati sia calcolata usando la chiave master di colonna a cui viene fatto riferimento nei metadati. Se l'errore persiste, contattare Microsoft per richiedere assistenza.</value>
+  </data>
+  <data name="TCE_ColumnMasterKeySignatureNotFound" xml:space="preserve">
+    <value>Errore interno. La firma restituita da SQL Server per la chiave master di colonna abilitata per l'enclave, specificata nel percorso di chiave '{0}', non può essere Null o vuota.</value>
+  </data>
+  <data name="TCE_UnableToVerifyColumnMasterKeySignature" xml:space="preserve">
+    <value>Non è possibile verificare una firma della chiave master di colonna. Messaggio di errore: {0} </value>
+  </data>
+  <data name="TCE_ParamEncryptionFailed" xml:space="preserve">
+    <value>Non è possibile crittografare il parametro '{0}'.</value>
+  </data>
+  <data name="TCE_ColumnDecryptionFailed" xml:space="preserve">
+    <value>Non è possibile decrittografare la colonna '{0}'.</value>
+  </data>
+  <data name="TCE_ParamDecryptionFailed" xml:space="preserve">
+    <value>Non è possibile decrittografare il parametro '{0}'.</value>
+  </data>
+  <data name="TCE_UnknownColumnEncryptionAlgorithm" xml:space="preserve">
+    <value>L'algoritmo di crittografia '{0}' per la colonna nel database non è valido oppure è danneggiato. Gli algoritmi validi sono: {1}.</value>
+  </data>
+  <data name="TCE_UnknownColumnEncryptionAlgorithmId" xml:space="preserve">
+    <value>L'ID dell'algoritmo di crittografia '{0}' specificato per la colonna nel database non è valido oppure è danneggiato. Gli ID di algoritmi di crittografia validi sono: {1}.</value>
+  </data>
+  <data name="TCE_UnsupportedNormalizationVersion" xml:space="preserve">
+    <value>La versione di normalizzazione '{0}' ricevuta da {2} non è supportata. Le versioni di normalizzazione valide sono: {1}.</value>
+  </data>
+  <data name="TCE_UnrecognizedKeyStoreProviderName" xml:space="preserve">
+    <value>Non è stato possibile decrittografare una chiave di crittografia di colonna. Il nome del provider dell'archivio chiavi '{0}' non è valido. Un nome di provider dell'archivio chiavi deve indicare un provider dell'archivio chiavi di sistema oppure uno personalizzato registrato. I nomi dei provider dell'archivio chiavi di sistema validi sono: {1}. I nomi dei provider dell'archivio chiavi personalizzati attualmente registrati sono: {2}. Verificare le informazioni sul provider dell'archivio chiavi nelle definizioni di chiave master di colonna nel database; verificare inoltre che tutti i provider dell'archivio chiavi personalizzati usati nell'applicazione siano registrati correttamente.</value>
+  </data>
+  <data name="TCE_KeyDecryptionFailedCertStore" xml:space="preserve">
+    <value>Non è stato possibile decrittografare una chiave di crittografia di colonna con il provider dell'archivio chiavi: '{0}'. Gli ultimi 10 byte della chiave di crittografia di colonna crittografata sono: '{1}'.</value>
+  </data>
+  <data name="TCE_UntrustedKeyPath" xml:space="preserve">
+    <value>Il percorso di chiave master di colonna '{0}' ricevuto dal server '{1}' non è attendibile.</value>
+  </data>
+  <data name="TCE_KeyDecryptionFailed" xml:space="preserve">
+    <value>Non è stato possibile decrittografare una chiave di crittografia di colonna con il provider dell'archivio chiavi: '{0}'. Verificare le proprietà della chiave di crittografia di colonna e la relativa chiave master di colonna nel database. Gli ultimi 10 byte della chiave di crittografia di colonna crittografata sono: '{1}'.</value>
+  </data>
+  <data name="TCE_UnsupportedDatatype" xml:space="preserve">
+    <value>La crittografia e la decrittografia del tipo di dati '{0}' non sono supportate.</value>
+  </data>
+  <data name="TCE_DecryptionFailed" xml:space="preserve">
+    <value>Decrittografia non riuscita. Gli ultimi 10 byte della chiave di crittografia di colonna crittografata sono: '{0}'. I primi 10 byte del testo crittografato sono: '{1}'.</value>
+  </data>
+  <data name="TCE_ExceptionWhenGeneratingEnclavePackage" xml:space="preserve">
+    <value>Si è verificato un errore durante la generazione del pacchetto da inviare all'enclave. Messaggio di errore: {0}</value>
+  </data>
+  <data name="TCE_InvalidKeyIdUnableToCastToUnsignedShort" xml:space="preserve">
+    <value>Errore interno. L'ID chiave specificato '{0}' non è valido. Si è verificato un errore durante la conversione dell'ID chiave in Unsigned Short. Messaggio di errore: {1}</value>
+  </data>
+  <data name="TCE_InvalidDatabaseIdUnableToCastToUnsignedInt" xml:space="preserve">
+    <value>Errore interno. L'ID database specificato '{0}' non è valido. Si è verificato un errore durante la conversione dell'ID database in Unsigned Integer. Messaggio di errore: {1}</value>
+  </data>
+  <data name="TCE_InvalidAttestationParameterUnableToConvertToUnsignedInt" xml:space="preserve">
+    <value>I parametri di attestazione specificati dal provider di enclave per il tipo di enclave '{0}' non sono validi. Si è verificato un errore durante la conversione del valore '{1}' del parametro '{2}' in Unsigned Integer. Messaggio di errore: {3}</value>
+  </data>
+  <data name="TCE_InvalidKeyStoreProviderName" xml:space="preserve">
+    <value>Il nome del provider dell'archivio chiavi '{0}' non è valido. Un nome di provider dell'archivio chiavi deve indicare un provider dell'archivio chiavi di sistema oppure uno personalizzato registrato. I nomi dei provider dell'archivio chiavi di sistema validi sono: {1}. I nomi dei provider dell'archivio chiavi personalizzati attualmente registrati sono: {2}. Verificare le informazioni sul provider dell'archivio chiavi nelle definizioni di chiave master di colonna nel database; verificare inoltre che tutti i provider dell'archivio chiavi personalizzati usati nell'applicazione siano registrati correttamente.</value>
+  </data>
+  <data name="TCE_FailedToEncryptRegisterRulesBytePackage" xml:space="preserve">
+    <value>Messaggio di errore. Non è stato possibile crittografare il pacchetto di byte da inviare all'enclave. Messaggio di errore: {0} </value>
+  </data>
+  <data name="TCE_OffsetOutOfBounds" xml:space="preserve">
+    <value>Errore interno. Non è stato possibile serializzare le chiavi da inviare all'enclave. L'offset iniziale specificato dall'argomento '{0}' per il metodo {1}.{2} non è compreso nell'intervallo.</value>
+  </data>
+  <data name="TCE_InsufficientBuffer" xml:space="preserve">
+    <value>Errore interno. Lo spazio del buffer specificato dall'argomento '{0}' per il metodo '{1}.{2}' è insufficiente.</value>
+  </data>
+  <data name="TCE_ColumnEncryptionKeysNotFound" xml:space="preserve">
+    <value>Errore interno. Si è provato a inviare le chiavi di crittografia di colonna crittografata all'enclave, ma le chiavi non sono state trovate.</value>
+  </data>
+  <data name="TCE_NullEnclaveSessionDuringQueryExecution" xml:space="preserve">
+    <value>Errore interno. La sessione dell'enclave è Null durante l'esecuzione della query. Il tipo di enclave è '{0}' e l'URL di attestazione dell'enclave è '{1}'.</value>
+  </data>
+  <data name="TCE_NullEnclavePackageForEnclaveBasedQuery" xml:space="preserve">
+    <value>Errore interno. Il pacchetto dell'enclave è Null durante l'esecuzione di una query basata su enclave. Il tipo di enclave è '{0}' e l'URL di attestazione dell'enclave è '{1}'.</value>
+  </data>
+  <data name="TCE_AttestationInfoNotReturnedFromSQLServer" xml:space="preserve">
+    <value>SQL Server non ha restituito le informazioni sull'attestazione. Il tipo di enclave è '{0}' e l'URL di attestazione dell'enclave è '{1}'.</value>
+  </data>
+  <data name="TCE_NullArgumentInConstructorInternal" xml:space="preserve">
+    <value>Errore interno. È stato specificato un argomento '{0}' Null durante la costruzione di un oggetto di tipo '{1}'. '{0}' non può essere Null.</value>
+  </data>
+  <data name="TCE_EmptyArgumentInConstructorInternal" xml:space="preserve">
+    <value>Errore interno. È stato specificato un argomento '{0}' vuoto durante la costruzione di un oggetto di tipo '{1}'. '{0}' non può essere vuoto.</value>
+  </data>
+  <data name="TCE_NullArgumentInternal" xml:space="preserve">
+    <value>Errore interno. L'argomento '{0}' non può essere Null durante l'esecuzione del metodo '{1}.{2}'.</value>
+  </data>
+  <data name="TCE_EmptyArgumentInternal" xml:space="preserve">
+    <value>Errore interno. L'argomento '{0}' non può essere vuoto durante l'esecuzione del metodo '{1}.{2}'.</value>
+  </data>
+  <data name="TCE_DbConnectionString_EnclaveAttestationUrl" xml:space="preserve">
+    <value>Specifica un endpoint di un servizio di attestazione enclave che verrà usato per verificare se l'enclave, configurato nell'istanza di SQL Server per i calcoli su colonne di database crittografate con Always Encrypted, è valido e sicuro.</value>
+  </data>
+  <data name="TCE_NoAttestationUrlSpecifiedForEnclaveBasedQuerySpDescribe" xml:space="preserve">
+    <value>Si è verificato un errore durante la lettura del set di risultati '{0}'. L'URL di attestazione non è stato specificato nella stringa di connessione, ma la query richiede calcoli enclave. Il tipo di enclave è '{1}'. </value>
+  </data>
+  <data name="TCE_NoAttestationUrlSpecifiedForEnclaveBasedQueryGeneratingEnclavePackage" xml:space="preserve">
+    <value>Si è verificato un errore durante la generazione del pacchetto dell'enclave. L'URL di attestazione non è stato specificato nella stringa di connessione, ma la query richiede calcoli enclave. Il tipo di enclave è '{0}'. </value>
+  </data>
+  <data name="TCE_EnclaveTypeNullForEnclaveBasedQuery" xml:space="preserve">
+    <value>Errore interno. Il tipo di enclave ricevuto da SQL Server è Null o vuoto quando si esegue una query che richiede calcoli enclave.</value>
+  </data>
+  <data name="TCE_AzureAttestationExtensionNotFound" xml:space="preserve">
+    <value>Il protocollo di attestazione 'AAS' richiede Microsoft.Data.SqlClient.Extensions. Pacchetto di Azure, con la stessa versione di Microsoft.Data.SqlClient. Aggiungere o aggiornare il riferimento a tale pacchetto oppure specificare un protocollo di attestazione diverso nella stringa di connessione.</value>
+  </data>
+  <data name="TCE_EnclaveProviderNotFound" xml:space="preserve">
+    <value>Non sono stati trovati provider di enclave per il tipo di enclave '{0}' e il protocollo di attestazione '{1}'. Specificare il protocollo di attestazione corretto nella stringa di connessione. </value>
+  </data>
+  <data name="TCE_NullEnclaveSessionReturnedFromProvider" xml:space="preserve">
+    <value>Non è possibile comunicare con l'enclave. Le informazioni sulla sessione dell'enclave ricevute dal provider di enclave sono Null. Il tipo di enclave è '{0}' e l'URL di attestazione dell'enclave è '{1}'.</value>
+  </data>
+  <data name="TCE_ParamInvalidForceColumnEncryptionSetting" xml:space="preserve">
+    <value>Non è possibile impostare {0} per {3} '{1}' perché la crittografia non è abilitata per l'istruzione o la routine '{2}'.</value>
+  </data>
+  <data name="TCE_ParamUnExpectedEncryptionMetadata" xml:space="preserve">
+    <value>Non è possibile eseguire l'istruzione o la routine '{1}' perché è stato impostato {2} per {3} '{0}' e il database prevede che questo parametro venga inviato come testo normale. Il problema potrebbe dipendere da un errore di configurazione.</value>
+  </data>
+  <data name="TCE_NotSupportedByServer" xml:space="preserve">
+    <value>L'istanza {0} in uso non supporta la crittografia di colonna.</value>
+  </data>
+  <data name="TCE_EnclaveComputationsNotSupported" xml:space="preserve">
+    <value>Sono stati specificati l'URL di attestazione dell'enclave e il protocollo di attestazione nella stringa di connessione, ma SQL Server in uso non supporta i calcoli basati su enclave - vedere https://go.microsoft.com/fwlink/?linkid=2157649 per altri dettagli.</value>
+  </data>
+  <data name="TCE_AttestationURLNotSupported" xml:space="preserve">
+    <value>È stato specificato l'URL di attestazione dell'enclave nella stringa di connessione, ma SQL Server in uso non supporta i calcoli basati su enclave - vedere https://go.microsoft.com/fwlink/?linkid=2157649 per altri dettagli.</value>
+  </data>
+  <data name="TCE_AttestationProtocolNotSupported" xml:space="preserve">
+    <value>È stato specificato il protocollo di attestazione nella stringa di connessione, ma SQL Server in uso non supporta i calcoli basati su enclave - vedere https://go.microsoft.com/fwlink/?linkid=2157649 per altri dettagli.</value>
+  </data>
+  <data name="TCE_EnclaveTypeNotReturned" xml:space="preserve">
+    <value>L'URL di attestazione dell'enclave è stato specificato nella stringa di connessione, ma SQL Server non ha restituito un tipo di enclave. Assicurarsi che il tipo di enclave sia configurato correttamente nell'istanza - vedere https://go.microsoft.com/fwlink/?linkid=2157649 per altri dettagli.</value>
+  </data>
+  <data name="TCE_BatchedUpdateColumnEncryptionSettingMismatch" xml:space="preserve">
+    <value>Quando si eseguono aggiornamenti in batch, {0} deve essere identico in tutti i comandi ({1}, {2}, {3}, {4}).</value>
+  </data>
+  <data name="TCE_StreamNotSupportOnEncryptedColumn" xml:space="preserve">
+    <value>Il recupero della colonna crittografata '{0}' come {1} non è supportato.</value>
+  </data>
+  <data name="TCE_SequentialAccessNotSupportedOnEncryptedColumn" xml:space="preserve">
+    <value>Il recupero della colonna crittografata '{0}' con {1} non è supportato.</value>
+  </data>
+  <data name="TCE_CanOnlyCallOnce" xml:space="preserve">
+    <value>Non è possibile impostare i provider dell'archivio chiavi più di una volta.</value>
+  </data>
+  <data name="TCE_NullCustomKeyStoreProviderDictionary" xml:space="preserve">
+    <value>Il dizionario del provider dell'archivio chiavi di crittografia di colonna non può essere Null. È previsto un valore non Null.</value>
+  </data>
+  <data name="TCE_InvalidCustomKeyStoreProviderName" xml:space="preserve">
+    <value>Il nome '{0}' del provider dell'archivio chiavi non è valido. Il prefisso '{1}' è riservato per i provider dell'archivio chiavi di sistema.</value>
+  </data>
+  <data name="TCE_NullProviderValue" xml:space="preserve">
+    <value>È stato specificato un riferimento Null per il provider dell'archivio chiavi '{0}'. È previsto un valore non Null.</value>
+  </data>
+  <data name="TCE_EmptyProviderName" xml:space="preserve">
+    <value>Il nome del provider dell'archivio chiavi specificato non è valido. I nomi di provider di archivio chiavi non possono essere Null o vuoti.</value>
+  </data>
+  <data name="TCE_SqlCommand_ColumnEncryptionSetting" xml:space="preserve">
+    <value>Impostazione di crittografia di colonna per il comando. Sostituisce l'impostazione predefinita del livello di connessione.</value>
+  </data>
+  <data name="TCE_DbConnectionString_ColumnEncryptionSetting" xml:space="preserve">
+    <value>Impostazione di crittografia di colonna predefinita per tutti i comandi della connessione.</value>
+  </data>
+  <data name="TCE_SqlConnection_TrustedColumnMasterKeyPaths" xml:space="preserve">
+    <value>Oggetto Dictionary che contiene i nomi di SQL Server e i relativi percorsi di chiave master di colonna attendibili.</value>
+  </data>
+  <data name="SQLROR_RecursiveRoutingNotSupported" xml:space="preserve">
+    <value>Si sono verificati troppi reindirizzamenti. Sono consentiti solo {0} reindirizzamenti per accesso.</value>
+  </data>
+  <data name="SQLROR_FailoverNotSupported" xml:space="preserve">
+    <value>La connessione a un'istanza di SQL Server con mirroring mediante l'opzione ApplicationIntent ReadOnly non è supportata.</value>
+  </data>
+  <data name="SQLROR_InvalidRoutingInfo" xml:space="preserve">
+    <value>Ricevute informazioni di routing non valide.</value>
+  </data>
+  <data name="SQLROR_InvalidEnhancedRoutingInfo" xml:space="preserve">
+    <value>Ricevute informazioni di routing avanzato non valide.</value>
+  </data>
+  <data name="SQLROR_TimeoutAfterRoutingInfo" xml:space="preserve">
+    <value>Il server ha fornito le informazioni di routing, ma il timeout era già scaduto.</value>
+  </data>
+  <data name="SQLCR_InvalidConnectRetryCountValue" xml:space="preserve">
+    <value>Valore ConnectRetryCount non valido (previsto 0-255).</value>
+  </data>
+  <data name="SQLCR_InvalidConnectRetryIntervalValue" xml:space="preserve">
+    <value>Valore ConnectRetryInterval non valido (previsto 1-60).</value>
+  </data>
+  <data name="SQLCR_NextAttemptWillExceedQueryTimeout" xml:space="preserve">
+    <value>Durante il successivo tentativo di riconnessione verrà superato il timeout query. Riconnessione terminata.</value>
+  </data>
+  <data name="SQLCR_EncryptionChanged" xml:space="preserve">
+    <value>Il server non ha mantenuto la crittografia SSL durante un tentativo di ripristino. Impossibile eseguire il ripristino della connessione.</value>
+  </data>
+  <data name="SQLCR_TDSVersionNotPreserved" xml:space="preserve">
+    <value>Il server non ha mantenuto l'esatta versione TDS del client richiesta durante un tentativo di ripristino. Impossibile eseguire il ripristino della connessione.</value>
+  </data>
+  <data name="SQLCR_AllAttemptsFailed" xml:space="preserve">
+    <value>La connessione è interrotta e non è possibile ripristinarla. Il driver client ha tentato una o più volte di ripristinare la connessione, ma tutti i tentativi non sono riusciti. Aumentare il valore di ConnectRetryCount per incrementare il numero di tentativi di ripristino.</value>
+  </data>
+  <data name="SQLCR_UnrecoverableServer" xml:space="preserve">
+    <value>La connessione è interrotta e non è possibile ripristinarla. La connessione è contrassegnata dal server come irrecuperabile. Nessun tentativo di ripristino della connessione effettuato.</value>
+  </data>
+  <data name="SQLCR_UnrecoverableClient" xml:space="preserve">
+    <value>La connessione è interrotta e non è possibile ripristinarla. La connessione è contrassegnata dal client come irrecuperabile. Nessun tentativo di ripristino della connessione effettuato.</value>
+  </data>
+  <data name="SQLCR_NoCRAckAtReconnection" xml:space="preserve">
+    <value>Tentativo di ripristino non riconosciuto dal server. Impossibile eseguire il ripristino della connessione.</value>
+  </data>
+  <data name="DbConnectionString_VectorTypeSupport" xml:space="preserve">
+    <value>Livello di supporto del tipo di vettore da negoziare con il server.</value>
+  </data>
+  <data name="DbConnectionString_PoolBlockingPeriod" xml:space="preserve">
+    <value>Consente di definire il comportamento del periodo di blocco per un pool di connessioni.</value>
+  </data>
+  <data name="TCE_SqlConnection_ColumnEncryptionQueryMetadataCacheEnabled" xml:space="preserve">
+    <value>Consente di definire se la memorizzazione nella cache dei metadati della query è abilitata.</value>
+  </data>
+  <data name="TCE_SqlConnection_ColumnEncryptionKeyCacheTtl" xml:space="preserve">
+    <value>Consente di definire la durata (TTL) delle voci nella cache delle chiavi di crittografia di colonna.</value>
+  </data>
+  <data name="SQL_Timeout_Execution" xml:space="preserve">
+    <value>Il timeout di esecuzione è scaduto. Il periodo di timeout è scaduto prima del completamento dell'operazione oppure il server non risponde.</value>
+  </data>
+  <data name="AttestationTokenSignatureValidationFailed" xml:space="preserve">
+    <value>La convalida di un token di attestazione non è riuscita. La firma del token non corrisponde alla firma calcolata usando una chiave pubblica recuperata dall'endpoint della chiave pubblica di attestazione in "{0}". Verificare il mapping DNS per l'endpoint - vedere https://go.microsoft.com/fwlink/?linkid=2157649 per altri dettagli. Se è corretto, contattare i servizi del Supporto Clienti.</value>
+  </data>
+  <data name="EnclaveRetrySleepInSecondsValueException" xml:space="preserve">
+    <value>Si è verificato un errore interno durante il tentativo di eseguire il download del certificato radice HGS dopo che la richiesta iniziale non è riuscita. Contattare il Servizio Supporto Tecnico Clienti.</value>
+  </data>
+  <data name="EnclaveSessionInvalidationFailed" xml:space="preserve">
+    <value>Errore interno. Non è possibile invalidare la sessione dell'enclave richiesta perché non esiste nella cache. Contattare il Servizio Supporto Tecnico Clienti.</value>
+  </data>
+  <data name="ExpiredAttestationToken" xml:space="preserve">
+    <value>La convalida di un token di attestazione non è riuscita. Il token ricevuto da SQL Server è scaduto. Contattare il Servizio Supporto Tecnico Clienti.</value>
+  </data>
+  <data name="FailToCreateEnclaveSession" xml:space="preserve">
+    <value>Non è stato possibile creare la sessione dell'enclave perché il server di attestazione è occupato.</value>
+  </data>
+  <data name="FailToParseAttestationInfo" xml:space="preserve">
+    <value>La convalida delle informazioni dell'attestazione non è riuscita. Il formato delle informazioni dell'attestazione non è valido. Contattare il Servizio Supporto Tecnico Clienti. Dettagli dell'errore: '{0}'.</value>
+  </data>
+  <data name="FailToParseAttestationToken" xml:space="preserve">
+    <value>La convalida di un token di attestazione non è riuscita. Il formato del token non è valido. Contattare il Servizio Supporto Tecnico Clienti. Dettagli dell'errore: '{0}'.</value>
+  </data>
+  <data name="GetAttestationSigningCertificateFailedInvalidCertificate" xml:space="preserve">
+    <value>Il servizio di attestazione ha restituito un certificato radice HGS scaduto per l'URL di attestazione '{0}'. Verificare il certificato radice HGS configurato per l'istanza di HGS - vedere https://go.microsoft.com/fwlink/?linkid=2160553 per altri dettagli.</value>
+  </data>
+  <data name="GetAttestationSigningCertificateRequestFailedFormat" xml:space="preserve">
+    <value>Il formato del certificato radice HGS ottenuto per l'URL di attestazione '{0}' non è valido. Verificare che l'URL di attestazione sia corretto e che il server HGS sia online e completamente inizializzato - vedere https://go.microsoft.com/fwlink/?linkid=2160553 per altri dettagli. Per ulteriore assistenza, contattare il Servizio Supporto Tecnico Clienti. Dettagli errore: '{1}'.</value>
+  </data>
+  <data name="GetAttestationTokenSigningKeysFailed" xml:space="preserve">
+    <value>La convalida di un token di attestazione non è riuscita. Non è possibile recuperare una chiave pubblica dall'endpoint della chiave pubblica di attestazione oppure la chiave recuperata ha un formato non valido. Dettagli dell'errore: '{0}'.</value>
+  </data>
+  <data name="GetSharedSecretFailed" xml:space="preserve">
+    <value>La verifica della firma della chiave Diffie-Hellman dell'enclave non è riuscita. Contattare il Servizio Supporto Tecnico Clienti.</value>
+  </data>
+  <data name="InvalidArgumentToBase64UrlDecoder" xml:space="preserve">
+    <value>La convalida di un token di attestazione non è riuscita a causa di un errore durante la decodifica della chiave pubblica dell'enclave ottenuta da SQL Server. Contattare il Servizio Supporto Tecnico Clienti.</value>
+  </data>
+  <data name="InvalidArgumentToSHA256" xml:space="preserve">
+    <value>La convalida di un token di attestazione non è riuscita a causa di un errore durante il calcolo di un hash della chiave pubica dell'enclave ottenuta da SQL Server. Contattare il Servizio Supporto Tecnico Clienti.</value>
+  </data>
+  <data name="InvalidAttestationToken" xml:space="preserve">
+    <value>La convalida del token di attestazione non è riuscita durante la convalida della firma. Eccezione: '{0}'.</value>
+  </data>
+  <data name="InvalidClaimInAttestationToken" xml:space="preserve">
+    <value>La convalida di un token di attestazione non è riuscita. L'attestazione '{0}' presenta il valore non valido '{1}'. Verificare i criteri di attestazione - vedere https://go.microsoft.com/fwlink/?linkid=2157649 per altri dettagli. Se i criteri sono corretti, contattare il Servizio Supporto Tecnico Clienti.</value>
+  </data>
+  <data name="MissingClaimInAttestationToken" xml:space="preserve">
+    <value>La convalida del token di attestazione non è riuscita. L'attestazione '{0}' non è presente nel token. Verificare i criteri di attestazione - vedere https://go.microsoft.com/fwlink/?linkid=2157649 per altri dettagli. Se i criteri sono corretti, contattare il Servizio Supporto Tecnico Clienti.</value>
+  </data>
+  <data name="VerifyEnclaveDebuggable" xml:space="preserve">
+    <value>Non è stato possibile verificare se l'enclave è in esecuzione in modalità di produzione. Contattare il Servizio Supporto Tecnico Clienti.</value>
+  </data>
+  <data name="VerifyEnclavePolicyFailedFormat" xml:space="preserve">
+    <value>Non è stato possibile verificare i criteri dell'enclave a causa di una differenza tra il valore previsto e il valore effettivo dei criteri per la proprietà '{0}'. Effettivo: '{1}', previsto: '{2}'. - vedere https://go.microsoft.com/fwlink/?linkid=2160553 per altri dettagli.</value>
+  </data>
+  <data name="VerifyEnclaveReportFailed" xml:space="preserve">
+    <value>La verifica della firma del report dell'enclave non è riuscita. La firma del report non corrisponde alla firma calcolata usando il certificato radice HGS. Verificare il mapping DNS per l'endpoint - vedere https://go.microsoft.com/fwlink/?linkid=2160553 per altri dettagli. Se è corretto, contattare il Servizio Supporto Tecnico Clienti.</value>
+  </data>
+  <data name="VerifyEnclaveKeyBindingFailed" xml:space="preserve">
+    <value>L'attestazione dell'enclave non è riuscita perché il report firmato dell'enclave non è stato vincolato alla chiave pubblica dell'enclave usata per stabilire la sessione. La chiave pubblica dell'enclave deve corrispondere al valore a cui fa riferimento il report firmato: per altri dettagli, vedere https://go.microsoft.com/fwlink/?linkid=2160553. Se è corretto, contattare il Servizio Supporto Tecnico Clienti.</value>
+  </data>
+  <data name="VerifyEnclaveReportFormatFailed" xml:space="preserve">
+    <value>Il formato del report dell'enclave ricevuto da SQL Server non è corretto. Contattare il Servizio Supporto Tecnico Clienti.</value>
+  </data>
+  <data name="VerifyHealthCertificateChainFormat" xml:space="preserve">
+    <value>Non è stato possibile creare una catena di certificati tra il report sull'integrità dell'host dell'enclave e il certificato radice HGS per l'URL di attestazione '{0}' con stato: '{1}'. Verificare che l'URL di attestazione corrisponda all'URL configurato in SQL Server - vedere https://go.microsoft.com/fwlink/?linkid=2160553 per altri dettagli. Se il client e SQL Server usano lo stesso servizio di attestazione, contattare il Servizio Supporto Tecnico Clienti.</value>
+  </data>
+  <data name="TCE_DbConnectionString_AttestationProtocol" xml:space="preserve">
+    <value>Specifica un protocollo di attestazione per il servizio di attestazione dell'enclave corrispondente.</value>
+  </data>
+  <data name="TCE_DbConnectionString_IPAddressPreference" xml:space="preserve">
+    <value>Specifica una preferenza di indirizzo IP per la connessione alle istanze SQL.</value>
+  </data>
+  <data name="TCE_EnclaveTypeNotSupported" xml:space="preserve">
+    <value>Il tipo di enclave '{0}' restituito dal server non è supportato.</value>
+  </data>
+  <data name="TCE_AttestationProtocolNotSupportEnclaveType" xml:space="preserve">
+    <value>Non è stato possibile inizializzare la connessione. Il protocollo di attestazione '{0}' non supporta il tipo di enclave '{1}'.</value>
+  </data>
+  <data name="TCE_AttestationProtocolNotSpecifiedForGeneratingEnclavePackage" xml:space="preserve">
+    <value>Si è verificato un errore durante la generazione del pacchetto dell'enclave. Il protocollo di attestazione non è stato specificato nella stringa di connessione, ma la query richiede calcoli enclave.</value>
+  </data>
+  <data name="SQLUDT_InvalidSize" xml:space="preserve">
+    <value>Le dimensioni del tipo definito dall'utente (UDT) devono essere inferiori a {1}, dimensioni: {0}</value>
+  </data>
+  <data name="SEC_ProtocolWarning" xml:space="preserve">
+    <value>Avviso di sicurezza: Il protocollo negoziato {0} è un protocollo non sicuro ed è supportato solo per la compatibilità con le versioni precedenti. La versione consigliata del protocollo è TLS 1.2 e versioni successive.</value>
+  </data>
+  <data name="net_invalid_enum" xml:space="preserve">
+    <value>Valore specificato non valido nell'enumerazione '{0}'.</value>
+  </data>
+  <data name="SQL_BulkLoadInvalidOrderHint" xml:space="preserve">
+    <value>L'hint per l'ordine colonne specificato non è valido.</value>
+  </data>
+  <data name="SQL_BulkLoadOrderHintDuplicateColumn" xml:space="preserve">
+    <value>La colonna '{0}' è stata specificata più di una volta.</value>
+  </data>
+  <data name="SQL_BulkLoadOrderHintInvalidColumn" xml:space="preserve">
+    <value>La colonna ordinata '{0}' non è valida nella tabella di destinazione.</value>
+  </data>
+  <data name="SQL_BulkLoadUnspecifiedSortOrder" xml:space="preserve">
+    <value>Un hint per l'ordine colonne non può avere un ordinamento non specificato.</value>
+  </data>
+  <data name="SQL_UnsupportedAuthenticationSpecified" xml:space="preserve">
+    <value>Autenticazione non supportata specificata in questo contesto: {0}</value>
+  </data>
+  <data name="SQL_SettingInteractiveWithCredential" xml:space="preserve">
+    <value>Non è possibile usare 'Authentication=Active Directory Interactive' se è stata impostata la proprietà Credential.</value>
+  </data>
+  <data name="SQL_SettingCredentialWithInteractive" xml:space="preserve">
+    <value>Non è possibile impostare la proprietà Credential se nella stringa di connessione è stato specificato 'Authentication=Active Directory Interactive'.</value>
+  </data>
+  <data name="SqlConnection_ServerProcessId" xml:space="preserve">
+    <value>ID processo server (SPID) della connessione attiva.</value>
+  </data>
+  <data name="SQL_SettingCredentialWithDeviceFlow" xml:space="preserve">
+    <value>Non è possibile impostare la proprietà Credential se nella stringa di connessione è stato specificato 'Authentication=Active Directory Device Code Flow'.</value>
+  </data>
+  <data name="SQL_SettingCredentialWithNonInteractive" xml:space="preserve">
+    <value>Non è possibile impostare la proprietà Credential se nella stringa di connessione è stato specificato 'Authentication={0}'.</value>
+  </data>
+  <data name="SQL_SettingDeviceFlowWithCredential" xml:space="preserve">
+    <value>Non è possibile usare 'Authentication=Active Directory Device Code Flow' se è stata impostata la proprietà Credential.</value>
+  </data>
+  <data name="SQL_SettingNonInteractiveWithCredential" xml:space="preserve">
+    <value>Non è possibile usare 'Authentication={0}' se è stata impostata la proprietà Credential.</value>
+  </data>
+  <data name="SqlDependency_UnexpectedValueOnDeserialize" xml:space="preserve">
+    <value>Tipo imprevisto rilevato durante la deserializzazione.</value>
+  </data>
+  <data name="SqlRetryLogic_InvalidRange" xml:space="preserve">
+    <value>Il valore '{0}' non è compreso nell'intervallo. Deve essere compreso tra {1} e {2}.</value>
+  </data>
+  <data name="SqlRetryLogic_RetryCanceled" xml:space="preserve">
+    <value>Il tentativo è stato annullato al tentativo {0}.</value>
+  </data>
+  <data name="SqlRetryLogic_RetryExceeded" xml:space="preserve">
+    <value>Il numero di tentativi supera il limite massimo di {0} tentativi.</value>
+  </data>
+  <data name="SqlRetryLogic_InvalidMinMaxPair" xml:space="preserve">
+    <value>'{0}' non è minore di '{1}'; '{2}' non può essere maggiore di '{3}'.</value>
+  </data>
+  <data name="Arg_ArrayPlusOffTooSmall" xml:space="preserve">
+    <value>La lunghezza della matrice di destinazione non è sufficiente per copiare tutti gli elementi della raccolta. Controllare l'indice e la lunghezza della matrice.</value>
+  </data>
+  <data name="Arg_RankMultiDimNotSupported" xml:space="preserve">
+    <value>Per l'azione richiesta sono supportate solo matrici unidimensionali.</value>
+  </data>
+  <data name="ArgumentOutOfRange_NeedNonNegNum" xml:space="preserve">
+    <value>Numero non negativo obbligatorio.</value>
+  </data>
+  <data name="SQL_ParameterDirectionInvalidForOptimizedBinding" xml:space="preserve">
+    <value>Il parametro '{0}' non può includere Output o InputOutput come valore di Direction quando nel comando padre è abilitato EnableOptimizedParameterBinding.</value>
+  </data>
+  <data name="SQL_PrepareNotSupportedForOptimizedBinding" xml:space="preserve">
+    <value>Prepare non è supportato quando EnableOptimizedParameterBinding è abilitato. Creare un nuovo SqlCommand e impostare EnableOptimizedParameterBinding su false prima della prima esecuzione oppure eseguirlo senza chiamare Prepare.</value>
+  </data>
+  <data name="AAD_Token_Retrieving_Timeout" xml:space="preserve">
+    <value>Timeout della connessione durante il recupero di un token di accesso tramite il metodo di autenticazione '{0}'. Ultimo errore: {1}: {2}</value>
+  </data>
+  <data name="DbConnectionString_FailoverPartnerSPN" xml:space="preserve">
+    <value>Nome principale dell'entità servizio (SPN) del partner di failover.</value>
+  </data>
+  <data name="DbConnectionString_ServerSPN" xml:space="preserve">
+    <value>Nome principale dell'entità servizio (SPN) del server.</value>
+  </data>
+  <data name="SNI_PlatformNotSupportedNetFx" xml:space="preserve">
+    <value>La piattaforma '{0}' non è supportata quando la destinazione è .NET Framework.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenAndTokenCallback" xml:space="preserve">
+    <value>Impossibile impostare la proprietà AccessToken se AccessTokenCallback è stato impostato.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenCallbackAndIntegratedSecurity" xml:space="preserve">
+    <value>Non è possibile impostare la proprietà AccessTokenCallback se la parola chiave della stringa di connessione 'Integrated Security' è stata impostata su 'true' o 'SSPI'.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAccessTokenProperties" xml:space="preserve">
+    <value>Non è possibile impostare più di una delle proprietà AccessToken, AccessTokenCallback o SspiContextProvider.</value>
+  </data>
+  <data name="ADP_InvalidMixedUsageOfAuthenticationAndTokenCallback" xml:space="preserve">
+    <value>Impossibile impostare la proprietà AccessTokenCallback se nella stringa di connessione è stato specificato 'Authentication=Active Directory Default'.</value>
+  </data>
+  <data name="net_MethodNotImplementedException" xml:space="preserve">
+    <value>Questo metodo non è implementato da questa classe.</value>
+  </data>
+  <data name="SNI_IncorrectPhysicalConnectionType" xml:space="preserve">
+    <value>Tipo physicalConnection non corretto.</value>
+  </data>
+  <data name="SqlAppContextSwitchManager_InvalidValue" xml:space="preserve">
+    <value>Si è verificata un'eccezione durante il tentativo di impostazione dell’opzione AppContext '{0}'={1}.</value>
+  </data>
+  <data name="SQL_GlobalizationInvariantModeRequiresLcid" xml:space="preserve">
+    <value>Quando la modalità Non dipendente dalla globalizzazione è abilitata, le istanze di SqlMetaData che descrivono tipi di carattere o testo devono specificare un identificatore delle impostazioni locali.</value>
+  </data>
+  <data name="SQL_GlobalizationInvariantModeNotSupported" xml:space="preserve">
+    <value>La modalità invariante di globalizzazione non è supportata.</value>
+  </data>
+  <data name="SQL_NetworkLibraryNotSupported" xml:space="preserve">
+    <value>La parola chiave 'Network Library' non è supportata in questa piattaforma. Anteporre a "Origine dati" il protocollo desiderato ("tcp:" per una connessione TCP o "np:" per una connessione Named Pipe).</value>
+  </data>
+  <data name="SQL_SocketDidNotThrow" xml:space="preserve">
+    <value>Il socket non ha generato '{0}' previsto con codice errore '{1}'.</value>
+  </data>
+  <data name="SQL_UnsupportedKeyword" xml:space="preserve">
+    <value>La parola chiave '{0}' non è supportata in questa piattaforma.</value>
+  </data>
+  <data name="SQL_UnsupportedSysTxVersion" xml:space="preserve">
+    <value>Il file System.Transactions.dll attualmente caricato non supporta le transazioni globali.</value>
+  </data>
+  <data name="SqlFileStream_NotSupported" xml:space="preserve">
+    <value>SqlFileStream non è supportato in questa piattaforma.</value>
+  </data>
+  <data name="LocalDBNotSupported" xml:space="preserve">
+    <value>LocalDB non è supportato in questa piattaforma.</value>
+  </data>
+  <data name="SqlParameter_SourceColumnNullMapping" xml:space="preserve">
+    <value>Quando viene usato da DataAdapter.Update, il valore del parametro viene modificato da DBNull.Value in (Int32)1 o (Int32)0 se non è nullo.</value>
+  </data>
+  <data name="SQL_RemoteCertificateChainErrors" xml:space="preserve">
+    <value>Convalida della catena del certificato non riuscita. Errori: '{0}'.</value>
+  </data>
+  <data name="SQL_RemoteCertificateNameMismatch" xml:space="preserve">
+    <value>Nome certificato non corrispondente. Il valore specificato per ''DataSource'' o ''HostNameInCertificate'' non corrisponde al nome nel certificato.</value>
+  </data>
+  <data name="SQL_RemoteCertificateNotAvailable" xml:space="preserve">
+    <value>Certificato non disponibile durante la convalida del certificato.</value>
+  </data>
+  <data name="SQL_RemoteCertificateDoesNotMatchServerCertificate" xml:space="preserve">
+    <value>Il certificato fornito dal server non corrisponde al certificato fornito dall'opzione ServerCertificate.</value>
+  </data>
+  <data name="SQL_ServerCertificateFileLoadFailed" xml:space="preserve">
+    <value>Non è possibile caricare o analizzare il file del certificato specificato dall'opzione 'ServerCertificate: '{0}'.</value>
+  </data>
+  <data name="SQL_ServerCertificateNotAvailable" xml:space="preserve">
+    <value>È stata specificata l'opzione 'ServerCertificate', ma il server non ha presentato un certificato confrontabile con essa.</value>
+  </data>
+  <data name="SQL_JsonDocumentNotSupportedOnColumnType" xml:space="preserve">
+    <value>Tentativo non valido di ottenere JsonDocument nella colonna '{0}'. JsonDocument è supportato solo per colonne di tipo JSON.</value>
+  </data>
+  <data name="ArrayBufferWriterAdvancedTooFar" xml:space="preserve">
+    <value>Buffer avanzato troppo {0}</value>
+  </data>
+  <data name="ArrayBufferWriterMaximumSizeExceeded" xml:space="preserve">
+    <value>Superata la dimensione massima del buffer: {0}</value>
+  </data>
+  <data name="ADP_NoSqlBatchCommandList" xml:space="preserve">
+    <value>L'elenco SqlBatchCommand non è stato inizializzato.</value>
+  </data>
+  <data name="SQL_VectorNotSupportedOnColumnType" xml:space="preserve">
+    <value>Tentativo non valido di ottenere dati vettoriali dalla colonna '{0}'. I vettori sono supportati solo per le colonne di tipo vettore.</value>
+  </data>
+  <data name="SQL_VectorTypeNotSupported" xml:space="preserve">
+    <value>Tipo di vettore '{0}' non supportato.</value>
+  </data>
+  <data name="ADP_NullOutputParameterValueForVector" xml:space="preserve">
+    <value>Il valore 'null' non è supportato per il parametro di output '{0}' di SqlDbtype Vector.</value>
+  </data>
+  <data name="ADP_InvalidVectorHeader" xml:space="preserve">
+    <value>Intestazione del vettore non valida ricevuta.</value>
+  </data>
+  <data name="ADP_InvalidJsonStringForVector" xml:space="preserve">
+    <value>{0} Stringa JSON non valida per il vettore.</value>
+  </data>
+  <data name="SQL_ConnectionPoolNoEmptySlot" xml:space="preserve">
+    <value>Non è possibile trovare uno slot vuoto nel pool di connessioni.</value>
+  </data>
+  <data name="SQL_ConnectionPoolReplaceConnectionFailed" xml:space="preserve">
+    <value>Non è possibile sostituire la connessione perché non è più presente nel pool di connessioni.</value>
+  </data>
+  <data name="SQL_ConnectionPoolShutDown" xml:space="preserve">
+    <value>Il pool di connessioni è stato chiuso.</value>
+  </data>
+  <data name="SQL_Packet_RequiredLengthUnavailable" xml:space="preserve">
+    <value>Non è possibile ottenere RequiredLength quando HasDataLength è false.</value>
+  </data>
+  <data name="SQL_Multiplexer_PartialPacketNotNull" xml:space="preserve">
+    <value>Il pacchetto parziale non può essere non null quando viene impostato su un valore non null.</value>
+  </data>
+  <data name="SQL_Multiplexer_ConflictingConsumeModes" xml:space="preserve">
+    <value>MultiplexPackets non può restituire contemporaneamente consumePartialPacket e consumeInputDirectly.</value>
+  </data>
+  <data name="SQL_FailAsyncPendsEnabled" xml:space="preserve">
+    <value>Si è tentato di sospendere una lettura mentre era attivo l'hook di test per sospensioni asincrone non riuscite.</value>
+  </data>
+  <data name="SQL_PacketHashNullWithNonNullBuffer" xml:space="preserve">
+    <value>È stata rilevata una modifica del pacchetto. L'hash è null ma il pacchetto contiene un buffer non null.</value>
+  </data>
+  <data name="SQL_PacketHashMismatch" xml:space="preserve">
+    <value>È stata rilevata una modifica del pacchetto. L'hash generato durante la creazione del pacchetto non corrisponde all'hash ottenuto durante la verifica del pacchetto.</value>
+  </data>
+  <data name="SQL_ActiveDirectoryInvalidStateTransition" xml:space="preserve">
+    <value>Non è possibile passare dallo stato '{0}' allo stato '{1}'.</value>
+  </data>
+  <data name="SQL_ActiveDirectoryUnsupportedState" xml:space="preserve">
+    <value>Stato non supportato: '{0}'.</value>
+  </data>
+  <data name="SQLCR_RetryMethodNullOrEmpty" xml:space="preserve">
+    <value>Non è possibile creare l'oggetto SqlRetryLogicBaseProvider perché il valore retryMethod è null o vuoto.</value>
+  </data>
+  <data name="SQLCR_RetryMethodException" xml:space="preserve">
+    <value>Si è verificata un'eccezione durante l'esecuzione del metodo '{0}.{1}()'.</value>
+  </data>
+  <data name="SQLCR_ResolveMethodFailed" xml:space="preserve">
+    <value>Non è possibile risolvere il metodo '{0}' dal tipo '{1}'.</value>
+  </data>
+  <data name="SQLCR_InvalidReturnType" xml:space="preserve">
+    <value>Tipo restituito non valido. Il tipo restituito deve essere '{0}'.</value>
+  </data>
+  <data name="SQLCR_InvalidRetryParameters" xml:space="preserve">
+    <value>Non è possibile creare l'oggetto SqlRetryLogicBaseProvider a causa di parametri '{0}' non validi.{1}La funzione deve avere un parametro di tipo 'SqlRetryLogicOption'.</value>
+  </data>
+  <data name="SQLCR_InvalidParameterNoDefault" xml:space="preserve">
+    <value>Non è possibile creare l'oggetto SqlRetryLogicBaseProvider a causa di parametri retryMethod non validi.{0}Il parametro '{1} {2}' non ha un valore predefinito.</value>
+  </data>
+  <data name="SQLCR_SequenceMoreThanOneMatch" xml:space="preserve">
+    <value>La sequenza contiene più di un elemento corrispondente.</value>
+  </data>
+  <data name="SQLCR_SequenceNoMatch" xml:space="preserve">
+    <value>La sequenza non contiene elementi corrispondenti.</value>
+  </data>
+  <data name="SQL_ObjectPoolNoCreateDelegate" xml:space="preserve">
+    <value>È possibile noleggiare da un pool solo se è disponibile un delegato onCreate.</value>
+  </data>
+  <data name="SQL_InvalidUdtSize" xml:space="preserve">
+    <value>Il tipo '{0}' ha una dimensione non valida.</value>
+  </data>
+</root>

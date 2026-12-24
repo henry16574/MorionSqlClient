@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Benchmarks &amp; Verification — Morion SqlClient v1.0.0</title>
+  <meta name="description" content="Reproducible Latin-Square benchmarks comparing Morion.SqlClient (NativeAOT &amp; JIT) against official Microsoft.Data.SqlClient 7.1.2 across cold start, micro-benchmarks, real-world concurrency, SQL Server 2025 JSON/VECTOR, and 50k Mono8 media streaming." />
+  <link rel="icon" type="image/svg+xml" href="assets/morion_sqlclient_icon.svg" />
+  <link rel="alternate icon" type="image/png" href="assets/morion_sqlclient_icon_256.png" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="benchmarks.css" />
+</head>
+<body class="bench-body">
+  <div class="ambient-glow glow-cyan" aria-hidden="true"></div>
+  <div class="ambient-glow glow-indigo" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a id="brandHomeLink" class="brand" href="index.html" aria-label="Morion SqlClient Home">
+        <img src="assets/morion_sqlclient_icon_128.png" alt="Morion SqlClient Logo" class="brand-icon" width="34" height="34" />
+        <span class="brand-text">Morion SqlClient</span>
+        <span class="badge-version">v1.0.0</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a id="navOverview" href="index.html" data-i18n="nav.overview">Overview</a>
+        <a id="navTutorials" href="tutorials.html" data-i18n="nav.tutorials">Tutorials</a>
+        <a id="navBenchmarks" href="benchmarks.html" class="nav-active" data-i18n="nav.benchmarks">Benchmarks</a>
+        <a id="navApi" href="api.html" data-i18n="nav.apiDocs">API Docs</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <label class="search-wrap" aria-label="Search benchmarks">
+          <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input id="globalSearch" type="search" autocomplete="off" placeholder="Search B1-B10, W1-W9, MARS..." data-i18n-placeholder="nav.searchPlaceholder" />
+        </label>
+
+        <button id="langToggle" class="icon-pill" type="button" aria-label="Switch language">
+          <span class="pill-dot"></span>
+          <span id="langLabel">繁體中文</span>
+        </button>
+
+        <button id="themeToggle" class="icon-pill icon-only" type="button" aria-label="Toggle color theme" title="Toggle Dark/Light Theme">
+          <span id="themeIcon" aria-hidden="true">☀</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO -->
+    <section class="bench-hero">
+      <div class="container">
+        <div class="eyebrow">
+          <span class="eyebrow-pulse"></span>
+          <span data-i18n="hero.eyebrow">REPRODUCIBLE BENCHMARKS · LATIN-SQUARE INTERLEAVED · PARITY VERIFIED</span>
+        </div>
+
+        <h1 class="bench-title" data-i18n="hero.title">
+          Benchmarks, Tail Latency &amp; Verification Suites
+        </h1>
+        <p class="bench-subtitle" data-i18n="hero.subtitle">
+          Same-host, same-database Latin-Square measurements comparing Morion.SqlClient (NativeAOT &amp; JIT) against official Microsoft.Data.SqlClient 7.1.2 across micro, real-world concurrency, SQL 2025 JSON/VECTOR, and 50k Mono8 media workloads.
+        </p>
+
+        <div id="envStrip" class="env-strip" aria-label="Measurement Environment"></div>
+
+        <div class="kpi-strip bench-kpi-strip" id="kpiStrip">
+          <div class="kpi-card glass-subtle">
+            <strong class="kpi-val" id="kpiSpeedVal">1.08× – 6.67×</strong>
+            <span class="kpi-lbl" data-i18n="kpi.speed">NativeAOT vs Official 7.1.2</span>
+          </div>
+          <div class="kpi-card glass-subtle">
+            <strong class="kpi-val kpi-pass" id="kpiAllocVal">-44% to -100%</strong>
+            <span class="kpi-lbl" data-i18n="kpi.alloc">Managed Allocation Saved</span>
+          </div>
+          <div class="kpi-card glass-subtle">
+            <strong class="kpi-val kpi-pass" id="kpiTestsVal">517 / 517 PASS</strong>
+            <span class="kpi-lbl" data-i18n="kpi.tests">498 Orm + 19 Oracle · 16/16 AOT</span>
+          </div>
+          <a href="#repro" class="kpi-card glass-subtle kpi-link">
+            <strong class="kpi-val">-57.6% Peak WS</strong>
+            <span class="kpi-lbl" data-i18n="kpi.ws">44.84 MB vs 105.65 MB</span>
+          </a>
+        </div>
+
+        <div class="pillar-nav" role="navigation" aria-label="Benchmark Sections">
+          <a href="#micro" class="pillar-pill" data-i18n="pillars.micro">1. Micro-Benchmarks (B1–B10b)</a>
+          <a href="#realworld" class="pillar-pill" data-i18n="pillars.realworld">2. Real-World (W1a–W9)</a>
+          <a href="#media" class="pillar-pill" data-i18n="pillars.media">3. 50k Mono8 Media (M1–M3)</a>
+          <a href="#verification" class="pillar-pill" data-i18n="pillars.verification">4. Verification &amp; Parity</a>
+          <a href="#repro" class="pillar-pill" data-i18n="pillars.repro">5. Reproducible CLI</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 1: MICRO BENCHMARKS -->
+    <section id="micro" class="section bench-section">
+      <div class="container">
+        <div class="section-head bench-section-head">
+          <div>
+            <h2 class="section-title" data-i18n="micro.title">1. Cold Start &amp; Micro-Benchmarks (B1–B10b)</h2>
+            <p class="section-sub" data-i18n="micro.subtitle">
+              6-round Latin-Square interleaved medians (Cold Start: 27 runs) comparing Morion NativeAOT, Morion JIT, and Official Microsoft.Data.SqlClient 7.1.2.
+            </p>
+          </div>
+        </div>
+
+        <div class="filter-bar glass-subtle">
+          <div class="filter-pills" id="microCategoryPills"></div>
+          <div class="filter-right">
+            <input id="microSearch" type="search" class="matrix-search" placeholder="Filter workload..." data-i18n-placeholder="micro.searchPlaceholder" />
+            <span id="microCount" class="count-pill">0</span>
+          </div>
+        </div>
+
+        <div id="microCardsContainer" class="speed-cards-list"></div>
+        <div id="microEmpty" class="matrix-empty glass-card hidden" data-i18n="micro.noResults">
+          No matching micro-benchmarks for the current filter.
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: REAL-WORLD SCENARIOS -->
+    <section id="realworld" class="section bench-section">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title" data-i18n="rw.title">2. Real-World Production Scenarios (W1a–W9)</h2>
+          <p class="section-sub" data-i18n="rw.subtitle">
+            3×3 Latin-Square medians with zero-forced-GC steady-state telemetry: connection pool saturation, TCP+TLS, concurrent async transactions, MARS, SQL 2025 1536-dim VECTOR, and 100k struct aggregation.
+          </p>
+        </div>
+
+        <div class="table-wrap glass-card">
+          <table class="bench-table">
+            <thead>
+              <tr>
+                <th data-i18n="rw.colScenario">Scenario</th>
+                <th class="num-col" data-i18n="rw.colAot">NativeAOT</th>
+                <th class="num-col" data-i18n="rw.colJit">Morion JIT</th>
+                <th class="num-col" data-i18n="rw.colOff">Official 7.1.2</th>
+                <th class="num-col" data-i18n="rw.colSpeedup">Speedup</th>
+                <th class="num-col" data-i18n="rw.colP99">P99 Tail (AOT vs Off)</th>
+                <th class="num-col" data-i18n="rw.colAlloc">Alloc Delta</th>
+              </tr>
+            </thead>
+            <tbody id="realworldBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: 50K MONO8 MEDIA STREAMING & TRADE-OFFS -->
+    <section id="media" class="section bench-section">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title" data-i18n="media.title">3. 50,000 Mono8 Media Streaming (3,125 MiB) &amp; Trade-Off Analysis</h2>
+          <p class="section-sub" data-i18n="media.subtitle">
+            Large binary streaming (VARBINARY(MAX) 64 KiB × 50,000 tiles) verifying zero-LOH steady-state behavior and honest speed/memory trade-offs.
+          </p>
+        </div>
+
+        <div class="table-wrap glass-card" style="margin-bottom: 18px;">
+          <table class="bench-table">
+            <thead>
+              <tr>
+                <th data-i18n="media.colPhase">Workload</th>
+                <th class="num-col">NativeAOT</th>
+                <th class="num-col">Morion JIT</th>
+                <th class="num-col">Official 7.1.2</th>
+                <th class="num-col" data-i18n="media.colSpeedup">AOT Speedup</th>
+                <th class="num-col" data-i18n="media.colAlloc">Alloc (AOT vs Off)</th>
+                <th class="num-col" data-i18n="media.colDelta">Alloc Delta</th>
+              </tr>
+            </thead>
+            <tbody id="mediaBody"></tbody>
+          </table>
+        </div>
+
+        <div id="tradeoffGrid" class="conformance-grid"></div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: VERIFICATION & PARITY -->
+    <section id="verification" class="section bench-section">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title" data-i18n="ver.title">4. Test Suites, Oracle Parity &amp; Cross-Platform Verification</h2>
+          <p class="section-sub" data-i18n="ver.subtitle">
+            Zero-warning builds, double-blind parity against Official 7.1.2, NativeAOT live smoke, and cross-platform Linux / Android verification.
+          </p>
+        </div>
+
+        <div id="verificationGrid" class="conformance-grid"></div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: REPRODUCIBLE CLI -->
+    <section id="repro" class="section bench-section">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title" data-i18n="repro.title">5. Reproduce Locally</h2>
+          <p class="section-sub" data-i18n="repro.subtitle">
+            Run full Release build, unit &amp; oracle tests, NativeAOT live smoke, and all three Latin-Square benchmark harnesses.
+          </p>
+        </div>
+
+        <div class="glass-card repro-card">
+          <div class="cmd-stack" id="reproCommands"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="assets/morion_sqlclient_icon_128.png" alt="Morion SqlClient Icon" width="28" height="28" class="footer-ico" />
+        <div>
+          <strong>Morion SqlClient v1.0.0</strong>
+          <div class="footer-muted" data-i18n="footer.copy">Copyright (c) 2026 Morion Contributors · MITNC-1.0 License</div>
+        </div>
+      </div>
+      <div class="footer-links">
+        <a id="footerOverview" href="index.html" data-i18n="nav.overview">Overview</a>
+        <a id="footerTutorials" href="tutorials.html" data-i18n="nav.tutorials">Tutorials</a>
+        <a id="footerApi" href="api.html" data-i18n="nav.apiDocs">API Docs</a>
+        <a href="https://github.com/henry16574/MorionSqlClient/blob/master/docs/BENCHMARKS_AND_TESTS.md" target="_blank" rel="noopener noreferrer" data-i18n="footer.benchMdEn">BENCHMARKS_AND_TESTS.md</a>
+        <a href="https://github.com/henry16574/MorionSqlClient/blob/master/docs/BENCHMARKS_AND_TESTS.zh-TW.md" target="_blank" rel="noopener noreferrer" data-i18n="footer.benchMdZh">BENCHMARKS_AND_TESTS.zh-TW.md</a>
+        <a href="https://github.com/henry16574/MorionSqlClient/blob/master/README.md" target="_blank" rel="noopener noreferrer" data-i18n="footer.readmeEn">README (English)</a>
+        <a href="https://github.com/henry16574/MorionSqlClient/blob/master/README.zh-TW.md" target="_blank" rel="noopener noreferrer" data-i18n="footer.readmeZh">README (繁體中文)</a>
+        <a href="https://ko-fi.com/morionl" target="_blank" rel="noopener noreferrer">Support .Morion. ❤️</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="benchmarks-data.js"></script>
+  <script src="benchmarks.js"></script>
+</body>
+</html>

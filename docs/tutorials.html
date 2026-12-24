@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tutorials &amp; Migration — Morion SqlClient v1.0.0</title>
+  <meta name="description" content="Concise code-first tutorials and Microsoft.Data.SqlClient / Dapper migration guide for Morion SqlClient v1.0.0 (.NET 10 NativeAOT): Interceptor Micro-ORM, Zero-Alloc QueryInto, [SqlRowSource] BulkCopy/TVP, Re-entrant [SqlUdt], SQL 2025 JSON/VECTOR, and Serilog." />
+  <link rel="icon" type="image/svg+xml" href="assets/morion_sqlclient_icon.svg" />
+  <link rel="alternate icon" type="image/png" href="assets/morion_sqlclient_icon_256.png" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="tutorials.css" />
+</head>
+<body>
+  <div class="ambient-glow glow-cyan" aria-hidden="true"></div>
+  <div class="ambient-glow glow-indigo" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a id="brandHomeLink" class="brand" href="index.html" aria-label="Morion SqlClient Home">
+        <img src="assets/morion_sqlclient_icon_128.png" alt="Morion SqlClient Logo" class="brand-icon" width="34" height="34" />
+        <span class="brand-text">Morion SqlClient</span>
+        <span class="badge-version">v1.0.0</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a id="navOverview" href="index.html" data-i18n="nav.overview">Overview</a>
+        <a id="navTutorials" href="tutorials.html" class="nav-active" data-i18n="nav.tutorials">Tutorials</a>
+        <a id="navBenchmarks" href="benchmarks.html" data-i18n="nav.benchmarks">Benchmarks</a>
+        <a id="navApi" href="api.html" data-i18n="nav.apiDocs">API Docs</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <label class="search-wrap" aria-label="Search API mappings">
+          <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input id="topMapSearch" type="search" placeholder="Search Dapper, DataTable, UDT..." data-i18n-placeholder="nav.searchPlaceholder" />
+        </label>
+
+        <button id="langToggle" class="icon-pill" type="button" aria-label="Switch language">
+          <span class="pill-dot"></span>
+          <span id="langLabel">繁體中文</span>
+        </button>
+
+        <button id="themeToggle" class="icon-pill icon-only" type="button" aria-label="Toggle color theme" title="Toggle Dark/Light Theme">
+          <span id="themeIcon" aria-hidden="true">☀</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO -->
+    <section class="tut-hero">
+      <div class="container tut-hero-inner">
+        <div class="eyebrow">
+          <span class="eyebrow-pulse"></span>
+          <span data-i18n="hero.eyebrow">CODE-FIRST TUTORIALS · SQLCLIENT &amp; DAPPER MIGRATION GUIDE</span>
+        </div>
+        <h1 class="tut-hero-title" data-i18n="hero.title">Tutorials &amp; Migration Guide</h1>
+        <p class="tut-hero-sub" data-i18n="hero.subtitle">
+          Concise, verified C# examples for Morion SqlClient v1.0.0, plus a searchable Microsoft.Data.SqlClient / Dapper mapping table and Before/After NativeAOT migration recipes.
+        </p>
+        <div class="tut-jump-row">
+          <a href="#quickstart" class="jump-chip"><span class="jump-num">A</span> <span data-i18n="jump.quickstart">Quick-Start Tutorials (6)</span></a>
+          <a href="#migration-map" class="jump-chip"><span class="jump-num">B1</span> <span data-i18n="jump.mapping">SqlClient &amp; Dapper API Map</span></a>
+          <a href="#migration-recipes" class="jump-chip"><span class="jump-num">B2</span> <span data-i18n="jump.recipes">Before / After Recipes (6)</span></a>
+          <a href="#migration-checklist" class="jump-chip"><span class="jump-num">B3</span> <span data-i18n="jump.checklist">AOT Checklist &amp; Boundaries</span></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION A: QUICK-START TUTORIALS -->
+    <section id="quickstart" class="tut-section">
+      <div class="container">
+        <div class="tut-section-head">
+          <div>
+            <h2 class="section-title" data-i18n="qs.title">A. Quick-Start Tutorials</h2>
+            <p class="section-sub" data-i18n="qs.subtitle">Six concise, code-first lessons verified directly against Morion SqlClient v1.0.0 public APIs.</p>
+          </div>
+        </div>
+
+        <div class="glass-card lesson-shell">
+          <div id="lessonTabs" class="lesson-tabs" role="tablist"></div>
+          <div class="lesson-body">
+            <div class="lesson-header">
+              <div>
+                <h3 id="lessonTitle" class="lesson-title"></h3>
+                <p id="lessonSummary" class="lesson-summary"></p>
+              </div>
+              <button id="copyLessonBtn" class="btn-primary btn-sm" type="button" data-i18n="common.copyCode">Copy C#</button>
+            </div>
+
+            <div id="lessonPkgs" class="lesson-meta-row"></div>
+            <div id="lessonExtra"></div>
+            <pre class="code-pre"><code id="lessonCode" class="language-csharp"></code></pre>
+            <div id="lessonNotes" class="lesson-notes"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION B1: API MAPPING TABLE -->
+    <section id="migration-map" class="tut-section">
+      <div class="container">
+        <div class="tut-section-head">
+          <div>
+            <h2 class="section-title" data-i18n="map.title">B1. Official SqlClient / Dapper → Morion SqlClient Mapping</h2>
+            <p class="section-sub" data-i18n="map.subtitle">Search any official Microsoft.Data.SqlClient or Dapper pattern to find its zero-reflection Morion equivalent.</p>
+          </div>
+        </div>
+
+        <div class="filter-bar glass-subtle">
+          <div class="filter-pills" id="mapCategoryPills"></div>
+          <div class="filter-right">
+            <input id="mapSearch" type="search" class="matrix-search" placeholder="Filter Dapper, DataTable, JSON..." data-i18n-placeholder="map.searchPlaceholder" />
+            <span id="mapCount" class="count-pill">0</span>
+          </div>
+        </div>
+
+        <div class="table-wrap glass-card">
+          <table class="parity-table map-table">
+            <thead>
+              <tr>
+                <th data-i18n="map.colCategory">Category</th>
+                <th data-i18n="map.colLegacy">Official / Dapper Pattern</th>
+                <th data-i18n="map.colMorion">Morion SqlClient Equivalent</th>
+                <th data-i18n="map.colNs">Namespace</th>
+                <th data-i18n="map.colNote">Migration Note</th>
+              </tr>
+            </thead>
+            <tbody id="mapTableBody"></tbody>
+          </table>
+          <div id="mapEmpty" class="matrix-empty hidden" data-i18n="map.empty">No matching APIs found.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION B2: BEFORE / AFTER RECIPES -->
+    <section id="migration-recipes" class="tut-section">
+      <div class="container">
+        <div class="tut-section-head">
+          <div>
+            <h2 class="section-title" data-i18n="recipes.title">B2. Side-by-Side Migration Recipes</h2>
+            <p class="section-sub" data-i18n="recipes.subtitle">Compare traditional reflection-based ADO.NET / Dapper snippets against zero-allocation Morion SqlClient equivalents.</p>
+          </div>
+        </div>
+
+        <div id="recipeTabs" class="recipe-tabs" role="tablist"></div>
+
+        <div class="glass-card recipe-card">
+          <div class="recipe-head">
+            <div>
+              <h3 id="recipeTitle"></h3>
+              <p id="recipeSummary"></p>
+            </div>
+          </div>
+
+          <div class="compare-grid">
+            <div class="code-pane pane-before">
+              <div class="pane-bar">
+                <span class="pane-badge before" data-i18n="recipes.beforeLabel">BEFORE · Official / Dapper</span>
+                <button id="copyBeforeBtn" class="copy-btn" type="button" data-i18n="common.copy">Copy</button>
+              </div>
+              <pre class="code-pre"><code id="recipeBeforeCode" class="language-csharp"></code></pre>
+            </div>
+
+            <div class="code-pane pane-after">
+              <div class="pane-bar">
+                <span class="pane-badge after" data-i18n="recipes.afterLabel">AFTER · Morion SqlClient</span>
+                <button id="copyAfterBtn" class="copy-btn" type="button" data-i18n="common.copy">Copy</button>
+              </div>
+              <pre class="code-pre"><code id="recipeAfterCode" class="language-csharp"></code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION B3: MIGRATION CHECKLIST & KEY DIFFERENCES -->
+    <section id="migration-checklist" class="tut-section">
+      <div class="container">
+        <div class="tut-section-head">
+          <div>
+            <h2 class="section-title" data-i18n="check.title">B3. Migration Checklist &amp; AOT Boundaries</h2>
+            <p class="section-sub" data-i18n="check.subtitle">Six architectural rules and intentional AOT removals to verify when migrating to Morion SqlClient.</p>
+          </div>
+        </div>
+
+        <div id="checklistGrid" class="checklist-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="assets/morion_sqlclient_icon_128.png" alt="Morion SqlClient Icon" width="28" height="28" class="footer-ico" />
+        <div>
+          <strong>Morion SqlClient v1.0.0</strong>
+          <div class="footer-muted" data-i18n="footer.copy">Copyright (c) 2026 Morion Contributors · MITNC-1.0 License</div>
+        </div>
+      </div>
+      <div class="footer-links">
+        <a id="footerOverview" href="index.html" data-i18n="footer.overview">Overview</a>
+        <a id="footerBenchmarks" href="benchmarks.html" data-i18n="footer.benchmarks">Benchmarks</a>
+        <a id="footerApi" href="api.html" data-i18n="footer.api">API Reference</a>
+        <a id="footerGuideMd" href="https://github.com/henry16574/MorionSqlClient/blob/master/docs/USAGE_GUIDE.md" target="_blank" rel="noopener noreferrer" data-i18n="footer.guideMd">USAGE_GUIDE.md</a>
+        <a href="https://github.com/henry16574/MorionSqlClient/blob/master/README.md" target="_blank" rel="noopener noreferrer" data-i18n="footer.readmeEn">README (English)</a>
+        <a href="https://github.com/henry16574/MorionSqlClient/blob/master/README.zh-TW.md" target="_blank" rel="noopener noreferrer" data-i18n="footer.readmeZh">README (繁體中文)</a>
+        <a href="https://ko-fi.com/morionl" target="_blank" rel="noopener noreferrer">Support .Morion. ❤️</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="tutorials.js"></script>
+</body>
+</html>

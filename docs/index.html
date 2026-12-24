@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Morion SqlClient v1.0.0 — Pure .NET 10 NativeAOT SQL Server Driver</title>
+  <meta name="description" content="Pure managed SNI, zero-reflection, NativeAOT zero-warning .NET 10 ADO.NET SQL Server driver with built-in Roslyn Source Generator Interceptor Micro-ORM, SQL Server 2025 native JSON/VECTOR zero-alloc APIs, and Serilog/ILogger integration." />
+  <link rel="icon" type="image/svg+xml" href="assets/morion_sqlclient_icon.svg" />
+  <link rel="alternate icon" type="image/png" href="assets/morion_sqlclient_icon_256.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient-glow glow-cyan" aria-hidden="true"></div>
+  <div class="ambient-glow glow-indigo" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#hero" aria-label="Morion SqlClient Home">
+        <img src="assets/morion_sqlclient_icon_128.png" alt="Morion SqlClient Logo" class="brand-icon" width="34" height="34" />
+        <span class="brand-text">Morion SqlClient</span>
+        <span class="badge-version">v1.0.0</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="#packages" data-i18n="nav.packages">Package</a>
+        <a id="navTutorialsLink" href="tutorials.html" data-i18n="nav.tutorials">Tutorials</a>
+        <a id="navBenchmarksLink" href="benchmarks.html" data-i18n="nav.benchmarks">Benchmarks</a>
+        <a id="navApiLink" href="api.html" data-i18n="nav.apiDocs">API Docs</a>
+        <a href="#verification" data-i18n="nav.verification">Verification</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <label class="search-wrap" aria-label="Search capabilities">
+          <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input id="globalSearch" type="search" placeholder="Search SNI, ORM, VECTOR..." data-i18n-placeholder="nav.searchPlaceholder" />
+        </label>
+
+        <button id="langToggle" class="icon-pill" type="button" aria-label="Switch language">
+          <span class="pill-dot"></span>
+          <span id="langLabel">繁體中文</span>
+        </button>
+
+        <button id="themeToggle" class="icon-pill icon-only" type="button" aria-label="Toggle color theme" title="Toggle Dark/Light Theme">
+          <span id="themeIcon" aria-hidden="true">☀</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO -->
+    <section id="hero" class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <span class="eyebrow-pulse"></span>
+            <span data-i18n="hero.eyebrow">PURE .NET 10 NATIVEAOT · PURE MANAGED SNI · ZERO REFLECTION · BUILT WITH GEMINI NEON</span>
+          </div>
+
+          <h1 class="hero-title" data-i18n="hero.title">
+            Pure Managed SNI SQL Server Driver &amp; Zero-Reflection Interceptor Micro-ORM.
+          </h1>
+
+          <p class="hero-subtitle" data-i18n="hero.subtitle">
+            NativeAOT zero-warning .NET 10 ADO.NET driver refactored from dotnet/SqlClient: pure managed Named Pipes &amp; TCP+TLS, bundled Roslyn SourceGen Micro-ORM, zero-alloc QueryInto(Span/Memory), SQL Server 2025 JSON/VECTOR, and Serilog/ILogger diagnostics.
+          </p>
+
+          <div class="kpi-strip">
+            <div class="kpi-card glass-subtle">
+              <strong class="kpi-val">1.59 MB</strong>
+              <span class="kpi-lbl" data-i18n="hero.kpiDll">Core DLL · 0 Native SNI</span>
+            </div>
+            <div class="kpi-card glass-subtle">
+              <strong class="kpi-val">0 Warnings</strong>
+              <span class="kpi-lbl" data-i18n="hero.kpiAot">NativeAOT · TrimMode=full</span>
+            </div>
+            <div class="kpi-card glass-subtle">
+              <strong class="kpi-val">517 / 517</strong>
+              <span class="kpi-lbl" data-i18n="hero.kpiTests">498 Orm + 19 Oracle · 0 Fail</span>
+            </div>
+            <div class="kpi-card glass-subtle">
+              <strong class="kpi-val">Up to 6.67×</strong>
+              <span class="kpi-lbl" data-i18n="hero.kpiSpeed">vs Official 7.1.2 · -99.8% Alloc</span>
+            </div>
+          </div>
+
+          <div class="hero-cta-row">
+            <a id="heroTutorialsLink" href="tutorials.html" class="btn-primary" data-i18n="hero.ctaTutorials">Tutorials &amp; Migration</a>
+            <a id="heroBenchmarksLink" href="benchmarks.html" class="btn-ghost" data-i18n="hero.ctaBenchmarks">Benchmarks</a>
+            <a id="heroApiLink" href="api.html" class="btn-ghost" data-i18n="hero.ctaApi">API Reference</a>
+            <a href="#cookbook" class="btn-ghost" data-i18n="hero.ctaCookbook">C# Quick Start</a>
+            <a id="readmeLink" href="https://github.com/henry16574/MorionSqlClient/blob/master/README.md" target="_blank" rel="noopener noreferrer" class="btn-ghost" data-i18n="hero.ctaReadme">Open README</a>
+            <a href="https://ko-fi.com/morionl" target="_blank" rel="noopener noreferrer" class="btn-ghost">Support .Morion. ❤️</a>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="banner-frame glass-card">
+            <img src="assets/morion_sqlclient_banner.png" alt="Morion SqlClient Obsidian Quartz Banner" class="hero-banner-img" />
+          </div>
+
+          <!-- Interactive NuGet Install Switcher -->
+          <div class="install-widget glass-card" aria-label="NuGet Installation Selector">
+            <div class="install-tabs" role="tablist" id="installTabs">
+              <button class="install-tab active" role="tab" aria-selected="true" data-pkg="Morion.SqlClient" title="Morion.SqlClient">Morion.SqlClient</button>
+              <button class="install-tab" role="tab" aria-selected="false" data-pkg="Morion.SqlClient.SourceGen" title="Morion.SqlClient.SourceGen (Bundled)">SourceGen (Bundled)</button>
+            </div>
+
+            <div class="install-meta">
+              <span class="meta-chip" id="pkgTfmChip">TFM: net10.0</span>
+              <span class="meta-chip" id="pkgUnsafeChip">SNI: Pure Managed</span>
+              <span class="meta-chip accent" id="pkgSizeChip">DLL: 1.59 MB</span>
+              <span class="meta-chip" id="pkgVerChip">v1.0.0 · MITNC-1.0</span>
+            </div>
+
+            <p class="install-desc" id="pkgInstallDesc"></p>
+
+            <div class="cmd-box">
+              <div class="cmd-label">dotnet CLI</div>
+              <div class="cmd-row">
+                <code id="cliCmdText">dotnet add package Morion.SqlClient --version 1.0.0</code>
+                <button class="copy-btn" type="button" data-copy-target="cliCmdText" data-i18n="common.copy">Copy</button>
+              </div>
+            </div>
+
+            <div class="cmd-box">
+              <div class="cmd-label">PackageReference</div>
+              <div class="cmd-row">
+                <code id="xmlCmdText">&lt;PackageReference Include="Morion.SqlClient" Version="1.0.0" /&gt;</code>
+                <button class="copy-btn" type="button" data-copy-target="xmlCmdText" data-i18n="common.copy">Copy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PACKAGE & ARCHITECTURE -->
+    <section id="packages" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title" data-i18n="packages.title">Single-Package Architecture &amp; Bundled SourceGen (v1.0.0)</h2>
+          <p class="section-sub" data-i18n="packages.subtitle">
+            One NuGet package delivers the pure-managed ADO.NET driver, Roslyn incremental source generators, and automatic InterceptorsNamespaces MSBuild wiring with zero native SNI binaries.
+          </p>
+        </div>
+
+        <div class="pkg-grid" id="pkgCardsGrid"></div>
+      </div>
+    </section>
+
+    <!-- FEATURE MATRIX -->
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title" data-i18n="features.title">Capabilities, Hot-Path Engineering &amp; AOT Boundaries</h2>
+          <p class="section-sub" data-i18n="features.subtitle">
+            Filter by subsystem or search SNI transports, pooling, MARS, Interceptor Micro-ORM, SQL 2025 JSON/VECTOR, UDTs, or intentional AOT removals.
+          </p>
+        </div>
+
+        <div class="filter-bar glass-subtle">
+          <div class="filter-pills" id="categoryPills"></div>
+          <div class="filter-right">
+            <input id="matrixSearch" type="search" class="matrix-search" placeholder="Filter rows..." data-i18n-placeholder="features.searchPlaceholder" />
+            <span id="matrixCount" class="count-pill">0</span>
+          </div>
+        </div>
+
+        <div class="table-wrap glass-card">
+          <table class="parity-table">
+            <thead>
+              <tr>
+                <th data-i18n="features.colCategory">Category</th>
+                <th data-i18n="features.colCapability">Capability</th>
+                <th data-i18n="features.colImpl">Morion SqlClient Implementation</th>
+                <th data-i18n="features.colFallback">Zero-Alloc / AOT Notes</th>
+              </tr>
+            </thead>
+            <tbody id="parityBody"></tbody>
+          </table>
+          <div id="matrixEmpty" class="matrix-empty hidden" data-i18n="features.noResults">
+            No matching capabilities found for the current filter.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COOKBOOK -->
+    <section id="cookbook" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title" data-i18n="cookbook.title">C# Developer Cookbook</h2>
+          <p class="section-sub" data-i18n="cookbook.subtitle">
+            Concise examples verified against Morion SqlClient v1.0.0. See Tutorials for full guides &amp; Microsoft.Data.SqlClient / Dapper migration.
+          </p>
+        </div>
+
+        <div class="cookbook-shell glass-card">
+          <div class="cookbook-tabs" id="cookbookTabs" role="tablist"></div>
+          <div class="cookbook-body">
+            <div class="cookbook-bar">
+              <div>
+                <h3 id="cookbookTitle" class="cookbook-heading"></h3>
+                <p id="cookbookCaption" class="cookbook-caption"></p>
+              </div>
+              <button id="copyCodeBtn" class="btn-primary btn-sm" type="button" data-i18n="common.copyCode">Copy C#</button>
+            </div>
+            <pre class="code-pre"><code id="cookbookCode" class="language-csharp"></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CROSS-PLATFORM VERIFICATION & BENCHMARK PREVIEW -->
+    <section id="verification" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title" data-i18n="verify.title">Cross-Platform Verification &amp; Speedup Overview</h2>
+          <p class="section-sub" data-i18n="verify.subtitle">
+            Verified across Windows x64, WSL2 Ubuntu 24.04 Linux x64, and Android 16 (API 36) against live SQL Server 2022 Express &amp; SQL Server 2025 LocalDB.
+          </p>
+        </div>
+
+        <div class="glass-card" style="padding: 12px; margin-bottom: 18px;">
+          <img id="homeBenchChart" src="assets/benchmark_speedup_en.svg" alt="Morion SqlClient Benchmark Speedup and Memory Reduction Chart" style="width: 100%; display: block; border-radius: 10px;" />
+        </div>
+
+        <div class="pkg-grid" id="verifyGrid"></div>
+      </div>
+    </section>
+
+    <!-- BUILD & NUGET PACK -->
+    <section id="pack" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title" data-i18n="pack.title">Build, Test, NativeAOT Publish &amp; NuGet Packaging</h2>
+          <p class="section-sub" data-i18n="pack.subtitle">
+            Build all 8 solution projects with 0 warnings, run 517 automated tests + NativeAOT live smoke, and pack v1.0.0 .nupkg / .snupkg artifacts.
+          </p>
+        </div>
+
+        <div class="pack-grid">
+          <div class="glass-card pack-card">
+            <h3 data-i18n="pack.commandsHeading">CLI Workflow</h3>
+            <div class="cmd-stack" id="packCommands"></div>
+          </div>
+
+          <div class="glass-card pack-card">
+            <h3 data-i18n="pack.outputsHeading">Generated v1.0.0 Artifacts &amp; Footprints</h3>
+            <ul class="artifact-list" id="packArtifacts"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="assets/morion_sqlclient_icon_128.png" alt="Morion SqlClient Icon" width="28" height="28" class="footer-ico" />
+        <div>
+          <strong>Morion SqlClient v1.0.0</strong>
+          <div class="footer-muted" data-i18n="footer.copy">Copyright (c) 2026 Morion Contributors · MITNC-1.0 License</div>
+        </div>
+      </div>
+      <div class="footer-links">
+        <a id="footerTutorialsLink" href="tutorials.html" data-i18n="footer.tutorials">Tutorials &amp; Migration</a>
+        <a id="footerBenchmarksLink" href="benchmarks.html" data-i18n="footer.benchmarks">Benchmarks</a>
+        <a id="footerApiLink" href="api.html" data-i18n="footer.api">API Reference</a>
+        <a href="https://github.com/henry16574/MorionSqlClient/blob/master/README.md" target="_blank" rel="noopener noreferrer" data-i18n="footer.readmeEn">README (English)</a>
+        <a href="https://github.com/henry16574/MorionSqlClient/blob/master/README.zh-TW.md" target="_blank" rel="noopener noreferrer" data-i18n="footer.readmeZh">README (繁體中文)</a>
+        <a href="https://github.com/henry16574/MorionSqlClient/blob/master/LICENSE" target="_blank" rel="noopener noreferrer" data-i18n="footer.license">MITNC-1.0 License</a>
+        <a href="https://ko-fi.com/morionl" target="_blank" rel="noopener noreferrer">Support .Morion. ❤️</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

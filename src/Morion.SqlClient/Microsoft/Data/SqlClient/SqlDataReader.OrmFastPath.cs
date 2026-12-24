@@ -1,0 +1,434 @@
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses file to you under the MIT license.
+// See the LICENSE file in the project root for more information.
+
+#nullable enable
+
+using System;
+using System.Data;
+using System.Data.SqlTypes;
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Runtime.CompilerServices;
+using Microsoft.Data.SqlClient.Parser;
+using Microsoft.Data.SqlClient.Parser.Tokens;
+using Microsoft.Data.SqlTypes;
+
+namespace Microsoft.Data.SqlClient
+{
+    public partial class SqlDataReader
+    {
+        /// <summary>
+        /// Returns an immutable schema cache token when the current result set metadata is open,
+        /// cached as immutable, and contains no hidden columns.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal object? GetOrmImmutableSchemaToken()
+        {
+            TdsColumnMetadataToken? meta = _metaData;
+            return !_isClosed && _currentTask == null && meta != null && meta.IsCachedImmutable && meta.VisibleColumnCount == meta.Length
+                ? meta
+                : null;
+        }
+
+        internal int OrmFastFieldCount
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get
+            {
+                TdsColumnMetadataToken? meta = _metaData;
+                return !_isClosed && _currentTask == null && meta != null ? meta.Length : FieldCount;
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal string OrmFastGetName(int i)
+        {
+            TdsColumnMetadataToken? meta = _metaData;
+            if (!_isClosed && _currentTask == null && meta != null && (uint)i < (uint)meta.Length)
+            {
+                return meta[i].column;
+            }
+            return GetName(i);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal bool TryPrepareOrmColumn(int i, [NotNullWhen(true)] out SqlBuffer? buf)
+        {
+            TdsColumnMetadataToken? metaData = _metaData;
+            SqlBuffer[]? data = _data;
+            if (!_isClosed
+                && _currentTask == null
+                && _sharedState != null
+                && _sharedState._dataReady
+                && metaData != null
+                && data != null
+                && !IsCommandBehavior(CommandBehavior.SequentialAccess)
+                && metaData.VisibleColumnCount == metaData.Length
+                && (uint)i < (uint)metaData.Length
+                && (uint)i < (uint)data.Length
+                && _lastColumnWithDataChunkRead != i
+                && !HasActiveStreamOrTextReaderOnColumn(i))
+            {
+                if (i < _sharedState._nextColumnDataToRead)
+                {
+                    buf = data[i];
+                    return buf != null;
+                }
+                return TryPrepareOrmColumnSlowRead(i, data, out buf);
+            }
+            buf = null;
+            return false;
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private bool TryPrepareOrmColumnSlowRead(int i, SqlBuffer[] data, [NotNullWhen(true)] out SqlBuffer? buf)
+        {
+            if (_stateObj != null && !_stateObj._syncOverAsync)
+            {
+                buf = null;
+                return false;
+            }
+            SetTimeout(_defaultTimeoutMilliseconds);
+            if (TryReadColumnInternal(i, readHeaderOnly: false, forStreaming: false) != TdsOperationStatus.Done)
+            {
+                throw SQL.SynchronousCallMayNotPend();
+            }
+            buf = data[i];
+            return buf != null;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal bool TryGetOrmBoolean(int i, out bool value)
+        {
+            if (TryPrepareOrmColumn(i, out SqlBuffer? buf))
+            {
+                if (buf.IsNull) { value = false; return false; }
+                value = buf.Boolean; return true;
+            }
+            if (IsDBNull(i)) { value = false; return false; }
+            value = GetBoolean(i); return true;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal bool TryGetOrmByte(int i, out byte value)
+        {
+            if (TryPrepareOrmColumn(i, out SqlBuffer? buf))
+            {
+                if (buf.IsNull) { value = 0; return false; }
+                value = buf.Byte; return true;
+            }
+            if (IsDBNull(i)) { value = 0; return false; }
+            value = GetByte(i); return true;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal bool TryGetOrmInt16(int i, out short value)
+        {
+            if (TryPrepareOrmColumn(i, out SqlBuffer? buf))
+            {
+                if (buf.IsNull) { value = 0; return false; }
+                value = buf.Int16; return true;
+            }
+            if (IsDBNull(i)) { value = 0; return false; }
+            value = GetInt16(i); return true;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal bool TryGetOrmInt32(int i, out int value)
+        {
+            if (TryPrepareOrmColumn(i, out SqlBuffer? buf))
+            {
+                if (buf.IsNull) { value = 0; return false; }
+                value = buf.Int32; return true;
+            }
+            if (IsDBNull(i)) { value = 0; return false; }
+            value = GetInt32(i); return true;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal bool TryGetOrmInt64(int i, out long value)
+        {
+            if (TryPrepareOrmColumn(i, out SqlBuffer? buf))
+            {
+                if (buf.IsNull) { value = 0; return false; }
+                value = buf.Int64; return true;
+            }
+            if (IsDBNull(i)) { value = 0; return false; }
+            value = GetInt64(i); return true;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal bool TryGetOrmFloat(int i, out float value)
+        {
+            if (TryPrepareOrmColumn(i, out SqlBuffer? buf))
+            {
+                if (buf.IsNull) { value = 0; return false; }
+                value = buf.Single; return true;
+            }
+            if (IsDBNull(i)) { value = 0; return false; }
+            value = GetFloat(i); return true;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal bool TryGetOrmDouble(int i, out double value)
+        {
+            if (TryPrepareOrmColumn(i, out SqlBuffer? buf))
+            {
+                if (buf.IsNull) { value = 0; return false; }
+                value = buf.Double; return true;
+            }
+            if (IsDBNull(i)) { value = 0; return false; }
+            value = GetDouble(i); return true;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal bool TryGetOrmDecimal(int i, out decimal value)
+        {
+            if (TryPrepareOrmColumn(i, out SqlBuffer? buf))
+            {
+                if (buf.IsNull) { value = 0; return false; }
+                value = buf.Decimal; return true;
+            }
+            if (IsDBNull(i)) { value = 0; return false; }
+            value = GetDecimal(i); return true;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal bool TryGetOrmString(int i, [NotNullWhen(true)] out string? value)
+        {
+            if (TryPrepareOrmColumn(i, out SqlBuffer? buf))
+            {
+                if (buf.IsNull) { value = null; return false; }
+                value = buf.String; return true;
+            }
+            if (IsDBNull(i)) { value = null; return false; }
+            value = GetString(i); return true;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal bool TryGetOrmGuid(int i, out Guid value)
+        {
+            if (TryPrepareOrmColumn(i, out SqlBuffer? buf))
+            {
+                if (buf.IsNull) { value = Guid.Empty; return false; }
+                value = buf.Guid; return true;
+            }
+            if (IsDBNull(i)) { value = Guid.Empty; return false; }
+            value = GetGuid(i); return true;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal bool TryGetOrmDateTime(int i, out DateTime value)
+        {
+            if (TryPrepareOrmColumn(i, out SqlBuffer? buf))
+            {
+                if (buf.IsNull) { value = default; return false; }
+                value = buf.DateTime; return true;
+            }
+            if (IsDBNull(i)) { value = default; return false; }
+            value = GetDateTime(i); return true;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal bool TryGetOrmDateTimeOffset(int i, out DateTimeOffset value)
+        {
+            if (TryPrepareOrmColumn(i, out SqlBuffer? buf))
+            {
+                if (buf.IsNull) { value = default; return false; }
+                value = buf.DateTimeOffset; return true;
+            }
+            if (IsDBNull(i)) { value = default; return false; }
+            value = GetDateTimeOffset(i); return true;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal bool TryGetOrmTimeSpan(int i, out TimeSpan value)
+        {
+            if (TryPrepareOrmColumn(i, out SqlBuffer? buf))
+            {
+                if (buf.IsNull) { value = default; return false; }
+                value = buf.Time; return true;
+            }
+            if (IsDBNull(i)) { value = default; return false; }
+            value = GetTimeSpan(i); return true;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal bool TryGetOrmBytes(int i, [NotNullWhen(true)] out byte[]? value)
+        {
+            if (TryPrepareOrmColumn(i, out SqlBuffer? buf))
+            {
+                if (buf.IsNull) { value = null; return false; }
+                byte[] bytes = buf.ByteArrayInternal;
+                value = bytes.Length == 0 ? Array.Empty<byte>() : bytes;
+                return true;
+            }
+            if (IsDBNull(i)) { value = null; return false; }
+            byte[] fallbackBytes = GetSqlBinary(i).Value;
+            value = fallbackBytes.Length == 0 ? Array.Empty<byte>() : fallbackBytes;
+            return true;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal bool TryGetOrmSqlJson(int i, [NotNullWhen(true)] out SqlJson? value)
+        {
+            if (TryPrepareOrmColumn(i, out SqlBuffer? buf))
+            {
+                if (buf.IsNull) { value = null; return false; }
+                value = buf.SqlJson; return true;
+            }
+            if (IsDBNull(i)) { value = null; return false; }
+            value = GetSqlJson(i); return true;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal bool TryGetOrmSqlXml(int i, [NotNullWhen(true)] out SqlXml? value)
+        {
+            if (TryPrepareOrmColumn(i, out SqlBuffer? buf))
+            {
+                if (buf.IsNull) { value = null; return false; }
+                value = buf.SqlCachedBuffer.ToSqlXml(); return true;
+            }
+            if (IsDBNull(i)) { value = null; return false; }
+            value = GetSqlXml(i); return true;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal bool TryGetOrmVector<T>(int i, out SqlVector<T> value) where T : unmanaged
+        {
+            if (typeof(T) != typeof(float)
+#if NET
+                && typeof(T) != typeof(Half)
+#endif
+                )
+            {
+                throw SQL.VectorTypeNotSupported(typeof(T).FullName ?? typeof(T).Name);
+            }
+
+            if (TryPrepareOrmColumn(i, out SqlBuffer? buf))
+            {
+                if (buf.IsNull) { value = default; return false; }
+                value = buf.GetSqlVector<T>(); return true;
+            }
+            if (IsDBNull(i)) { value = default; return false; }
+            value = GetSqlVector<T>(i); return true;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal bool TryGetOrmEnumValue(int i, out string? strVal, out long intVal, out bool isString)
+        {
+            if (TryPrepareOrmColumn(i, out SqlBuffer? buf))
+            {
+                if (buf.IsNull) { strVal = null; intVal = 0; isString = false; return false; }
+                switch (buf.VariantInternalStorageType)
+                {
+                    case SqlBuffer.StorageType.Int32:
+                        intVal = buf.Int32; strVal = null; isString = false; return true;
+                    case SqlBuffer.StorageType.Int64:
+                        intVal = buf.Int64; strVal = null; isString = false; return true;
+                    case SqlBuffer.StorageType.Int16:
+                        intVal = buf.Int16; strVal = null; isString = false; return true;
+                    case SqlBuffer.StorageType.Byte:
+                        intVal = buf.Byte; strVal = null; isString = false; return true;
+                    case SqlBuffer.StorageType.String:
+                        strVal = buf.String; intVal = 0; isString = true; return true;
+                    default:
+                        return TryGetOrmEnumValueOtherStorage(buf, out strVal, out intVal, out isString);
+                }
+            }
+            return TryGetOrmEnumValueFallback(i, out strVal, out intVal, out isString);
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool TryGetOrmEnumValueOtherStorage(SqlBuffer buf, out string? strVal, out long intVal, out bool isString)
+        {
+            switch (buf.VariantInternalStorageType)
+            {
+                case SqlBuffer.StorageType.Decimal:
+                case SqlBuffer.StorageType.Money:
+                    intVal = (long)buf.Decimal; strVal = null; isString = false; return true;
+                case SqlBuffer.StorageType.Boolean:
+                    intVal = buf.Boolean ? 1L : 0L; strVal = null; isString = false; return true;
+                case SqlBuffer.StorageType.Double:
+                    intVal = Convert.ToInt64(buf.Double); strVal = null; isString = false; return true;
+                case SqlBuffer.StorageType.Single:
+                    intVal = Convert.ToInt64(buf.Single); strVal = null; isString = false; return true;
+                case SqlBuffer.StorageType.Json:
+                case SqlBuffer.StorageType.SqlCachedBuffer:
+                    strVal = buf.String; intVal = 0; isString = true; return true;
+                default:
+                    intVal = Convert.ToInt64(buf.Value, CultureInfo.InvariantCulture); strVal = null; isString = false; return true;
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private bool TryGetOrmEnumValueFallback(int i, out string? strVal, out long intVal, out bool isString)
+        {
+            if (IsDBNull(i)) { strVal = null; intVal = 0; isString = false; return false; }
+
+            Type fieldType = GetFieldType(i);
+            if (fieldType == typeof(string)) { strVal = GetString(i); intVal = 0; isString = true; return true; }
+            if (fieldType == typeof(int)) { intVal = GetInt32(i); strVal = null; isString = false; return true; }
+            if (fieldType == typeof(long)) { intVal = GetInt64(i); strVal = null; isString = false; return true; }
+            if (fieldType == typeof(short)) { intVal = GetInt16(i); strVal = null; isString = false; return true; }
+            if (fieldType == typeof(byte)) { intVal = GetByte(i); strVal = null; isString = false; return true; }
+            if (fieldType == typeof(decimal)) { intVal = (long)GetDecimal(i); strVal = null; isString = false; return true; }
+
+            object raw = GetValue(i);
+            if (raw is string rawStr) { strVal = rawStr; intVal = 0; isString = true; return true; }
+            intVal = Convert.ToInt64(raw, CultureInfo.InvariantCulture); strVal = null; isString = false; return true;
+        }
+
+        /// <summary>
+        /// Synchronously advances to the next row when all required TDS row tokens sit in the current buffer.
+        /// Returns <see langword="false"/> without consuming row tokens if an async packet read or DONE processing is required.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal bool TryReadRowSyncFast(out bool hasRow)
+        {
+            TdsParserStateObject? stateObj = _stateObj;
+            TdsColumnMetadataToken? metaData = _metaData;
+            if (!_isClosed && _currentTask == null && _parser != null && !_cancelAsyncOnCloseRequested
+                && !_haltRead && stateObj != null && stateObj._syncOverAsync && stateObj._partialHeaderBytesRead == 0
+                && _altRowStatus == ALTROWSTATUS.Null && metaData != null && metaData.Length > 0 && _data != null
+                && Statistics == null && !IsCommandBehavior(CommandBehavior.SequentialAccess)
+                && _lastColumnWithDataChunkRead == -1
+                && (_sharedState == null || !_sharedState._dataReady || WillHaveEnoughData(metaData.Length - 1)))
+            {
+#if DEBUG
+                try
+                {
+                    stateObj._shouldHaveEnoughData = true;
+#endif
+                    if (_sharedState != null && _sharedState._dataReady)
+                    {
+                        CleanPartialReadReliable();
+                    }
+
+                    if (stateObj.IsRowTokenReady())
+                    {
+                        if (TryReadInternal(setTimeout: true, out hasRow) == TdsOperationStatus.Done)
+                        {
+                            if (hasRow && WillHaveEnoughData(metaData.Length - 1)
+                                && TryReadColumn(metaData.Length - 1, setTimeout: false) != TdsOperationStatus.Done)
+                            {
+                                throw SQL.SynchronousCallMayNotPend();
+                            }
+                            return true;
+                        }
+                    }
+#if DEBUG
+                }
+                finally
+                {
+                    stateObj._shouldHaveEnoughData = false;
+                }
+#endif
+            }
+
+            hasRow = false;
+            return false;
+        }
+    }
+}

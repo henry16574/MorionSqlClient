@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="msTileBg" x1="10" y1="6" x2="54" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#272A30" />
+      <stop offset="55%" stop-color="#17191E" />
+      <stop offset="100%" stop-color="#0D0F13" />
+    </linearGradient>
+    <linearGradient id="msSilverRim" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F1F5F9" />
+      <stop offset="35%" stop-color="#94A3B8" />
+      <stop offset="72%" stop-color="#64748B" />
+      <stop offset="100%" stop-color="#CBD5E1" />
+    </linearGradient>
+    <radialGradient id="msAmbientGlow" cx="50%" cy="54%" r="36%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.46" />
+      <stop offset="55%" stop-color="#B45309" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#0D0F13" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="msPrismCore" cx="52%" cy="56%" r="52%">
+      <stop offset="0%" stop-color="#FEF3C7" stop-opacity="0.98" />
+      <stop offset="28%" stop-color="#F59E0B" stop-opacity="0.92" />
+      <stop offset="64%" stop-color="#92400E" stop-opacity="0.72" />
+      <stop offset="100%" stop-color="#14110E" stop-opacity="0.96" />
+    </radialGradient>
+    <linearGradient id="msAmberCaustic" x1="21" y1="34" x2="43" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FBBF24" stop-opacity="0.42" />
+      <stop offset="55%" stop-color="#D97706" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#78350F" stop-opacity="0.58" />
+    </linearGradient>
+    <linearGradient id="msFacetTop" x1="32" y1="11.5" x2="32" y2="23" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9CA3AF" />
+      <stop offset="100%" stop-color="#1F242D" />
+    </linearGradient>
+    <linearGradient id="msFacetEdge" x1="20" y1="14" x2="44" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFC" />
+      <stop offset="48%" stop-color="#FDE68A" />
+      <stop offset="100%" stop-color="#D6D3D1" />
+    </linearGradient>
+  </defs>
+
+  <!-- Obsidian Squircle Tile with Brushed Platinum-Silver Bevel Rim -->
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#msTileBg)" stroke="url(#msSilverRim)" stroke-width="2.1" />
+  <rect x="6" y="6" width="52" height="52" rx="12.2" stroke="#060709" stroke-opacity="0.85" stroke-width="1.1" />
+  <circle cx="32" cy="34" r="21" fill="url(#msAmbientGlow)" />
+
+  <!-- Morion Smoky-Quartz Double-Terminated Monolith -->
+  <polygon points="32,11.5 42.5,20.5 42.5,43.5 32,52.5 21.5,43.5 21.5,20.5" fill="url(#msPrismCore)" />
+  <polygon points="21.5,35 42.5,35 42.5,43.5 32,52.5 21.5,43.5" fill="url(#msAmberCaustic)" />
+
+  <!-- Upper Crown Facets -->
+  <polygon points="32,11.5 26.8,20.8 37.2,20.8" fill="url(#msFacetTop)" fill-opacity="0.88" />
+  <polygon points="32,11.5 21.5,20.5 26.8,20.8" fill="#181B20" fill-opacity="0.86" />
+  <polygon points="32,11.5 42.5,20.5 37.2,20.8" fill="#29241E" fill-opacity="0.84" />
+
+  <!-- Side Prism Pillars -->
+  <polygon points="21.5,20.5 26.8,20.8 26.8,43.2 21.5,43.5" fill="#141312" fill-opacity="0.78" />
+  <polygon points="42.5,20.5 37.2,20.8 37.2,43.2 42.5,43.5" fill="#231B12" fill-opacity="0.72" />
+
+  <!-- Lower Crown Facets -->
+  <polygon points="32,52.5 26.8,43.2 37.2,43.2" fill="#78350F" fill-opacity="0.74" />
+  <polygon points="32,52.5 21.5,43.5 26.8,43.2" fill="#161310" fill-opacity="0.88" />
+  <polygon points="32,52.5 42.5,43.5 37.2,43.2" fill="#451A03" fill-opacity="0.82" />
+
+  <!-- Internal Golden Energy Fracture Glint -->
+  <line x1="28.5" y1="38.5" x2="35.8" y2="27.2" stroke="#FEF3C7" stroke-opacity="0.78" stroke-width="1.05" stroke-linecap="round" />
+  <line x1="29.4" y1="29.5" x2="35.2" y2="36.2" stroke="#FDE68A" stroke-opacity="0.52" stroke-width="0.85" stroke-linecap="round" />
+
+  <!-- Crisp Facet Ridges -->
+  <g stroke="url(#msFacetEdge)" stroke-linecap="round" stroke-linejoin="round">
+    <polygon points="32,11.5 42.5,20.5 42.5,43.5 32,52.5 21.5,43.5 21.5,20.5" stroke-width="1.0" />
+    <line x1="32" y1="11.5" x2="26.8" y2="20.8" stroke-width="0.9" />
+    <line x1="32" y1="11.5" x2="37.2" y2="20.8" stroke-width="0.9" />
+    <line x1="21.5" y1="20.5" x2="42.5" y2="20.5" stroke-width="0.9" />
+    <line x1="26.8" y1="20.8" x2="26.8" y2="43.2" stroke-width="0.8" stroke-opacity="0.84" />
+    <line x1="37.2" y1="20.8" x2="37.2" y2="43.2" stroke-width="0.8" stroke-opacity="0.84" />
+    <line x1="21.5" y1="43.5" x2="42.5" y2="43.5" stroke-width="0.9" />
+    <line x1="32" y1="52.5" x2="26.8" y2="43.2" stroke-width="0.85" />
+    <line x1="32" y1="52.5" x2="37.2" y2="43.2" stroke-width="0.85" />
+  </g>
+</svg>

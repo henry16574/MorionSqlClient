@@ -1,0 +1,103 @@
+name: Publish NuGet Packages
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Optional package version override (e.g. 1.0.1). Leave empty to use Morion.SqlClient.csproj version.'
+        required: false
+        default: ''
+      dry_run:
+        description: 'Pack and upload workflow artifacts without pushing to NuGet.org'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: "publish-nuget-${{ github.ref }}"
+  cancel-in-progress: false
+
+jobs:
+  pack-and-publish:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Resolve Package Version
+        id: version
+        shell: pwsh
+        run: |
+          $version = "${{ inputs.version }}".Trim()
+          if ([string]::IsNullOrWhiteSpace($version)) {
+            if ("${{ github.event_name }}" -eq "release") {
+              $version = "${{ github.event.release.tag_name }}".TrimStart('v')
+            } elseif ("${{ github.ref_type }}" -eq "tag") {
+              $version = "${{ github.ref_name }}".TrimStart('v')
+            }
+          }
+
+          if ([string]::IsNullOrWhiteSpace($version)) {
+            Write-Host "Using Version from Morion.SqlClient.csproj"
+            "arg=" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          } else {
+            Write-Host "Using Version: $version"
+            "arg=-p:Version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          }
+
+      - name: Restore
+        run: dotnet restore src/Morion.SqlClient/Morion.SqlClient.csproj --source https://api.nuget.org/v3/index.json
+
+      - name: Build
+        run: dotnet build src/Morion.SqlClient/Morion.SqlClient.csproj -c Release --no-restore -p:ContinuousIntegrationBuild=true ${{ steps.version.outputs.arg }}
+
+      - name: Pack NuGet Packages
+        run: dotnet pack src/Morion.SqlClient/Morion.SqlClient.csproj -c Release --no-build -o artifacts/nupkg -p:ContinuousIntegrationBuild=true ${{ steps.version.outputs.arg }}
+
+      - name: List Packed Packages
+        shell: pwsh
+        run: Get-ChildItem artifacts/nupkg
+
+      - name: Upload Package Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget-packages
+          path: artifacts/nupkg/*
+
+      - name: NuGet Login (Trusted Publishing)
+        if: ${{ inputs.dry_run != true }}
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: Henry.Lin
+
+      - name: Push to NuGet.org
+        if: ${{ inputs.dry_run != true }}
+        shell: pwsh
+        run: |
+          $packages = Get-ChildItem -Path "artifacts/nupkg" -Filter "*.nupkg"
+          if ($packages.Count -eq 0) {
+            throw "No .nupkg files found in artifacts/nupkg."
+          }
+          foreach ($pkg in $packages) {
+            Write-Host "Pushing $($pkg.Name)..."
+            dotnet nuget push $pkg.FullName `
+              --api-key ${{ steps.login.outputs.NUGET_API_KEY }} `
+              --source https://api.nuget.org/v3/index.json `
+              --skip-duplicate
+            if ($LASTEXITCODE -ne 0) {
+              exit $LASTEXITCODE
+            }
+          }
