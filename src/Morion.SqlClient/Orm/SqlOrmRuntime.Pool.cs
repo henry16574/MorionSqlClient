@@ -109,20 +109,20 @@ namespace Morion.SqlClient
             => value.HasValue ? SetParam(cmd, slot, name, value.Value, dir) : SqlCommand.BindOrmParam(cmd, slot, name, SqlDbType.Float, DBNull.Value, dir);
 
         /// <summary>Binds a typed <see cref="decimal"/> parameter at <paramref name="slot"/>.</summary>
-        public static SqlParameter SetParam(SqlCommand cmd, int slot, string name, decimal value, byte precision = 0, byte scale = 0, ParameterDirection dir = ParameterDirection.Input)
-        { SqlParameter p = SqlCommand.BindOrmPrimitiveSlot(cmd, slot, name, SqlDbType.Decimal, precision, scale, scale > 0, dir, out _); p.SetPrimitiveDecimal(value); return p; }
+        public static SqlParameter SetParam(SqlCommand cmd, int slot, string name, decimal value, byte precision = 0, byte scale = 0, ParameterDirection dir = ParameterDirection.Input, bool hasScale = false)
+        { SqlParameter p = SqlCommand.BindOrmPrimitiveSlot(cmd, slot, name, SqlDbType.Decimal, precision, scale, hasScale || scale > 0, dir, out _); p.SetPrimitiveDecimal(value); return p; }
 
         /// <summary>Binds a typed nullable <see cref="decimal"/> parameter at <paramref name="slot"/>.</summary>
-        public static SqlParameter SetParam(SqlCommand cmd, int slot, string name, decimal? value, byte precision = 0, byte scale = 0, ParameterDirection dir = ParameterDirection.Input)
-            => value.HasValue ? SetParam(cmd, slot, name, value.Value, precision, scale, dir) : SqlCommand.BindOrmDecimalParam(cmd, slot, name, DBNull.Value, precision, scale, dir);
+        public static SqlParameter SetParam(SqlCommand cmd, int slot, string name, decimal? value, byte precision = 0, byte scale = 0, ParameterDirection dir = ParameterDirection.Input, bool hasScale = false)
+            => value.HasValue ? SetParam(cmd, slot, name, value.Value, precision, scale, dir, hasScale) : SqlCommand.BindOrmDecimalParam(cmd, slot, name, DBNull.Value, precision, scale, dir, hasScale);
 
         /// <summary>Binds a typed <see cref="decimal"/> parameter at <paramref name="slot"/> with explicit precision and scale.</summary>
-        public static SqlParameter SetDecimalParam(SqlCommand cmd, int slot, string name, decimal value, byte precision = 0, byte scale = 0, ParameterDirection dir = ParameterDirection.Input)
-        { SqlParameter p = SqlCommand.BindOrmPrimitiveSlot(cmd, slot, name, SqlDbType.Decimal, precision, scale, scale > 0, dir, out _); p.SetPrimitiveDecimal(value); return p; }
+        public static SqlParameter SetDecimalParam(SqlCommand cmd, int slot, string name, decimal value, byte precision = 0, byte scale = 0, ParameterDirection dir = ParameterDirection.Input, bool hasScale = false)
+        { SqlParameter p = SqlCommand.BindOrmPrimitiveSlot(cmd, slot, name, SqlDbType.Decimal, precision, scale, hasScale || scale > 0, dir, out _); p.SetPrimitiveDecimal(value); return p; }
 
         /// <summary>Binds a typed nullable <see cref="decimal"/> parameter at <paramref name="slot"/> with explicit precision and scale.</summary>
-        public static SqlParameter SetDecimalParam(SqlCommand cmd, int slot, string name, decimal? value, byte precision = 0, byte scale = 0, ParameterDirection dir = ParameterDirection.Input)
-            => SqlCommand.BindOrmDecimalParam(cmd, slot, name, value.HasValue ? value.Value : DBNull.Value, precision, scale, dir);
+        public static SqlParameter SetDecimalParam(SqlCommand cmd, int slot, string name, decimal? value, byte precision = 0, byte scale = 0, ParameterDirection dir = ParameterDirection.Input, bool hasScale = false)
+            => SqlCommand.BindOrmDecimalParam(cmd, slot, name, value.HasValue ? value.Value : DBNull.Value, precision, scale, dir, hasScale);
 
         /// <summary>Binds a typed <see cref="string"/> parameter at <paramref name="slot"/> with plan-cache-friendly sizing.</summary>
         public static SqlParameter SetParam(SqlCommand cmd, int slot, string name, string? value, int size = -1, SqlDbType dbType = SqlDbType.NVarChar, ParameterDirection dir = ParameterDirection.Input)
@@ -135,11 +135,23 @@ namespace Morion.SqlClient
                     : SqlCommand.BindOrmParam(cmd, slot, name, dbType, val, dir);
             }
 
-            int effectiveSize = size >= 0
-                ? size
-                : (dir == ParameterDirection.Input
-                    ? (dbType is SqlDbType.VarChar or SqlDbType.Char ? (value is { Length: > 8000 } ? -1 : 8000) : (value is { Length: > 4000 } ? -1 : 4000))
-                    : -1);
+            int effectiveSize;
+            if (size >= 0)
+            {
+                effectiveSize = size;
+            }
+            else if (dbType == SqlDbType.NVarChar)
+            {
+                effectiveSize = dir == ParameterDirection.Input ? (value is { Length: > 4000 } ? -1 : 4000) : -1;
+            }
+            else if (dbType == SqlDbType.VarChar)
+            {
+                effectiveSize = dir == ParameterDirection.Input ? (value is { Length: > 8000 } ? -1 : 8000) : -1;
+            }
+            else
+            {
+                effectiveSize = 0;
+            }
             return SqlCommand.BindOrmParam(cmd, slot, name, dbType, val, effectiveSize, dir);
         }
 
@@ -160,20 +172,20 @@ namespace Morion.SqlClient
             => value.HasValue ? SetParam(cmd, slot, name, value.Value, dir) : SqlCommand.BindOrmParam(cmd, slot, name, SqlDbType.UniqueIdentifier, DBNull.Value, dir);
 
         /// <summary>Binds a typed <see cref="DateTime"/> parameter mapped to <see cref="SqlDbType.DateTime2"/> at <paramref name="slot"/>.</summary>
-        public static SqlParameter SetParam(SqlCommand cmd, int slot, string name, DateTime value, ParameterDirection dir = ParameterDirection.Input)
-        { SqlParameter p = SqlCommand.BindOrmPrimitiveSlot(cmd, slot, name, SqlDbType.DateTime2, 0, 0, false, dir, out _); p.SetPrimitiveDateTime(value); return p; }
+        public static SqlParameter SetParam(SqlCommand cmd, int slot, string name, DateTime value, ParameterDirection dir = ParameterDirection.Input, byte scale = 0, bool hasScale = false)
+        { SqlParameter p = SqlCommand.BindOrmPrimitiveSlot(cmd, slot, name, SqlDbType.DateTime2, 0, scale, hasScale || scale > 0, dir, out _); p.SetPrimitiveDateTime(value); return p; }
 
         /// <summary>Binds a typed nullable <see cref="DateTime"/> parameter mapped to <see cref="SqlDbType.DateTime2"/> at <paramref name="slot"/>.</summary>
-        public static SqlParameter SetParam(SqlCommand cmd, int slot, string name, DateTime? value, ParameterDirection dir = ParameterDirection.Input)
-            => value.HasValue ? SetParam(cmd, slot, name, value.Value, dir) : SqlCommand.BindOrmParam(cmd, slot, name, SqlDbType.DateTime2, DBNull.Value, dir);
+        public static SqlParameter SetParam(SqlCommand cmd, int slot, string name, DateTime? value, ParameterDirection dir = ParameterDirection.Input, byte scale = 0, bool hasScale = false)
+            => value.HasValue ? SetParam(cmd, slot, name, value.Value, dir, scale, hasScale) : SqlCommand.BindOrmTypedParam(cmd, slot, name, SqlDbType.DateTime2, DBNull.Value, -1, 0, scale, dir, null, hasScale);
 
         /// <summary>Binds a typed <see cref="DateTimeOffset"/> parameter at <paramref name="slot"/>.</summary>
-        public static SqlParameter SetParam(SqlCommand cmd, int slot, string name, DateTimeOffset value, ParameterDirection dir = ParameterDirection.Input)
-        { SqlParameter p = SqlCommand.BindOrmPrimitiveSlot(cmd, slot, name, SqlDbType.DateTimeOffset, 0, 0, false, dir, out _); p.SetPrimitiveDateTimeOffset(value); return p; }
+        public static SqlParameter SetParam(SqlCommand cmd, int slot, string name, DateTimeOffset value, ParameterDirection dir = ParameterDirection.Input, byte scale = 0, bool hasScale = false)
+        { SqlParameter p = SqlCommand.BindOrmPrimitiveSlot(cmd, slot, name, SqlDbType.DateTimeOffset, 0, scale, hasScale || scale > 0, dir, out _); p.SetPrimitiveDateTimeOffset(value); return p; }
 
         /// <summary>Binds a typed nullable <see cref="DateTimeOffset"/> parameter at <paramref name="slot"/>.</summary>
-        public static SqlParameter SetParam(SqlCommand cmd, int slot, string name, DateTimeOffset? value, ParameterDirection dir = ParameterDirection.Input)
-            => value.HasValue ? SetParam(cmd, slot, name, value.Value, dir) : SqlCommand.BindOrmParam(cmd, slot, name, SqlDbType.DateTimeOffset, DBNull.Value, dir);
+        public static SqlParameter SetParam(SqlCommand cmd, int slot, string name, DateTimeOffset? value, ParameterDirection dir = ParameterDirection.Input, byte scale = 0, bool hasScale = false)
+            => value.HasValue ? SetParam(cmd, slot, name, value.Value, dir, scale, hasScale) : SqlCommand.BindOrmTypedParam(cmd, slot, name, SqlDbType.DateTimeOffset, DBNull.Value, -1, 0, scale, dir, null, hasScale);
 
         /// <summary>Binds a typed <see cref="DateOnly"/> parameter mapped to <see cref="SqlDbType.Date"/> at <paramref name="slot"/>.</summary>
         public static SqlParameter SetParam(SqlCommand cmd, int slot, string name, DateOnly value, ParameterDirection dir = ParameterDirection.Input)
@@ -184,20 +196,20 @@ namespace Morion.SqlClient
             => value.HasValue ? SetParam(cmd, slot, name, value.Value, dir) : SqlCommand.BindOrmParam(cmd, slot, name, SqlDbType.Date, DBNull.Value, dir);
 
         /// <summary>Binds a typed <see cref="TimeOnly"/> parameter mapped to <see cref="SqlDbType.Time"/> at <paramref name="slot"/>.</summary>
-        public static SqlParameter SetParam(SqlCommand cmd, int slot, string name, TimeOnly value, ParameterDirection dir = ParameterDirection.Input)
-        { SqlParameter p = SqlCommand.BindOrmPrimitiveSlot(cmd, slot, name, SqlDbType.Time, 0, 0, false, dir, out _); p.SetPrimitiveTimeOnly(value); return p; }
+        public static SqlParameter SetParam(SqlCommand cmd, int slot, string name, TimeOnly value, ParameterDirection dir = ParameterDirection.Input, byte scale = 0, bool hasScale = false)
+        { SqlParameter p = SqlCommand.BindOrmPrimitiveSlot(cmd, slot, name, SqlDbType.Time, 0, scale, hasScale || scale > 0, dir, out _); p.SetPrimitiveTimeOnly(value); return p; }
 
         /// <summary>Binds a typed nullable <see cref="TimeOnly"/> parameter mapped to <see cref="SqlDbType.Time"/> at <paramref name="slot"/>.</summary>
-        public static SqlParameter SetParam(SqlCommand cmd, int slot, string name, TimeOnly? value, ParameterDirection dir = ParameterDirection.Input)
-            => value.HasValue ? SetParam(cmd, slot, name, value.Value, dir) : SqlCommand.BindOrmParam(cmd, slot, name, SqlDbType.Time, DBNull.Value, dir);
+        public static SqlParameter SetParam(SqlCommand cmd, int slot, string name, TimeOnly? value, ParameterDirection dir = ParameterDirection.Input, byte scale = 0, bool hasScale = false)
+            => value.HasValue ? SetParam(cmd, slot, name, value.Value, dir, scale, hasScale) : SqlCommand.BindOrmTypedParam(cmd, slot, name, SqlDbType.Time, DBNull.Value, -1, 0, scale, dir, null, hasScale);
 
         /// <summary>Binds a typed <see cref="TimeSpan"/> parameter mapped to <see cref="SqlDbType.Time"/> at <paramref name="slot"/>.</summary>
-        public static SqlParameter SetParam(SqlCommand cmd, int slot, string name, TimeSpan value, ParameterDirection dir = ParameterDirection.Input)
-        { SqlParameter p = SqlCommand.BindOrmPrimitiveSlot(cmd, slot, name, SqlDbType.Time, 0, 0, false, dir, out _); p.SetPrimitiveTimeSpan(value); return p; }
+        public static SqlParameter SetParam(SqlCommand cmd, int slot, string name, TimeSpan value, ParameterDirection dir = ParameterDirection.Input, byte scale = 0, bool hasScale = false)
+        { SqlParameter p = SqlCommand.BindOrmPrimitiveSlot(cmd, slot, name, SqlDbType.Time, 0, scale, hasScale || scale > 0, dir, out _); p.SetPrimitiveTimeSpan(value); return p; }
 
         /// <summary>Binds a typed nullable <see cref="TimeSpan"/> parameter mapped to <see cref="SqlDbType.Time"/> at <paramref name="slot"/>.</summary>
-        public static SqlParameter SetParam(SqlCommand cmd, int slot, string name, TimeSpan? value, ParameterDirection dir = ParameterDirection.Input)
-            => value.HasValue ? SetParam(cmd, slot, name, value.Value, dir) : SqlCommand.BindOrmParam(cmd, slot, name, SqlDbType.Time, DBNull.Value, dir);
+        public static SqlParameter SetParam(SqlCommand cmd, int slot, string name, TimeSpan? value, ParameterDirection dir = ParameterDirection.Input, byte scale = 0, bool hasScale = false)
+            => value.HasValue ? SetParam(cmd, slot, name, value.Value, dir, scale, hasScale) : SqlCommand.BindOrmTypedParam(cmd, slot, name, SqlDbType.Time, DBNull.Value, -1, 0, scale, dir, null, hasScale);
 
         /// <summary>Binds a typed <see cref="byte"/>[] parameter mapped to <see cref="SqlDbType.VarBinary"/> at <paramref name="slot"/>.</summary>
         public static SqlParameter SetParam(SqlCommand cmd, int slot, string name, byte[]? value, int size = -1, ParameterDirection dir = ParameterDirection.Input)
@@ -248,21 +260,22 @@ namespace Morion.SqlClient
             byte precision = 0,
             byte scale = 0,
             ParameterDirection dir = ParameterDirection.Input,
-            string? typeName = null)
+            string? typeName = null,
+            bool hasScale = false)
         {
             object coerced = CoerceParameterValue(value, dbType);
             int effectiveSize = size;
             if (effectiveSize < 0 && dbType != SqlDbTypeExtensions.Vector && dbType != SqlDbType.Structured && dbType != SqlDbType.Udt)
             {
-                if (dir == ParameterDirection.Input && coerced is string s && dbType is SqlDbType.NVarChar or SqlDbType.NChar)
+                if (dir == ParameterDirection.Input && coerced is string s && dbType == SqlDbType.NVarChar)
                 {
                     effectiveSize = s.Length > 4000 ? -1 : 4000;
                 }
-                else if (dir == ParameterDirection.Input && coerced is string s2 && dbType is SqlDbType.VarChar or SqlDbType.Char)
+                else if (dir == ParameterDirection.Input && coerced is string s2 && dbType == SqlDbType.VarChar)
                 {
                     effectiveSize = s2.Length > 8000 ? -1 : 8000;
                 }
-                else if (dir == ParameterDirection.Input && coerced is byte[] b && dbType is SqlDbType.VarBinary or SqlDbType.Binary)
+                else if (dir == ParameterDirection.Input && coerced is byte[] b && dbType == SqlDbType.VarBinary)
                 {
                     effectiveSize = b.Length > 8000 ? -1 : 8000;
                 }
@@ -272,35 +285,35 @@ namespace Morion.SqlClient
                 }
             }
 
-            return SqlCommand.BindOrmTypedParam(cmd, slot, name, dbType, coerced, effectiveSize, precision, scale, dir, typeName);
+            return SqlCommand.BindOrmTypedParam(cmd, slot, name, dbType, coerced, effectiveSize, precision, scale, dir, typeName, hasScale);
         }
 
         /// <summary>Expands an <c>IN @Param</c> placeholder into indexed pooled <see cref="int"/> parameter slots starting at <paramref name="slot"/>.</summary>
         public static void ExpandInClause(SqlCommand cmd, ref int slot, string paramName, IEnumerable<int>? values)
-            => ExpandInClauseCore(cmd, ref slot, paramName, values, static (SqlCommand c, ref int s, string n, int v) => SetParam(c, s++, n, v));
+            => ExpandInClauseCore(cmd, ref slot, paramName, values, static (SqlCommand c, ref int s, string n, int v) => SetParam(c, s++, n, v), isSlotBased: true);
 
         /// <summary>Expands an <c>IN @Param</c> placeholder into indexed pooled <see cref="long"/> parameter slots starting at <paramref name="slot"/>.</summary>
         public static void ExpandInClause(SqlCommand cmd, ref int slot, string paramName, IEnumerable<long>? values)
-            => ExpandInClauseCore(cmd, ref slot, paramName, values, static (SqlCommand c, ref int s, string n, long v) => SetParam(c, s++, n, v));
+            => ExpandInClauseCore(cmd, ref slot, paramName, values, static (SqlCommand c, ref int s, string n, long v) => SetParam(c, s++, n, v), isSlotBased: true);
 
         /// <summary>Expands an <c>IN @Param</c> placeholder into indexed pooled <see cref="short"/> parameter slots starting at <paramref name="slot"/>.</summary>
         public static void ExpandInClause(SqlCommand cmd, ref int slot, string paramName, IEnumerable<short>? values)
-            => ExpandInClauseCore(cmd, ref slot, paramName, values, static (SqlCommand c, ref int s, string n, short v) => SetParam(c, s++, n, v));
+            => ExpandInClauseCore(cmd, ref slot, paramName, values, static (SqlCommand c, ref int s, string n, short v) => SetParam(c, s++, n, v), isSlotBased: true);
 
         /// <summary>Expands an <c>IN @Param</c> placeholder into indexed pooled <see cref="byte"/> parameter slots starting at <paramref name="slot"/>.</summary>
         public static void ExpandInClause(SqlCommand cmd, ref int slot, string paramName, IEnumerable<byte>? values)
-            => ExpandInClauseCore(cmd, ref slot, paramName, values, static (SqlCommand c, ref int s, string n, byte v) => SetParam(c, s++, n, v));
+            => ExpandInClauseCore(cmd, ref slot, paramName, values, static (SqlCommand c, ref int s, string n, byte v) => SetParam(c, s++, n, v), isSlotBased: true);
 
         /// <summary>Expands an <c>IN @Param</c> placeholder into indexed pooled <see cref="string"/> parameter slots starting at <paramref name="slot"/>.</summary>
         public static void ExpandInClause(SqlCommand cmd, ref int slot, string paramName, IEnumerable<string?>? values)
-            => ExpandInClauseCore(cmd, ref slot, paramName, values, static (SqlCommand c, ref int s, string n, string? v) => SetParam(c, s++, n, v));
+            => ExpandInClauseCore(cmd, ref slot, paramName, values, static (SqlCommand c, ref int s, string n, string? v) => SetParam(c, s++, n, v), isSlotBased: true);
 
         /// <summary>Expands an <c>IN @Param</c> placeholder into indexed pooled <see cref="Guid"/> parameter slots starting at <paramref name="slot"/>.</summary>
         public static void ExpandInClause(SqlCommand cmd, ref int slot, string paramName, IEnumerable<Guid>? values)
-            => ExpandInClauseCore(cmd, ref slot, paramName, values, static (SqlCommand c, ref int s, string n, Guid v) => SetParam(c, s++, n, v));
+            => ExpandInClauseCore(cmd, ref slot, paramName, values, static (SqlCommand c, ref int s, string n, Guid v) => SetParam(c, s++, n, v), isSlotBased: true);
 
         /// <summary>Expands an <c>IN @Param</c> placeholder into indexed pooled <see cref="decimal"/> parameter slots starting at <paramref name="slot"/>.</summary>
         public static void ExpandInClause(SqlCommand cmd, ref int slot, string paramName, IEnumerable<decimal>? values)
-            => ExpandInClauseCore(cmd, ref slot, paramName, values, static (SqlCommand c, ref int s, string n, decimal v) => SetParam(c, s++, n, v));
+            => ExpandInClauseCore(cmd, ref slot, paramName, values, static (SqlCommand c, ref int s, string n, decimal v) => SetParam(c, s++, n, v), isSlotBased: true);
     }
 }

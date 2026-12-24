@@ -69,6 +69,10 @@ namespace Microsoft.Data.SqlClient
                                     {
                                         await vt.ConfigureAwait(false);
                                     }
+                                    else
+                                    {
+                                        _ = vt.GetAwaiter().GetResult();
+                                    }
                                 }
                                 else
                                 {
@@ -99,6 +103,10 @@ namespace Microsoft.Data.SqlClient
                             {
                                 await bp.ConfigureAwait(false);
                             }
+                            else
+                            {
+                                _ = bp.GetAwaiter().GetResult();
+                            }
                         }
 
                         CheckAndRaiseNotification();
@@ -125,6 +133,10 @@ namespace Microsoft.Data.SqlClient
                     if (!doneVt.IsCompletedSuccessfully)
                     {
                         await doneVt.ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        _ = doneVt.GetAwaiter().GetResult();
                     }
 
                     RunParser();

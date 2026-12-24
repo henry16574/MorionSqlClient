@@ -465,7 +465,8 @@ where T : unmanaged
                     {
                         var args = ((TdsParserStateObject StateObj, byte[] Bytes))s!;
                         t.GetAwaiter().GetResult();
-                        return args.StateObj.WriteByteArray(args.Bytes, args.Bytes.Length - TdsEnums.VECTOR_HEADER_SIZE, TdsEnums.VECTOR_HEADER_SIZE, canAccumulate: false);
+                        return args.StateObj.WriteByteArray(args.Bytes, args.Bytes.Length - TdsEnums.VECTOR_HEADER_SIZE, TdsEnums.VECTOR_HEADER_SIZE, canAccumulate: false)
+                            ?? Task.CompletedTask;
                     },
                     (stateObj, fallback),
                     System.Threading.CancellationToken.None,

@@ -117,6 +117,7 @@ namespace Microsoft.Data.SqlClient.Parser
 
             bool hadAsyncWrites = _asyncWrite;
             bool hadSyncOverAsync = stateObj._syncOverAsync;
+            CancellationTokenRegistration cancelRegistration = default;
             try
             {
                 _asyncWrite = true;
@@ -125,6 +126,29 @@ namespace Microsoft.Data.SqlClient.Parser
                 if (!isDelegateControlRequest)
                 {
                     _connHandler.CheckEnlistedTransactionBinding();
+                }
+
+                if (cancellationToken.CanBeCanceled)
+                {
+                    cancelRegistration = cancellationToken.UnsafeRegister(
+                        static s =>
+                        {
+                            var so = (TdsParserStateObject)s;
+                            try
+                            {
+                                lock (so.SyncLock)
+                                {
+                                    if (so.Parser?.State == TdsParserState.OpenLoggedIn)
+                                    {
+                                        so.SendAttention(mustTakeWriteLock: true, asyncClose: false);
+                                    }
+                                }
+                            }
+                            catch (Exception ex) when (ADP.IsCatchableExceptionType(ex))
+                            {
+                            }
+                        },
+                        stateObj);
                 }
 
                 stateObj._outputMessageType = TdsEnums.MT_TRANS;
@@ -147,23 +171,40 @@ namespace Microsoft.Data.SqlClient.Parser
                 stateObj._messageStatus = 0;
                 stateObj.SniContext = SniContext.Snix_Read;
 
-                ValueTask<bool> readVt = stateObj.ReadSniValueTaskAsync();
-                if (!readVt.IsCompletedSuccessfully)
+                while (true)
                 {
-                    await readVt.ConfigureAwait(false);
-                }
-                else
-                {
-                    readVt.GetAwaiter().GetResult();
+                    ValueTask<bool> readVt = stateObj.ReadSniValueTaskAsync();
+                    if (!readVt.IsCompletedSuccessfully)
+                    {
+                        await readVt.ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        readVt.GetAwaiter().GetResult();
+                    }
+
+                    stateObj.ClearReadCompletion();
+                    stateObj.CheckThrowSNIException();
+
+                    // Claim thread-local parser lock flag strictly around synchronous token parsing (never across an await).
+                    _connHandler.ThreadHasParserLockForClose = true;
+                    TdsOperationStatus runStatus;
+                    try
+                    {
+                        runStatus = TryRun(RunBehavior.UntilDone, null, null, null, stateObj, out _);
+                    }
+                    finally
+                    {
+                        _connHandler.ThreadHasParserLockForClose = false;
+                    }
+
+                    if (runStatus == TdsOperationStatus.Done)
+                    {
+                        break;
+                    }
                 }
 
-                // Resume point: no more awaits from here on, so claiming thread-local parser lock flag is safe.
-                stateObj.ClearReadCompletion();
-                _connHandler.ThreadHasParserLockForClose = true;
-                stateObj._syncOverAsync = true;
-                stateObj.CheckThrowSNIException();
-
-                Run(RunBehavior.UntilDone, null, null, null, stateObj);
+                cancellationToken.ThrowIfCancellationRequested();
 
                 if ((request == TdsEnums.TransactionManagerRequestType.Begin || request == TdsEnums.TransactionManagerRequestType.Propagate) &&
                     (transaction == null || transaction.TransactionId != _retainedTransactionId))
@@ -180,6 +221,7 @@ namespace Microsoft.Data.SqlClient.Parser
             }
             finally
             {
+                cancelRegistration.Dispose();
                 _pendingTransaction = null;
                 _asyncWrite = hadAsyncWrites;
                 stateObj._syncOverAsync = hadSyncOverAsync;

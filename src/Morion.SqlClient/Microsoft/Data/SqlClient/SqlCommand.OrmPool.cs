@@ -91,18 +91,18 @@ namespace Microsoft.Data.SqlClient
             BindOrmParamCore(cmd, slotIndex, name, dbType, value, size: size, precision: 0, scale: 0, hasScale: false, direction, typeName: null, isUdt: false);
 
         internal static SqlParameter BindOrmDecimalParam(
-            SqlCommand cmd, int slotIndex, string name, object? value, byte precision = 0, byte scale = 0, ParameterDirection direction = ParameterDirection.Input) =>
-            BindOrmParamCore(cmd, slotIndex, name, SqlDbType.Decimal, value, size: 0, precision: precision, scale: scale, hasScale: scale > 0, direction, typeName: null, isUdt: false);
+            SqlCommand cmd, int slotIndex, string name, object? value, byte precision = 0, byte scale = 0, ParameterDirection direction = ParameterDirection.Input, bool hasScale = false) =>
+            BindOrmParamCore(cmd, slotIndex, name, SqlDbType.Decimal, value, size: 0, precision: precision, scale: scale, hasScale: hasScale || scale > 0, direction, typeName: null, isUdt: false);
 
         internal static SqlParameter BindOrmTypedParam(
-            SqlCommand cmd, int slotIndex, string name, SqlDbType dbType, object? value, int size = -1, byte precision = 0, byte scale = 0, ParameterDirection direction = ParameterDirection.Input, string? typeName = null)
+            SqlCommand cmd, int slotIndex, string name, SqlDbType dbType, object? value, int size = -1, byte precision = 0, byte scale = 0, ParameterDirection direction = ParameterDirection.Input, string? typeName = null, bool hasScale = false)
         {
             int effectiveSize = size >= 0
                 ? size
-                : (size == -1 && dbType is SqlDbType.NVarChar or SqlDbType.VarChar or SqlDbType.NChar or SqlDbType.Char or SqlDbType.VarBinary or SqlDbType.Binary ? -1 : 0);
+                : (size == -1 && dbType is SqlDbType.NVarChar or SqlDbType.VarChar or SqlDbType.VarBinary ? -1 : 0);
             bool isUdt = dbType == SqlDbType.Udt;
             string? resolvedTypeName = string.IsNullOrEmpty(typeName) ? null : typeName;
-            return BindOrmParamCore(cmd, slotIndex, name, dbType, value, effectiveSize, precision, scale, hasScale: scale > 0, direction, resolvedTypeName, isUdt);
+            return BindOrmParamCore(cmd, slotIndex, name, dbType, value, effectiveSize, precision, scale, hasScale: hasScale || scale > 0, direction, resolvedTypeName, isUdt);
         }
 
         internal static SqlParameter BindOrmDynamicSlot(
@@ -373,8 +373,30 @@ namespace Microsoft.Data.SqlClient
             }
         }
 
+        private const int MaxSingleFixedParamListCacheEntries = 256;
+        private const int MaxHomogeneousIndexedParamListCacheEntries = 128;
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<(string Name, SqlDbType DbType), string> s_singleFixedParamListCache = new();
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<(string FirstName, SqlDbType DbType, int Count), string> s_homogeneousIndexedParamListCache = new();
+        private static int s_singleFixedParamListCacheCount;
+        private static int s_homogeneousIndexedParamListCacheCount;
+
+        private static void TryCacheSingleFixedParamList((string Name, SqlDbType DbType) key, string builtParamList)
+        {
+            if (System.Threading.Volatile.Read(ref s_singleFixedParamListCacheCount) < MaxSingleFixedParamListCacheEntries &&
+                s_singleFixedParamListCache.TryAdd(key, builtParamList))
+            {
+                System.Threading.Interlocked.Increment(ref s_singleFixedParamListCacheCount);
+            }
+        }
+
+        private static void TryCacheHomogeneousIndexedParamList((string FirstName, SqlDbType DbType, int Count) key, string builtParamList)
+        {
+            if (System.Threading.Volatile.Read(ref s_homogeneousIndexedParamListCacheCount) < MaxHomogeneousIndexedParamListCacheEntries &&
+                s_homogeneousIndexedParamListCache.TryAdd(key, builtParamList))
+            {
+                System.Threading.Interlocked.Increment(ref s_homogeneousIndexedParamListCacheCount);
+            }
+        }
 
         private static bool IsFixedCacheableDbType(SqlDbType dbType) =>
             dbType is SqlDbType.Int or SqlDbType.BigInt or SqlDbType.SmallInt or SqlDbType.TinyInt

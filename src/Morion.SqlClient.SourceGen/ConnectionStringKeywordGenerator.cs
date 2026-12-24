@@ -30,6 +30,8 @@ public sealed class ConnectionStringKeywordGenerator : IIncrementalGenerator
         ["Database"] = "InitialCatalog",
         ["TrustedConnection"] = "IntegratedSecurity",
         ["ConnectionLifetime"] = "LoadBalanceTimeout",
+        ["Net"] = "NetworkLibrary",
+        ["Network"] = "NetworkLibrary",
         ["Pwd"] = "Password",
         ["Uid"] = "UserId",
         ["User"] = "UserId",

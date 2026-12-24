@@ -74,6 +74,14 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     SniCommon.ReportSNIError(SniProviders.SMUX_PROV, SniCommon.InternalExceptionError, e);
                 }
                 DrainReceivedPackets();
+                lock (_receiveQueueLock)
+                {
+                    try { _packetEvent?.Set(); } catch (ObjectDisposedException) { }
+                }
+                lock (_sessionLock)
+                {
+                    try { _ackEvent?.Set(); } catch (ObjectDisposedException) { }
+                }
             }
         }
 
@@ -101,6 +109,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 }
                 if (packetEv is not null)
                 {
+                    try { packetEv.Set(); } catch (ObjectDisposedException) { }
                     try { packetEv.Dispose(); } catch (ObjectDisposedException) { }
                 }
 
@@ -112,6 +121,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 }
                 if (ackEv is not null)
                 {
+                    try { ackEv.Set(); } catch (ObjectDisposedException) { }
                     try { ackEv.Dispose(); } catch (ObjectDisposedException) { }
                 }
             }
@@ -127,9 +137,13 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             _callbackObject = callbackObject;
             _handleSendCompleteCallback = HandleSendComplete;
             _returnControlPacketCallback = ReturnControlPacketCallback;
+            _status = TdsEnums.SNI_SUCCESS;
+        }
+
+        internal void SendSynPacket()
+        {
             SendControlPacket(SniSmuxFlags.SMUX_SYN);
             SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsHandle), EventType.INFO, "MARS Session Id {0}, Sent SMUX_SYN packet to start a new session, session Id {1}", args0: ConnectionId, args1: _sessionId);
-            _status = TdsEnums.SNI_SUCCESS;
         }
 
         private void SendControlPacket(SniSmuxFlags flags)
@@ -193,6 +207,10 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     ManualResetEventSlim ackEv;
                     lock (_sessionLock)
                     {
+                        if (Volatile.Read(ref _disposed) != 0)
+                        {
+                            return SniCommon.ReportSNIError(SniProviders.SMUX_PROV, 0, SniCommon.ConnNotUsableError, Strings.SNI_ERROR_19);
+                        }
                         if (_sequenceNumber < _sendHighwater)
                         {
                             break;
@@ -201,11 +219,22 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     }
 
                     SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsHandle), EventType.INFO, "MARS Session Id {0}, _sequenceNumber {1}, _sendHighwater {2}, Waiting for Acknowledgment event.", args0: ConnectionId, args1: _sequenceNumber, args2: _sendHighwater);
-                    ackEv.Wait();
+                    try
+                    {
+                        ackEv.Wait();
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                        return SniCommon.ReportSNIError(SniProviders.SMUX_PROV, 0, SniCommon.ConnNotUsableError, Strings.SNI_ERROR_19);
+                    }
 
                     lock (_sessionLock)
                     {
-                        _ackEvent?.Reset();
+                        if (Volatile.Read(ref _disposed) != 0)
+                        {
+                            return SniCommon.ReportSNIError(SniProviders.SMUX_PROV, 0, SniCommon.ConnNotUsableError, Strings.SNI_ERROR_19);
+                        }
+                        try { _ackEvent?.Reset(); } catch (ObjectDisposedException) { }
                     }
                 }
 
@@ -539,7 +568,24 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                         return result;
                     }
 
-                    if (packetEv is null || !packetEv.Wait(timeoutInMilliseconds))
+                    if (packetEv is null)
+                    {
+                        SniLoadHandle.LastError = new SniError(SniProviders.SMUX_PROV, 0, SniCommon.ConnNotUsableError, Strings.SNI_ERROR_19);
+                        return TdsEnums.SNI_ERROR;
+                    }
+
+                    bool signaled;
+                    try
+                    {
+                        signaled = packetEv.Wait(timeoutInMilliseconds);
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                        SniLoadHandle.LastError = new SniError(SniProviders.SMUX_PROV, 0, SniCommon.ConnNotUsableError, Strings.SNI_ERROR_19);
+                        return TdsEnums.SNI_ERROR;
+                    }
+
+                    if (!signaled)
                     {
                         SniLoadHandle.LastError = new SniError(SniProviders.SMUX_PROV, 0, SniCommon.ConnTimeoutError, Strings.SNI_ERROR_11);
                         return TdsEnums.SNI_WAIT_TIMEOUT;

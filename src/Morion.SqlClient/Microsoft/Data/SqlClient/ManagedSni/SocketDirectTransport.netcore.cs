@@ -35,6 +35,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         private ISniDirectCallback? _readCallback;
 
         private bool _writeActive;
+        private ManualResetEventSlim? _writeIdleEvent;
         private byte[]? _writeBuffer;
         private int _writeOffset;
         private int _writeLength;
@@ -59,6 +60,11 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 return;
             }
 
+            SyncResetReceiveTimeout();
+        }
+
+        internal void SyncResetReceiveTimeout()
+        {
             try
             {
                 _socket.ReceiveTimeout = Timeout.Infinite;
@@ -139,6 +145,24 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 return TdsEnums.SNI_ERROR;
             }
 
+            // Serialize synchronous sends with any in-flight SendAsyncDirect so TCP byte streams never interleave.
+            while (true)
+            {
+                ManualResetEventSlim idleEv;
+                lock (_writeLock)
+                {
+                    if (!_writeActive)
+                    {
+                        _writeActive = true;
+                        break;
+                    }
+                    idleEv = _writeIdleEvent ??= new ManualResetEventSlim(false);
+                    idleEv.Reset();
+                }
+                idleEv.Wait();
+            }
+
+            uint result;
             try
             {
                 while (!data.IsEmpty)
@@ -147,26 +171,36 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     if (sent <= 0)
                     {
                         SetConnTerminatedError();
-                        return TdsEnums.SNI_ERROR;
+                        result = TdsEnums.SNI_ERROR;
+                        goto Finish;
                     }
                     data = data.Slice(sent);
                 }
-                return TdsEnums.SNI_SUCCESS;
+                result = TdsEnums.SNI_SUCCESS;
             }
             catch (ObjectDisposedException ode)
             {
                 SniLoadHandle.LastError = new SniError(SniProviders.TCP_PROV, SniCommon.InternalExceptionError, ode);
-                return TdsEnums.SNI_ERROR;
+                result = TdsEnums.SNI_ERROR;
             }
             catch (SocketException se)
             {
                 SniLoadHandle.LastError = new SniError(SniProviders.TCP_PROV, SniCommon.InternalExceptionError, se);
-                return TdsEnums.SNI_ERROR;
+                result = TdsEnums.SNI_ERROR;
             }
-            finally
+
+        Finish:
+            if (TryDequeueWrite(out QueuedWrite next))
             {
-                ReleaseRef();
+                SniError saved = SniLoadHandle.LastError;
+                DrainQueuedWrites(next);
+                if (result != TdsEnums.SNI_SUCCESS)
+                {
+                    SniLoadHandle.LastError = saved;
+                }
             }
+            ReleaseRef();
+            return result;
         }
 
         internal uint ReceiveAsyncDirect(byte[] destination, int maxRead, ISniDirectCallback callback, out int bytesRead)
@@ -289,6 +323,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 lock (_writeLock)
                 {
                     _writeActive = false;
+                    _writeIdleEvent?.Set();
                 }
                 SetDisposedError();
                 return TdsEnums.SNI_ERROR;
@@ -463,6 +498,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     return true;
                 }
                 _writeActive = false;
+                _writeIdleEvent?.Set();
                 next = default;
                 return false;
             }
@@ -504,6 +540,8 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             {
                 _readArgs.Dispose();
                 _writeArgs.Dispose();
+                _writeIdleEvent?.Dispose();
+                _writeIdleEvent = null;
             }
         }
 

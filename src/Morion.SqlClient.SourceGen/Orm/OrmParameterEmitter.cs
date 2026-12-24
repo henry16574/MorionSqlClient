@@ -193,7 +193,7 @@ internal static class OrmParameterEmitter
 
             model = new ParamMemberModel(
                 memberSymbol.Name, cleanName, pKind, scalar.Kind, typeDisplay, nonNullFq, isNullVal, isRef, isNullRef,
-                enumUnder, udtName, null, typeName, null,
+                enumUnder, scalar.Kind == ScalarKind.Enum ? scalar : null, udtName, null, typeName, null,
                 hasDbType, dbType, hasSize, size, hasPrec, prec, hasScale, scale, hasDir, dir,
                 dir != ParamDirectionKind.Input && writableRefMember);
             return true;
@@ -220,14 +220,14 @@ internal static class OrmParameterEmitter
                 string extFq = $"global::{nsPrefix}{SourceGenHelpers.MakeSafeIdentifier(elemNamed.Name)}SqlRowSourceExtensions";
                 model = new ParamMemberModel(
                     memberSymbol.Name, cleanName, ParamPropertyKind.Tvp, ScalarKind.ByteArray, typeDisplay, nonNullFq, false, isRef, isNullRef,
-                    null, null, extFq, typeName, null, false, 0, false, 0, false, 0, false, 0, false, ParamDirectionKind.Input, false);
+                    null, null, null, extFq, typeName, null, false, 0, false, 0, false, 0, false, 0, false, ParamDirectionKind.Input, false);
                 return true;
             }
             if (TryGetInListElementFq(elem, out string? inElemFq))
             {
                 model = new ParamMemberModel(
                     memberSymbol.Name, cleanName, ParamPropertyKind.InList, ScalarKind.Int32, typeDisplay, nonNullFq, false, isRef, isNullRef,
-                    null, null, null, null, inElemFq, false, 0, false, 0, false, 0, false, 0, false, ParamDirectionKind.Input, false);
+                    null, null, null, null, null, inElemFq, false, 0, false, 0, false, 0, false, 0, false, ParamDirectionKind.Input, false);
                 return true;
             }
         }
@@ -262,7 +262,11 @@ internal static class OrmParameterEmitter
         : NeedsReadBack(pt) ? $"if ({paramVar} is not null) ReadBack_P{paramIdx!.Value}(__orm_cmd, {paramVar});"
         : string.Empty;
 
-    internal static void EmitHelpers(StringBuilder sb, List<(ParamTypeModel Model, int Index)> paramModels, HashSet<int>? unbufferedParamIndices = null)
+    internal static void EmitHelpers(
+        StringBuilder sb,
+        List<(ParamTypeModel Model, int Index)> paramModels,
+        HashSet<int>? unbufferedParamIndices = null,
+        Dictionary<string, string>? enumHelpers = null)
     {
         if (paramModels.Any(static p => p.Model.Kind == ParamBindingKind.AnonymousType))
         {
@@ -278,7 +282,7 @@ internal static class OrmParameterEmitter
                 sb.AppendLine();
                 EmitUnbufBindWrapper(sb, model, idx);
             }
-            if (NeedsReadBack(model)) { sb.AppendLine(); EmitReadBackMethod(sb, model, idx); }
+            if (NeedsReadBack(model)) { sb.AppendLine(); EmitReadBackMethod(sb, model, idx, enumHelpers); }
         }
     }
 
@@ -343,7 +347,8 @@ internal static class OrmParameterEmitter
                     break;
                 case ParamPropertyKind.TypedExplicit:
                     string tnLit = m.TvpTypeName is not null ? SourceGenHelpers.EscapeStringLiteral(m.TvpTypeName) : "null";
-                    sb.AppendLine($"            global::Morion.SqlClient.SqlOrmRuntime.SetTypedParam(cmd, __orm_slot++, {pNameLit}, {BuildBoxedTypedExpr(m, acc)}, (global::System.Data.SqlDbType){m.ExplicitDbType}, {(m.HasExplicitSize ? m.ExplicitSize : -1)}, (byte){(m.HasExplicitPrecision ? m.ExplicitPrecision : (byte)0)}, (byte){(m.HasExplicitScale ? m.ExplicitScale : (byte)0)}, (global::System.Data.ParameterDirection){(int)m.Direction}, {tnLit});");
+                    string hasScaleArg = m.HasExplicitScale ? ", hasScale: true" : "";
+                    sb.AppendLine($"            global::Morion.SqlClient.SqlOrmRuntime.SetTypedParam(cmd, __orm_slot++, {pNameLit}, {BuildBoxedTypedExpr(m, acc)}, (global::System.Data.SqlDbType){m.ExplicitDbType}, {(m.HasExplicitSize ? m.ExplicitSize : -1)}, (byte){(m.HasExplicitPrecision ? m.ExplicitPrecision : (byte)0)}, (byte){(m.HasExplicitScale ? m.ExplicitScale : (byte)0)}, (global::System.Data.ParameterDirection){(int)m.Direction}, {tnLit}{hasScaleArg});");
                     break;
                 default:
                     EmitSetParamCall(sb, pNameLit, BuildAddParamValueExpr(m, acc), m);
@@ -356,7 +361,21 @@ internal static class OrmParameterEmitter
 
     private static string BuildBoxedTypedExpr(ParamMemberModel m, string acc)
     {
-        if (m.ScalarKind != ScalarKind.Enum) return $"(object?){acc}";
+        if (m.ScalarKind != ScalarKind.Enum)
+        {
+            string? cast = m.ScalarKind switch
+            {
+                ScalarKind.SByte => "short",
+                ScalarKind.UInt16 => "int",
+                ScalarKind.UInt32 => "long",
+                ScalarKind.UInt64 => "decimal",
+                _ => null
+            };
+            if (cast is null) return $"(object?){acc}";
+            return m.IsNullableValueType
+                ? $"({acc}.HasValue ? (object)(({cast}){acc}.Value) : null)"
+                : $"(object)(({cast}){acc})";
+        }
         if (m.ExplicitDbType is 3 or 10 or 11 or 12 or 18 or 22)
             return m.IsNullableValueType ? $"(object?)({acc}.HasValue ? {acc}.Value.ToString() : null)" : $"(object?){acc}.ToString()";
         return m.IsNullableValueType
@@ -383,14 +402,14 @@ internal static class OrmParameterEmitter
             args.Append($", size: {m.ExplicitSize}");
         if (m.HasExplicitPrecision && m.ScalarKind == ScalarKind.Decimal)
             args.Append($", precision: (byte){m.ExplicitPrecision}");
-        if (m.HasExplicitScale && m.ScalarKind == ScalarKind.Decimal)
-            args.Append($", scale: (byte){m.ExplicitScale}");
+        if (m.HasExplicitScale && m.ScalarKind is ScalarKind.Decimal or ScalarKind.DateTime or ScalarKind.DateTimeOffset or ScalarKind.TimeOnly or ScalarKind.TimeSpan)
+            args.Append($", scale: (byte){m.ExplicitScale}, hasScale: true");
         if (m.HasExplicitDirection)
             args.Append($", dir: (global::System.Data.ParameterDirection){(int)m.Direction}");
         sb.AppendLine($"            global::Morion.SqlClient.SqlOrmRuntime.SetParam(cmd, __orm_slot++, {pNameLit}, {valExpr}{args});");
     }
 
-    private static void EmitReadBackMethod(StringBuilder sb, ParamTypeModel model, int idx)
+    private static void EmitReadBackMethod(StringBuilder sb, ParamTypeModel model, int idx, Dictionary<string, string>? enumHelpers)
     {
         sb.AppendLine($"        private static void ReadBack_P{idx}(global::Microsoft.Data.SqlClient.SqlCommand cmd, object? param)");
         sb.AppendLine("        {");
@@ -405,11 +424,19 @@ internal static class OrmParameterEmitter
             sb.AppendLine("            {");
             if (m.ScalarKind == ScalarKind.Enum)
             {
-                string convUnder = m.EnumUnderlyingNonNullFq == "decimal" ? "ulong" : "long";
                 sb.AppendLine($"                object? __raw = cmd.Parameters[{pNameLit}].Value;");
-                sb.AppendLine(m.IsNullableValueType
-                    ? $"                {target} = (__raw is null || __raw is global::System.DBNull) ? null : ({m.NonNullTypeFq})global::Morion.SqlClient.SqlOrmRuntime.ConvertScalar<{convUnder}>(__raw);"
-                    : $"                if (__raw is not null && __raw is not global::System.DBNull) {target} = ({m.NonNullTypeFq})global::Morion.SqlClient.SqlOrmRuntime.ConvertScalar<{convUnder}>(__raw);");
+                if (enumHelpers is not null && enumHelpers.TryGetValue(m.NonNullTypeFq, out string? helperName))
+                {
+                    sb.AppendLine(m.IsNullableValueType
+                        ? $"                {target} = (__raw is null || __raw is global::System.DBNull) ? null : ConvertScalar_{helperName}(__raw);"
+                        : $"                if (__raw is not null && __raw is not global::System.DBNull) {target} = ConvertScalar_{helperName}(__raw);");
+                }
+                else
+                {
+                    sb.AppendLine(m.IsNullableValueType
+                        ? $"                {target} = global::Morion.SqlClient.SqlOrmRuntime.ConvertScalar<{m.TypeDisplayFq}>(__raw);"
+                        : $"                if (__raw is not null && __raw is not global::System.DBNull) {target} = global::Morion.SqlClient.SqlOrmRuntime.ConvertScalar<{m.NonNullTypeFq}>(__raw);");
+                }
             }
             else
             {

@@ -32,13 +32,24 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
 
     internal sealed class DbConnectionPoolGroup
     {
+        private sealed class SinglePoolCacheEntry
+        {
+            internal readonly DbConnectionPoolIdentity Identity;
+            internal readonly IDbConnectionPool Pool;
+
+            internal SinglePoolCacheEntry(DbConnectionPoolIdentity identity, IDbConnectionPool pool)
+            {
+                Identity = identity;
+                Pool = pool;
+            }
+        }
+
         private readonly Lock _stateLock = new();
         private readonly SqlConnectionOptions _connectionOptions;
         private readonly ConnectionPoolKey _poolKey;
         private readonly DbConnectionPoolGroupOptions _poolGroupOptions;
         private ConcurrentDictionary<DbConnectionPoolIdentity, IDbConnectionPool> _poolCollection;
-        private volatile DbConnectionPoolIdentity _cachedSingleIdentity;
-        private volatile IDbConnectionPool _cachedSinglePool;
+        private volatile SinglePoolCacheEntry _cachedSinglePoolEntry;
 
         private int _state;          // see PoolGroupState* below
 
@@ -122,8 +133,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                 {
                     oldPoolCollection = _poolCollection;
                     _poolCollection = new ConcurrentDictionary<DbConnectionPoolIdentity, IDbConnectionPool>();
-                    _cachedSingleIdentity = null;
-                    _cachedSinglePool = null;
+                    _cachedSinglePoolEntry = null;
                 }
             }
 
@@ -178,10 +188,11 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                 if (currentIdentity != null)
                 {
                     // Single-identity fast path avoids ConcurrentDictionary lookup on the common case.
-                    IDbConnectionPool cachedPool = _cachedSinglePool;
-                    if (cachedPool != null && ReferenceEquals(_cachedSingleIdentity, currentIdentity))
+                    // Read identity and pool atomically from a single immutable holder to prevent torn reads across Clear/Prune.
+                    SinglePoolCacheEntry cachedEntry = _cachedSinglePoolEntry;
+                    if (cachedEntry != null && ReferenceEquals(cachedEntry.Identity, currentIdentity))
                     {
-                        return cachedPool;
+                        return cachedEntry.Pool;
                     }
 
                     if (!_poolCollection.TryGetValue(currentIdentity, out pool)) // find the pool
@@ -207,13 +218,11 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
 
                                     if (_poolCollection.Count == 1)
                                     {
-                                        _cachedSingleIdentity = currentIdentity;
-                                        _cachedSinglePool = newPool;
+                                        _cachedSinglePoolEntry = new SinglePoolCacheEntry(currentIdentity, newPool);
                                     }
                                     else
                                     {
-                                        _cachedSingleIdentity = null;
-                                        _cachedSinglePool = null;
+                                        _cachedSinglePoolEntry = null;
                                     }
 
                                     pool = newPool;
@@ -304,8 +313,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                     if (anyPruned)
                     {
                         _poolCollection = newPoolCollection ?? new ConcurrentDictionary<DbConnectionPoolIdentity, IDbConnectionPool>();
-                        _cachedSingleIdentity = null;
-                        _cachedSinglePool = null;
+                        _cachedSinglePoolEntry = null;
                     }
                 }
 

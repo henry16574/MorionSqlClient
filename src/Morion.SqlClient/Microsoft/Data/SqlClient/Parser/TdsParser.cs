@@ -5205,6 +5205,7 @@ namespace Microsoft.Data.SqlClient.Parser
                 if (_columnMetadataCache.TryLookup(cColumns, _defaultCodePage, _defaultLCID, available, out TdsColumnMetadataToken cached, out int consumedBytes))
                 {
                     stateObj.ConsumeContiguousMetadataBytes(consumedBytes);
+                    stateObj.HasReceivedColumnMetadata = true;
                     metaData = cached;
                     return TdsOperationStatus.Done;
                 }

@@ -69,7 +69,7 @@ public sealed class SqlOrmRuntimeExpandInTests
         SqlOrmRuntime.ExpandInClause(cmd, "Ids", Array.Empty<int>());
 
         // Assert
-        Assert.AreEqual("SELECT * FROM T WHERE Id IN (SELECT CAST(NULL AS INT) WHERE 1=0)", cmd.CommandText);
+        Assert.AreEqual("SELECT * FROM T WHERE Id IN (SELECT NULL WHERE 1=0)", cmd.CommandText);
         Assert.AreEqual(0, cmd.Parameters.Count);
     }
 
@@ -85,7 +85,7 @@ public sealed class SqlOrmRuntimeExpandInTests
         SqlOrmRuntime.ExpandInClause(cmd, "Ids", values);
 
         // Assert
-        Assert.AreEqual("SELECT * FROM T WHERE Id IN (SELECT CAST(NULL AS INT) WHERE 1=0)", cmd.CommandText);
+        Assert.AreEqual("SELECT * FROM T WHERE Id IN (SELECT NULL WHERE 1=0)", cmd.CommandText);
     }
 
     /// <summary>驗證 ExpandInClause(long) 應展開並綁定 BigInt 參數。</summary>

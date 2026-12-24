@@ -54,11 +54,11 @@ namespace Microsoft.Data.SqlClient
                 reader.ResetForInternalReuse(this, commandBehavior);
             }
 
+            _pendingCancel = false;
             CancellationTokenRegistration registration = cancellationToken.CanBeCanceled
                 ? cancellationToken.Register(s_cancelIgnoreFailure, state: this)
                 : default;
 
-            _pendingCancel = false;
             Task? writeTask;
             try
             {
@@ -91,6 +91,7 @@ namespace Microsoft.Data.SqlClient
                 return CompleteOrmReaderAfterWriteAsync(activeConnection, reader, writeTask, registration);
             }
 
+            bool asyncCountDecremented = false;
             try
             {
                 CachedAsyncState.SetActiveConnectionAndResult(null, nameof(EndExecuteReader), _activeConnection);
@@ -99,7 +100,7 @@ namespace Microsoft.Data.SqlClient
                 if (readVt.IsCompletedSuccessfully)
                 {
                     readVt.GetAwaiter().GetResult();
-                    SqlDataReader completed = FinishOrmReaderAfterRead(activeConnection);
+                    SqlDataReader completed = FinishOrmReaderAfterRead(activeConnection, ref asyncCountDecremented);
                     registration.Dispose();
                     activeConnection.RemoveWeakReference(this);
                     return Task.FromResult(completed);
@@ -109,6 +110,10 @@ namespace Microsoft.Data.SqlClient
             }
             catch (Exception e) when (ADP.IsCatchableExceptionType(e))
             {
+                if (!asyncCountDecremented)
+                {
+                    TryDecrementAsyncCount(activeConnection);
+                }
                 registration.Dispose();
                 activeConnection.RemoveWeakReference(this);
                 _cachedAsyncState?.ResetAsyncState();
@@ -143,6 +148,8 @@ namespace Microsoft.Data.SqlClient
                 return false;
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
+
             SqlConnection? activeConnection = _activeConnection;
             if (activeConnection is null)
             {
@@ -161,11 +168,11 @@ namespace Microsoft.Data.SqlClient
                 reader.ResetForInternalReuse(this, commandBehavior);
             }
 
+            _pendingCancel = false;
             registration = cancellationToken.CanBeCanceled
                 ? cancellationToken.Register(s_cancelIgnoreFailure, state: this)
                 : default;
 
-            _pendingCancel = false;
             try
             {
                 ValidateAsyncCommand();
@@ -197,6 +204,7 @@ namespace Microsoft.Data.SqlClient
                 return true;
             }
 
+            bool asyncCountDecremented = false;
             try
             {
                 CachedAsyncState.SetActiveConnectionAndResult(null, nameof(EndExecuteReader), _activeConnection);
@@ -205,7 +213,7 @@ namespace Microsoft.Data.SqlClient
                 if (readVt.IsCompletedSuccessfully)
                 {
                     readVt.GetAwaiter().GetResult();
-                    reader = FinishOrmReaderAfterRead(activeConnection);
+                    reader = FinishOrmReaderAfterRead(activeConnection, ref asyncCountDecremented);
                     registration.Dispose();
                     activeConnection.RemoveWeakReference(this);
                     completedSync = true;
@@ -214,13 +222,27 @@ namespace Microsoft.Data.SqlClient
             }
             catch (Exception e) when (ADP.IsCatchableExceptionType(e))
             {
-                AbortOrmReaderOnError(activeConnection, reader, registration);
+                AbortOrmReaderOnError(activeConnection, reader, registration, asyncCountDecremented);
                 throw;
             }
         }
 
-        internal SqlDataReader CompleteOrmReaderAfterReadCore(SqlConnection activeConnection) =>
-            FinishOrmReaderAfterRead(activeConnection);
+        internal SqlDataReader CompleteOrmReaderAfterReadCore(SqlConnection activeConnection)
+        {
+            bool decremented = false;
+            try
+            {
+                return FinishOrmReaderAfterRead(activeConnection, ref decremented);
+            }
+            catch
+            {
+                if (!decremented)
+                {
+                    TryDecrementAsyncCount(activeConnection);
+                }
+                throw;
+            }
+        }
 
         internal void FinishOrmReaderCleanup(SqlConnection activeConnection, CancellationTokenRegistration registration)
         {
@@ -229,8 +251,12 @@ namespace Microsoft.Data.SqlClient
             activeConnection.RemoveWeakReference(this);
         }
 
-        internal void AbortOrmReaderOnError(SqlConnection activeConnection, SqlDataReader reader, CancellationTokenRegistration registration)
+        internal void AbortOrmReaderOnError(SqlConnection activeConnection, SqlDataReader reader, CancellationTokenRegistration registration, bool asyncCountDecremented = false)
         {
+            if (!asyncCountDecremented)
+            {
+                TryDecrementAsyncCount(activeConnection);
+            }
             _asyncReadStagePending = false;
             registration.Dispose();
             activeConnection.RemoveWeakReference(this);
@@ -246,7 +272,7 @@ namespace Microsoft.Data.SqlClient
             CancellationTokenRegistration registration) =>
             CompleteOrmReaderAfterWriteAsync(activeConnection, reader, writeTask, registration);
 
-        private SqlDataReader FinishOrmReaderAfterRead(SqlConnection activeConnection)
+        private SqlDataReader FinishOrmReaderAfterRead(SqlConnection activeConnection, ref bool asyncCountDecremented)
         {
             ThrowIfReconnectionHasBeenCanceled();
             if (activeConnection.State is not ConnectionState.Open ||
@@ -262,6 +288,7 @@ namespace Microsoft.Data.SqlClient
                 _stateObj._networkPacketTaskSource = null;
                 _stateObj.ClearReadCompletion();
                 activeConnection.GetOpenTdsConnection().DecrementAsyncCount();
+                asyncCountDecremented = true;
                 CheckThrowSNIException();
                 SqlDataReader result = CompleteAsyncExecuteReader(isInternal: false, forDescribeParameterEncryption: false);
                 ReturnCachedAsyncState(activeConnection);
@@ -275,15 +302,13 @@ namespace Microsoft.Data.SqlClient
             Task writeTask,
             CancellationTokenRegistration registration)
         {
+            bool asyncCountDecremented = false;
             try
             {
                 await writeTask.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
                 if (writeTask.IsFaulted)
                 {
-                    _cachedAsyncState?.ResetAsyncState();
-                    ReliablePutStateObject();
-                    ReturnOrmInternalReader(activeConnection, reader);
                     ExceptionDispatchInfo.Throw(writeTask.Exception!.InnerException!);
                 }
 
@@ -292,7 +317,6 @@ namespace Microsoft.Data.SqlClient
                     ThrowIfReconnectionHasBeenCanceled();
                     if (_stateObj is null)
                     {
-                        ReturnOrmInternalReader(activeConnection, reader);
                         throw new TaskCanceledException(writeTask);
                     }
 
@@ -314,7 +338,7 @@ namespace Microsoft.Data.SqlClient
                     readVt.GetAwaiter().GetResult();
                 }
 
-                return FinishOrmReaderAfterRead(activeConnection);
+                return FinishOrmReaderAfterRead(activeConnection, ref asyncCountDecremented);
             }
             catch (Exception e) when (ADP.IsCatchableExceptionType(e))
             {
@@ -325,6 +349,10 @@ namespace Microsoft.Data.SqlClient
             }
             finally
             {
+                if (!asyncCountDecremented)
+                {
+                    TryDecrementAsyncCount(activeConnection);
+                }
                 _asyncReadStagePending = false;
                 registration.Dispose();
                 activeConnection.RemoveWeakReference(this);
@@ -337,10 +365,11 @@ namespace Microsoft.Data.SqlClient
             ValueTask<bool> readVt,
             CancellationTokenRegistration registration)
         {
+            bool asyncCountDecremented = false;
             try
             {
                 await readVt.ConfigureAwait(false);
-                return FinishOrmReaderAfterRead(activeConnection);
+                return FinishOrmReaderAfterRead(activeConnection, ref asyncCountDecremented);
             }
             catch (Exception e) when (ADP.IsCatchableExceptionType(e))
             {
@@ -351,6 +380,10 @@ namespace Microsoft.Data.SqlClient
             }
             finally
             {
+                if (!asyncCountDecremented)
+                {
+                    TryDecrementAsyncCount(activeConnection);
+                }
                 _asyncReadStagePending = false;
                 registration.Dispose();
                 activeConnection.RemoveWeakReference(this);

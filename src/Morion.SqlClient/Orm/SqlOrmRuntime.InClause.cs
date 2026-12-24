@@ -17,6 +17,7 @@ namespace Morion.SqlClient
         private const int MaxCachedInPrefixes = 64;
         private const int MaxCachedExpandedInSqlEntries = 64;
         private const int MaxCachedExpandedInCount = 512;
+        private const int MaxSqlServerParameters = 2100;
 
         private readonly record struct ExpandedInSqlKey(string Sql, string ParamName, int Count);
 
@@ -61,17 +62,32 @@ namespace Morion.SqlClient
             return $"{pName}_{k}";
         }
 
-        private static void ExpandInClauseCore<T>(SqlCommand cmd, ref int slot, string paramName, IEnumerable<T>? values, SlotParamBinder<T> bindParam)
+        private static void EnsureWithinParameterLimit(string pName, int currentBound, int additionalCount)
+        {
+            if (additionalCount > MaxSqlServerParameters || (long)currentBound + additionalCount > MaxSqlServerParameters)
+            {
+                throw new InvalidOperationException(
+                    $"Expanding IN clause parameter '{pName}' with {additionalCount} items would produce {(long)currentBound + additionalCount} SQL parameters, " +
+                    $"exceeding SQL Server's maximum limit of {MaxSqlServerParameters} parameters.");
+            }
+        }
+
+        private static void ExpandInClauseCore<T>(SqlCommand cmd, ref int slot, string paramName, IEnumerable<T>? values, SlotParamBinder<T> bindParam, bool isSlotBased = false)
         {
             ArgumentNullException.ThrowIfNull(cmd);
             string pName = NormalizeParamName(paramName);
             IReadOnlyList<T> list = values as IReadOnlyList<T> ?? (values is null ? Array.Empty<T>() : new List<T>(values));
             string sql = cmd.CommandText;
             int count = list.Count;
+            int currentBound = isSlotBased ? slot : cmd.Parameters.Count;
 
             if (count <= MaxCachedExpandedInCount &&
                 s_expandedInSqlCache.TryGetValue(new ExpandedInSqlKey(sql, pName, count), out string? cachedSql))
             {
+                if (count > 0)
+                {
+                    EnsureWithinParameterLimit(pName, currentBound, count);
+                }
                 cmd.CommandText = cachedSql;
                 for (int k = 0; k < count; k++)
                 {
@@ -89,8 +105,23 @@ namespace Morion.SqlClient
                 {
                     char ch = sql[i];
                     if (ch == '\'') { int s = i++; while (i < sql.Length) { if (sql[i++] == '\'') { if (i < sql.Length && sql[i] == '\'') i++; else break; } } sb.Append(sql.AsSpan(s, i - s)); continue; }
+                    if (ch == '"') { int s = i++; while (i < sql.Length) { if (sql[i++] == '"') { if (i < sql.Length && sql[i] == '"') i++; else break; } } sb.Append(sql.AsSpan(s, i - s)); continue; }
+                    if (ch == '[') { int s = i++; while (i < sql.Length) { if (sql[i++] == ']') { if (i < sql.Length && sql[i] == ']') i++; else break; } } sb.Append(sql.AsSpan(s, i - s)); continue; }
                     if (ch == '-' && i + 1 < sql.Length && sql[i + 1] == '-') { int s = i; i += 2; while (i < sql.Length && sql[i] != '\n') i++; sb.Append(sql.AsSpan(s, i - s)); continue; }
-                    if (ch == '/' && i + 1 < sql.Length && sql[i + 1] == '*') { int s = i; i += 2; while (i + 1 < sql.Length && !(sql[i] == '*' && sql[i + 1] == '/')) i++; i = i + 1 < sql.Length ? i + 2 : sql.Length; sb.Append(sql.AsSpan(s, i - s)); continue; }
+                    if (ch == '/' && i + 1 < sql.Length && sql[i + 1] == '*')
+                    {
+                        int s = i;
+                        i += 2;
+                        int depth = 1;
+                        while (i < sql.Length && depth > 0)
+                        {
+                            if (sql[i] == '/' && i + 1 < sql.Length && sql[i + 1] == '*') { depth++; i += 2; }
+                            else if (sql[i] == '*' && i + 1 < sql.Length && sql[i + 1] == '/') { depth--; i += 2; }
+                            else i++;
+                        }
+                        sb.Append(sql.AsSpan(s, i - s));
+                        continue;
+                    }
                     if (ch == '@' && (i == 0 || !IsSqlIdentChar(sql[i - 1])) &&
                         sql.AsSpan(i).StartsWith(pName.AsSpan(), StringComparison.OrdinalIgnoreCase) &&
                         (i + pName.Length == sql.Length || !IsSqlIdentChar(sql[i + pName.Length])))
@@ -98,9 +129,13 @@ namespace Morion.SqlClient
                         matched = true;
                         bool hasParens = HasSurroundingParens(ref sb, sql, i + pName.Length);
                         if (!hasParens) sb.Append('(');
-                        if (count == 0) sb.Append("SELECT CAST(NULL AS INT) WHERE 1=0");
+                        if (count == 0) sb.Append("SELECT NULL WHERE 1=0");
                         else
                         {
+                            if (!paramsAdded)
+                            {
+                                EnsureWithinParameterLimit(pName, currentBound, count);
+                            }
                             for (int k = 0; k < count; k++)
                             {
                                 if (k > 0) sb.Append(", ");

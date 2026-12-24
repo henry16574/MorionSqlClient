@@ -58,11 +58,11 @@ namespace Morion.SqlClient
 
         /// <summary>Determines whether the column at <paramref name="ordinal"/> is SQL <c>NULL</c>.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool IsDBNull(int ordinal) => _reader.TryPrepareOrmColumn(ordinal, out SqlBuffer? buf) ? buf.IsNull : _reader.IsDBNull(ordinal);
+        public bool IsDBNull(int ordinal) => _reader.TryPrepareOrmColumn(ordinal, out SqlBuffer? buf) ? buf.IsNull : _reader.IsDBNull(_reader.ResolveOrmColumnOrdinal(ordinal));
 
         /// <summary>Gets the boxed column value at <paramref name="ordinal"/> using the standard reader path.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public object GetValue(int ordinal) => _reader.GetValue(ordinal);
+        public object GetValue(int ordinal) => _reader.GetValue(_reader.ResolveOrmColumnOrdinal(ordinal));
 
         /// <summary>Attempts to read a non-null <see cref="bool"/> from <paramref name="ordinal"/>.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -261,33 +261,35 @@ namespace Morion.SqlClient
             _ => SqlOrmRuntime.ConvertScalar<TimeOnly>(buf.Value),
         };
 
-        [MethodImpl(MethodImplOptions.NoInlining)] private bool TryGetSByteFallback(int ordinal, out sbyte value) { if (_reader.IsDBNull(ordinal)) { value = 0; return false; } value = Convert.ToSByte(_reader.GetValue(ordinal), CultureInfo.InvariantCulture); return true; }
-        [MethodImpl(MethodImplOptions.NoInlining)] private bool TryGetUInt16Fallback(int ordinal, out ushort value) { if (_reader.IsDBNull(ordinal)) { value = 0; return false; } value = Convert.ToUInt16(_reader.GetValue(ordinal), CultureInfo.InvariantCulture); return true; }
-        [MethodImpl(MethodImplOptions.NoInlining)] private bool TryGetUInt32Fallback(int ordinal, out uint value) { if (_reader.IsDBNull(ordinal)) { value = 0; return false; } value = Convert.ToUInt32(_reader.GetValue(ordinal), CultureInfo.InvariantCulture); return true; }
-        [MethodImpl(MethodImplOptions.NoInlining)] private bool TryGetUInt64Fallback(int ordinal, out ulong value) { if (_reader.IsDBNull(ordinal)) { value = 0; return false; } value = Convert.ToUInt64(_reader.GetValue(ordinal), CultureInfo.InvariantCulture); return true; }
+        [MethodImpl(MethodImplOptions.NoInlining)] private bool TryGetSByteFallback(int ordinal, out sbyte value) { int col = _reader.ResolveOrmColumnOrdinal(ordinal); if (_reader.IsDBNull(col)) { value = 0; return false; } value = Convert.ToSByte(_reader.GetValue(col), CultureInfo.InvariantCulture); return true; }
+        [MethodImpl(MethodImplOptions.NoInlining)] private bool TryGetUInt16Fallback(int ordinal, out ushort value) { int col = _reader.ResolveOrmColumnOrdinal(ordinal); if (_reader.IsDBNull(col)) { value = 0; return false; } value = Convert.ToUInt16(_reader.GetValue(col), CultureInfo.InvariantCulture); return true; }
+        [MethodImpl(MethodImplOptions.NoInlining)] private bool TryGetUInt32Fallback(int ordinal, out uint value) { int col = _reader.ResolveOrmColumnOrdinal(ordinal); if (_reader.IsDBNull(col)) { value = 0; return false; } value = Convert.ToUInt32(_reader.GetValue(col), CultureInfo.InvariantCulture); return true; }
+        [MethodImpl(MethodImplOptions.NoInlining)] private bool TryGetUInt64Fallback(int ordinal, out ulong value) { int col = _reader.ResolveOrmColumnOrdinal(ordinal); if (_reader.IsDBNull(col)) { value = 0; return false; } value = Convert.ToUInt64(_reader.GetValue(col), CultureInfo.InvariantCulture); return true; }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
         private bool TryGetDateOnlyFallback(int ordinal, out DateOnly value)
         {
-            if (_reader.IsDBNull(ordinal)) { value = default; return false; }
-            Type? ft = _reader.GetFieldType(ordinal);
-            value = ft == typeof(string) ? DateOnly.Parse(_reader.GetString(ordinal), CultureInfo.InvariantCulture)
-                : ft == typeof(DateTimeOffset) ? DateOnly.FromDateTime(_reader.GetDateTimeOffset(ordinal).DateTime)
-                : ft is null || ft == typeof(DateTime) ? DateOnly.FromDateTime(_reader.GetDateTime(ordinal))
-                : SqlOrmRuntime.ConvertScalar<DateOnly>(_reader.GetValue(ordinal));
+            int col = _reader.ResolveOrmColumnOrdinal(ordinal);
+            if (_reader.IsDBNull(col)) { value = default; return false; }
+            Type? ft = _reader.GetFieldType(col);
+            value = ft == typeof(string) ? DateOnly.Parse(_reader.GetString(col), CultureInfo.InvariantCulture)
+                : ft == typeof(DateTimeOffset) ? DateOnly.FromDateTime(_reader.GetDateTimeOffset(col).DateTime)
+                : ft is null || ft == typeof(DateTime) ? DateOnly.FromDateTime(_reader.GetDateTime(col))
+                : SqlOrmRuntime.ConvertScalar<DateOnly>(_reader.GetValue(col));
             return true;
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
         private bool TryGetTimeOnlyFallback(int ordinal, out TimeOnly value)
         {
-            if (_reader.IsDBNull(ordinal)) { value = default; return false; }
-            Type? ft = _reader.GetFieldType(ordinal);
-            value = ft == typeof(string) ? TimeOnly.Parse(_reader.GetString(ordinal), CultureInfo.InvariantCulture)
-                : ft == typeof(DateTime) ? TimeOnly.FromDateTime(_reader.GetDateTime(ordinal))
-                : ft == typeof(DateTimeOffset) ? TimeOnly.FromDateTime(_reader.GetDateTimeOffset(ordinal).DateTime)
-                : ft is null || ft == typeof(TimeSpan) ? TimeOnly.FromTimeSpan(_reader.GetTimeSpan(ordinal))
-                : SqlOrmRuntime.ConvertScalar<TimeOnly>(_reader.GetValue(ordinal));
+            int col = _reader.ResolveOrmColumnOrdinal(ordinal);
+            if (_reader.IsDBNull(col)) { value = default; return false; }
+            Type? ft = _reader.GetFieldType(col);
+            value = ft == typeof(string) ? TimeOnly.Parse(_reader.GetString(col), CultureInfo.InvariantCulture)
+                : ft == typeof(DateTime) ? TimeOnly.FromDateTime(_reader.GetDateTime(col))
+                : ft == typeof(DateTimeOffset) ? TimeOnly.FromDateTime(_reader.GetDateTimeOffset(col).DateTime)
+                : ft is null || ft == typeof(TimeSpan) ? TimeOnly.FromTimeSpan(_reader.GetTimeSpan(col))
+                : SqlOrmRuntime.ConvertScalar<TimeOnly>(_reader.GetValue(col));
             return true;
         }
     }

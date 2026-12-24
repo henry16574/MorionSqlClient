@@ -247,6 +247,7 @@ namespace Microsoft.Data.SqlClient.Parser
         // Async
         internal TaskCompletionSource<object> _networkPacketTaskSource;
         private ISniReadCompletion _readCompletion;
+        private long _readCompletionGeneration;
         internal ISniReadCompletion _directReadCompletion;
         internal bool _directReadCompletedSync;
         internal SqlDataReader.SharedState _ownedReaderState;
@@ -1968,6 +1969,67 @@ namespace Microsoft.Data.SqlClient.Parser
                 if (writeDataSizeToSnapshot)
                 {
                     AddSnapshotDataSize(bytesToRead);
+                }
+
+                AssertValidState();
+            }
+
+            return TdsOperationStatus.Done;
+        }
+
+        internal TdsOperationStatus TryReadByteArray(Span<byte> buff, int len, out int totalRead, bool writeRunningSizeToSnapshot, int runningBaseOffset)
+        {
+            totalRead = 0;
+
+#if DEBUG
+            if (_snapshot != null && _snapshot.DoPend())
+            {
+                _networkPacketTaskSource = new TaskCompletionSource<object>();
+                Interlocked.MemoryBarrier();
+
+                if (s_forcePendingReadsToWaitForUser)
+                {
+                    _realNetworkPacketTaskSource = new TaskCompletionSource<object>();
+                    _realNetworkPacketTaskSource.SetResult(null);
+                }
+                else
+                {
+                    _networkPacketTaskSource.TrySetResult(null);
+                }
+                return TdsOperationStatus.InvalidData;
+            }
+#endif
+
+            Debug.Assert(buff.IsEmpty || buff.Length >= len, "Invalid length sent to ReadByteArray()!");
+
+            while (len > 0)
+            {
+                if ((_inBytesPacket == 0) || (_inBytesUsed == _inBytesRead))
+                {
+                    TdsOperationStatus result = TryPrepareBuffer();
+                    if (result != TdsOperationStatus.Done)
+                    {
+                        return result;
+                    }
+                }
+
+                int bytesToRead = Math.Min(len, Math.Min(_inBytesPacket, _inBytesRead - _inBytesUsed));
+                Debug.Assert(bytesToRead > 0, "0 byte read in TryReadByteArray");
+                if (!buff.IsEmpty)
+                {
+                    ReadOnlySpan<byte> copyFrom = new ReadOnlySpan<byte>(_inBuff, _inBytesUsed, bytesToRead);
+                    Span<byte> copyTo = buff.Slice(totalRead, bytesToRead);
+                    copyFrom.CopyTo(copyTo);
+                }
+
+                totalRead += bytesToRead;
+                _inBytesUsed += bytesToRead;
+                _inBytesPacket -= bytesToRead;
+                len -= bytesToRead;
+
+                if (writeRunningSizeToSnapshot)
+                {
+                    SetSnapshotRunningDataSize(runningBaseOffset + totalRead);
                 }
 
                 AssertValidState();
@@ -4950,7 +5012,17 @@ namespace Microsoft.Data.SqlClient.Parser
 
                         // Grab a reference to the _networkPacketTaskSource in case it becomes null while we are trying to use it
                         TaskCompletionSource<object> source = _networkPacketTaskSource;
-                        ISniReadCompletion readCompletion = Volatile.Read(ref _readCompletion);
+                        long readGeneration;
+                        ISniReadCompletion readCompletion;
+                        while (true)
+                        {
+                            readGeneration = Volatile.Read(ref _readCompletionGeneration);
+                            readCompletion = Volatile.Read(ref _readCompletion);
+                            if (readCompletion == null || Volatile.Read(ref _readCompletionGeneration) == readGeneration)
+                            {
+                                break;
+                            }
+                        }
 
                         if (_parser.Connection.IsInPool)
                         {
@@ -4997,10 +5069,10 @@ namespace Microsoft.Data.SqlClient.Parser
                         {
                             Task.Delay(AttentionTimeoutSeconds * 1000).ContinueWith(_ =>
                             {
-                                // Only break the connection if the read didn't finish
+                                // Only break the connection if the read didn't finish (generation guards against pooled ISniReadCompletion ABA)
                                 bool stillPending = source != null
                                     ? !source.Task.IsCompleted
-                                    : Volatile.Read(ref _readCompletion) == readCompletion;
+                                    : (Volatile.Read(ref _readCompletion) == readCompletion && Volatile.Read(ref _readCompletionGeneration) == readGeneration);
                                 if (stillPending)
                                 {
                                     int pendingCallback = IncrementPendingCallbacks();
@@ -5008,12 +5080,21 @@ namespace Microsoft.Data.SqlClient.Parser
                                     {
                                         bool stillPendingNow = source != null
                                             ? !source.Task.IsCompleted
-                                            : Volatile.Read(ref _readCompletion) == readCompletion;
+                                            : (Volatile.Read(ref _readCompletion) == readCompletion && Volatile.Read(ref _readCompletionGeneration) == readGeneration);
                                         // If pendingCallback is at 3, then ReadAsyncCallback hasn't been called yet
                                         // So it is safe for us to break the connection and cancel the Task (since we are not sure that ReadAsyncCallback will ever be called)
                                         if ((pendingCallback == 3) && stillPendingNow)
                                         {
                                             Debug.Assert(source == null || source == _networkPacketTaskSource, "_networkPacketTaskSource which is being timed is not the current task source");
+
+                                            if (source == null)
+                                            {
+                                                if (Interlocked.CompareExchange(ref _readCompletionGeneration, readGeneration + 1, readGeneration) != readGeneration
+                                                    || Interlocked.CompareExchange(ref _readCompletion, null, readCompletion) != readCompletion)
+                                                {
+                                                    return;
+                                                }
+                                            }
 
                                             // Try to throw the timeout exception and store it in the task
                                             bool exceptionStored = false;
@@ -5044,7 +5125,7 @@ namespace Microsoft.Data.SqlClient.Parser
                                                     source.TrySetCanceled();
                                                 }
                                             }
-                                            else if (Interlocked.CompareExchange(ref _readCompletion, null, readCompletion) == readCompletion)
+                                            else
                                             {
                                                 readCompletion.OnReadFaulted(timeoutEx ?? new OperationCanceledException());
                                             }
@@ -5077,6 +5158,7 @@ namespace Microsoft.Data.SqlClient.Parser
         {
             Debug.Assert(completion != null, "completion must not be null");
             _networkPacketTaskSource = null;
+            Interlocked.Increment(ref _readCompletionGeneration);
             Volatile.Write(ref _readCompletion, completion);
             Interlocked.MemoryBarrier();
 
@@ -5860,6 +5942,12 @@ namespace Microsoft.Data.SqlClient.Parser
             _snapshot.SetPacketDataSize(countOfBytesCopiedFromCurrentPacket);
         }
 
+        internal void SetSnapshotRunningDataSize(int cumulativeBytesRead)
+        {
+            Debug.Assert(_snapshot != null && _snapshot.ContinueEnabled, "_snapshot must exist to store packet data size");
+            _snapshot.SetPacketRunningDataSize(cumulativeBytesRead);
+        }
+
         /// <summary>
         /// clears the stored count of bytes to be copied from the all packets in the snapshot
         /// </summary>
@@ -6626,6 +6714,26 @@ namespace Microsoft.Data.SqlClient.Parser
                     total = target.PrevPacket.RunningDataSize;
                 }
                 target.RunningDataSize = total + size;
+            }
+
+            internal void SetPacketRunningDataSize(int cumulativeSize)
+            {
+                PacketData target = _current;
+                if (
+                    target == null &&
+                    _firstPacket != null &&
+                    _firstPacket == _lastPacket
+                )
+                {
+                    target = _firstPacket;
+                }
+
+                if (target == null)
+                {
+                    throw new InvalidOperationException();
+                }
+
+                target.RunningDataSize = cumulativeSize;
             }
 
             internal void ClearPacketDataSize()

@@ -568,6 +568,103 @@ namespace Microsoft.Data.SqlClient
             return value;
         }
 
+        /// <summary>
+        /// Gets the number of explicitly specified keywords currently stored in this builder.
+        /// </summary>
+        public override int Count => BitOperations.PopCount(_specifiedKeywordsMask);
+
+        /// <summary>
+        /// Returns the canonical connection string built from all specified keywords.
+        /// </summary>
+        public override string ToString() => ConnectionString;
+
+        /// <summary>
+        /// Compares the connection information in this builder with the specified builder without allocating.
+        /// </summary>
+        public override bool EquivalentTo(DbConnectionStringBuilder connectionStringBuilder)
+        {
+            ArgumentNullException.ThrowIfNull(connectionStringBuilder);
+            if (ReferenceEquals(this, connectionStringBuilder))
+            {
+                return true;
+            }
+            if (connectionStringBuilder is not SqlConnectionStringBuilder other)
+            {
+                return false;
+            }
+
+            ulong mask = _specifiedKeywordsMask;
+            if (mask != other._specifiedKeywordsMask)
+            {
+                return false;
+            }
+
+            while (mask != 0)
+            {
+                int bit = BitOperations.TrailingZeroCount(mask);
+                if (!AreKeywordValuesEqual((Keywords)bit, other))
+                {
+                    return false;
+                }
+                mask &= mask - 1;
+            }
+
+            return true;
+        }
+
+        private bool AreKeywordValuesEqual(Keywords index, SqlConnectionStringBuilder other)
+        {
+            switch (index)
+            {
+                case Keywords.DataSource: return GetSliceOrString(_dataSourceSlice, _dataSource).SequenceEqual(other.GetSliceOrString(other._dataSourceSlice, other._dataSource));
+                case Keywords.FailoverPartner: return string.Equals(_failoverPartner, other._failoverPartner, StringComparison.Ordinal);
+                case Keywords.AttachDBFilename: return string.Equals(_attachDBFilename, other._attachDBFilename, StringComparison.Ordinal);
+                case Keywords.InitialCatalog: return GetSliceOrString(_initialCatalogSlice, _initialCatalog).SequenceEqual(other.GetSliceOrString(other._initialCatalogSlice, other._initialCatalog));
+                case Keywords.IntegratedSecurity: return _integratedSecurity == other._integratedSecurity;
+                case Keywords.PersistSecurityInfo: return _persistSecurityInfo == other._persistSecurityInfo;
+                case Keywords.UserID: return GetSliceOrString(_userIDSlice, _userID).SequenceEqual(other.GetSliceOrString(other._userIDSlice, other._userID));
+                case Keywords.Password: return string.Equals(_password, other._password, StringComparison.Ordinal);
+                case Keywords.Enlist: return _enlist == other._enlist;
+                case Keywords.Pooling: return _pooling == other._pooling;
+                case Keywords.MinPoolSize: return _minPoolSize == other._minPoolSize;
+                case Keywords.MaxPoolSize: return _maxPoolSize == other._maxPoolSize;
+                case Keywords.PoolBlockingPeriod: return _poolBlockingPeriod == other._poolBlockingPeriod;
+                case Keywords.MultipleActiveResultSets: return _multipleActiveResultSets == other._multipleActiveResultSets;
+                case Keywords.Replication: return _replication == other._replication;
+                case Keywords.ConnectTimeout: return _connectTimeout == other._connectTimeout;
+                case Keywords.Encrypt: return Equals(_encrypt, other._encrypt);
+                case Keywords.HostNameInCertificate: return string.Equals(_hostNameInCertificate, other._hostNameInCertificate, StringComparison.Ordinal);
+                case Keywords.ServerCertificate: return string.Equals(_serverCertificate, other._serverCertificate, StringComparison.Ordinal);
+                case Keywords.TrustServerCertificate: return _trustServerCertificate == other._trustServerCertificate;
+                case Keywords.LoadBalanceTimeout: return _loadBalanceTimeout == other._loadBalanceTimeout;
+                case Keywords.IdleTimeout: return _idleTimeout == other._idleTimeout;
+                case Keywords.PacketSize: return _packetSize == other._packetSize;
+                case Keywords.TypeSystemVersion: return string.Equals(_typeSystemVersion, other._typeSystemVersion, StringComparison.Ordinal);
+                case Keywords.Authentication: return _authentication == other._authentication;
+                case Keywords.ApplicationName: return GetSliceOrString(_applicationNameSlice, _applicationName).SequenceEqual(other.GetSliceOrString(other._applicationNameSlice, other._applicationName));
+                case Keywords.CurrentLanguage: return string.Equals(_currentLanguage, other._currentLanguage, StringComparison.Ordinal);
+                case Keywords.WorkstationID: return GetSliceOrString(_workstationIDSlice, _workstationID).SequenceEqual(other.GetSliceOrString(other._workstationIDSlice, other._workstationID));
+                case Keywords.UserInstance: return _userInstance == other._userInstance;
+                case Keywords.TransactionBinding: return string.Equals(_transactionBinding, other._transactionBinding, StringComparison.Ordinal);
+                case Keywords.ApplicationIntent: return _applicationIntent == other._applicationIntent;
+                case Keywords.MultiSubnetFailover: return _multiSubnetFailover == other._multiSubnetFailover;
+                case Keywords.ConnectRetryCount: return _connectRetryCount == other._connectRetryCount;
+                case Keywords.ConnectRetryInterval: return _connectRetryInterval == other._connectRetryInterval;
+                case Keywords.CommandTimeout: return _commandTimeout == other._commandTimeout;
+                case Keywords.IPAddressPreference: return _ipAddressPreference == other._ipAddressPreference;
+                case Keywords.ServerSPN: return string.Equals(_serverSPN, other._serverSPN, StringComparison.Ordinal);
+                case Keywords.FailoverPartnerSPN: return string.Equals(_failoverPartnerSPN, other._failoverPartnerSPN, StringComparison.Ordinal);
+                case Keywords.VectorTypeSupport: return _vectorTypeSupport == other._vectorTypeSupport;
+                case Keywords.ContextConnection: return true;
+#if NETFRAMEWORK
+                case Keywords.ConnectionReset: return _connectionReset == other._connectionReset;
+                case Keywords.NetworkLibrary: return string.Equals(_networkLibrary, other._networkLibrary, StringComparison.Ordinal);
+                case Keywords.TransparentNetworkIPResolution: return _transparentNetworkIPResolution == other._transparentNetworkIPResolution;
+#endif
+                default: return Equals(GetAt(index), other.GetAt(index));
+            }
+        }
+
         IDictionaryEnumerator IDictionary.GetEnumerator() => new SpecifiedKeywordEnumerator(this);
 
         IEnumerator IEnumerable.GetEnumerator() => new SpecifiedKeywordEnumerator(this);

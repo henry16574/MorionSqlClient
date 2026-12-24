@@ -152,9 +152,13 @@ public sealed class TransactionConcurrencyTests
 
         // Assert
         await Assert.ThrowsExceptionAsync<OperationCanceledException>(async () => await beginTask);
-        await Assert.ThrowsExceptionAsync<OperationCanceledException>(async () => await saveTask);
-        await Assert.ThrowsExceptionAsync<OperationCanceledException>(async () => await rbNameTask);
-        await Assert.ThrowsExceptionAsync<OperationCanceledException>(async () => await commitTask);
+        Assert.IsTrue(saveTask.IsCanceled);
+        Assert.IsTrue(rbNameTask.IsCanceled);
+        Assert.IsTrue(commitTask.IsCanceled);
+        Assert.IsTrue(rbTask.IsCanceled);
+        await Assert.ThrowsExceptionAsync<TaskCanceledException>(async () => await saveTask);
+        await Assert.ThrowsExceptionAsync<TaskCanceledException>(async () => await rbNameTask);
+        await Assert.ThrowsExceptionAsync<TaskCanceledException>(async () => await commitTask);
         await Assert.ThrowsExceptionAsync<TaskCanceledException>(async () => await rbTask);
     }
 

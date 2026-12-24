@@ -63,11 +63,17 @@ public sealed class TypeDispatchGenerator : IIncrementalGenerator
         ("global::System.Data.SqlTypes.SqlDateTime", "global::System.Data.SqlTypes.SqlDateTime.Null"),
         ("global::System.Data.SqlTypes.SqlMoney", "global::System.Data.SqlTypes.SqlMoney.Null"),
         ("global::System.Data.SqlTypes.SqlXml", "global::System.Data.SqlTypes.SqlXml.Null"),
+        ("global::Microsoft.Data.SqlTypes.SqlJson", "global::Microsoft.Data.SqlTypes.SqlJson.Null"),
+        ("global::System.Data.SqlTypes.SqlBytes", "global::System.Data.SqlTypes.SqlBytes.Null"),
+        ("global::System.Data.SqlTypes.SqlChars", "global::System.Data.SqlTypes.SqlChars.Null"),
         ("object", "global::System.DBNull.Value"),
+        ("string", "global::System.DBNull.Value"),
         ("global::System.Collections.Generic.IEnumerable<global::System.Data.Common.DbDataRecord>", "global::System.DBNull.Value"),
         ("global::System.DateTime", "global::System.DBNull.Value"),
         ("global::System.TimeSpan", "global::System.DBNull.Value"),
         ("global::System.DateTimeOffset", "global::System.DBNull.Value"),
+        ("global::System.DateOnly", "global::System.DBNull.Value"),
+        ("global::System.TimeOnly", "global::System.DBNull.Value"),
     };
 
     public void Initialize(IncrementalGeneratorInitializationContext context)

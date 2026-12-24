@@ -241,6 +241,7 @@ namespace Microsoft.Data.SqlClient.Parser
                         ValueTask<bool> vt = stateObj.WriteStringUtf16ValueTaskAsync(value, canAccumulate: true);
                         if (vt.IsCompletedSuccessfully)
                         {
+                            _ = vt.GetAwaiter().GetResult();
                             WriteInt(TdsEnums.SQL_PLP_CHUNK_TERMINATOR, stateObj);
                             return _asyncWrite && stateObj.AsyncWriteCount >= 4
                                 ? stateObj.WaitForWriteWindowValueTask(4, 2)
@@ -259,7 +260,11 @@ namespace Microsoft.Data.SqlClient.Parser
                         : new ValueTask<bool>(true);
                 }
                 // NText legacy fallback
-                stateObj.WriteByteArray(s_longDataHeader, s_longDataHeader.Length, 0);
+                Task headerTask = stateObj.WriteByteArray(s_longDataHeader, s_longDataHeader.Length, 0);
+                if (headerTask != null)
+                {
+                    return FinishLegacyNTextWriteAsync(headerTask, value, metadata.TdsType, byteLen, stateObj);
+                }
                 WriteTokenLength(metadata.TdsType, byteLen, stateObj);
                 Task nt = WriteString(value, value.Length, 0, stateObj);
                 return nt == null ? new ValueTask<bool>(true) : AwaitTaskAsValueTask(nt);
@@ -292,6 +297,7 @@ namespace Microsoft.Data.SqlClient.Parser
                     ValueTask<bool> vt = stateObj.WriteByteArrayValueTaskAsync(value, len, 0, canAccumulate: true);
                     if (vt.IsCompletedSuccessfully)
                     {
+                        _ = vt.GetAwaiter().GetResult();
                         WriteInt(TdsEnums.SQL_PLP_CHUNK_TERMINATOR, stateObj);
                         return _asyncWrite && stateObj.AsyncWriteCount >= 4
                             ? stateObj.WaitForWriteWindowValueTask(4, 2)
@@ -300,7 +306,11 @@ namespace Microsoft.Data.SqlClient.Parser
                     return FinishPlpBytesWriteAsync(vt, stateObj);
                 }
                 // Image legacy fallback
-                stateObj.WriteByteArray(s_longDataHeader, s_longDataHeader.Length, 0);
+                Task headerTask = stateObj.WriteByteArray(s_longDataHeader, s_longDataHeader.Length, 0);
+                if (headerTask != null)
+                {
+                    return FinishLegacyImageWriteAsync(headerTask, value, metadata.TdsType, len, stateObj);
+                }
                 WriteTokenLength(metadata.TdsType, len, stateObj);
                 ValueTask<bool> imgVt = stateObj.WriteByteArrayValueTaskAsync(value, len, 0, canAccumulate: true);
                 return imgVt;
@@ -350,6 +360,28 @@ namespace Microsoft.Data.SqlClient.Parser
             {
                 await stateObj.WaitForWriteWindowValueTask(4, 2).ConfigureAwait(false);
             }
+            return true;
+        }
+
+        [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+        private async ValueTask<bool> FinishLegacyNTextWriteAsync(Task headerTask, string value, byte tdsType, int byteLen, TdsParserStateObject stateObj)
+        {
+            await headerTask.ConfigureAwait(false);
+            WriteTokenLength(tdsType, byteLen, stateObj);
+            Task? nt = WriteString(value, value.Length, 0, stateObj);
+            if (nt != null)
+            {
+                await nt.ConfigureAwait(false);
+            }
+            return true;
+        }
+
+        [System.Runtime.CompilerServices.AsyncMethodBuilder(typeof(System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder<>))]
+        private async ValueTask<bool> FinishLegacyImageWriteAsync(Task headerTask, byte[] value, byte tdsType, int len, TdsParserStateObject stateObj)
+        {
+            await headerTask.ConfigureAwait(false);
+            WriteTokenLength(tdsType, len, stateObj);
+            await stateObj.WriteByteArrayValueTaskAsync(value, len, 0, canAccumulate: true).ConfigureAwait(false);
             return true;
         }
 

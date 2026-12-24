@@ -273,32 +273,86 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport : IDisposable
 
         public ValueTask<int> StartRead(Memory<byte> buffer, CancellationToken ct)
         {
-            _pin = buffer.Pin(); _length = buffer.Length; _ct = ct; _core.Reset(); short token = _core.Version;
-            NativeOverlapped* ov = _transport.AllocateZeroedOverlapped(_preAlloc);
-            if (ct.CanBeCanceled)
+            NativeOverlapped* ov = null;
+            try
             {
-                lock (_cancelLock) { _overlapped = ov; }
-                _ctReg = ct.UnsafeRegister(static s => ((PipeAsyncOp)s!).Cancel(), this);
-                if (ct.IsCancellationRequested) { CleanupSync(ov); return ValueTask.FromCanceled<int>(ct); }
+                _ct = ct;
+                _core.Reset();
+                short token = _core.Version;
+                if (ct.IsCancellationRequested)
+                {
+                    CleanupSync(null);
+                    return ValueTask.FromCanceled<int>(ct);
+                }
+
+                _pin = buffer.Pin();
+                _length = buffer.Length;
+                ov = _transport.AllocateZeroedOverlapped(_preAlloc);
+                if (ct.CanBeCanceled)
+                {
+                    _ctReg = ct.UnsafeRegister(static s => ((PipeAsyncOp)s!).Cancel(), this);
+                }
+                bool canceled = false;
+                lock (_cancelLock)
+                {
+                    if (ct.IsCancellationRequested)
+                    {
+                        canceled = true;
+                    }
+                    else
+                    {
+                        _overlapped = ov;
+                    }
+                }
+                if (canceled)
+                {
+                    NativeOverlapped* toFree = ov;
+                    ov = null;
+                    CleanupSync(toFree);
+                    return ValueTask.FromCanceled<int>(ct);
+                }
+
+                IoResult res = _transport.IssueIo(true, (byte*)_pin.Pointer, _length, ov, out int read, out int err, out Exception? ex);
+                if (res == IoResult.Pending) { return new ValueTask<int>(this, token); }
+                NativeOverlapped* syncOv = ov;
+                ov = null;
+                CleanupSync(syncOv);
+                if (res == IoResult.Completed) { return ValueTask.FromResult(read); }
+                return (err == Kernel32.ERROR_BROKEN_PIPE || err == Kernel32.ERROR_PIPE_NOT_CONNECTED) ? ValueTask.FromResult(0) : ValueTask.FromException<int>(ex ?? MapAsyncError(err, ct));
             }
-            else
+            catch
             {
-                _overlapped = ov;
+                CleanupSync(ov);
+                throw;
             }
-            IoResult res = _transport.IssueIo(true, (byte*)_pin.Pointer, _length, ov, out int read, out int err, out Exception? ex);
-            if (res == IoResult.Pending) { return new ValueTask<int>(this, token); }
-            CleanupSync(ov);
-            if (res == IoResult.Completed) { return ValueTask.FromResult(read); }
-            return (err == Kernel32.ERROR_BROKEN_PIPE || err == Kernel32.ERROR_PIPE_NOT_CONNECTED) ? ValueTask.FromResult(0) : ValueTask.FromException<int>(ex ?? MapAsyncError(err, ct));
         }
 
         public ValueTask StartWrite(ReadOnlyMemory<byte> buffer, CancellationToken ct)
         {
-            _pin = buffer.Pin(); _offset = 0; _length = buffer.Length; _ct = ct; _core.Reset(); short token = _core.Version;
-            if (ct.CanBeCanceled) { _ctReg = ct.UnsafeRegister(static s => ((PipeAsyncOp)s!).Cancel(), this); }
-            if (PumpWrite(out Exception? err)) { return new ValueTask(this, token); }
-            CleanupSync(null);
-            return err is null ? ValueTask.CompletedTask : err is OperationCanceledException ? ValueTask.FromCanceled(ct) : ValueTask.FromException(err);
+            try
+            {
+                _ct = ct;
+                _core.Reset();
+                short token = _core.Version;
+                if (ct.IsCancellationRequested)
+                {
+                    CleanupSync(null);
+                    return ValueTask.FromCanceled(ct);
+                }
+
+                _pin = buffer.Pin();
+                _offset = 0;
+                _length = buffer.Length;
+                if (ct.CanBeCanceled) { _ctReg = ct.UnsafeRegister(static s => ((PipeAsyncOp)s!).Cancel(), this); }
+                if (PumpWrite(out Exception? err)) { return new ValueTask(this, token); }
+                CleanupSync(null);
+                return err is null ? ValueTask.CompletedTask : err is OperationCanceledException ? ValueTask.FromCanceled(ct) : ValueTask.FromException(err);
+            }
+            catch
+            {
+                CleanupSync(null);
+                throw;
+            }
         }
 
         private bool PumpWrite(out Exception? failure)
@@ -309,10 +363,19 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport : IDisposable
             {
                 if (canCancel && _ct.IsCancellationRequested) { failure = new OperationCanceledException(_ct); return false; }
                 NativeOverlapped* ov = _transport.AllocateZeroedOverlapped(_preAlloc);
-                if (canCancel) { lock (_cancelLock) { _overlapped = ov; } } else { _overlapped = ov; }
+                lock (_cancelLock)
+                {
+                    if (canCancel && _ct.IsCancellationRequested)
+                    {
+                        _transport._boundHandle.FreeNativeOverlapped(ov);
+                        failure = new OperationCanceledException(_ct);
+                        return false;
+                    }
+                    _overlapped = ov;
+                }
                 IoResult res = _transport.IssueIo(false, (byte*)_pin.Pointer + _offset, _length - _offset, ov, out int written, out int err, out Exception? ex);
                 if (res == IoResult.Pending) { return true; }
-                if (canCancel) { lock (_cancelLock) { _overlapped = null; } } else { _overlapped = null; }
+                lock (_cancelLock) { _overlapped = null; }
                 _transport._boundHandle.FreeNativeOverlapped(ov);
                 if (res == IoResult.Completed && written > 0) { _offset += written; continue; }
                 failure = ex ?? MapAsyncError(res == IoResult.Completed ? Kernel32.ERROR_BROKEN_PIPE : err, _ct);
@@ -323,7 +386,7 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport : IDisposable
 
         public void OnCompleted(uint errorCode, uint numBytes, NativeOverlapped* pOverlapped)
         {
-            if (_ct.CanBeCanceled) { lock (_cancelLock) { _overlapped = null; } } else { _overlapped = null; }
+            lock (_cancelLock) { _overlapped = null; }
             _transport._boundHandle.FreeNativeOverlapped(pOverlapped);
             if (_isRead)
             {
@@ -346,8 +409,8 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport : IDisposable
         }
 
         private void Cancel() { lock (_cancelLock) { if (_overlapped != null && _transport.IsOpen) { try { Kernel32.CancelIoEx(_transport._handle, _overlapped); } catch (ObjectDisposedException) { } } } }
-        private void FinishAsyncCleanup() { if (_ct.CanBeCanceled) { _ctReg.Unregister(); _ctReg = default; } _pin.Dispose(); _pin = default; _transport.ReleaseRef(); }
-        private void CleanupSync(NativeOverlapped* ov) { if (ov != null) { if (_ct.CanBeCanceled) { lock (_cancelLock) { _overlapped = null; } } else { _overlapped = null; } _transport._boundHandle.FreeNativeOverlapped(ov); } FinishAsyncCleanup(); _ct = default; ReleaseReusable(); }
+        private void FinishAsyncCleanup() { if (_ct.CanBeCanceled) { _ctReg.Dispose(); _ctReg = default; } _pin.Dispose(); _pin = default; _transport.ReleaseRef(); }
+        private void CleanupSync(NativeOverlapped* ov) { if (ov != null) { lock (_cancelLock) { _overlapped = null; } _transport._boundHandle.FreeNativeOverlapped(ov); } FinishAsyncCleanup(); _ct = default; ReleaseReusable(); }
         private Exception MapAsyncError(int err, CancellationToken ct) =>
             err == Kernel32.ERROR_OPERATION_ABORTED && ct.IsCancellationRequested ? new OperationCanceledException(ct) :
             err == Kernel32.ERROR_OPERATION_ABORTED && !_transport.IsOpen ? new ObjectDisposedException(nameof(Win32PipeStream)) : WrapWin32AsIOException(err);

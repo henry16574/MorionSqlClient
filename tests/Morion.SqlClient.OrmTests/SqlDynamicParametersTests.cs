@@ -34,9 +34,9 @@ public sealed partial class SqlDynamicParametersTests
         Assert.AreEqual(4000, cmd.Parameters[0].Size);
     }
 
-    /// <summary>驗證明確指定 NChar 且字串長度超過 4000 時，大小應設為 -1。</summary>
+    /// <summary>驗證明確指定固定寬度 NChar 且未顯式指定大小時，不得設為非法 -1，應保留實際長度。</summary>
     [TestMethod]
-    public void Given_ExplicitNCharLongString_When_AddedAndApplied_Then_SetsSizeMinusOne()
+    public void Given_ExplicitNCharLongString_When_AddedAndApplied_Then_PreservesActualLengthWithoutMinusOne()
     {
         // Arrange
         var dp = new SqlDynamicParameters();
@@ -49,7 +49,7 @@ public sealed partial class SqlDynamicParametersTests
 
         // Assert
         Assert.AreEqual(SqlDbType.NChar, cmd.Parameters[0].SqlDbType);
-        Assert.AreEqual(-1, cmd.Parameters[0].Size);
+        Assert.AreEqual(4001, cmd.Parameters[0].Size);
     }
 
     /// <summary>驗證明確指定 VarChar 且字串長度未超過 8000 時，大小應設為 8000。</summary>
@@ -69,9 +69,9 @@ public sealed partial class SqlDynamicParametersTests
         Assert.AreEqual(8000, cmd.Parameters[0].Size);
     }
 
-    /// <summary>驗證明確指定 Char 且字串長度超過 8000 時，大小應設為 -1。</summary>
+    /// <summary>驗證明確指定固定寬度 Char 且未顯式指定大小時，不得設為非法 -1，應保留實際長度。</summary>
     [TestMethod]
-    public void Given_ExplicitCharLongString_When_AddedAndApplied_Then_SetsSizeMinusOne()
+    public void Given_ExplicitCharLongString_When_AddedAndApplied_Then_PreservesActualLengthWithoutMinusOne()
     {
         // Arrange
         var dp = new SqlDynamicParameters();
@@ -84,7 +84,7 @@ public sealed partial class SqlDynamicParametersTests
 
         // Assert
         Assert.AreEqual(SqlDbType.Char, cmd.Parameters[0].SqlDbType);
-        Assert.AreEqual(-1, cmd.Parameters[0].Size);
+        Assert.AreEqual(8001, cmd.Parameters[0].Size);
     }
 
     /// <summary>驗證明確指定 VarBinary 且位元組陣列未超過 8000 時，大小應設為 8000。</summary>
@@ -104,9 +104,9 @@ public sealed partial class SqlDynamicParametersTests
         Assert.AreEqual(8000, cmd.Parameters[0].Size);
     }
 
-    /// <summary>驗證明確指定 Binary 且位元組陣列超過 8000 時，大小應設為 -1。</summary>
+    /// <summary>驗證明確指定固定寬度 Binary 且未顯式指定大小時，不得設為非法 -1，應保留實際長度。</summary>
     [TestMethod]
-    public void Given_ExplicitBinaryLongBytes_When_AddedAndApplied_Then_SetsSizeMinusOne()
+    public void Given_ExplicitBinaryLongBytes_When_AddedAndApplied_Then_PreservesActualLengthWithoutMinusOne()
     {
         // Arrange
         var dp = new SqlDynamicParameters();
@@ -118,7 +118,7 @@ public sealed partial class SqlDynamicParametersTests
 
         // Assert
         Assert.AreEqual(SqlDbType.Binary, cmd.Parameters[0].SqlDbType);
-        Assert.AreEqual(-1, cmd.Parameters[0].Size);
+        Assert.AreEqual(8001, cmd.Parameters[0].Size);
     }
 
     /// <summary>驗證以不同大小寫與前綴取代既有參數時，應覆寫原參數並維持 Count 為 1。</summary>

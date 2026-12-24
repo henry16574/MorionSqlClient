@@ -401,8 +401,13 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     {
                         try
                         {
+                            Stream stream = _stream;
+                            if (stream is null)
+                            {
+                                return ReportErrorAndReleasePacket(packet, new ObjectDisposedException(nameof(SniNpHandle)));
+                            }
                             SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.INFO, "Connection Id {0}, Packet writing to stream, dataLeft {1}", args0: _connectionId, args1: packet?.DataLeft);
-                            packet.WriteToStream(_stream);
+                            packet.WriteToStream(stream);
                             return TdsEnums.SNI_SUCCESS;
                         }
                         catch (ObjectDisposedException ode)

@@ -207,20 +207,16 @@ namespace Microsoft.Data.SqlClient
         {
             switch (_primitiveKind)
             {
-                case ParameterPrimitiveKind.Bool:
-                case ParameterPrimitiveKind.Byte:
-                case ParameterPrimitiveKind.Int16:
-                case ParameterPrimitiveKind.Int32:
-                case ParameterPrimitiveKind.Int64:
-                case ParameterPrimitiveKind.Float:
-                case ParameterPrimitiveKind.Double:
-                case ParameterPrimitiveKind.Guid:
-                    if (mt.IsFixed)
-                    {
-                        actualSize = mt.FixedLength;
-                        return true;
-                    }
-                    break;
+                case ParameterPrimitiveKind.Bool when mt.SqlDbType == SqlDbType.Bit:
+                case ParameterPrimitiveKind.Byte when mt.SqlDbType == SqlDbType.TinyInt:
+                case ParameterPrimitiveKind.Int16 when mt.SqlDbType == SqlDbType.SmallInt:
+                case ParameterPrimitiveKind.Int32 when mt.SqlDbType == SqlDbType.Int:
+                case ParameterPrimitiveKind.Int64 when mt.SqlDbType == SqlDbType.BigInt:
+                case ParameterPrimitiveKind.Float when mt.SqlDbType == SqlDbType.Real:
+                case ParameterPrimitiveKind.Double when mt.SqlDbType == SqlDbType.Float:
+                case ParameterPrimitiveKind.Guid when mt.SqlDbType == SqlDbType.UniqueIdentifier:
+                    actualSize = mt.FixedLength;
+                    return true;
                 case ParameterPrimitiveKind.Decimal:
                     if (mt.SqlDbType == SqlDbType.Decimal)
                     {

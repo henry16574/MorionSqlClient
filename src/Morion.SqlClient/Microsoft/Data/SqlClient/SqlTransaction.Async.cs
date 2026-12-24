@@ -40,6 +40,12 @@ namespace Microsoft.Data.SqlClient
 
                 return FinishCommitAsync(commitTask, statistics);
             }
+            catch (System.OperationCanceledException oce)
+            {
+                SqlStatistics.StopTimer(statistics);
+                _isFromApi = false;
+                return FromCanceledOrException(oce, cancellationToken);
+            }
             catch (SqlException ex)
             {
                 SqlStatistics.StopTimer(statistics);
@@ -56,6 +62,16 @@ namespace Microsoft.Data.SqlClient
                 _isFromApi = false;
                 return Task.FromException(ex);
             }
+        }
+
+        private static Task FromCanceledOrException(System.OperationCanceledException oce, CancellationToken fallbackToken)
+        {
+            CancellationToken canceledToken = oce.CancellationToken.IsCancellationRequested
+                ? oce.CancellationToken
+                : fallbackToken;
+            return canceledToken.IsCancellationRequested
+                ? Task.FromCanceled(canceledToken)
+                : Task.FromException(oce);
         }
 
         private async Task FinishCommitAsync(ValueTask commitTask, SqlStatistics statistics)
@@ -137,6 +153,12 @@ namespace Microsoft.Data.SqlClient
 
                 return FinishRollbackAsync(rollbackTask, statistics);
             }
+            catch (System.OperationCanceledException oce)
+            {
+                SqlStatistics.StopTimer(statistics);
+                _isFromApi = false;
+                return FromCanceledOrException(oce, cancellationToken);
+            }
             catch (System.Exception ex)
             {
                 SqlStatistics.StopTimer(statistics);
@@ -183,6 +205,12 @@ namespace Microsoft.Data.SqlClient
 
                 return FinishRollbackAsync(rollbackTask, statistics);
             }
+            catch (System.OperationCanceledException oce)
+            {
+                SqlStatistics.StopTimer(statistics);
+                _isFromApi = false;
+                return FromCanceledOrException(oce, cancellationToken);
+            }
             catch (System.Exception ex)
             {
                 SqlStatistics.StopTimer(statistics);
@@ -213,6 +241,11 @@ namespace Microsoft.Data.SqlClient
                 }
 
                 return FinishSaveAsync(saveTask, statistics);
+            }
+            catch (System.OperationCanceledException oce)
+            {
+                SqlStatistics.StopTimer(statistics);
+                return FromCanceledOrException(oce, cancellationToken);
             }
             catch (System.Exception ex)
             {

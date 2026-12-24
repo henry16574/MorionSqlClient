@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
 
 namespace Morion.SqlClient.SourceGen;
@@ -24,8 +25,19 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
         isEnabledByDefault: true);
 
     private const int MaxStackAllocBytes = 1024;
+    private const string FieldOffsetAttr = "System.Runtime.InteropServices.FieldOffsetAttribute";
 
-    private sealed record NativeFieldInfo(string AccessPath, string ReaderMethod, string WriterCast, int ByteSize);
+    private sealed record NativeFieldStep(
+        string OwnerTypeFq,
+        string FieldName,
+        string FieldTypeFq,
+        bool NeedsUnsafeAccessor);
+
+    private sealed record NativeFieldInfo(
+        EquatableArray<NativeFieldStep> Steps,
+        string ReaderMethod,
+        string WriterCast,
+        int ByteSize);
 
     private sealed record UdtCandidate(
         string FullyQualifiedType,
@@ -108,14 +120,13 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
             }
         }
 
-        if (typeSymbol.IsAbstract || typeSymbol.IsGenericType ||
-            typeSymbol.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Internal))
+        if (typeSymbol.IsAbstract || !IsAccessibleFromGenerated(typeSymbol))
         {
             return new UdtCandidate(fq, SourceGenHelpers.MakeSafeIdentifier(fullMeta), sqlName, aqn,
                 format, maxByteSize, isFixedLength, isByteOrdered, typeSymbol.IsValueType, false, false, false,
                 EquatableArray<NativeFieldInfo>.Empty,
                 LocationInfo.FromLocation(ctx.TargetNode.GetLocation()),
-                $"UDT '{typeSymbol.ToDisplayString()}' must be a non-abstract, non-generic public or internal class/struct.");
+                $"UDT '{typeSymbol.ToDisplayString()}' must be a non-abstract, non-generic, non-file-local public or internal class/struct.");
         }
 
         bool hasNullProp = typeSymbol.GetMembers("Null").OfType<IPropertySymbol>()
@@ -135,11 +146,17 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
         }
         else if (format == 1)
         {
-            if (!typeSymbol.IsValueType)
+            if (!typeSymbol.IsValueType || typeSymbol.TypeKind != TypeKind.Struct)
             {
                 error = $"UDT '{typeSymbol.ToDisplayString()}' specifies Format.Native but is not a struct.";
             }
-            else if (!TryCollectNativeFields(typeSymbol, "", out List<NativeFieldInfo> collected, out int nativeSize, out string? fieldErr))
+            else if (!TryCollectNativeFields(
+                typeSymbol,
+                new List<NativeFieldStep>(),
+                new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default),
+                out List<NativeFieldInfo> collected,
+                out int nativeSize,
+                out string? fieldErr))
             {
                 error = fieldErr;
             }
@@ -163,9 +180,23 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
             hasNullProp, hasCtor, implBinary, nativeFields, diagnosticLocation, error);
     }
 
+    private static bool IsAccessibleFromGenerated(INamedTypeSymbol typeSymbol)
+    {
+        for (INamedTypeSymbol? cur = typeSymbol; cur is not null; cur = cur.ContainingType)
+        {
+            if (cur.IsFileLocal || cur.IsGenericType ||
+                cur.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Internal))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static bool TryCollectNativeFields(
         INamedTypeSymbol structType,
-        string prefix,
+        List<NativeFieldStep> prefixSteps,
+        HashSet<INamedTypeSymbol> visited,
         out List<NativeFieldInfo> result,
         out int totalBytes,
         out string? error)
@@ -174,36 +205,83 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
         totalBytes = 0;
         error = null;
 
-        foreach (IFieldSymbol field in structType.GetMembers().OfType<IFieldSymbol>())
+        if (!visited.Add(structType))
         {
-            if (field.IsStatic || field.IsConst || field.IsReadOnly) continue;
-            if (field.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Internal))
-            {
-                error = $"Format.Native UDT '{structType.ToDisplayString()}' field '{field.Name}' must be public or internal.";
-                return false;
-            }
-
-            string path = string.IsNullOrEmpty(prefix) ? field.Name : $"{prefix}.{field.Name}";
-            if (TryMapPrimitive(field.Type, out string? rMethod, out string? wCast, out int size))
-            {
-                result.Add(new NativeFieldInfo(path, rMethod!, wCast!, size));
-                totalBytes += size;
-            }
-            else if (field.Type is INamedTypeSymbol nested && nested.IsValueType)
-            {
-                if (!TryCollectNativeFields(nested, path, out List<NativeFieldInfo> sub, out int subBytes, out error))
-                    return false;
-                result.AddRange(sub);
-                totalBytes += subBytes;
-            }
-            else
-            {
-                error = $"Format.Native UDT '{structType.ToDisplayString()}' field '{field.Name}' has unsupported type '{field.Type.ToDisplayString()}'.";
-                return false;
-            }
+            error = $"Format.Native UDT '{structType.ToDisplayString()}' has a recursive struct field cycle.";
+            return false;
         }
 
-        return true;
+        try
+        {
+            var instanceFields = new List<(IFieldSymbol Field, int DeclOrder, int? ExplicitOffset)>();
+            int declOrder = 0;
+            bool hasAnyExplicitOffset = false;
+
+            foreach (IFieldSymbol field in structType.GetMembers().OfType<IFieldSymbol>())
+            {
+                if (field.IsStatic || field.IsConst) continue;
+                int? explicitOffset = null;
+                AttributeData? offsetAttr = SourceGenHelpers.FindAttribute(field, FieldOffsetAttr);
+                if (offsetAttr is not null && offsetAttr.ConstructorArguments.Length > 0 && offsetAttr.ConstructorArguments[0].Value is int off)
+                {
+                    explicitOffset = off;
+                    hasAnyExplicitOffset = true;
+                }
+                instanceFields.Add((field, declOrder++, explicitOffset));
+            }
+
+            if (hasAnyExplicitOffset)
+            {
+                instanceFields.Sort(static (a, b) =>
+                {
+                    int cmp = (a.ExplicitOffset ?? int.MaxValue).CompareTo(b.ExplicitOffset ?? int.MaxValue);
+                    return cmp != 0 ? cmp : a.DeclOrder.CompareTo(b.DeclOrder);
+                });
+            }
+
+            string ownerFq = structType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+            foreach (var (field, _, _) in instanceFields)
+            {
+                bool needsAccessor = field.IsReadOnly
+                    || field.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Internal)
+                    || field.IsImplicitlyDeclared;
+                string fieldTypeFq = field.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+                var step = new NativeFieldStep(ownerFq, field.Name, fieldTypeFq, needsAccessor);
+
+                var chain = new List<NativeFieldStep>(prefixSteps.Count + 1);
+                chain.AddRange(prefixSteps);
+                chain.Add(step);
+
+                if (TryMapPrimitive(field.Type, out string? rMethod, out string? wCast, out int size))
+                {
+                    result.Add(new NativeFieldInfo(EquatableArray<NativeFieldStep>.FromList(chain), rMethod!, wCast!, size));
+                    totalBytes += size;
+                }
+                else if (field.Type is INamedTypeSymbol nested && nested.TypeKind == TypeKind.Struct)
+                {
+                    if (!IsAccessibleFromGenerated(nested))
+                    {
+                        error = $"Format.Native UDT '{structType.ToDisplayString()}' field '{field.Name}' uses inaccessible or generic struct type '{nested.ToDisplayString()}'.";
+                        return false;
+                    }
+                    if (!TryCollectNativeFields(nested, chain, visited, out List<NativeFieldInfo> sub, out int subBytes, out error))
+                        return false;
+                    result.AddRange(sub);
+                    totalBytes += subBytes;
+                }
+                else
+                {
+                    error = $"Format.Native UDT '{structType.ToDisplayString()}' field '{field.Name}' has unsupported type '{field.Type.ToDisplayString()}'.";
+                    return false;
+                }
+            }
+
+            return true;
+        }
+        finally
+        {
+            visited.Remove(structType);
+        }
     }
 
     private static bool TryMapPrimitive(ITypeSymbol type, out string? readMethod, out string? writeCast, out int size)
@@ -281,10 +359,79 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
 
         sb.AppendLine("        }");
 
+        bool hasNativeFloat = false;
+        bool hasNativeDouble = false;
+        var accessorKeys = new SortedSet<(string OwnerTypeFq, string FieldName, string FieldTypeFq)>();
+        foreach (UdtCandidate udt in valid)
+        {
+            if (udt.Format != 1) continue;
+            foreach (NativeFieldInfo field in udt.NativeFields)
+            {
+                if (field.ReaderMethod == "ReadSingle") hasNativeFloat = true;
+                else if (field.ReaderMethod == "ReadDouble") hasNativeDouble = true;
+                foreach (NativeFieldStep step in field.Steps)
+                {
+                    if (step.NeedsUnsafeAccessor)
+                        accessorKeys.Add((step.OwnerTypeFq, step.FieldName, step.FieldTypeFq));
+                }
+            }
+        }
+
+        var accessorMap = new Dictionary<(string OwnerTypeFq, string FieldName, string FieldTypeFq), string>(accessorKeys.Count);
+        int accessorIdx = 0;
+        foreach (var key in accessorKeys)
+        {
+            string methodName = $"FieldRef_{accessorIdx++}";
+            accessorMap[key] = methodName;
+            sb.AppendLine();
+            sb.AppendLine($"        [global::System.Runtime.CompilerServices.UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.Field, Name = {SourceGenHelpers.EscapeStringLiteral(key.FieldName)})]");
+            sb.AppendLine($"        private static extern ref {key.FieldTypeFq} {methodName}(ref {key.OwnerTypeFq} instance);");
+        }
+
+        if (hasNativeFloat)
+        {
+            sb.AppendLine();
+            sb.AppendLine("        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]");
+            sb.AppendLine("        private static void WriteNativeSingle(global::System.Span<byte> dest, float value)");
+            sb.AppendLine("        {");
+            sb.AppendLine("            uint bits = global::System.BitConverter.SingleToUInt32Bits(value);");
+            sb.AppendLine("            uint norm = value < 0f ? ~bits : (bits | 0x80000000u);");
+            sb.AppendLine("            global::System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(dest, norm);");
+            sb.AppendLine("        }");
+            sb.AppendLine();
+            sb.AppendLine("        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]");
+            sb.AppendLine("        private static float ReadNativeSingle(global::System.ReadOnlySpan<byte> src)");
+            sb.AppendLine("        {");
+            sb.AppendLine("            uint norm = global::System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(src);");
+            sb.AppendLine("            uint bits = (norm & 0x80000000u) != 0u ? (norm ^ 0x80000000u) : ~norm;");
+            sb.AppendLine("            return global::System.BitConverter.UInt32BitsToSingle(bits);");
+            sb.AppendLine("        }");
+        }
+
+        if (hasNativeDouble)
+        {
+            sb.AppendLine();
+            sb.AppendLine("        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]");
+            sb.AppendLine("        private static void WriteNativeDouble(global::System.Span<byte> dest, double value)");
+            sb.AppendLine("        {");
+            sb.AppendLine("            ulong bits = global::System.BitConverter.DoubleToUInt64Bits(value);");
+            sb.AppendLine("            ulong norm = value < 0d ? ~bits : (bits | 0x8000000000000000UL);");
+            sb.AppendLine("            global::System.Buffers.Binary.BinaryPrimitives.WriteUInt64BigEndian(dest, norm);");
+            sb.AppendLine("        }");
+            sb.AppendLine();
+            sb.AppendLine("        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]");
+            sb.AppendLine("        private static double ReadNativeDouble(global::System.ReadOnlySpan<byte> src)");
+            sb.AppendLine("        {");
+            sb.AppendLine("            ulong norm = global::System.Buffers.Binary.BinaryPrimitives.ReadUInt64BigEndian(src);");
+            sb.AppendLine("            ulong bits = (norm & 0x8000000000000000UL) != 0UL ? (norm ^ 0x8000000000000000UL) : ~norm;");
+            sb.AppendLine("            return global::System.BitConverter.UInt64BitsToDouble(bits);");
+            sb.AppendLine("        }");
+        }
+
         foreach (UdtCandidate udt in valid)
         {
             sb.AppendLine();
-            EmitUdtMethods(sb, udt);
+            EmitUdtMethods(sb, udt, accessorMap);
         }
 
         sb.AppendLine("    }");
@@ -292,39 +439,66 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
         spc.AddSource("__MorionSqlClientUdtRegistrations.g.cs", SourceText.From(sb.ToString(), Encoding.UTF8));
     }
 
-        private static string GetPrimitiveWriteStmt(string readerMethod, string castExpr, string fieldExpr, int offset) => readerMethod switch
-        {
-            "ReadBoolean" => $"buf[{offset}] = ({fieldExpr}) ? (byte)1 : (byte)0;",
-            "ReadByte" => $"buf[{offset}] = (byte)({fieldExpr});",
-            "ReadSByte" => $"buf[{offset}] = unchecked((byte)({fieldExpr}));",
-            "ReadInt16" => $"global::System.Buffers.Binary.BinaryPrimitives.WriteInt16LittleEndian(buf.Slice({offset}, 2), {castExpr}({fieldExpr}));",
-            "ReadUInt16" => $"global::System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(buf.Slice({offset}, 2), {castExpr}({fieldExpr}));",
-            "ReadInt32" => $"global::System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(buf.Slice({offset}, 4), {castExpr}({fieldExpr}));",
-            "ReadUInt32" => $"global::System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(buf.Slice({offset}, 4), {castExpr}({fieldExpr}));",
-            "ReadInt64" => $"global::System.Buffers.Binary.BinaryPrimitives.WriteInt64LittleEndian(buf.Slice({offset}, 8), {castExpr}({fieldExpr}));",
-            "ReadUInt64" => $"global::System.Buffers.Binary.BinaryPrimitives.WriteUInt64LittleEndian(buf.Slice({offset}, 8), {castExpr}({fieldExpr}));",
-            "ReadSingle" => $"global::System.Buffers.Binary.BinaryPrimitives.WriteSingleLittleEndian(buf.Slice({offset}, 4), {castExpr}({fieldExpr}));",
-            "ReadDouble" => $"global::System.Buffers.Binary.BinaryPrimitives.WriteDoubleLittleEndian(buf.Slice({offset}, 8), {castExpr}({fieldExpr}));",
-            _ => throw new NotSupportedException(readerMethod),
-        };
+    private static string EscapeIdent(string name)
+        => SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None ? "@" + name : name;
 
-        private static string GetPrimitiveReadExpr(string readerMethod, int offset) => readerMethod switch
+    private static string BuildFieldAccessExpr(
+        string rootVar,
+        EquatableArray<NativeFieldStep> steps,
+        Dictionary<(string OwnerTypeFq, string FieldName, string FieldTypeFq), string> accessorMap)
+    {
+        string expr = rootVar;
+        foreach (NativeFieldStep step in steps)
         {
-            "ReadBoolean" => $"buf[{offset}] != 0",
-            "ReadByte" => $"buf[{offset}]",
-            "ReadSByte" => $"unchecked((sbyte)buf[{offset}])",
-            "ReadInt16" => $"global::System.Buffers.Binary.BinaryPrimitives.ReadInt16LittleEndian(buf.Slice({offset}, 2))",
-            "ReadUInt16" => $"global::System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(buf.Slice({offset}, 2))",
-            "ReadInt32" => $"global::System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(buf.Slice({offset}, 4))",
-            "ReadUInt32" => $"global::System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(buf.Slice({offset}, 4))",
-            "ReadInt64" => $"global::System.Buffers.Binary.BinaryPrimitives.ReadInt64LittleEndian(buf.Slice({offset}, 8))",
-            "ReadUInt64" => $"global::System.Buffers.Binary.BinaryPrimitives.ReadUInt64LittleEndian(buf.Slice({offset}, 8))",
-            "ReadSingle" => $"global::System.Buffers.Binary.BinaryPrimitives.ReadSingleLittleEndian(buf.Slice({offset}, 4))",
-            "ReadDouble" => $"global::System.Buffers.Binary.BinaryPrimitives.ReadDoubleLittleEndian(buf.Slice({offset}, 8))",
-            _ => throw new NotSupportedException(readerMethod),
-        };
+            if (step.NeedsUnsafeAccessor)
+            {
+                string methodName = accessorMap[(step.OwnerTypeFq, step.FieldName, step.FieldTypeFq)];
+                expr = $"{methodName}(ref {expr})";
+            }
+            else
+            {
+                expr = $"{expr}.{EscapeIdent(step.FieldName)}";
+            }
+        }
+        return expr;
+    }
 
-        private static void EmitUdtMethods(StringBuilder sb, UdtCandidate udt)
+    private static string GetPrimitiveWriteStmt(string readerMethod, string castExpr, string fieldExpr, int offset) => readerMethod switch
+    {
+        "ReadBoolean" => $"buf[{offset}] = ({fieldExpr}) ? (byte)1 : (byte)0;",
+        "ReadByte" => $"buf[{offset}] = (byte)({fieldExpr});",
+        "ReadSByte" => $"buf[{offset}] = (byte)(unchecked((byte)({fieldExpr})) ^ 0x80);",
+        "ReadInt16" => $"global::System.Buffers.Binary.BinaryPrimitives.WriteUInt16BigEndian(buf.Slice({offset}, 2), (ushort)(unchecked((ushort)({castExpr}({fieldExpr}))) ^ 0x8000u));",
+        "ReadUInt16" => $"global::System.Buffers.Binary.BinaryPrimitives.WriteUInt16BigEndian(buf.Slice({offset}, 2), {castExpr}({fieldExpr}));",
+        "ReadInt32" => $"global::System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(buf.Slice({offset}, 4), unchecked((uint)({castExpr}({fieldExpr}))) ^ 0x80000000u);",
+        "ReadUInt32" => $"global::System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(buf.Slice({offset}, 4), {castExpr}({fieldExpr}));",
+        "ReadInt64" => $"global::System.Buffers.Binary.BinaryPrimitives.WriteUInt64BigEndian(buf.Slice({offset}, 8), unchecked((ulong)({castExpr}({fieldExpr}))) ^ 0x8000000000000000UL);",
+        "ReadUInt64" => $"global::System.Buffers.Binary.BinaryPrimitives.WriteUInt64BigEndian(buf.Slice({offset}, 8), {castExpr}({fieldExpr}));",
+        "ReadSingle" => $"WriteNativeSingle(buf.Slice({offset}, 4), {castExpr}({fieldExpr}));",
+        "ReadDouble" => $"WriteNativeDouble(buf.Slice({offset}, 8), {castExpr}({fieldExpr}));",
+        _ => throw new NotSupportedException(readerMethod),
+    };
+
+    private static string GetPrimitiveReadExpr(string readerMethod, int offset) => readerMethod switch
+    {
+        "ReadBoolean" => $"buf[{offset}] != 0",
+        "ReadByte" => $"buf[{offset}]",
+        "ReadSByte" => $"unchecked((sbyte)(buf[{offset}] ^ 0x80))",
+        "ReadInt16" => $"unchecked((short)(global::System.Buffers.Binary.BinaryPrimitives.ReadUInt16BigEndian(buf.Slice({offset}, 2)) ^ 0x8000u))",
+        "ReadUInt16" => $"global::System.Buffers.Binary.BinaryPrimitives.ReadUInt16BigEndian(buf.Slice({offset}, 2))",
+        "ReadInt32" => $"unchecked((int)(global::System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(buf.Slice({offset}, 4)) ^ 0x80000000u))",
+        "ReadUInt32" => $"global::System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(buf.Slice({offset}, 4))",
+        "ReadInt64" => $"unchecked((long)(global::System.Buffers.Binary.BinaryPrimitives.ReadUInt64BigEndian(buf.Slice({offset}, 8)) ^ 0x8000000000000000UL))",
+        "ReadUInt64" => $"global::System.Buffers.Binary.BinaryPrimitives.ReadUInt64BigEndian(buf.Slice({offset}, 8))",
+        "ReadSingle" => $"ReadNativeSingle(buf.Slice({offset}, 4))",
+        "ReadDouble" => $"ReadNativeDouble(buf.Slice({offset}, 8))",
+        _ => throw new NotSupportedException(readerMethod),
+    };
+
+    private static void EmitUdtMethods(
+        StringBuilder sb,
+        UdtCandidate udt,
+        Dictionary<(string OwnerTypeFq, string FieldName, string FieldTypeFq), string> accessorMap)
     {
         if (udt.Format == 2)
         {
@@ -378,12 +552,20 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
         else
         {
             int totalBytes = udt.NativeFields.Sum(f => f.ByteSize);
+            bool needsMutableRefInWrite = udt.NativeFields.Any(static f => f.Steps.Any(static s => s.NeedsUnsafeAccessor));
             sb.AppendLine($"        private static void WriteSpan_{udt.SafeName}(in {udt.FullyQualifiedType} typed, global::System.Span<byte> buf)");
             sb.AppendLine("        {");
+            string writeRoot = "typed";
+            if (needsMutableRefInWrite)
+            {
+                sb.AppendLine($"            ref {udt.FullyQualifiedType} __ref = ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in typed);");
+                writeRoot = "__ref";
+            }
             int writeOff = 0;
             foreach (NativeFieldInfo f in udt.NativeFields)
             {
-                sb.AppendLine($"            {GetPrimitiveWriteStmt(f.ReaderMethod, f.WriterCast, "typed." + f.AccessPath, writeOff)}");
+                string fieldExpr = BuildFieldAccessExpr(writeRoot, f.Steps, accessorMap);
+                sb.AppendLine($"            {GetPrimitiveWriteStmt(f.ReaderMethod, f.WriterCast, fieldExpr, writeOff)}");
                 writeOff += f.ByteSize;
             }
             sb.AppendLine("        }");
@@ -393,7 +575,8 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
             int readOff = 0;
             foreach (NativeFieldInfo f in udt.NativeFields)
             {
-                sb.AppendLine($"            typed.{f.AccessPath} = {GetPrimitiveReadExpr(f.ReaderMethod, readOff)};");
+                string fieldTarget = BuildFieldAccessExpr("typed", f.Steps, accessorMap);
+                sb.AppendLine($"            {fieldTarget} = {GetPrimitiveReadExpr(f.ReaderMethod, readOff)};");
                 readOff += f.ByteSize;
             }
             sb.AppendLine("            return typed;");

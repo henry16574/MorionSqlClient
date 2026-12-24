@@ -30,12 +30,27 @@ namespace Morion.SqlClient
         private static ReusableBinaryWriter? t_writer;
 
         [ThreadStatic]
-        private static BinaryReader? t_streamReader;
+        private static ReusableBinaryReader? t_streamReader;
 
         [ThreadStatic]
-        private static BinaryReader? t_bytesReader;
+        private static ReusableBinaryReader? t_bytesReader;
 
-        public static void WriteBinary<T>(ref T value, BinaryWriter writer) where T : IBinarySerialize => value.Write(writer);
+        public static void WriteBinary<T>(ref T value, BinaryWriter writer) where T : IBinarySerialize
+        {
+            value.Write(writer);
+            if (writer is ReusableBinaryWriter rbw)
+            {
+                if (!rbw.IsPoisoned)
+                {
+                    rbw.Flush();
+                    rbw.MarkFlushed();
+                }
+            }
+            else
+            {
+                writer.Flush();
+            }
+        }
 
         public static void ReadBinary<T>(ref T value, BinaryReader reader) where T : IBinarySerialize => value.Read(reader);
 
@@ -80,15 +95,31 @@ namespace Morion.SqlClient
         {
             if (writer is ReusableBinaryWriter rbw)
             {
-                rbw.Flush();
+                bool healthy = !rbw.IsPoisoned;
+                if (healthy && !rbw.IsFlushed)
+                {
+                    try
+                    {
+                        rbw.Flush();
+                    }
+                    catch
+                    {
+                        // Never mask an original serialization exception with a flush error on a faulted stream.
+                        healthy = false;
+                    }
+                }
+
                 rbw.Release();
-                t_writer = rbw;
+                if (healthy)
+                {
+                    t_writer = rbw;
+                }
             }
         }
 
         public static BinaryReader RentReader(byte[] data)
         {
-            BinaryReader? br = t_bytesReader;
+            ReusableBinaryReader? br = t_bytesReader;
             if (br is not null)
             {
                 t_bytesReader = null;
@@ -98,14 +129,14 @@ namespace Morion.SqlClient
             {
                 var ms = new ReusableMemoryStream();
                 ms.Reset(data, data.Length);
-                br = new BinaryReader(ms, Encoding.UTF8, leaveOpen: true);
+                br = ReusableBinaryReader.Create(ms);
             }
             return br;
         }
 
         public static BinaryReader RentSpanReader(ReadOnlySpan<byte> data)
         {
-            BinaryReader? br = t_bytesReader;
+            ReusableBinaryReader? br = t_bytesReader;
             if (br is not null)
             {
                 t_bytesReader = null;
@@ -115,7 +146,7 @@ namespace Morion.SqlClient
             {
                 var ms = new ReusableMemoryStream();
                 ms.ResetFromSpan(data);
-                br = new BinaryReader(ms, Encoding.UTF8, leaveOpen: true);
+                br = ReusableBinaryReader.Create(ms);
             }
             return br;
         }
@@ -123,16 +154,20 @@ namespace Morion.SqlClient
         public static void ReturnReader(BinaryReader reader)
         {
             if (reader is null) return;
-            if (reader.BaseStream is ReusableMemoryStream ms)
+            if (reader is ReusableBinaryReader rbr && rbr.BaseStream is ReusableMemoryStream ms)
             {
                 ms.Release();
-                t_bytesReader = reader;
+                if (!rbr.IsPoisoned)
+                {
+                    rbr.ResetDecoder();
+                    t_bytesReader = rbr;
+                }
             }
         }
 
         public static BinaryReader RentStreamReader(Stream stream)
         {
-            BinaryReader? br = t_streamReader;
+            ReusableBinaryReader? br = t_streamReader;
             if (br is not null)
             {
                 t_streamReader = null;
@@ -142,7 +177,7 @@ namespace Morion.SqlClient
             {
                 var ds = new DelegatingReadStream();
                 ds.Reset(stream);
-                br = new BinaryReader(ds, Encoding.UTF8, leaveOpen: true);
+                br = ReusableBinaryReader.Create(ds);
             }
             return br;
         }
@@ -150,10 +185,14 @@ namespace Morion.SqlClient
         public static void ReturnStreamReader(BinaryReader reader)
         {
             if (reader is null) return;
-            if (reader.BaseStream is DelegatingReadStream ds)
+            if (reader is ReusableBinaryReader rbr && rbr.BaseStream is DelegatingReadStream ds)
             {
                 ds.Reset(Stream.Null);
-                t_streamReader = reader;
+                if (!rbr.IsPoisoned)
+                {
+                    rbr.ResetDecoder();
+                    t_streamReader = rbr;
+                }
             }
         }
 
@@ -179,37 +218,140 @@ namespace Morion.SqlClient
             t_writeStream = stream;
         }
 
+        private sealed class TrackingUtf8Encoding : UTF8Encoding
+        {
+            internal Decoder? LastDecoder { get; private set; }
+
+            internal TrackingUtf8Encoding()
+                : base(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: false)
+            {
+            }
+
+            public override Decoder GetDecoder()
+            {
+                Decoder decoder = base.GetDecoder();
+                LastDecoder = decoder;
+                return decoder;
+            }
+        }
+
+        private sealed class ReusableBinaryReader : BinaryReader
+        {
+            private readonly Decoder? _decoder;
+            internal bool IsPoisoned { get; private set; }
+
+            private ReusableBinaryReader(Stream input, TrackingUtf8Encoding encoding)
+                : base(input, encoding, leaveOpen: true)
+            {
+                _decoder = encoding.LastDecoder;
+            }
+
+            internal static ReusableBinaryReader Create(Stream input) => new(input, new TrackingUtf8Encoding());
+
+            internal void ResetDecoder() => _decoder?.Reset();
+
+            protected override void Dispose(bool disposing)
+            {
+                IsPoisoned = true;
+                base.Dispose(disposing);
+            }
+        }
+
         private sealed class ReusableBinaryWriter : BinaryWriter
         {
+            internal bool IsPoisoned { get; private set; }
+            internal bool IsFlushed { get; private set; }
+
             internal ReusableBinaryWriter(Stream output)
                 : base(output, Encoding.UTF8, leaveOpen: true)
             {
             }
 
-            internal void Reset(Stream output) => OutStream = output;
+            internal void Reset(Stream output)
+            {
+                OutStream = output;
+                IsFlushed = false;
+            }
 
-            internal void Release() => OutStream = Stream.Null;
+            internal void MarkFlushed() => IsFlushed = true;
+
+            internal void Release()
+            {
+                OutStream = Stream.Null;
+                IsFlushed = false;
+            }
+
+            protected override void Dispose(bool disposing)
+            {
+                IsPoisoned = true;
+                base.Dispose(disposing);
+            }
         }
 
         [EditorBrowsable(EditorBrowsableState.Never)]
         public sealed class ReusableCountingStream : Stream
         {
             private long _len;
+            private long _pos;
 
-            internal void Reset() => _len = 0;
+            internal void Reset()
+            {
+                _len = 0;
+                _pos = 0;
+            }
 
             public override bool CanRead => false;
-            public override bool CanSeek => false;
+            public override bool CanSeek => true;
             public override bool CanWrite => true;
             public override long Length => _len;
-            public override long Position { get => _len; set => throw new NotSupportedException(); }
+            public override long Position
+            {
+                get => _pos;
+                set
+                {
+                    if (value < 0) throw new ArgumentOutOfRangeException(nameof(value));
+                    _pos = value;
+                }
+            }
             public override void Flush() { }
             public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-            public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-            public override void SetLength(long value) => _len = value;
-            public override void Write(byte[] buffer, int offset, int count) => _len += count;
-            public override void Write(ReadOnlySpan<byte> buffer) => _len += buffer.Length;
-            public override void WriteByte(byte value) => _len += 1;
+            public override long Seek(long offset, SeekOrigin origin)
+            {
+                long next = origin switch
+                {
+                    SeekOrigin.Begin => offset,
+                    SeekOrigin.Current => checked(_pos + offset),
+                    SeekOrigin.End => checked(_len + offset),
+                    _ => throw new ArgumentOutOfRangeException(nameof(origin)),
+                };
+                if (next < 0) throw new IOException("Seek before beginning of stream.");
+                _pos = next;
+                return next;
+            }
+            public override void SetLength(long value)
+            {
+                if (value < 0) throw new ArgumentOutOfRangeException(nameof(value));
+                _len = value;
+                if (_pos > _len) _pos = _len;
+            }
+            public override void Write(byte[] buffer, int offset, int count)
+            {
+                ValidateBufferArguments(buffer, offset, count);
+                if (count == 0) return;
+                _pos = checked(_pos + count);
+                if (_pos > _len) _len = _pos;
+            }
+            public override void Write(ReadOnlySpan<byte> buffer)
+            {
+                if (buffer.IsEmpty) return;
+                _pos = checked(_pos + buffer.Length);
+                if (_pos > _len) _len = _pos;
+            }
+            public override void WriteByte(byte value)
+            {
+                _pos = checked(_pos + 1);
+                if (_pos > _len) _len = _pos;
+            }
         }
 
         private sealed class DelegatingReadStream : Stream
@@ -349,6 +491,7 @@ namespace Morion.SqlClient
             private byte[] _buffer;
             private bool _isRented;
             private int _len;
+            private int _pos;
 
             internal ReusableMemoryWriteStream(int capacity)
             {
@@ -361,6 +504,7 @@ namespace Morion.SqlClient
             {
                 ReleaseOversized();
                 _len = 0;
+                _pos = 0;
                 if (minCapacity > _buffer.Length)
                 {
                     GrowTo(minCapacity);
@@ -376,6 +520,7 @@ namespace Morion.SqlClient
                     _isRented = false;
                 }
                 _len = 0;
+                _pos = 0;
             }
 
             public byte[] ToArray()
@@ -388,12 +533,16 @@ namespace Morion.SqlClient
 
             public ReadOnlySpan<byte> WrittenSpan => _buffer.AsSpan(0, _len);
 
-            private void EnsureRoom(int additional)
+            private void EnsureWriteRoom(int count)
             {
-                int needed = checked(_len + additional);
-                if (needed > _buffer.Length)
+                int end = checked(_pos + count);
+                if (end > _buffer.Length)
                 {
-                    GrowTo(needed);
+                    GrowTo(end);
+                }
+                if (_pos > _len)
+                {
+                    _buffer.AsSpan(_len, _pos - _len).Clear();
                 }
             }
 
@@ -429,30 +578,71 @@ namespace Morion.SqlClient
             }
 
             public override bool CanRead => false;
-            public override bool CanSeek => false;
+            public override bool CanSeek => true;
             public override bool CanWrite => true;
             public override long Length => _len;
-            public override long Position { get => _len; set => throw new NotSupportedException(); }
+            public override long Position
+            {
+                get => _pos;
+                set
+                {
+                    if ((ulong)value > (ulong)int.MaxValue) throw new ArgumentOutOfRangeException(nameof(value));
+                    _pos = (int)value;
+                }
+            }
             public override void Flush() { }
             public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-            public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-            public override void SetLength(long value) => throw new NotSupportedException();
+            public override long Seek(long offset, SeekOrigin origin)
+            {
+                long next = origin switch
+                {
+                    SeekOrigin.Begin => offset,
+                    SeekOrigin.Current => _pos + offset,
+                    SeekOrigin.End => _len + offset,
+                    _ => throw new ArgumentOutOfRangeException(nameof(origin)),
+                };
+                if (next < 0) throw new IOException("Seek before beginning of stream.");
+                if (next > int.MaxValue) throw new IOException("Stream was too long.");
+                _pos = (int)next;
+                return next;
+            }
+            public override void SetLength(long value)
+            {
+                if ((ulong)value > (ulong)int.MaxValue) throw new ArgumentOutOfRangeException(nameof(value));
+                int newLen = (int)value;
+                if (newLen > _len)
+                {
+                    if (newLen > _buffer.Length)
+                    {
+                        GrowTo(newLen);
+                    }
+                    _buffer.AsSpan(_len, newLen - _len).Clear();
+                }
+                _len = newLen;
+                if (_pos > _len) _pos = _len;
+            }
             public override void Write(byte[] buffer, int offset, int count)
             {
-                EnsureRoom(count);
-                Buffer.BlockCopy(buffer, offset, _buffer, _len, count);
-                _len += count;
+                ValidateBufferArguments(buffer, offset, count);
+                if (count == 0) return;
+                EnsureWriteRoom(count);
+                Buffer.BlockCopy(buffer, offset, _buffer, _pos, count);
+                _pos += count;
+                if (_pos > _len) _len = _pos;
             }
             public override void Write(ReadOnlySpan<byte> buffer)
             {
-                EnsureRoom(buffer.Length);
-                buffer.CopyTo(_buffer.AsSpan(_len));
-                _len += buffer.Length;
+                if (buffer.IsEmpty) return;
+                EnsureWriteRoom(buffer.Length);
+                buffer.CopyTo(_buffer.AsSpan(_pos));
+                _pos += buffer.Length;
+                if (_pos > _len) _len = _pos;
             }
             public override void WriteByte(byte value)
             {
-                EnsureRoom(1);
-                _buffer[_len++] = value;
+                EnsureWriteRoom(1);
+                _buffer[_pos++] = value;
+                if (_pos > _len) _len = _pos;
             }
         }
     }

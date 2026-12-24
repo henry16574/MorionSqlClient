@@ -148,27 +148,30 @@ namespace Morion.SqlClient
             {
                 if (value is string s)
                 {
-                    if (resolvedDbType == SqlDbType.NVarChar || resolvedDbType == SqlDbType.NChar)
+                    if (resolvedDbType == SqlDbType.NVarChar)
                     {
                         resolvedSize = s.Length > 4000 ? -1 : 4000;
                     }
-                    else if (resolvedDbType == SqlDbType.VarChar || resolvedDbType == SqlDbType.Char)
+                    else if (resolvedDbType == SqlDbType.VarChar)
                     {
                         resolvedSize = s.Length > 8000 ? -1 : 8000;
                     }
                 }
-                else if (value is byte[] b && (resolvedDbType == SqlDbType.VarBinary || resolvedDbType == SqlDbType.Binary))
+                else if (value is byte[] b && resolvedDbType == SqlDbType.VarBinary)
                 {
                     resolvedSize = b.Length > 8000 ? -1 : 8000;
                 }
+                else if (value is ReadOnlyMemory<byte> rom && resolvedDbType == SqlDbType.VarBinary)
+                {
+                    resolvedSize = rom.Length > 8000 ? -1 : 8000;
+                }
                 else if (value is null || value is DBNull)
                 {
-                    if (resolvedDbType == SqlDbType.NVarChar || resolvedDbType == SqlDbType.NChar)
+                    if (resolvedDbType == SqlDbType.NVarChar)
                     {
                         resolvedSize = 4000;
                     }
-                    else if (resolvedDbType == SqlDbType.VarChar || resolvedDbType == SqlDbType.Char ||
-                             resolvedDbType == SqlDbType.VarBinary || resolvedDbType == SqlDbType.Binary)
+                    else if (resolvedDbType is SqlDbType.VarChar or SqlDbType.VarBinary)
                     {
                         resolvedSize = 8000;
                     }
@@ -434,18 +437,46 @@ namespace Morion.SqlClient
                     return (SqlDbType.Bit, size);
                 case byte:
                     return (SqlDbType.TinyInt, size);
+                case sbyte:
+                    return (SqlDbType.SmallInt, size);
                 case short:
                     return (SqlDbType.SmallInt, size);
+                case ushort:
+                    return (SqlDbType.Int, size);
                 case int:
                     return (SqlDbType.Int, size);
+                case uint:
+                    return (SqlDbType.BigInt, size);
                 case long:
                     return (SqlDbType.BigInt, size);
+                case ulong:
+                    return (SqlDbType.Decimal, size);
                 case float:
                     return (SqlDbType.Real, size);
                 case double:
                     return (SqlDbType.Float, size);
                 case decimal:
+                case SqlDecimal:
                     return (SqlDbType.Decimal, size);
+                case SqlString ss:
+                    size ??= direction == ParameterDirection.Input ? (!ss.IsNull && ss.Value.Length > 4000 ? -1 : 4000) : -1;
+                    return (SqlDbType.NVarChar, size);
+                case SqlBinary sb:
+                    size ??= direction == ParameterDirection.Input ? (!sb.IsNull && sb.Length > 8000 ? -1 : 8000) : -1;
+                    return (SqlDbType.VarBinary, size);
+                case Enum e:
+                    return (Type.GetTypeCode(e.GetType()) switch
+                    {
+                        TypeCode.Byte => SqlDbType.TinyInt,
+                        TypeCode.SByte => SqlDbType.SmallInt,
+                        TypeCode.Int16 => SqlDbType.SmallInt,
+                        TypeCode.UInt16 => SqlDbType.Int,
+                        TypeCode.Int32 => SqlDbType.Int,
+                        TypeCode.UInt32 => SqlDbType.BigInt,
+                        TypeCode.Int64 => SqlDbType.BigInt,
+                        TypeCode.UInt64 => SqlDbType.Decimal,
+                        _ => (SqlDbType?)null
+                    }, size);
                 case Guid:
                     return (SqlDbType.UniqueIdentifier, size);
                 case DateOnly:
@@ -460,6 +491,9 @@ namespace Morion.SqlClient
                     return (SqlDbType.Time, size);
                 case byte[] b:
                     size ??= direction == ParameterDirection.Input ? (b.Length > 8000 ? -1 : 8000) : -1;
+                    return (SqlDbType.VarBinary, size);
+                case ReadOnlyMemory<byte> rom:
+                    size ??= direction == ParameterDirection.Input ? (rom.Length > 8000 ? -1 : 8000) : -1;
                     return (SqlDbType.VarBinary, size);
                 case SqlJson:
                     return (SqlDbTypeExtensions.Json, size);

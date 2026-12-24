@@ -20,12 +20,15 @@ namespace Microsoft.Data.SqlClient.ManagedSni;
 
 internal sealed unsafe partial class Win32OverlappedPipeTransport
 {
-    private const int WriteSlotCount = 4;
+    // Serialize overlapped byte-stream pipe writes to a single active slot so partial writes can never interleave.
+    private const int WriteSlotCount = 1;
 
     private static readonly IOCompletionCallback s_slotWriteCallback =
         static (err, bytes, ov) => ((WriteSlot)ThreadPoolBoundHandle.GetNativeOverlappedState(ov)!).OnCompleted(err, bytes, ov);
 
     private WriteSlot[] _writeSlots = null!;
+    private bool _syncWriteActive;
+    private ManualResetEventSlim? _writeIdleEvent;
     private nint _syncReadEvent;
     private nint _syncWriteEvent;
 
@@ -59,6 +62,101 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
             for (int i = 0; i < slots.Length; i++)
             {
                 slots[i]?.Dispose();
+            }
+        }
+
+        _writeIdleEvent?.Dispose();
+        _writeIdleEvent = null;
+    }
+
+    private void AcquireSyncWriteTurn()
+    {
+        while (true)
+        {
+            ManualResetEventSlim idleEv;
+            lock (_writeLock)
+            {
+                if (!_syncWriteActive && !HasAnyActiveWriteSlotLocked())
+                {
+                    _syncWriteActive = true;
+                    return;
+                }
+                idleEv = _writeIdleEvent ??= new ManualResetEventSlim(false);
+                idleEv.Reset();
+            }
+            idleEv.Wait();
+        }
+    }
+
+    private void ReleaseSyncWriteTurn()
+    {
+        int refsToRelease = 0;
+        List<(ISniDirectCallback Callback, byte[] Buffer, uint Status)>? syncDone = null;
+
+        lock (_writeLock)
+        {
+            _syncWriteActive = false;
+            DrainWriteQueueLocked(ref refsToRelease, ref syncDone);
+            if (!_syncWriteActive && !HasAnyActiveWriteSlotLocked())
+            {
+                _writeIdleEvent?.Set();
+            }
+        }
+
+        for (int i = 0; i < refsToRelease; i++)
+        {
+            ReleaseRef();
+        }
+
+        if (syncDone is not null)
+        {
+            for (int i = 0; i < syncDone.Count; i++)
+            {
+                var item = syncDone[i];
+                item.Callback.OnDirectWriteComplete(item.Buffer, item.Status);
+            }
+        }
+    }
+
+    private bool HasAnyActiveWriteSlotLocked()
+    {
+        WriteSlot[] slots = _writeSlots;
+        for (int i = 0; i < slots.Length; i++)
+        {
+            if (slots[i].InUse)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void DrainWriteQueueLocked(ref int refsToRelease, ref List<(ISniDirectCallback Callback, byte[] Buffer, uint Status)>? syncDone)
+    {
+        while (_writeQueue is { Count: > 0 } && !_syncWriteActive)
+        {
+            WriteSlot? freeSlot = TryClaimWriteSlotLocked();
+            if (freeSlot is null)
+            {
+                break;
+            }
+
+            QueuedWrite next = _writeQueue.Dequeue();
+            uint nextStatus;
+            if (!TryAddRef())
+            {
+                freeSlot.InUse = false;
+                SetDisposedLastError();
+                nextStatus = TdsEnums.SNI_ERROR;
+                (syncDone ??= new List<(ISniDirectCallback, byte[], uint)>(2)).Add((next.Callback, next.Buffer, nextStatus));
+            }
+            else if (SubmitWriteLocked(freeSlot, next.Buffer, 0, next.Length, next.Callback, out nextStatus))
+            {
+                freeSlot.InUse = false;
+                freeSlot.Buffer = null;
+                freeSlot.Callback = null;
+                refsToRelease++;
+                (syncDone ??= new List<(ISniDirectCallback, byte[], uint)>(2)).Add((next.Callback, next.Buffer, nextStatus));
             }
         }
     }
@@ -191,10 +289,16 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
         }
 
         bool handleRefAdded = false;
+        bool writeTurnAcquired = false;
         nint ev = 0;
         bool tryCacheEv = false;
         try
         {
+            if (!isRead)
+            {
+                AcquireSyncWriteTurn();
+                writeTurnAcquired = true;
+            }
             _handle.DangerousAddRef(ref handleRefAdded);
             nint rawHandle = _handle.DangerousGetHandle();
             ev = AcquireSyncEvent(isRead, out tryCacheEv);
@@ -281,6 +385,10 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
             {
                 _handle.DangerousRelease();
             }
+            if (writeTurnAcquired)
+            {
+                ReleaseSyncWriteTurn();
+            }
             ReleaseRef();
         }
     }
@@ -304,7 +412,7 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
                 return TdsEnums.SNI_ERROR;
             }
 
-            if (_writeQueue is { Count: > 0 } || (slot = TryClaimWriteSlotLocked()) is null)
+            if (_syncWriteActive || _writeQueue is { Count: > 0 } || (slot = TryClaimWriteSlotLocked()) is null)
             {
                 (_writeQueue ??= new Queue<QueuedWrite>(4)).Enqueue(new QueuedWrite(buffer, length, callback));
                 return TdsEnums.SNI_SUCCESS_IO_PENDING;
@@ -346,19 +454,6 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
             }
         }
         return null;
-    }
-
-    private bool HasOtherActiveWriteSlotLocked(WriteSlot current)
-    {
-        WriteSlot[] slots = _writeSlots;
-        for (int i = 0; i < slots.Length; i++)
-        {
-            if (!ReferenceEquals(slots[i], current) && slots[i].InUse)
-            {
-                return true;
-            }
-        }
-        return false;
     }
 
     private bool SubmitWriteLocked(WriteSlot slot, byte[] buffer, int offset, int length, ISniDirectCallback callback, out uint status)
@@ -433,17 +528,9 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
                 int nextOffset = offset + (int)numBytes;
                 if (nextOffset < length)
                 {
-                    if (!HasOtherActiveWriteSlotLocked(slot))
+                    if (!SubmitWriteLocked(slot, buffer, nextOffset, length, callback, out status))
                     {
-                        if (!SubmitWriteLocked(slot, buffer, nextOffset, length, callback, out status))
-                        {
-                            return;
-                        }
-                    }
-                    else
-                    {
-                        SetDirectError(null, Kernel32.ERROR_BROKEN_PIPE, isRead: false);
-                        status = TdsEnums.SNI_ERROR;
+                        return;
                     }
                 }
                 else
@@ -462,31 +549,10 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
             slot.Callback = null;
             refsToRelease++;
 
-            while (_writeQueue is { Count: > 0 })
+            DrainWriteQueueLocked(ref refsToRelease, ref syncDone);
+            if (!_syncWriteActive && !HasAnyActiveWriteSlotLocked())
             {
-                WriteSlot? freeSlot = TryClaimWriteSlotLocked();
-                if (freeSlot is null)
-                {
-                    break;
-                }
-
-                QueuedWrite next = _writeQueue.Dequeue();
-                uint nextStatus;
-                if (!TryAddRef())
-                {
-                    freeSlot.InUse = false;
-                    SetDisposedLastError();
-                    nextStatus = TdsEnums.SNI_ERROR;
-                    (syncDone ??= new List<(ISniDirectCallback, byte[], uint)>(2)).Add((next.Callback, next.Buffer, nextStatus));
-                }
-                else if (SubmitWriteLocked(freeSlot, next.Buffer, 0, next.Length, next.Callback, out nextStatus))
-                {
-                    freeSlot.InUse = false;
-                    freeSlot.Buffer = null;
-                    freeSlot.Callback = null;
-                    refsToRelease++;
-                    (syncDone ??= new List<(ISniDirectCallback, byte[], uint)>(2)).Add((next.Callback, next.Buffer, nextStatus));
-                }
+                _writeIdleEvent?.Set();
             }
         }
 

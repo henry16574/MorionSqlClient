@@ -87,7 +87,8 @@ namespace Microsoft.Data.SqlClient
 
             if (buffer.IsEmpty)
             {
-                return 0;
+                // Preserve standard ADO.NET closed/no-row/DBNull/type validations without allocating.
+                return (int)GetChars(ordinal, dataOffset, Array.Empty<char>(), 0, 0);
             }
 
             char[] temp = System.Buffers.ArrayPool<char>.Shared.Rent(buffer.Length);

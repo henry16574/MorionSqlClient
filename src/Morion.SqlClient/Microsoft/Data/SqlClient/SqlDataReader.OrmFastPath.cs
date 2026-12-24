@@ -37,19 +37,37 @@ namespace Microsoft.Data.SqlClient
             get
             {
                 TdsColumnMetadataToken? meta = _metaData;
-                return !_isClosed && _currentTask == null && meta != null ? meta.Length : FieldCount;
+                if (!_isClosed && _currentTask == null && meta != null)
+                {
+                    return meta.VisibleColumnCount;
+                }
+                int total = FieldCount;
+                return total == 0 ? 0 : VisibleFieldCount;
             }
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal int ResolveOrmColumnOrdinal(int visibleOrdinal)
+        {
+            TdsColumnMetadataToken? meta = _metaData;
+            if (!_isClosed && _currentTask == null && meta != null && meta.VisibleColumnCount != meta.Length)
+            {
+                return (uint)visibleOrdinal < (uint)meta.VisibleColumnCount
+                    ? meta.GetVisibleColumnIndex(visibleOrdinal)
+                    : meta.Length;
+            }
+            return visibleOrdinal;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal string OrmFastGetName(int i)
         {
             TdsColumnMetadataToken? meta = _metaData;
-            if (!_isClosed && _currentTask == null && meta != null && (uint)i < (uint)meta.Length)
+            if (!_isClosed && _currentTask == null && meta != null && meta.VisibleColumnCount == meta.Length && (uint)i < (uint)meta.Length)
             {
                 return meta[i].column;
             }
-            return GetName(i);
+            return GetName(ResolveOrmColumnOrdinal(i));
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -106,8 +124,9 @@ namespace Microsoft.Data.SqlClient
                 if (buf.IsNull) { value = false; return false; }
                 value = buf.Boolean; return true;
             }
-            if (IsDBNull(i)) { value = false; return false; }
-            value = GetBoolean(i); return true;
+            int col = ResolveOrmColumnOrdinal(i);
+            if (IsDBNull(col)) { value = false; return false; }
+            value = GetBoolean(col); return true;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -118,8 +137,9 @@ namespace Microsoft.Data.SqlClient
                 if (buf.IsNull) { value = 0; return false; }
                 value = buf.Byte; return true;
             }
-            if (IsDBNull(i)) { value = 0; return false; }
-            value = GetByte(i); return true;
+            int col = ResolveOrmColumnOrdinal(i);
+            if (IsDBNull(col)) { value = 0; return false; }
+            value = GetByte(col); return true;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -130,8 +150,9 @@ namespace Microsoft.Data.SqlClient
                 if (buf.IsNull) { value = 0; return false; }
                 value = buf.Int16; return true;
             }
-            if (IsDBNull(i)) { value = 0; return false; }
-            value = GetInt16(i); return true;
+            int col = ResolveOrmColumnOrdinal(i);
+            if (IsDBNull(col)) { value = 0; return false; }
+            value = GetInt16(col); return true;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -142,8 +163,9 @@ namespace Microsoft.Data.SqlClient
                 if (buf.IsNull) { value = 0; return false; }
                 value = buf.Int32; return true;
             }
-            if (IsDBNull(i)) { value = 0; return false; }
-            value = GetInt32(i); return true;
+            int col = ResolveOrmColumnOrdinal(i);
+            if (IsDBNull(col)) { value = 0; return false; }
+            value = GetInt32(col); return true;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -154,8 +176,9 @@ namespace Microsoft.Data.SqlClient
                 if (buf.IsNull) { value = 0; return false; }
                 value = buf.Int64; return true;
             }
-            if (IsDBNull(i)) { value = 0; return false; }
-            value = GetInt64(i); return true;
+            int col = ResolveOrmColumnOrdinal(i);
+            if (IsDBNull(col)) { value = 0; return false; }
+            value = GetInt64(col); return true;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -166,8 +189,9 @@ namespace Microsoft.Data.SqlClient
                 if (buf.IsNull) { value = 0; return false; }
                 value = buf.Single; return true;
             }
-            if (IsDBNull(i)) { value = 0; return false; }
-            value = GetFloat(i); return true;
+            int col = ResolveOrmColumnOrdinal(i);
+            if (IsDBNull(col)) { value = 0; return false; }
+            value = GetFloat(col); return true;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -178,8 +202,9 @@ namespace Microsoft.Data.SqlClient
                 if (buf.IsNull) { value = 0; return false; }
                 value = buf.Double; return true;
             }
-            if (IsDBNull(i)) { value = 0; return false; }
-            value = GetDouble(i); return true;
+            int col = ResolveOrmColumnOrdinal(i);
+            if (IsDBNull(col)) { value = 0; return false; }
+            value = GetDouble(col); return true;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -190,8 +215,9 @@ namespace Microsoft.Data.SqlClient
                 if (buf.IsNull) { value = 0; return false; }
                 value = buf.Decimal; return true;
             }
-            if (IsDBNull(i)) { value = 0; return false; }
-            value = GetDecimal(i); return true;
+            int col = ResolveOrmColumnOrdinal(i);
+            if (IsDBNull(col)) { value = 0; return false; }
+            value = GetDecimal(col); return true;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -202,8 +228,9 @@ namespace Microsoft.Data.SqlClient
                 if (buf.IsNull) { value = null; return false; }
                 value = buf.String; return true;
             }
-            if (IsDBNull(i)) { value = null; return false; }
-            value = GetString(i); return true;
+            int col = ResolveOrmColumnOrdinal(i);
+            if (IsDBNull(col)) { value = null; return false; }
+            value = GetString(col); return true;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -214,8 +241,9 @@ namespace Microsoft.Data.SqlClient
                 if (buf.IsNull) { value = Guid.Empty; return false; }
                 value = buf.Guid; return true;
             }
-            if (IsDBNull(i)) { value = Guid.Empty; return false; }
-            value = GetGuid(i); return true;
+            int col = ResolveOrmColumnOrdinal(i);
+            if (IsDBNull(col)) { value = Guid.Empty; return false; }
+            value = GetGuid(col); return true;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -226,8 +254,9 @@ namespace Microsoft.Data.SqlClient
                 if (buf.IsNull) { value = default; return false; }
                 value = buf.DateTime; return true;
             }
-            if (IsDBNull(i)) { value = default; return false; }
-            value = GetDateTime(i); return true;
+            int col = ResolveOrmColumnOrdinal(i);
+            if (IsDBNull(col)) { value = default; return false; }
+            value = GetDateTime(col); return true;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -238,8 +267,9 @@ namespace Microsoft.Data.SqlClient
                 if (buf.IsNull) { value = default; return false; }
                 value = buf.DateTimeOffset; return true;
             }
-            if (IsDBNull(i)) { value = default; return false; }
-            value = GetDateTimeOffset(i); return true;
+            int col = ResolveOrmColumnOrdinal(i);
+            if (IsDBNull(col)) { value = default; return false; }
+            value = GetDateTimeOffset(col); return true;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -250,8 +280,9 @@ namespace Microsoft.Data.SqlClient
                 if (buf.IsNull) { value = default; return false; }
                 value = buf.Time; return true;
             }
-            if (IsDBNull(i)) { value = default; return false; }
-            value = GetTimeSpan(i); return true;
+            int col = ResolveOrmColumnOrdinal(i);
+            if (IsDBNull(col)) { value = default; return false; }
+            value = GetTimeSpan(col); return true;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -264,8 +295,9 @@ namespace Microsoft.Data.SqlClient
                 value = bytes.Length == 0 ? Array.Empty<byte>() : bytes;
                 return true;
             }
-            if (IsDBNull(i)) { value = null; return false; }
-            byte[] fallbackBytes = GetSqlBinary(i).Value;
+            int col = ResolveOrmColumnOrdinal(i);
+            if (IsDBNull(col)) { value = null; return false; }
+            byte[] fallbackBytes = GetSqlBinary(col).Value;
             value = fallbackBytes.Length == 0 ? Array.Empty<byte>() : fallbackBytes;
             return true;
         }
@@ -278,8 +310,9 @@ namespace Microsoft.Data.SqlClient
                 if (buf.IsNull) { value = null; return false; }
                 value = buf.SqlJson; return true;
             }
-            if (IsDBNull(i)) { value = null; return false; }
-            value = GetSqlJson(i); return true;
+            int col = ResolveOrmColumnOrdinal(i);
+            if (IsDBNull(col)) { value = null; return false; }
+            value = GetSqlJson(col); return true;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -290,8 +323,9 @@ namespace Microsoft.Data.SqlClient
                 if (buf.IsNull) { value = null; return false; }
                 value = buf.SqlCachedBuffer.ToSqlXml(); return true;
             }
-            if (IsDBNull(i)) { value = null; return false; }
-            value = GetSqlXml(i); return true;
+            int col = ResolveOrmColumnOrdinal(i);
+            if (IsDBNull(col)) { value = null; return false; }
+            value = GetSqlXml(col); return true;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -311,8 +345,9 @@ namespace Microsoft.Data.SqlClient
                 if (buf.IsNull) { value = default; return false; }
                 value = buf.GetSqlVector<T>(); return true;
             }
-            if (IsDBNull(i)) { value = default; return false; }
-            value = GetSqlVector<T>(i); return true;
+            int col = ResolveOrmColumnOrdinal(i);
+            if (IsDBNull(col)) { value = default; return false; }
+            value = GetSqlVector<T>(col); return true;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -365,17 +400,18 @@ namespace Microsoft.Data.SqlClient
         [MethodImpl(MethodImplOptions.NoInlining)]
         private bool TryGetOrmEnumValueFallback(int i, out string? strVal, out long intVal, out bool isString)
         {
-            if (IsDBNull(i)) { strVal = null; intVal = 0; isString = false; return false; }
+            int col = ResolveOrmColumnOrdinal(i);
+            if (IsDBNull(col)) { strVal = null; intVal = 0; isString = false; return false; }
 
-            Type fieldType = GetFieldType(i);
-            if (fieldType == typeof(string)) { strVal = GetString(i); intVal = 0; isString = true; return true; }
-            if (fieldType == typeof(int)) { intVal = GetInt32(i); strVal = null; isString = false; return true; }
-            if (fieldType == typeof(long)) { intVal = GetInt64(i); strVal = null; isString = false; return true; }
-            if (fieldType == typeof(short)) { intVal = GetInt16(i); strVal = null; isString = false; return true; }
-            if (fieldType == typeof(byte)) { intVal = GetByte(i); strVal = null; isString = false; return true; }
-            if (fieldType == typeof(decimal)) { intVal = (long)GetDecimal(i); strVal = null; isString = false; return true; }
+            Type fieldType = GetFieldType(col);
+            if (fieldType == typeof(string)) { strVal = GetString(col); intVal = 0; isString = true; return true; }
+            if (fieldType == typeof(int)) { intVal = GetInt32(col); strVal = null; isString = false; return true; }
+            if (fieldType == typeof(long)) { intVal = GetInt64(col); strVal = null; isString = false; return true; }
+            if (fieldType == typeof(short)) { intVal = GetInt16(col); strVal = null; isString = false; return true; }
+            if (fieldType == typeof(byte)) { intVal = GetByte(col); strVal = null; isString = false; return true; }
+            if (fieldType == typeof(decimal)) { intVal = (long)GetDecimal(col); strVal = null; isString = false; return true; }
 
-            object raw = GetValue(i);
+            object raw = GetValue(col);
             if (raw is string rawStr) { strVal = rawStr; intVal = 0; isString = true; return true; }
             intVal = Convert.ToInt64(raw, CultureInfo.InvariantCulture); strVal = null; isString = false; return true;
         }

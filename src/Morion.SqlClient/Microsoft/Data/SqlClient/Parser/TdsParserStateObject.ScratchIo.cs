@@ -88,6 +88,12 @@ namespace Microsoft.Data.SqlClient.Parser
                 return result;
             }
 
+            if (canContinue)
+            {
+                SetSnapshotStorage(null);
+                ClearSnapshotDataSize();
+            }
+
             AssertValidState();
             return TdsOperationStatus.Done;
         }
@@ -219,7 +225,6 @@ namespace Microsoft.Data.SqlClient.Parser
                     {
                         if (useContinue)
                         {
-                            totalBytesRead = _snapshot.GetPacketDataOffset();
                             ClearSnapshotDataSize();
                         }
                         SetSnapshotStorage(null);
@@ -234,7 +239,12 @@ namespace Microsoft.Data.SqlClient.Parser
                 int required = checked(offset + bytesToRead);
                 EnsureScratchCapacity(ref scratch, required, preserveBytes: offset);
 
-                TdsOperationStatus result = TryReadByteArray(scratch.AsSpan(offset), bytesToRead, out int bytesRead);
+                TdsOperationStatus result = TryReadByteArray(
+                    scratch.AsSpan(offset),
+                    bytesToRead,
+                    out int bytesRead,
+                    writeRunningSizeToSnapshot: useContinue,
+                    runningBaseOffset: offset);
                 offset += bytesRead;
                 totalBytesRead += bytesRead;
                 _longlenleft -= (ulong)bytesRead;
@@ -244,17 +254,8 @@ namespace Microsoft.Data.SqlClient.Parser
                     if (_snapshot != null && (compatibilityMode || useContinue))
                     {
                         SetSnapshotStorage(scratch);
-                        if (useContinue)
-                        {
-                            AddSnapshotDataSize(bytesRead);
-                        }
                     }
                     return result;
-                }
-
-                if (useContinue)
-                {
-                    AddSnapshotDataSize(bytesRead);
                 }
 
                 if (_longlenleft == 0)
@@ -277,10 +278,13 @@ namespace Microsoft.Data.SqlClient.Parser
                 }
             }
 
-            if (useContinue)
+            if (_snapshot != null)
             {
                 SetSnapshotStorage(null);
-                ClearSnapshotDataSize();
+                if (useContinue)
+                {
+                    ClearSnapshotDataSize();
+                }
             }
 
             return TdsOperationStatus.Done;

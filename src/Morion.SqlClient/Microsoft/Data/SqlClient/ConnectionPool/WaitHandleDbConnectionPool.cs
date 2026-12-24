@@ -1471,8 +1471,10 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                                             {
                                                 TimeoutTimer replenishTimeout = TimeoutTimer.StartNew(
                                                     TimeSpan.FromMilliseconds(CreationTimeout));
-                                                newObj = CreateObject(owningObject: null, oldConnection: null, timeout: replenishTimeout, slotReserved: slotReserved);
+                                                // Transfer ownership of the reserved _creatingCount slot to CreateObject before invocation
+                                                // so a throw inside CreateObject does not double-decrement _creatingCount in our finally.
                                                 slotReserved = false;
+                                                newObj = CreateObject(owningObject: null, oldConnection: null, timeout: replenishTimeout, slotReserved: true);
                                             }
                                             catch
                                             {

@@ -44,8 +44,8 @@ namespace Morion.SqlClient
                     if (!started) { acc = new SqlOrmRowAccessor(reader); ord = default(TMat)!.ResolveOrdinals(in acc); started = true; }
                     builder.Add(default(TMat)!.Read(in acc, in ord));
                 }
-                handedOff = true;
                 List<T> partial = builder.ToListAndDispose();
+                handedOff = true;
                 return ContinueQueryListAsync<T, TParam, TOrd, TMat>(connection, cmd, reader, partial, ord, started, closeConn, param, readBack, tvpReaders, ct);
             }
             finally
@@ -460,8 +460,15 @@ namespace Morion.SqlClient
                     return new List<T>();
                 }
 
-                List<T> list = SqlOrmLowLevel.CopyToNewList(buf!, count);
-                ArrayPool<T>.Shared.Return(buf!, clearArray: RuntimeHelpers.IsReferenceOrContainsReferences<T>());
+                List<T> list;
+                try
+                {
+                    list = SqlOrmLowLevel.CopyToNewList(buf!, count);
+                }
+                finally
+                {
+                    ArrayPool<T>.Shared.Return(buf!, clearArray: RuntimeHelpers.IsReferenceOrContainsReferences<T>());
+                }
                 return list;
             }
 

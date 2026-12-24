@@ -28,6 +28,80 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             _writeAsyncSemaphore = new ConcurrentQueueSemaphore(1);
             _readAsyncSemaphore = new ConcurrentQueueSemaphore(1);
         }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            ValidateBufferArguments(buffer, offset, count);
+            _readAsyncSemaphore.Wait();
+            try
+            {
+                return base.Read(buffer, offset, count);
+            }
+            catch (Exception e)
+            {
+                SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniSslStream), EventType.ERR, "Internal Exception occurred while reading data: {0}", args0: e?.Message);
+                throw;
+            }
+            finally
+            {
+                _readAsyncSemaphore.Release();
+            }
+        }
+
+        public override int Read(Span<byte> buffer)
+        {
+            _readAsyncSemaphore.Wait();
+            try
+            {
+                return base.Read(buffer);
+            }
+            catch (Exception e)
+            {
+                SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniSslStream), EventType.ERR, "Internal Exception occurred while reading data: {0}", args0: e?.Message);
+                throw;
+            }
+            finally
+            {
+                _readAsyncSemaphore.Release();
+            }
+        }
+
+        public override void Write(byte[] buffer, int offset, int count)
+        {
+            ValidateBufferArguments(buffer, offset, count);
+            _writeAsyncSemaphore.Wait();
+            try
+            {
+                base.Write(buffer, offset, count);
+            }
+            catch (Exception e)
+            {
+                SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniSslStream), EventType.ERR, "Internal Exception occurred while writing data: {0}", args0: e?.Message);
+                throw;
+            }
+            finally
+            {
+                _writeAsyncSemaphore.Release();
+            }
+        }
+
+        public override void Write(ReadOnlySpan<byte> buffer)
+        {
+            _writeAsyncSemaphore.Wait();
+            try
+            {
+                base.Write(buffer);
+            }
+            catch (Exception e)
+            {
+                SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniSslStream), EventType.ERR, "Internal Exception occurred while writing data: {0}", args0: e?.Message);
+                throw;
+            }
+            finally
+            {
+                _writeAsyncSemaphore.Release();
+            }
+        }
         
         public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
         {
@@ -74,7 +148,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             }
             catch (Exception e)
             {
-                SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniSslStream), EventType.ERR, "Internal Exception occurred while reading data: {0}", args0: e?.Message);
+                SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniSslStream), EventType.ERR, "Internal Exception occurred while writing data: {0}", args0: e?.Message);
                 throw;
             }
             finally

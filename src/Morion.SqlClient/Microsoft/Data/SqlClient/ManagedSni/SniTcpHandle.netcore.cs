@@ -198,19 +198,29 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 finally
                 {
                     const int resetTimeout = Timeout.Infinite;
-                    try
+                    if (_directTransport != null)
                     {
-                        _socket.ReceiveTimeout = resetTimeout;
+                        _directTransport.SyncResetReceiveTimeout();
                     }
-                    catch (SocketException ex)
+                    else
                     {
-                        SqlClientEventSource.Log.TrySNITraceEvent(
-                            nameof(SniTcpHandle),
-                            EventType.ERR,
-                            "Connection Id {0}, Failed to reset socket receive timeout to {1}: {2}",
-                            _connectionId,
-                            resetTimeout,
-                            ex.Message);
+                        try
+                        {
+                            _socket.ReceiveTimeout = resetTimeout;
+                        }
+                        catch (SocketException ex)
+                        {
+                            SqlClientEventSource.Log.TrySNITraceEvent(
+                                nameof(SniTcpHandle),
+                                EventType.ERR,
+                                "Connection Id {0}, Failed to reset socket receive timeout to {1}: {2}",
+                                _connectionId,
+                                resetTimeout,
+                                ex.Message);
+                        }
+                        catch (ObjectDisposedException)
+                        {
+                        }
                     }
                 }
             }
@@ -477,12 +487,16 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 catch (SocketException se)
                 {
                     SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniTcpHandle), EventType.ERR, "Connection Id {0} Socket exception occurred: Error Code {1}, Message {2}", args0: _connectionId, args1: se?.SocketErrorCode, args2: se?.Message);
+                    CleanupConstructorResources();
+                    _socket = null;
                     ReportTcpSNIError(se);
                     return;
                 }
                 catch (Exception e)
                 {
                     SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniTcpHandle), EventType.ERR, "Connection Id {0} Exception occurred: {1}", args0: _connectionId, args1: e?.Message);
+                    CleanupConstructorResources();
+                    _socket = null;
                     ReportTcpSNIError(e);
                     return;
                 }
@@ -491,6 +505,21 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 _status = TdsEnums.SNI_SUCCESS;
                 SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniTcpHandle), EventType.INFO, "Connection Id {0} Socket opened successfully, TCP stream ready.", args0: _connectionId);
             }
+        }
+
+        private void CleanupConstructorResources()
+        {
+            _sslStream?.Dispose();
+            _sslStream = null;
+            _sslOverTdsStream?.Dispose();
+            _sslOverTdsStream = null;
+            _directTransport?.Dispose();
+            _directTransport = null;
+            _tlsBaseStream?.Dispose();
+            _tlsBaseStream = null;
+            _tcpStream?.Dispose();
+            _tcpStream = null;
+            _socket?.Dispose();
         }
 
         /// <summary>
@@ -765,28 +794,36 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 finally
                 {
                     const int resetTimeout = Timeout.Infinite;
-
-                    try
+                    if (_directTransport != null)
                     {
-                        // Reset the socket timeout to Timeout.Infinite after
-                        // the receive operation is done to avoid blocking the
-                        // thread in case of a timeout error.
-                        _socket.ReceiveTimeout = resetTimeout;
-
+                        _directTransport.SyncResetReceiveTimeout();
                     }
-                    catch (SocketException ex)
+                    else
                     {
-                        // We sometimes see setting the ReceiveTimeout fail
-                        // on macOS. There's isn't much we can do about it
-                        // though, so just log and move on.
-                        SqlClientEventSource.Log.TrySNITraceEvent(
-                            nameof(SniTcpHandle),
-                            EventType.ERR,
-                            "Connection Id {0}, Failed to reset socket " +
-                            "receive timeout to {1}: {2}",
-                            _connectionId,
-                            resetTimeout,
-                            ex.Message);
+                        try
+                        {
+                            // Reset the socket timeout to Timeout.Infinite after
+                            // the receive operation is done to avoid blocking the
+                            // thread in case of a timeout error.
+                            _socket.ReceiveTimeout = resetTimeout;
+                        }
+                        catch (SocketException ex)
+                        {
+                            // We sometimes see setting the ReceiveTimeout fail
+                            // on macOS. There's isn't much we can do about it
+                            // though, so just log and move on.
+                            SqlClientEventSource.Log.TrySNITraceEvent(
+                                nameof(SniTcpHandle),
+                                EventType.ERR,
+                                "Connection Id {0}, Failed to reset socket " +
+                                "receive timeout to {1}: {2}",
+                                _connectionId,
+                                resetTimeout,
+                                ex.Message);
+                        }
+                        catch (ObjectDisposedException)
+                        {
+                        }
                     }
                 }
             }

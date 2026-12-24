@@ -28,6 +28,14 @@ namespace Microsoft.Data.SqlClient
             _ => Task.FromResult(value),
         };
 
+        private static void TryDecrementAsyncCount(SqlConnection activeConnection)
+        {
+            if (activeConnection?.InnerConnection is Connection.SqlConnectionInternal internalConn)
+            {
+                internalConn.DecrementAsyncCount();
+            }
+        }
+
         /// <summary>
         /// Non-<c>async</c> fast entry for <c>ExecuteNonQueryAsync</c> using
         /// <see cref="TdsAsyncReadCompletion"/> and cached <see cref="Task{TResult}"/> instances
@@ -35,17 +43,22 @@ namespace Microsoft.Data.SqlClient
         /// </summary>
         private Task<int> ExecuteNonQueryFastAsync(CancellationToken cancellationToken)
         {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return Task.FromCanceled<int>(cancellationToken);
+            }
+
             SqlConnection activeConnection = _activeConnection;
             if (activeConnection is null)
             {
                 return Task.FromException<int>(ADP.ExceptionWithStackTrace(ADP.ClosedConnectionError()));
             }
 
+            _pendingCancel = false;
             CancellationTokenRegistration registration = cancellationToken.CanBeCanceled
                 ? cancellationToken.Register(s_cancelIgnoreFailure, state: this)
                 : default;
 
-            _pendingCancel = false;
             SqlStatistics statistics = SqlStatistics.StartTimer(Statistics);
             WriteBeginExecuteEvent();
 
@@ -113,6 +126,7 @@ namespace Microsoft.Data.SqlClient
                 return CompleteNonQueryAfterWriteAsync(activeConnection, isSimpleBatch, writeTask, registration);
             }
 
+            bool asyncCountDecremented = false;
             try
             {
                 CachedAsyncState.SetActiveConnectionAndResult(null, nameof(EndExecuteNonQuery), _activeConnection);
@@ -121,7 +135,7 @@ namespace Microsoft.Data.SqlClient
                 if (readVt.IsCompletedSuccessfully)
                 {
                     readVt.GetAwaiter().GetResult();
-                    int rows = FinishNonQueryAfterRead(activeConnection, isSimpleBatch);
+                    int rows = FinishNonQueryAfterRead(activeConnection, isSimpleBatch, ref asyncCountDecremented);
                     registration.Dispose();
                     activeConnection.RemoveWeakReference(this);
                     return GetCachedIntTask(rows);
@@ -131,6 +145,10 @@ namespace Microsoft.Data.SqlClient
             }
             catch (Exception e) when (ADP.IsCatchableExceptionType(e))
             {
+                if (!asyncCountDecremented)
+                {
+                    TryDecrementAsyncCount(activeConnection);
+                }
                 _asyncReadStagePending = false;
                 _cachedAsyncState?.ResetAsyncState();
                 ReliablePutStateObject();
@@ -141,7 +159,7 @@ namespace Microsoft.Data.SqlClient
             }
         }
 
-        private int FinishNonQueryAfterRead(SqlConnection activeConnection, bool isSimpleBatch)
+        private int FinishNonQueryAfterRead(SqlConnection activeConnection, bool isSimpleBatch, ref bool asyncCountDecremented)
         {
             ThrowIfReconnectionHasBeenCanceled();
             if (_activeConnection?.State is not ConnectionState.Open ||
@@ -162,6 +180,7 @@ namespace Microsoft.Data.SqlClient
                     _stateObj._networkPacketTaskSource = null;
                     _stateObj.ClearReadCompletion();
                     activeConnection.GetOpenTdsConnection().DecrementAsyncCount();
+                    asyncCountDecremented = true;
                     CheckThrowSNIException();
 
                     bool processFinallyBlock = true;
@@ -241,15 +260,13 @@ namespace Microsoft.Data.SqlClient
             Task writeTask,
             CancellationTokenRegistration registration)
         {
+            bool asyncCountDecremented = false;
             try
             {
                 await writeTask.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
                 if (writeTask.IsFaulted)
                 {
-                    _asyncReadStagePending = false;
-                    _cachedAsyncState?.ResetAsyncState();
-                    ReliablePutStateObject();
                     ExceptionDispatchInfo.Throw(writeTask.Exception.InnerException);
                 }
 
@@ -288,7 +305,7 @@ namespace Microsoft.Data.SqlClient
                     readVt.GetAwaiter().GetResult();
                 }
 
-                return FinishNonQueryAfterRead(activeConnection, isSimpleBatch);
+                return FinishNonQueryAfterRead(activeConnection, isSimpleBatch, ref asyncCountDecremented);
             }
             catch (Exception e) when (ADP.IsCatchableExceptionType(e))
             {
@@ -299,6 +316,10 @@ namespace Microsoft.Data.SqlClient
             }
             finally
             {
+                if (!asyncCountDecremented)
+                {
+                    TryDecrementAsyncCount(activeConnection);
+                }
                 _asyncReadStagePending = false;
                 registration.Dispose();
                 activeConnection.RemoveWeakReference(this);
@@ -311,10 +332,11 @@ namespace Microsoft.Data.SqlClient
             ValueTask<bool> readVt,
             CancellationTokenRegistration registration)
         {
+            bool asyncCountDecremented = false;
             try
             {
                 await readVt.ConfigureAwait(false);
-                return FinishNonQueryAfterRead(activeConnection, isSimpleBatch);
+                return FinishNonQueryAfterRead(activeConnection, isSimpleBatch, ref asyncCountDecremented);
             }
             catch (Exception e) when (ADP.IsCatchableExceptionType(e))
             {
@@ -324,6 +346,10 @@ namespace Microsoft.Data.SqlClient
             }
             finally
             {
+                if (!asyncCountDecremented)
+                {
+                    TryDecrementAsyncCount(activeConnection);
+                }
                 registration.Dispose();
                 activeConnection.RemoveWeakReference(this);
             }

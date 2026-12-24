@@ -11,29 +11,46 @@ internal static class OrmMaterializerEmitter
 {
     private const string AggressiveInliningAttr = "[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]";
 
-    private static SortedDictionary<string, ResultScalarModel> CollectEnumScalars(IEnumerable<ResultTypeModel> models)
+    private static SortedDictionary<string, ResultScalarModel> CollectEnumScalars(
+        IEnumerable<ResultTypeModel> models,
+        IEnumerable<(ParamTypeModel Model, int Index)>? paramModels,
+        out HashSet<string> resultEnumFqs)
     {
         var scalars = new SortedDictionary<string, ResultScalarModel>(StringComparer.Ordinal);
+        resultEnumFqs = new HashSet<string>(StringComparer.Ordinal);
         foreach (ResultTypeModel m in models)
         {
-            if (m.Scalar is { Kind: ScalarKind.Enum } sc) scalars[sc.NonNullTypeFq] = sc;
+            if (m.Scalar is { Kind: ScalarKind.Enum } sc) { scalars[sc.NonNullTypeFq] = sc; resultEnumFqs.Add(sc.NonNullTypeFq); }
             foreach (ResultMemberModel t in m.TupleElements)
-                if (t.Scalar.Kind == ScalarKind.Enum) scalars[t.Scalar.NonNullTypeFq] = t.Scalar;
+                if (t.Scalar.Kind == ScalarKind.Enum) { scalars[t.Scalar.NonNullTypeFq] = t.Scalar; resultEnumFqs.Add(t.Scalar.NonNullTypeFq); }
             foreach (CtorParamModel c in m.CtorParams)
-                if (c.Scalar.Kind == ScalarKind.Enum) scalars[c.Scalar.NonNullTypeFq] = c.Scalar;
+                if (c.Scalar.Kind == ScalarKind.Enum) { scalars[c.Scalar.NonNullTypeFq] = c.Scalar; resultEnumFqs.Add(c.Scalar.NonNullTypeFq); }
             foreach (ResultMemberModel r in m.InitAndRequiredMembers)
-                if (r.Scalar.Kind == ScalarKind.Enum) scalars[r.Scalar.NonNullTypeFq] = r.Scalar;
+                if (r.Scalar.Kind == ScalarKind.Enum) { scalars[r.Scalar.NonNullTypeFq] = r.Scalar; resultEnumFqs.Add(r.Scalar.NonNullTypeFq); }
             foreach (ResultMemberModel s in m.SettableMembers)
-                if (s.Scalar.Kind == ScalarKind.Enum) scalars[s.Scalar.NonNullTypeFq] = s.Scalar;
+                if (s.Scalar.Kind == ScalarKind.Enum) { scalars[s.Scalar.NonNullTypeFq] = s.Scalar; resultEnumFqs.Add(s.Scalar.NonNullTypeFq); }
+        }
+        if (paramModels is not null)
+        {
+            foreach (var (pm, _) in paramModels)
+            {
+                foreach (ParamMemberModel member in pm.Members)
+                {
+                    if (member.CanReadBack && member.EnumScalar is { Kind: ScalarKind.Enum } psc && !scalars.ContainsKey(psc.NonNullTypeFq))
+                        scalars[psc.NonNullTypeFq] = psc;
+                }
+            }
         }
         return scalars;
     }
 
-    internal static Dictionary<string, string> CollectEnumHelpers(IEnumerable<ResultTypeModel> models)
+    internal static Dictionary<string, string> CollectEnumHelpers(
+        IEnumerable<ResultTypeModel> models,
+        IEnumerable<(ParamTypeModel Model, int Index)>? paramModels = null)
     {
         var map = new Dictionary<string, string>(StringComparer.Ordinal);
         int idx = 0;
-        foreach (string fq in CollectEnumScalars(models).Keys)
+        foreach (string fq in CollectEnumScalars(models, paramModels, out _).Keys)
             map[fq] = $"ReadEnum_E{idx++}";
         return map;
     }
@@ -85,9 +102,11 @@ internal static class OrmMaterializerEmitter
 
     internal static void EmitEnumReaderHelpers(
         StringBuilder sb, string indent, IEnumerable<ResultTypeModel> models,
-        Dictionary<string, string> enumHelperNames, HashSet<string>? scalarConverterEnumFqs)
+        Dictionary<string, string> enumHelperNames, HashSet<string>? scalarConverterEnumFqs,
+        IEnumerable<(ParamTypeModel Model, int Index)>? paramModels = null)
     {
-        OrmMaterializerFastEmitter.EmitEnumReaderHelpers(sb, indent, CollectEnumScalars(models), enumHelperNames, scalarConverterEnumFqs);
+        SortedDictionary<string, ResultScalarModel> scalars = CollectEnumScalars(models, paramModels, out HashSet<string> resultEnumFqs);
+        OrmMaterializerFastEmitter.EmitEnumReaderHelpers(sb, indent, scalars, enumHelperNames, scalarConverterEnumFqs, resultEnumFqs);
     }
 
     internal static void EmitInterceptorMaterializer(

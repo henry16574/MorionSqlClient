@@ -240,6 +240,10 @@ namespace Microsoft.Data.SqlClient
                     }
                     if (_object is byte[] raw)
                     {
+                        if (_sliceLength >= 0)
+                        {
+                            return _sliceLength == 0 ? Array.Empty<byte>() : raw.AsSpan(0, _sliceLength).ToArray();
+                        }
                         return raw;
                     }
                     if (_object is float[] floats)

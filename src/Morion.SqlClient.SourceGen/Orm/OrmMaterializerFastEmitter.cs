@@ -10,7 +10,8 @@ internal static class OrmMaterializerFastEmitter
 
     internal static void EmitEnumReaderHelpers(
         StringBuilder sb, string indent, SortedDictionary<string, ResultScalarModel> enumScalars,
-        Dictionary<string, string> enumHelperNames, HashSet<string>? scalarConverterEnumFqs)
+        Dictionary<string, string> enumHelperNames, HashSet<string>? scalarConverterEnumFqs,
+        HashSet<string>? resultEnumFqs = null)
     {
         foreach (KeyValuePair<string, ResultScalarModel> kv in enumScalars)
         {
@@ -24,24 +25,27 @@ internal static class OrmMaterializerFastEmitter
                 ? $"if (ulong.TryParse(__s, global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out ulong __unum)) {{ value = ({e.NonNullTypeFq})__unum; return true; }}"
                 : $"if (long.TryParse(__s, global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out long __num)) {{ value = ({e.NonNullTypeFq})__num; return true; }}";
 
-            sb.AppendLine();
-            sb.AppendLine($"{indent}{AggressiveInliningAttr}");
-            sb.AppendLine($"{indent}private static bool Try{helperName}(in global::Morion.SqlClient.SqlOrmRowAccessor accessor, int ord, out {e.NonNullTypeFq} value)");
-            sb.AppendLine($"{indent}{{");
-            sb.AppendLine($"{indent}    if (!accessor.TryGetEnumValue(ord, out string? __s, out long __l, out bool __isStr)) {{ value = default; return false; }}");
-            sb.AppendLine($"{indent}    if (__isStr)");
-            sb.AppendLine($"{indent}    {{");
-            sb.AppendLine($"{indent}        if (__s is not null)");
-            sb.AppendLine($"{indent}        {{");
-            EmitEnumStringSwitch(sb, indent + "            ", e, "__s", assignAndReturnTrue: true);
-            sb.AppendLine($"{indent}            {tryParseTry}");
-            sb.AppendLine($"{indent}        }}");
-            sb.AppendLine($"{indent}        throw new global::System.ArgumentException($\"Cannot convert string value '{{__s}}' to enum '{e.NonNullTypeFq}'.\");");
-            sb.AppendLine($"{indent}    }}");
-            sb.AppendLine(isUlong
-                ? $"{indent}    value = ({e.NonNullTypeFq})unchecked((ulong)__l); return true;"
-                : $"{indent}    value = ({e.NonNullTypeFq})__l; return true;");
-            sb.AppendLine($"{indent}}}");
+            if (resultEnumFqs is null || resultEnumFqs.Contains(e.NonNullTypeFq))
+            {
+                sb.AppendLine();
+                sb.AppendLine($"{indent}{AggressiveInliningAttr}");
+                sb.AppendLine($"{indent}private static bool Try{helperName}(in global::Morion.SqlClient.SqlOrmRowAccessor accessor, int ord, out {e.NonNullTypeFq} value)");
+                sb.AppendLine($"{indent}{{");
+                sb.AppendLine($"{indent}    if (!accessor.TryGetEnumValue(ord, out string? __s, out long __l, out bool __isStr)) {{ value = default; return false; }}");
+                sb.AppendLine($"{indent}    if (__isStr)");
+                sb.AppendLine($"{indent}    {{");
+                sb.AppendLine($"{indent}        if (__s is not null)");
+                sb.AppendLine($"{indent}        {{");
+                EmitEnumStringSwitch(sb, indent + "            ", e, "__s", assignAndReturnTrue: true);
+                sb.AppendLine($"{indent}            {tryParseTry}");
+                sb.AppendLine($"{indent}        }}");
+                sb.AppendLine($"{indent}        throw new global::System.ArgumentException($\"Cannot convert string value '{{__s}}' to enum '{e.NonNullTypeFq}'.\");");
+                sb.AppendLine($"{indent}    }}");
+                sb.AppendLine(isUlong
+                    ? $"{indent}    value = ({e.NonNullTypeFq})unchecked((ulong)__l); return true;"
+                    : $"{indent}    value = ({e.NonNullTypeFq})__l; return true;");
+                sb.AppendLine($"{indent}}}");
+            }
 
             if (scalarConverterEnumFqs is not null && scalarConverterEnumFqs.Contains(e.NonNullTypeFq))
             {

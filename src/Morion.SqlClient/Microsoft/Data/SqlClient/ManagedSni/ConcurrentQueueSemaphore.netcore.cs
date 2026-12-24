@@ -41,6 +41,16 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             }
         }
 
+        public void Wait()
+        {
+            if (TryWaitSync())
+            {
+                return;
+            }
+
+            WaitAsync(CancellationToken.None).GetAwaiter().GetResult();
+        }
+
         public Task WaitAsync(CancellationToken cancellationToken)
         {
             if (cancellationToken.IsCancellationRequested)

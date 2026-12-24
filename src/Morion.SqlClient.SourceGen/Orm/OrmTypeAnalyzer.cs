@@ -200,6 +200,7 @@ internal static class OrmTypeAnalyzer
         var propLookup = new Dictionary<string, IPropertySymbol>(StringComparer.OrdinalIgnoreCase);
         var writableMap = new Dictionary<string, ResultMemberModel>(StringComparer.Ordinal);
         var writableOrder = new List<string>();
+        List<string>? ignoredRequiredMembers = null;
 
         foreach (INamedTypeSymbol layer in GetHierarchyBaseToDerived(named))
         {
@@ -211,14 +212,32 @@ internal static class OrmTypeAnalyzer
                 if (member is IPropertySymbol prop && !prop.IsIndexer)
                 {
                     propLookup[prop.Name] = prop;
-                    if (SourceGenHelpers.HasAttribute(prop, SqlColumnIgnoreAttr)) { writableMap.Remove(prop.Name); continue; }
+                    if (SourceGenHelpers.HasAttribute(prop, SqlColumnIgnoreAttr))
+                    {
+                        writableMap.Remove(prop.Name);
+                        if (prop.IsRequired)
+                        {
+                            ignoredRequiredMembers ??= new List<string>();
+                            if (!ignoredRequiredMembers.Contains(prop.Name)) ignoredRequiredMembers.Add(prop.Name);
+                        }
+                        continue;
+                    }
                     IMethodSymbol? setter = GetEffectiveSetter(prop);
                     if (setter is null || !compilation.IsSymbolAccessibleWithin(setter, compilation.Assembly)) continue;
                     memberType = prop.Type; isField = false; isRequired = prop.IsRequired; isInit = setter.IsInitOnly;
                 }
                 else if (member is IFieldSymbol field && !field.IsConst && !field.IsReadOnly)
                 {
-                    if (SourceGenHelpers.HasAttribute(field, SqlColumnIgnoreAttr)) { writableMap.Remove(field.Name); continue; }
+                    if (SourceGenHelpers.HasAttribute(field, SqlColumnIgnoreAttr))
+                    {
+                        writableMap.Remove(field.Name);
+                        if (field.IsRequired)
+                        {
+                            ignoredRequiredMembers ??= new List<string>();
+                            if (!ignoredRequiredMembers.Contains(field.Name)) ignoredRequiredMembers.Add(field.Name);
+                        }
+                        continue;
+                    }
                     if (!compilation.IsSymbolAccessibleWithin(field, compilation.Assembly)) continue;
                     memberType = field.Type; isField = true; isRequired = field.IsRequired; isInit = false;
                 }
@@ -235,6 +254,7 @@ internal static class OrmTypeAnalyzer
                     }
                     continue;
                 }
+                ignoredRequiredMembers?.Remove(member.Name);
                 var model = new ResultMemberModel(member.Name, GetColumnName(member, null), isField, isRequired, isInit, memberType.ToDisplayString(FqNullableFormat), scalar!);
                 if (!writableMap.ContainsKey(member.Name)) writableOrder.Add(member.Name);
                 writableMap[member.Name] = model;
@@ -244,6 +264,13 @@ internal static class OrmTypeAnalyzer
         if (!TrySelectConstructor(named, compilation, writableMap.Count > 0, propLookup, location, nonNullDisplay, defaultErrId,
                 out List<CtorParamModel> ctorParams, out bool setsRequiredMembers, out error))
             return null;
+
+        if (!setsRequiredMembers && ignoredRequiredMembers is { Count: > 0 })
+        {
+            error = new OrmDiagnosticItem("MSQL006", location, nonNullDisplay,
+                $"required member '{ignoredRequiredMembers[0]}' cannot be marked with [SqlColumnIgnore] unless a selected constructor has [SetsRequiredMembers]");
+            return null;
+        }
 
         var ctorNames = new HashSet<string>(ctorParams.Select(c => c.ParamName), StringComparer.OrdinalIgnoreCase);
         var initReq = new List<ResultMemberModel>();

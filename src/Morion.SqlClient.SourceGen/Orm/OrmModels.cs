@@ -160,6 +160,7 @@ internal sealed record ParamMemberModel(
     bool IsReferenceType,
     bool IsNullableAnnotatedRef,
     string? EnumUnderlyingNonNullFq,
+    ResultScalarModel? EnumScalar,
     string? UdtTypeName,
     string? TvpExtensionClassFq,
     string? TvpTypeName,

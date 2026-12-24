@@ -8,6 +8,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -79,8 +80,23 @@ namespace Morion.SqlClient
         /// <summary>Binds a sequence of <see cref="SqlParameter"/> instances to <paramref name="cmd"/>.</summary>
         public static void BindSqlParameters(SqlCommand cmd, object? param) { ArgumentNullException.ThrowIfNull(cmd); if (param is IEnumerable<SqlParameter> ps) foreach (SqlParameter p in ps) if (p is not null) BindSingleSqlParameter(cmd, p); }
 
-        /// <summary>Binds parameters from an <see cref="IReadOnlyDictionary{TKey, TValue}"/> without reflection.</summary>
-        public static void BindDictionary(SqlCommand cmd, object? param) { ArgumentNullException.ThrowIfNull(cmd); if (param is IReadOnlyDictionary<string, object?> dict) foreach (KeyValuePair<string, object?> kvp in dict) AddInferredParam(cmd, kvp.Key, kvp.Value); }
+        /// <summary>Binds parameters from an <see cref="IReadOnlyDictionary{TKey, TValue}"/> or <see cref="IDictionary{TKey, TValue}"/> without reflection.</summary>
+        public static void BindDictionary(SqlCommand cmd, object? param)
+        {
+            ArgumentNullException.ThrowIfNull(cmd);
+            if (param is IReadOnlyDictionary<string, object?> roDict)
+            {
+                foreach (KeyValuePair<string, object?> kvp in roDict) AddInferredParam(cmd, kvp.Key, kvp.Value);
+            }
+            else if (param is IDictionary<string, object?> dict)
+            {
+                foreach (KeyValuePair<string, object?> kvp in dict) AddInferredParam(cmd, kvp.Key, kvp.Value);
+            }
+            else if (param is IEnumerable<KeyValuePair<string, object?>> kvps)
+            {
+                foreach (KeyValuePair<string, object?> kvp in kvps) AddInferredParam(cmd, kvp.Key, kvp.Value);
+            }
+        }
 
         internal static void BindFallbackParameters(SqlCommand cmd, object? param)
         {
@@ -130,9 +146,9 @@ namespace Morion.SqlClient
         /// <summary>Adds a typed nullable <see cref="double"/> parameter.</summary>
         public static SqlParameter AddParam(SqlCommand cmd, string name, double? value, ParameterDirection dir = ParameterDirection.Input) => AddSimpleParam(cmd, name, SqlDbType.Float, value.HasValue ? value.Value : DBNull.Value, dir);
         /// <summary>Adds a typed <see cref="decimal"/> parameter.</summary>
-        public static SqlParameter AddParam(SqlCommand cmd, string name, decimal value, byte precision = 0, byte scale = 0, ParameterDirection dir = ParameterDirection.Input) => AddDecimalParam(cmd, name, value, precision, scale, dir);
+        public static SqlParameter AddParam(SqlCommand cmd, string name, decimal value, byte precision = 0, byte scale = 0, ParameterDirection dir = ParameterDirection.Input, bool hasScale = false) => AddDecimalParam(cmd, name, value, precision, scale, hasScale || scale > 0, dir);
         /// <summary>Adds a typed nullable <see cref="decimal"/> parameter.</summary>
-        public static SqlParameter AddParam(SqlCommand cmd, string name, decimal? value, byte precision = 0, byte scale = 0, ParameterDirection dir = ParameterDirection.Input) => AddDecimalParam(cmd, name, value.HasValue ? value.Value : DBNull.Value, precision, scale, dir);
+        public static SqlParameter AddParam(SqlCommand cmd, string name, decimal? value, byte precision = 0, byte scale = 0, ParameterDirection dir = ParameterDirection.Input, bool hasScale = false) => AddDecimalParam(cmd, name, value.HasValue ? value.Value : DBNull.Value, precision, scale, hasScale || scale > 0, dir);
 
         /// <summary>Adds a typed <see cref="string"/> parameter with plan-cache-friendly sizing.</summary>
         public static SqlParameter AddParam(SqlCommand cmd, string name, string? value, int size = -1, SqlDbType dbType = SqlDbType.NVarChar, ParameterDirection dir = ParameterDirection.Input)
@@ -141,9 +157,10 @@ namespace Morion.SqlClient
             if (dbType != SqlDbTypeExtensions.Json && dbType != SqlDbType.Xml)
             {
                 if (size >= 0) p.Size = size;
-                else if (dir == ParameterDirection.Input)
-                    p.Size = dbType is SqlDbType.VarChar or SqlDbType.Char ? (value is { Length: > 8000 } ? -1 : 8000) : (value is { Length: > 4000 } ? -1 : 4000);
-                else p.Size = -1;
+                else if (dbType == SqlDbType.NVarChar)
+                    p.Size = dir == ParameterDirection.Input ? (value is { Length: > 4000 } ? -1 : 4000) : -1;
+                else if (dbType == SqlDbType.VarChar)
+                    p.Size = dir == ParameterDirection.Input ? (value is { Length: > 8000 } ? -1 : 8000) : -1;
             }
             return p;
         }
@@ -203,19 +220,19 @@ namespace Morion.SqlClient
         }
 
         /// <summary>Adds an explicitly typed parameter, converting <see cref="DateOnly"/>, <see cref="TimeOnly"/>, and <see cref="char"/> cleanly without reflection.</summary>
-        public static SqlParameter AddTypedParam(SqlCommand cmd, string name, object? value, SqlDbType dbType, int size = -1, byte precision = 0, byte scale = 0, ParameterDirection dir = ParameterDirection.Input, string? typeName = null)
+        public static SqlParameter AddTypedParam(SqlCommand cmd, string name, object? value, SqlDbType dbType, int size = -1, byte precision = 0, byte scale = 0, ParameterDirection dir = ParameterDirection.Input, string? typeName = null, bool hasScale = false)
         {
             SqlParameter p = AddSimpleParam(cmd, name, dbType, CoerceParameterValue(value, dbType), dir);
             if (dbType != SqlDbTypeExtensions.Vector && dbType != SqlDbType.Structured && dbType != SqlDbType.Udt)
             {
                 if (size >= 0) p.Size = size;
-                else if (dir == ParameterDirection.Input && p.Value is string s && dbType is SqlDbType.NVarChar or SqlDbType.NChar) p.Size = s.Length > 4000 ? -1 : 4000;
-                else if (dir == ParameterDirection.Input && p.Value is string s2 && dbType is SqlDbType.VarChar or SqlDbType.Char) p.Size = s2.Length > 8000 ? -1 : 8000;
-                else if (dir == ParameterDirection.Input && p.Value is byte[] b && dbType is SqlDbType.VarBinary or SqlDbType.Binary) p.Size = b.Length > 8000 ? -1 : 8000;
+                else if (dir == ParameterDirection.Input && p.Value is string s && dbType == SqlDbType.NVarChar) p.Size = s.Length > 4000 ? -1 : 4000;
+                else if (dir == ParameterDirection.Input && p.Value is string s2 && dbType == SqlDbType.VarChar) p.Size = s2.Length > 8000 ? -1 : 8000;
+                else if (dir == ParameterDirection.Input && p.Value is byte[] b && dbType == SqlDbType.VarBinary) p.Size = b.Length > 8000 ? -1 : 8000;
                 else if (dir != ParameterDirection.Input && NeedsExplicitOutputSize(dbType)) p.Size = -1;
             }
             if (precision > 0) p.Precision = precision;
-            if (scale > 0) p.Scale = scale;
+            if (hasScale || scale > 0) p.Scale = scale;
             if (!string.IsNullOrEmpty(typeName)) { if (dbType == SqlDbType.Udt) p.UdtTypeName = typeName; else p.TypeName = typeName; }
             return p;
         }
@@ -312,22 +329,53 @@ namespace Morion.SqlClient
             if (t == typeof(SqlVector<float>?)) return SqlOrmLowLevel.Reinterpret<SqlVector<float>?, T>(value is ReadOnlyMemory<float> m ? new SqlVector<float>(m) : value is float[] fa ? new SqlVector<float>(fa) : value is string vs ? SqlVector<float>.Parse(vs) : (SqlVector<float>)value);
             if (t == typeof(SqlVector<Half>)) return SqlOrmLowLevel.Reinterpret<SqlVector<Half>, T>(value is ReadOnlyMemory<Half> mh ? new SqlVector<Half>(mh) : value is Half[] ha ? new SqlVector<Half>(ha) : (SqlVector<Half>)value);
             if (t == typeof(SqlVector<Half>?)) return SqlOrmLowLevel.Reinterpret<SqlVector<Half>?, T>(value is ReadOnlyMemory<Half> mh ? new SqlVector<Half>(mh) : value is Half[] ha ? new SqlVector<Half>(ha) : (SqlVector<Half>)value);
-            if (t.IsEnum) return ConvertEnumScalar<T>(t, value);
+            Type? underlying = Nullable.GetUnderlyingType(t);
+            Type effectiveEnumType = underlying ?? t;
+            if (effectiveEnumType.IsEnum) return ConvertEnumScalar<T>(effectiveEnumType, isNullable: underlying is not null, value);
             return (T)value;
         }
 
-        private static T ConvertEnumScalar<T>(Type enumType, object value) => Type.GetTypeCode(enumType) switch
+        private static T ConvertEnumScalar<T>(Type enumType, bool isNullable, object value)
         {
-            TypeCode.Byte => SqlOrmLowLevel.Reinterpret<byte, T>(Convert.ToByte(value, CultureInfo.InvariantCulture)),
-            TypeCode.SByte => SqlOrmLowLevel.Reinterpret<sbyte, T>(Convert.ToSByte(value, CultureInfo.InvariantCulture)),
-            TypeCode.Int16 => SqlOrmLowLevel.Reinterpret<short, T>(Convert.ToInt16(value, CultureInfo.InvariantCulture)),
-            TypeCode.UInt16 => SqlOrmLowLevel.Reinterpret<ushort, T>(Convert.ToUInt16(value, CultureInfo.InvariantCulture)),
-            TypeCode.Int32 => SqlOrmLowLevel.Reinterpret<int, T>(Convert.ToInt32(value, CultureInfo.InvariantCulture)),
-            TypeCode.UInt32 => SqlOrmLowLevel.Reinterpret<uint, T>(Convert.ToUInt32(value, CultureInfo.InvariantCulture)),
-            TypeCode.Int64 => SqlOrmLowLevel.Reinterpret<long, T>(Convert.ToInt64(value, CultureInfo.InvariantCulture)),
-            TypeCode.UInt64 => SqlOrmLowLevel.Reinterpret<ulong, T>(Convert.ToUInt64(value, CultureInfo.InvariantCulture)),
-            _ => (T)value
-        };
+            if (value is string s)
+            {
+                if (Enum.TryParse(enumType, s, ignoreCase: true, out object? parsed))
+                {
+                    return (T)parsed;
+                }
+                throw new FormatException($"Unable to parse '{s}' as enum type '{enumType.FullName}'.");
+            }
+
+            if (!isNullable)
+            {
+                return Type.GetTypeCode(enumType) switch
+                {
+                    TypeCode.Byte => SqlOrmLowLevel.Reinterpret<byte, T>(Convert.ToByte(value, CultureInfo.InvariantCulture)),
+                    TypeCode.SByte => SqlOrmLowLevel.Reinterpret<sbyte, T>(Convert.ToSByte(value, CultureInfo.InvariantCulture)),
+                    TypeCode.Int16 => SqlOrmLowLevel.Reinterpret<short, T>(Convert.ToInt16(value, CultureInfo.InvariantCulture)),
+                    TypeCode.UInt16 => SqlOrmLowLevel.Reinterpret<ushort, T>(Convert.ToUInt16(value, CultureInfo.InvariantCulture)),
+                    TypeCode.Int32 => SqlOrmLowLevel.Reinterpret<int, T>(Convert.ToInt32(value, CultureInfo.InvariantCulture)),
+                    TypeCode.UInt32 => SqlOrmLowLevel.Reinterpret<uint, T>(Convert.ToUInt32(value, CultureInfo.InvariantCulture)),
+                    TypeCode.Int64 => SqlOrmLowLevel.Reinterpret<long, T>(Convert.ToInt64(value, CultureInfo.InvariantCulture)),
+                    TypeCode.UInt64 => SqlOrmLowLevel.Reinterpret<ulong, T>(Convert.ToUInt64(value, CultureInfo.InvariantCulture)),
+                    _ => (T)value
+                };
+            }
+
+            object boxed = Type.GetTypeCode(enumType) switch
+            {
+                TypeCode.Byte => Enum.ToObject(enumType, Convert.ToByte(value, CultureInfo.InvariantCulture)),
+                TypeCode.SByte => Enum.ToObject(enumType, Convert.ToSByte(value, CultureInfo.InvariantCulture)),
+                TypeCode.Int16 => Enum.ToObject(enumType, Convert.ToInt16(value, CultureInfo.InvariantCulture)),
+                TypeCode.UInt16 => Enum.ToObject(enumType, Convert.ToUInt16(value, CultureInfo.InvariantCulture)),
+                TypeCode.Int32 => Enum.ToObject(enumType, Convert.ToInt32(value, CultureInfo.InvariantCulture)),
+                TypeCode.UInt32 => Enum.ToObject(enumType, Convert.ToUInt32(value, CultureInfo.InvariantCulture)),
+                TypeCode.Int64 => Enum.ToObject(enumType, Convert.ToInt64(value, CultureInfo.InvariantCulture)),
+                TypeCode.UInt64 => Enum.ToObject(enumType, Convert.ToUInt64(value, CultureInfo.InvariantCulture)),
+                _ => value
+            };
+            return (T)boxed;
+        }
 
         /// <summary>Reads a scalar column of type <typeparamref name="T"/> directly from <paramref name="reader"/>.</summary>
         public static T ReadScalarFromReader<T>(SqlDataReader reader, int ordinal)
@@ -417,14 +465,13 @@ namespace Morion.SqlClient
         internal static bool IsKnownScalarType<T>()
         {
             Type t = typeof(T);
-            if (Type.GetTypeCode(t) is >= TypeCode.Boolean and <= TypeCode.String) return true;
-            return t == typeof(bool?) || t == typeof(byte?) || t == typeof(sbyte?) || t == typeof(short?) || t == typeof(ushort?) ||
-                   t == typeof(int?) || t == typeof(uint?) || t == typeof(long?) || t == typeof(ulong?) || t == typeof(float?) ||
-                   t == typeof(double?) || t == typeof(decimal?) || t == typeof(char?) || t == typeof(Guid) || t == typeof(Guid?) ||
-                   t == typeof(DateTime?) || t == typeof(DateTimeOffset) || t == typeof(DateTimeOffset?) || t == typeof(DateOnly) ||
-                   t == typeof(DateOnly?) || t == typeof(TimeOnly) || t == typeof(TimeOnly?) || t == typeof(TimeSpan) ||
-                   t == typeof(TimeSpan?) || t == typeof(byte[]) || t == typeof(SqlJson) || t == typeof(SqlXml) || t == typeof(object) ||
-                   t == typeof(SqlVector<float>) || t == typeof(SqlVector<float>?) || t == typeof(SqlVector<Half>) || t == typeof(SqlVector<Half>?);
+            Type? underlying = Nullable.GetUnderlyingType(t);
+            if (underlying is not null) t = underlying;
+            if (t.IsEnum || Type.GetTypeCode(t) is >= TypeCode.Boolean and <= TypeCode.String) return true;
+            return t == typeof(Guid) || t == typeof(DateTimeOffset) || t == typeof(DateOnly) ||
+                   t == typeof(TimeOnly) || t == typeof(TimeSpan) || t == typeof(byte[]) ||
+                   t == typeof(SqlJson) || t == typeof(SqlXml) || t == typeof(object) ||
+                   t == typeof(SqlVector<float>) || t == typeof(SqlVector<Half>);
         }
 
         internal static bool TryReadWithMapperOrScalar<T>([NotNullWhen(true)] out ISqlRowMaterializer<T>? materializer)
@@ -440,6 +487,35 @@ namespace Morion.SqlClient
         {
             if (value is null || value is DBNull) return DBNull.Value;
             if (value is char c) return c.ToString();
+            if (value is sbyte sb) return (short)sb;
+            if (value is ushort us) return (int)us;
+            if (value is uint ui) return (long)ui;
+            if (value is ulong ul) return (decimal)ul;
+            if (value is ReadOnlyMemory<byte> rom)
+            {
+                return MemoryMarshal.TryGetArray(rom, out ArraySegment<byte> seg) && seg.Offset == 0 && seg.Array is not null && seg.Count == seg.Array.Length
+                    ? seg.Array
+                    : rom.ToArray();
+            }
+            if (value is Enum e)
+            {
+                if (dbType is SqlDbType.NVarChar or SqlDbType.VarChar or SqlDbType.NChar or SqlDbType.Char or SqlDbType.Text or SqlDbType.NText)
+                {
+                    return e.ToString();
+                }
+                return Type.GetTypeCode(e.GetType()) switch
+                {
+                    TypeCode.Byte => Convert.ToByte(e, CultureInfo.InvariantCulture),
+                    TypeCode.SByte => (short)Convert.ToSByte(e, CultureInfo.InvariantCulture),
+                    TypeCode.Int16 => Convert.ToInt16(e, CultureInfo.InvariantCulture),
+                    TypeCode.UInt16 => (int)Convert.ToUInt16(e, CultureInfo.InvariantCulture),
+                    TypeCode.Int32 => Convert.ToInt32(e, CultureInfo.InvariantCulture),
+                    TypeCode.UInt32 => (long)Convert.ToUInt32(e, CultureInfo.InvariantCulture),
+                    TypeCode.Int64 => Convert.ToInt64(e, CultureInfo.InvariantCulture),
+                    TypeCode.UInt64 => (decimal)Convert.ToUInt64(e, CultureInfo.InvariantCulture),
+                    _ => value
+                };
+            }
             if (value is DateOnly d && dbType.HasValue && dbType.Value != SqlDbType.Date)
             {
                 if (dbType.Value == SqlDbType.DateTimeOffset) return new DateTimeOffset(d.ToDateTime(TimeOnly.MinValue));
@@ -455,12 +531,12 @@ namespace Morion.SqlClient
             return value;
         }
 
-        internal static bool NeedsExplicitOutputSize(SqlDbType dbType) => dbType is SqlDbType.NVarChar or SqlDbType.VarChar or SqlDbType.NChar or SqlDbType.Char or SqlDbType.VarBinary or SqlDbType.Binary;
+        internal static bool NeedsExplicitOutputSize(SqlDbType dbType) => dbType is SqlDbType.NVarChar or SqlDbType.VarChar or SqlDbType.VarBinary;
 
         private static SqlParameter AddSimpleParam(SqlCommand cmd, string name, SqlDbType dbType, object value, ParameterDirection dir)
         { ArgumentNullException.ThrowIfNull(cmd); var p = new SqlParameter { ParameterName = NormalizeParamName(name), SqlDbType = dbType, Direction = dir, Value = value }; cmd.Parameters.Add(p); return p; }
-        private static SqlParameter AddDecimalParam(SqlCommand cmd, string name, object value, byte precision, byte scale, ParameterDirection dir)
-        { SqlParameter p = AddSimpleParam(cmd, name, SqlDbType.Decimal, value, dir); if (precision > 0) p.Precision = precision; if (scale > 0) p.Scale = scale; return p; }
+        private static SqlParameter AddDecimalParam(SqlCommand cmd, string name, object value, byte precision, byte scale, bool hasScale, ParameterDirection dir)
+        { SqlParameter p = AddSimpleParam(cmd, name, SqlDbType.Decimal, value, dir); if (precision > 0) p.Precision = precision; if (hasScale) p.Scale = scale; return p; }
         private static void AddInferredParam(SqlCommand cmd, string name, object? value)
         {
             (SqlDbType? dbType, int? size) = SqlDynamicParameters.InferTypeAndSize(value, ParameterDirection.Input, null);

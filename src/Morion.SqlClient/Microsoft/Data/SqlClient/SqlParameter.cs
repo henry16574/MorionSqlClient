@@ -1893,6 +1893,7 @@ namespace Microsoft.Data.SqlClient
         internal void SetSqlBuffer(SqlBuffer buff)
         {
             _sqlBufferReturnValue = buff;
+            _primitiveKind = ParameterPrimitiveKind.None;
             _value = null;
             _coercedValue = null;
             SetFlag(SqlParameterFlags.IsNull, _sqlBufferReturnValue.IsNull);

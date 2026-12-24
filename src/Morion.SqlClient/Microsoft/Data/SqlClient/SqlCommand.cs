@@ -1686,13 +1686,13 @@ namespace Microsoft.Data.SqlClient
                 }
 
                 string builtParamList = paramList.ToString();
-                if (canCacheSingleFixed && s_singleFixedParamListCache.Count < 256)
+                if (canCacheSingleFixed)
                 {
-                    s_singleFixedParamListCache.TryAdd((singleFixedParam.ParameterName, singleFixedParam.SqlDbType), builtParamList);
+                    TryCacheSingleFixedParamList((singleFixedParam.ParameterName, singleFixedParam.SqlDbType), builtParamList);
                 }
-                else if (canCacheIndexedFixed && s_homogeneousIndexedParamListCache.Count < 128)
+                else if (canCacheIndexedFixed)
                 {
-                    s_homogeneousIndexedParamListCache.TryAdd((firstIndexedName, indexedDbType, parameters.Count), builtParamList);
+                    TryCacheHomogeneousIndexedParamList((firstIndexedName, indexedDbType, parameters.Count), builtParamList);
                 }
                 CacheParamList(parameters, includeReturnValue, builtParamList);
                 return builtParamList;

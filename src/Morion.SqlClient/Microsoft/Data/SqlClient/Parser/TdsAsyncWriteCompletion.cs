@@ -18,30 +18,38 @@ namespace Microsoft.Data.SqlClient.Parser
     /// </summary>
     internal sealed class TdsAsyncWriteCompletion : IValueTaskSource<bool>
     {
+        private readonly Lock _faultLock = new();
         private ManualResetValueTaskSourceCore<bool> _core;
-        private int _armed;
+        private int _armed; // 0 = idle, 1 = armed, 2 = completing-fault, 3 = faulted
+        private short _activeVersion;
 
         internal TdsAsyncWriteCompletion()
         {
             _core.RunContinuationsAsynchronously = false;
         }
 
-        internal bool IsArmed => Volatile.Read(ref _armed) != 0;
+        internal bool IsArmed => Volatile.Read(ref _armed) == 1;
 
         /// <summary>
         /// Prepares this completion source for a new pending write and returns its <see cref="ValueTask{TResult}"/>.
         /// </summary>
         internal ValueTask<bool> Arm(bool runContinuationsAsynchronously)
         {
-            _core.Reset();
-            _core.RunContinuationsAsynchronously = runContinuationsAsynchronously;
-            Volatile.Write(ref _armed, 1);
-            return new ValueTask<bool>(this, _core.Version);
+            short version;
+            lock (_faultLock)
+            {
+                _core.Reset();
+                _core.RunContinuationsAsynchronously = runContinuationsAsynchronously;
+                version = _core.Version;
+                Volatile.Write(ref _activeVersion, version);
+                Volatile.Write(ref _armed, 1);
+            }
+            return new ValueTask<bool>(this, version);
         }
 
         internal void CompleteSuccess()
         {
-            if (Interlocked.Exchange(ref _armed, 0) != 0)
+            if (Interlocked.CompareExchange(ref _armed, 0, 1) == 1)
             {
                 _core.SetResult(true);
             }
@@ -49,18 +57,32 @@ namespace Microsoft.Data.SqlClient.Parser
 
         internal void CompleteException(Exception exception)
         {
-            if (Interlocked.Exchange(ref _armed, 0) != 0)
+            if (Interlocked.CompareExchange(ref _armed, 2, 1) == 1)
             {
+                short version = Volatile.Read(ref _activeVersion);
                 ThreadPool.UnsafeQueueUserWorkItem(
-                    static state => state.Self._core.SetException(state.Ex),
-                    (Self: this, Ex: exception),
+                    static state =>
+                    {
+                        lock (state.Self._faultLock)
+                        {
+                            if (state.Self._core.Version == state.Version &&
+                                Interlocked.CompareExchange(ref state.Self._armed, 3, 2) == 2)
+                            {
+                                state.Self._core.SetException(state.Ex);
+                            }
+                        }
+                    },
+                    (Self: this, Ex: exception, Version: version),
                     preferLocal: false);
             }
         }
 
         internal void DisarmIfNotCompleted()
         {
-            Volatile.Write(ref _armed, 0);
+            lock (_faultLock)
+            {
+                Volatile.Write(ref _armed, 0);
+            }
         }
 
         public bool GetResult(short token) => _core.GetResult(token);

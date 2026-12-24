@@ -25,6 +25,11 @@ namespace Microsoft.Data.SqlClient
         /// </summary>
         private Task<object> ExecuteScalarFastAsync(CancellationToken cancellationToken)
         {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return Task.FromCanceled<object>(cancellationToken);
+            }
+
             SqlConnection activeConnection = _activeConnection;
             if (activeConnection is null)
             {
@@ -43,11 +48,11 @@ namespace Microsoft.Data.SqlClient
                 reader.ResetForInternalReuse(this, CommandBehavior.Default);
             }
 
+            _pendingCancel = false;
             CancellationTokenRegistration registration = cancellationToken.CanBeCanceled
                 ? cancellationToken.Register(s_cancelIgnoreFailure, state: this)
                 : default;
 
-            _pendingCancel = false;
             SqlStatistics statistics = SqlStatistics.StartTimer(Statistics);
             WriteBeginExecuteEvent();
 
@@ -88,6 +93,7 @@ namespace Microsoft.Data.SqlClient
                 return CompleteScalarAfterWriteAsync(activeConnection, contexts, reader, writeTask, registration, cancellationToken);
             }
 
+            bool asyncCountDecremented = false;
             try
             {
                 CachedAsyncState.SetActiveConnectionAndResult(null, nameof(EndExecuteReader), _activeConnection);
@@ -101,11 +107,15 @@ namespace Microsoft.Data.SqlClient
                 }
 
                 readVt.GetAwaiter().GetResult();
-                reader = FinishScalarReaderAfterRead(activeConnection);
+                reader = FinishScalarReaderAfterRead(activeConnection, ref asyncCountDecremented);
                 return TryDrainScalarSync(activeConnection, contexts, reader, registration, cancellationToken);
             }
             catch (Exception e) when (ADP.IsCatchableExceptionType(e))
             {
+                if (!asyncCountDecremented)
+                {
+                    TryDecrementAsyncCount(activeConnection);
+                }
                 _asyncReadStagePending = false;
                 _cachedAsyncState?.ResetAsyncState();
                 ReliablePutStateObject();
@@ -117,7 +127,7 @@ namespace Microsoft.Data.SqlClient
             }
         }
 
-        private SqlDataReader FinishScalarReaderAfterRead(SqlConnection activeConnection)
+        private SqlDataReader FinishScalarReaderAfterRead(SqlConnection activeConnection, ref bool asyncCountDecremented)
         {
             ThrowIfReconnectionHasBeenCanceled();
             if (_activeConnection?.State is not ConnectionState.Open ||
@@ -133,6 +143,7 @@ namespace Microsoft.Data.SqlClient
                 _stateObj._networkPacketTaskSource = null;
                 _stateObj.ClearReadCompletion();
                 activeConnection.GetOpenTdsConnection().DecrementAsyncCount();
+                asyncCountDecremented = true;
                 CheckThrowSNIException();
                 SqlDataReader result = CompleteAsyncExecuteReader(isInternal: false, forDescribeParameterEncryption: false);
                 ReturnCachedAsyncState(activeConnection);
@@ -198,15 +209,13 @@ namespace Microsoft.Data.SqlClient
             bool success = false;
             int? sqlExceptionNumber = null;
             bool readerStarted = false;
+            bool asyncCountDecremented = false;
             try
             {
                 await writeTask.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
                 if (writeTask.IsFaulted)
                 {
-                    _asyncReadStagePending = false;
-                    _cachedAsyncState?.ResetAsyncState();
-                    ReliablePutStateObject();
                     ExceptionDispatchInfo.Throw(writeTask.Exception.InnerException);
                 }
 
@@ -237,7 +246,7 @@ namespace Microsoft.Data.SqlClient
                     readVt.GetAwaiter().GetResult();
                 }
 
-                reader = FinishScalarReaderAfterRead(activeConnection);
+                reader = FinishScalarReaderAfterRead(activeConnection, ref asyncCountDecremented);
                 readerStarted = true;
                 object result = null;
                 if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false) && reader.FieldCount > 0)
@@ -256,6 +265,11 @@ namespace Microsoft.Data.SqlClient
             catch (Exception e) when (ADP.IsCatchableExceptionType(e))
             {
                 sqlExceptionNumber = (e as SqlException)?.Number;
+                if (!asyncCountDecremented)
+                {
+                    TryDecrementAsyncCount(activeConnection);
+                    asyncCountDecremented = true;
+                }
                 if (!readerStarted)
                 {
                     _asyncReadStagePending = false;
@@ -266,6 +280,10 @@ namespace Microsoft.Data.SqlClient
             }
             finally
             {
+                if (!asyncCountDecremented)
+                {
+                    TryDecrementAsyncCount(activeConnection);
+                }
                 if (readerStarted)
                 {
                     reader.Close();
@@ -293,10 +311,11 @@ namespace Microsoft.Data.SqlClient
             bool success = false;
             int? sqlExceptionNumber = null;
             bool readerStarted = false;
+            bool asyncCountDecremented = false;
             try
             {
                 await readVt.ConfigureAwait(false);
-                reader = FinishScalarReaderAfterRead(activeConnection);
+                reader = FinishScalarReaderAfterRead(activeConnection, ref asyncCountDecremented);
                 readerStarted = true;
                 object result = null;
                 if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false) && reader.FieldCount > 0)
@@ -315,6 +334,11 @@ namespace Microsoft.Data.SqlClient
             catch (Exception e) when (ADP.IsCatchableExceptionType(e))
             {
                 sqlExceptionNumber = (e as SqlException)?.Number;
+                if (!asyncCountDecremented)
+                {
+                    TryDecrementAsyncCount(activeConnection);
+                    asyncCountDecremented = true;
+                }
                 if (!readerStarted)
                 {
                     _cachedAsyncState?.ResetAsyncState();
@@ -324,6 +348,10 @@ namespace Microsoft.Data.SqlClient
             }
             finally
             {
+                if (!asyncCountDecremented)
+                {
+                    TryDecrementAsyncCount(activeConnection);
+                }
                 if (readerStarted)
                 {
                     reader.Close();
@@ -348,10 +376,11 @@ namespace Microsoft.Data.SqlClient
             bool success = false;
             int? sqlExceptionNumber = null;
             bool readerStarted = false;
+            bool asyncCountDecremented = false;
             try
             {
                 await readVt.ConfigureAwait(false);
-                reader = FinishScalarReaderAfterRead(activeConnection);
+                reader = FinishScalarReaderAfterRead(activeConnection, ref asyncCountDecremented);
                 readerStarted = true;
                 object result = null;
                 if (await reader.ReadAsync(CancellationToken.None).ConfigureAwait(false) && reader.FieldCount > 0)
@@ -370,6 +399,11 @@ namespace Microsoft.Data.SqlClient
             catch (Exception e) when (ADP.IsCatchableExceptionType(e))
             {
                 sqlExceptionNumber = (e as SqlException)?.Number;
+                if (!asyncCountDecremented)
+                {
+                    TryDecrementAsyncCount(activeConnection);
+                    asyncCountDecremented = true;
+                }
                 if (!readerStarted)
                 {
                     ReturnCachedAsyncState(activeConnection);
@@ -379,6 +413,10 @@ namespace Microsoft.Data.SqlClient
             }
             finally
             {
+                if (!asyncCountDecremented)
+                {
+                    TryDecrementAsyncCount(activeConnection);
+                }
                 if (readerStarted)
                 {
                     reader.Close();

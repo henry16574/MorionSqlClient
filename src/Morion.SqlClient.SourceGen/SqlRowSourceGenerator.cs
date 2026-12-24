@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Text;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
 
 namespace Morion.SqlClient.SourceGen;
@@ -61,7 +62,7 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
             static (_, _) => true,
             static (ctx, _) => ExtractModel(ctx));
 
-        context.RegisterSourceOutput(candidates, static (spc, model) => Emit(spc, model));
+        context.RegisterSourceOutput(candidates.Collect(), static (spc, models) => EmitAll(spc, models));
     }
 
     private static RowSourceModel? ExtractModel(GeneratorAttributeSyntaxContext ctx)
@@ -83,14 +84,14 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
         string safePrefix = SourceGenHelpers.MakeSafeIdentifier(typeSymbol.Name);
         string hint = SourceGenHelpers.GetHintFileName(typeSymbol, "SqlRowSource");
 
-        if (typeSymbol.IsAbstract || typeSymbol.IsGenericType ||
+        if (typeSymbol.IsAbstract || typeSymbol.IsGenericType || typeSymbol.IsFileLocal ||
             typeSymbol.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Internal) ||
             typeSymbol.ContainingType is not null)
         {
             return new RowSourceModel(hint, ns, access, typeSymbol.Name, fq, safePrefix, tableName, typeSymbol.IsValueType,
                 EquatableArray<ColumnInfo>.Empty,
                 LocationInfo.FromLocation(ctx.TargetNode.GetLocation()),
-                $"Type '{typeSymbol.ToDisplayString()}' marked with [SqlRowSource] must be a non-nested, non-abstract, non-generic public or internal class/struct.");
+                $"Type '{typeSymbol.ToDisplayString()}' marked with [SqlRowSource] must be a non-nested, non-abstract, non-generic, non-file-local public or internal class/struct.");
         }
 
         var cols = new List<ColumnInfo>();
@@ -189,6 +190,22 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
             _ => ("sql_variant", "global::System.Data.SqlDbType.Variant", 8016, 0, 0, "other")
         }
     };
+
+    private static string EscapeIdent(string name)
+        => SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None ? "@" + name : name;
+
+    private static void EmitAll(SourceProductionContext spc, ImmutableArray<RowSourceModel?> models)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (RowSourceModel? model in models)
+        {
+            if (model is null || !seen.Add(model.FullyQualifiedType))
+            {
+                continue;
+            }
+            Emit(spc, model);
+        }
+    }
 
     private static void Emit(SourceProductionContext spc, RowSourceModel? model)
     {
@@ -290,8 +307,9 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
         for (int i = 0; i < n; i++)
         {
             ColumnInfo c = m.Columns[i];
-            string expr = c.IsNullableValueType ? $"!_current.{c.MemberName}.HasValue"
-                : c.IsReferenceType ? $"_current.{c.MemberName} is null" : "false";
+            string member = EscapeIdent(c.MemberName);
+            string expr = c.IsNullableValueType ? $"!_current.{member}.HasValue"
+                : c.IsReferenceType ? $"_current.{member} is null" : "false";
             sb.AppendLine($"{ind}            {i} => {expr},");
         }
         sb.AppendLine($"{ind}            _ => throw new global::System.IndexOutOfRangeException()");
@@ -311,9 +329,10 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
         for (int i = 0; i < n; i++)
         {
             ColumnInfo c = m.Columns[i];
-            string expr = c.IsNullableValueType ? $"(object?)_current.{c.MemberName} ?? global::System.DBNull.Value"
-                : c.IsReferenceType ? $"(object?)_current.{c.MemberName} ?? global::System.DBNull.Value"
-                : $"(object)_current.{c.MemberName}";
+            string member = EscapeIdent(c.MemberName);
+            string expr = c.IsNullableValueType ? $"(object?)_current.{member} ?? global::System.DBNull.Value"
+                : c.IsReferenceType ? $"(object?)_current.{member} ?? global::System.DBNull.Value"
+                : $"(object)_current.{member}";
             sb.AppendLine($"{ind}            {i} => {expr},");
         }
         sb.AppendLine($"{ind}            _ => throw new global::System.IndexOutOfRangeException()");
@@ -402,9 +421,10 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
         sb.AppendLine($"{ind}    {{");
         foreach (var (ord, c) in matches)
         {
-            string expr = c.IsNullableValueType ? $"_current.{c.MemberName}!.Value"
-                : c.IsReferenceType ? $"_current.{c.MemberName}!"
-                : $"_current.{c.MemberName}";
+            string member = EscapeIdent(c.MemberName);
+            string expr = c.IsNullableValueType ? $"_current.{member}!.Value"
+                : c.IsReferenceType ? $"_current.{member}!"
+                : $"_current.{member}";
             sb.AppendLine($"{ind}        {ord} => {expr},");
         }
         sb.AppendLine($"{ind}        _ => {fallbackExpr}");
@@ -430,7 +450,12 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
         sb.AppendLine($"{ind}    {{");
         sb.AppendLine($"{ind}        byte[] data = ((global::Morion.SqlClient.ISqlTypedRowSource)this).GetBytesDirect(ordinal);");
         sb.AppendLine($"{ind}        if (buffer is null) return data.LongLength;");
-        sb.AppendLine($"{ind}        int avail = global::System.Math.Min(length, data.Length - (int)dataOffset);");
+        sb.AppendLine($"{ind}        if (dataOffset < 0) throw new global::System.ArgumentOutOfRangeException(nameof(dataOffset));");
+        sb.AppendLine($"{ind}        if (bufferOffset < 0) throw new global::System.ArgumentOutOfRangeException(nameof(bufferOffset));");
+        sb.AppendLine($"{ind}        if (length < 0) throw new global::System.ArgumentOutOfRangeException(nameof(length));");
+        sb.AppendLine($"{ind}        if (bufferOffset > buffer.Length || length > buffer.Length - bufferOffset) throw new global::System.ArgumentOutOfRangeException(nameof(length));");
+        sb.AppendLine($"{ind}        if (dataOffset >= data.LongLength) return 0;");
+        sb.AppendLine($"{ind}        int avail = (int)global::System.Math.Min(length, data.LongLength - dataOffset);");
         sb.AppendLine($"{ind}        if (avail > 0) global::System.Array.Copy(data, (int)dataOffset, buffer, bufferOffset, avail);");
         sb.AppendLine($"{ind}        return avail;");
         sb.AppendLine($"{ind}    }}");
@@ -438,7 +463,12 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
         sb.AppendLine($"{ind}    {{");
         sb.AppendLine($"{ind}        string s = GetString(ordinal);");
         sb.AppendLine($"{ind}        if (buffer is null) return s.Length;");
-        sb.AppendLine($"{ind}        int avail = global::System.Math.Min(length, s.Length - (int)dataOffset);");
+        sb.AppendLine($"{ind}        if (dataOffset < 0) throw new global::System.ArgumentOutOfRangeException(nameof(dataOffset));");
+        sb.AppendLine($"{ind}        if (bufferOffset < 0) throw new global::System.ArgumentOutOfRangeException(nameof(bufferOffset));");
+        sb.AppendLine($"{ind}        if (length < 0) throw new global::System.ArgumentOutOfRangeException(nameof(length));");
+        sb.AppendLine($"{ind}        if (bufferOffset > buffer.Length || length > buffer.Length - bufferOffset) throw new global::System.ArgumentOutOfRangeException(nameof(length));");
+        sb.AppendLine($"{ind}        if (dataOffset >= s.Length) return 0;");
+        sb.AppendLine($"{ind}        int avail = (int)global::System.Math.Min(length, s.Length - dataOffset);");
         sb.AppendLine($"{ind}        if (avail > 0) s.CopyTo((int)dataOffset, buffer, bufferOffset, avail);");
         sb.AppendLine($"{ind}        return avail;");
         sb.AppendLine($"{ind}    }}");
@@ -490,8 +520,37 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
         sb.AppendLine($"{ind}    global::System.Guid global::Morion.SqlClient.ISqlTypedRowSource.GetGuidDirect(int ordinal) => GetGuid(ordinal);");
         sb.AppendLine($"{ind}    global::System.DateTime global::Morion.SqlClient.ISqlTypedRowSource.GetDateTimeDirect(int ordinal) => GetDateTime(ordinal);");
         EmitTypedSwitchGetter(sb, ind, "global::System.DateTimeOffset global::Morion.SqlClient.ISqlTypedRowSource.GetDateTimeOffsetDirect(int ordinal)", m, "DateTimeOffset", "global::System.DateTimeOffset", "(global::System.DateTimeOffset)GetValue(ordinal)");
-        EmitTypedSwitchGetter(sb, ind, "global::System.TimeSpan global::Morion.SqlClient.ISqlTypedRowSource.GetTimeSpanDirect(int ordinal)", m, "TimeSpan", "global::System.TimeSpan", "(global::System.TimeSpan)GetValue(ordinal)");
+        EmitTimeSpanDirectGetter(sb, ind, m);
         EmitTypedSwitchGetter(sb, ind, "byte[] global::Morion.SqlClient.ISqlTypedRowSource.GetBytesDirect(int ordinal)", m, "bytes", "byte[]", "(byte[])GetValue(ordinal)");
+    }
+
+    private static void EmitTimeSpanDirectGetter(StringBuilder sb, string ind, RowSourceModel m)
+    {
+        const string signature = "global::System.TimeSpan global::Morion.SqlClient.ISqlTypedRowSource.GetTimeSpanDirect(int ordinal)";
+        const string fallbackExpr = "GetValue(ordinal) is global::System.TimeOnly __to ? __to.ToTimeSpan() : (global::System.TimeSpan)GetValue(ordinal)";
+        var matches = new List<(int Ordinal, ColumnInfo Col)>();
+        for (int i = 0; i < m.Columns.Length; i++)
+        {
+            if (m.Columns[i].TypeKind is "TimeSpan" or "TimeOnly")
+                matches.Add((i, m.Columns[i]));
+        }
+        sb.Append($"{ind}    {signature} => ");
+        if (matches.Count == 0)
+        {
+            sb.AppendLine($"{fallbackExpr};");
+            return;
+        }
+        sb.AppendLine("ordinal switch");
+        sb.AppendLine($"{ind}    {{");
+        foreach (var (ord, c) in matches)
+        {
+            string member = EscapeIdent(c.MemberName);
+            string baseExpr = c.IsNullableValueType ? $"_current.{member}!.Value" : $"_current.{member}";
+            string expr = c.TypeKind == "TimeOnly" ? $"{baseExpr}.ToTimeSpan()" : baseExpr;
+            sb.AppendLine($"{ind}        {ord} => {expr},");
+        }
+        sb.AppendLine($"{ind}        _ => {fallbackExpr}");
+        sb.AppendLine($"{ind}    }};");
     }
 
     private static void EmitExtensionClass(StringBuilder sb, string ind, RowSourceModel m, string readerName, string extName)

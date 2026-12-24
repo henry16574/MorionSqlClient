@@ -32,6 +32,10 @@ namespace Microsoft.Data.SqlClient
 
             if (typed.IsNull(srcOrd))
             {
+                if (!metadata.IsNullable)
+                {
+                    throw SQL.BulkLoadBulkLoadNotAllowDBNull(metadata.column);
+                }
                 _parser.WriteBulkCopyNullFast(metadata, _stateObj);
                 return true;
             }
@@ -111,6 +115,10 @@ namespace Microsoft.Data.SqlClient
                     {
                         pendingWrite = vt;
                     }
+                    else
+                    {
+                        _ = vt.GetAwaiter().GetResult();
+                    }
                     return true;
                 }
 
@@ -126,6 +134,10 @@ namespace Microsoft.Data.SqlClient
                     if (!vt.IsCompletedSuccessfully)
                     {
                         pendingWrite = vt;
+                    }
+                    else
+                    {
+                        _ = vt.GetAwaiter().GetResult();
                     }
                     return true;
                 }
