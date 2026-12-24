@@ -19,11 +19,11 @@ internal static class OrmMaterializerFastEmitter
             string helperName = enumHelperNames[kv.Key];
             bool isUlong = e.EnumUnderlyingFq == "ulong";
             string tryParseConv = isUlong
-                ? $"if (ulong.TryParse(__s, global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out ulong __unum)) return ({e.NonNullTypeFq})__unum;"
-                : $"if (long.TryParse(__s, global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out long __num)) return ({e.NonNullTypeFq})__num;";
+                ? $"if (ulong.TryParse(__ts, global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out ulong __unum)) return ({e.NonNullTypeFq})__unum;"
+                : $"if (long.TryParse(__ts, global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out long __num)) return ({e.NonNullTypeFq})__num;";
             string tryParseTry = isUlong
-                ? $"if (ulong.TryParse(__s, global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out ulong __unum)) {{ value = ({e.NonNullTypeFq})__unum; return true; }}"
-                : $"if (long.TryParse(__s, global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out long __num)) {{ value = ({e.NonNullTypeFq})__num; return true; }}";
+                ? $"if (ulong.TryParse(__ts, global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out ulong __unum)) {{ value = ({e.NonNullTypeFq})__unum; return true; }}"
+                : $"if (long.TryParse(__ts, global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out long __num)) {{ value = ({e.NonNullTypeFq})__num; return true; }}";
 
             if (resultEnumFqs is null || resultEnumFqs.Contains(e.NonNullTypeFq))
             {
@@ -31,18 +31,21 @@ internal static class OrmMaterializerFastEmitter
                 sb.AppendLine($"{indent}{AggressiveInliningAttr}");
                 sb.AppendLine($"{indent}private static bool Try{helperName}(in global::Morion.SqlClient.SqlOrmRowAccessor accessor, int ord, out {e.NonNullTypeFq} value)");
                 sb.AppendLine($"{indent}{{");
-                sb.AppendLine($"{indent}    if (!accessor.TryGetEnumValue(ord, out string? __s, out long __l, out bool __isStr)) {{ value = default; return false; }}");
+                sb.AppendLine(isUlong
+                    ? $"{indent}    if (!accessor.TryGetEnumValueUInt64(ord, out string? __s, out ulong __ul, out bool __isStr)) {{ value = default; return false; }}"
+                    : $"{indent}    if (!accessor.TryGetEnumValue(ord, out string? __s, out long __l, out bool __isStr)) {{ value = default; return false; }}");
                 sb.AppendLine($"{indent}    if (__isStr)");
                 sb.AppendLine($"{indent}    {{");
                 sb.AppendLine($"{indent}        if (__s is not null)");
                 sb.AppendLine($"{indent}        {{");
-                EmitEnumStringSwitch(sb, indent + "            ", e, "__s", assignAndReturnTrue: true);
+                sb.AppendLine($"{indent}            global::System.ReadOnlySpan<char> __ts = global::System.MemoryExtensions.Trim(global::System.MemoryExtensions.AsSpan(__s));");
+                EmitEnumStringSwitch(sb, indent + "            ", e, "__ts", assignAndReturnTrue: true);
                 sb.AppendLine($"{indent}            {tryParseTry}");
                 sb.AppendLine($"{indent}        }}");
                 sb.AppendLine($"{indent}        throw new global::System.ArgumentException($\"Cannot convert string value '{{__s}}' to enum '{e.NonNullTypeFq}'.\");");
                 sb.AppendLine($"{indent}    }}");
                 sb.AppendLine(isUlong
-                    ? $"{indent}    value = ({e.NonNullTypeFq})unchecked((ulong)__l); return true;"
+                    ? $"{indent}    value = ({e.NonNullTypeFq})__ul; return true;"
                     : $"{indent}    value = ({e.NonNullTypeFq})__l; return true;");
                 sb.AppendLine($"{indent}}}");
             }
@@ -55,7 +58,8 @@ internal static class OrmMaterializerFastEmitter
                 sb.AppendLine($"{indent}    if (raw is {e.NonNullTypeFq} __ev) return __ev;");
                 sb.AppendLine($"{indent}    if (raw is string __s)");
                 sb.AppendLine($"{indent}    {{");
-                EmitEnumStringSwitch(sb, indent + "        ", e, "__s", assignAndReturnTrue: false);
+                sb.AppendLine($"{indent}        global::System.ReadOnlySpan<char> __ts = global::System.MemoryExtensions.Trim(global::System.MemoryExtensions.AsSpan(__s));");
+                EmitEnumStringSwitch(sb, indent + "        ", e, "__ts", assignAndReturnTrue: false);
                 sb.AppendLine($"{indent}        {tryParseConv}");
                 sb.AppendLine($"{indent}        throw new global::System.ArgumentException($\"Cannot convert string value '{{__s}}' to enum '{e.NonNullTypeFq}'.\");");
                 sb.AppendLine($"{indent}    }}");
@@ -86,7 +90,7 @@ internal static class OrmMaterializerFastEmitter
                 string retStmt = assignAndReturnTrue
                     ? $"{{ value = {e.NonNullTypeFq}.{OrmParameterEmitter.EscapeIdent(name)}; return true; }}"
                     : $"return {e.NonNullTypeFq}.{OrmParameterEmitter.EscapeIdent(name)};";
-                sb.AppendLine($"{ind}        if (string.Equals({varName}, {SourceGenHelpers.EscapeStringLiteral(name)}, global::System.StringComparison.OrdinalIgnoreCase)) {retStmt}");
+                sb.AppendLine($"{ind}        if (global::System.MemoryExtensions.Equals({varName}, global::System.MemoryExtensions.AsSpan({SourceGenHelpers.EscapeStringLiteral(name)}), global::System.StringComparison.OrdinalIgnoreCase)) {retStmt}");
             }
             sb.AppendLine($"{ind}        break;");
         }

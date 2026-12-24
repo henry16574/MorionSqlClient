@@ -416,6 +416,72 @@ namespace Microsoft.Data.SqlClient
             intVal = Convert.ToInt64(raw, CultureInfo.InvariantCulture); strVal = null; isString = false; return true;
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal bool TryGetOrmEnumValueUInt64(int i, out string? strVal, out ulong uintVal, out bool isString)
+        {
+            if (TryPrepareOrmColumn(i, out SqlBuffer? buf))
+            {
+                if (buf.IsNull) { strVal = null; uintVal = 0; isString = false; return false; }
+                switch (buf.VariantInternalStorageType)
+                {
+                    case SqlBuffer.StorageType.Int64:
+                        uintVal = unchecked((ulong)buf.Int64); strVal = null; isString = false; return true;
+                    case SqlBuffer.StorageType.Int32:
+                        uintVal = unchecked((ulong)buf.Int32); strVal = null; isString = false; return true;
+                    case SqlBuffer.StorageType.Int16:
+                        uintVal = unchecked((ulong)buf.Int16); strVal = null; isString = false; return true;
+                    case SqlBuffer.StorageType.Byte:
+                        uintVal = buf.Byte; strVal = null; isString = false; return true;
+                    case SqlBuffer.StorageType.Decimal:
+                    case SqlBuffer.StorageType.Money:
+                        uintVal = (ulong)buf.Decimal; strVal = null; isString = false; return true;
+                    case SqlBuffer.StorageType.String:
+                        strVal = buf.String; uintVal = 0; isString = true; return true;
+                    default:
+                        return TryGetOrmEnumValueUInt64OtherStorage(buf, out strVal, out uintVal, out isString);
+                }
+            }
+            return TryGetOrmEnumValueUInt64Fallback(i, out strVal, out uintVal, out isString);
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool TryGetOrmEnumValueUInt64OtherStorage(SqlBuffer buf, out string? strVal, out ulong uintVal, out bool isString)
+        {
+            switch (buf.VariantInternalStorageType)
+            {
+                case SqlBuffer.StorageType.Boolean:
+                    uintVal = buf.Boolean ? 1UL : 0UL; strVal = null; isString = false; return true;
+                case SqlBuffer.StorageType.Double:
+                    uintVal = Convert.ToUInt64(buf.Double); strVal = null; isString = false; return true;
+                case SqlBuffer.StorageType.Single:
+                    uintVal = Convert.ToUInt64(buf.Single); strVal = null; isString = false; return true;
+                case SqlBuffer.StorageType.Json:
+                case SqlBuffer.StorageType.SqlCachedBuffer:
+                    strVal = buf.String; uintVal = 0; isString = true; return true;
+                default:
+                    uintVal = Convert.ToUInt64(buf.Value, CultureInfo.InvariantCulture); strVal = null; isString = false; return true;
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private bool TryGetOrmEnumValueUInt64Fallback(int i, out string? strVal, out ulong uintVal, out bool isString)
+        {
+            int col = ResolveOrmColumnOrdinal(i);
+            if (IsDBNull(col)) { strVal = null; uintVal = 0; isString = false; return false; }
+
+            Type fieldType = GetFieldType(col);
+            if (fieldType == typeof(string)) { strVal = GetString(col); uintVal = 0; isString = true; return true; }
+            if (fieldType == typeof(decimal)) { uintVal = (ulong)GetDecimal(col); strVal = null; isString = false; return true; }
+            if (fieldType == typeof(long)) { uintVal = unchecked((ulong)GetInt64(col)); strVal = null; isString = false; return true; }
+            if (fieldType == typeof(int)) { uintVal = unchecked((ulong)GetInt32(col)); strVal = null; isString = false; return true; }
+            if (fieldType == typeof(short)) { uintVal = unchecked((ulong)GetInt16(col)); strVal = null; isString = false; return true; }
+            if (fieldType == typeof(byte)) { uintVal = GetByte(col); strVal = null; isString = false; return true; }
+
+            object raw = GetValue(col);
+            if (raw is string rawStr) { strVal = rawStr; uintVal = 0; isString = true; return true; }
+            uintVal = Convert.ToUInt64(raw, CultureInfo.InvariantCulture); strVal = null; isString = false; return true;
+        }
+
         /// <summary>
         /// Synchronously advances to the next row when all required TDS row tokens sit in the current buffer.
         /// Returns <see langword="false"/> without consuming row tokens if an async packet read or DONE processing is required.
@@ -426,7 +492,7 @@ namespace Microsoft.Data.SqlClient
             TdsParserStateObject? stateObj = _stateObj;
             TdsColumnMetadataToken? metaData = _metaData;
             if (!_isClosed && _currentTask == null && _parser != null && !_cancelAsyncOnCloseRequested
-                && !_haltRead && stateObj != null && stateObj._syncOverAsync && stateObj._partialHeaderBytesRead == 0
+                && !_fastReadPendingRowBuffer && !_haltRead && stateObj != null && stateObj._syncOverAsync && stateObj._partialHeaderBytesRead == 0
                 && _altRowStatus == ALTROWSTATUS.Null && metaData != null && metaData.Length > 0 && _data != null
                 && Statistics == null && !IsCommandBehavior(CommandBehavior.SequentialAccess)
                 && _lastColumnWithDataChunkRead == -1
@@ -446,12 +512,25 @@ namespace Microsoft.Data.SqlClient
                     {
                         if (TryReadInternal(setTimeout: true, out hasRow) == TdsOperationStatus.Done)
                         {
-                            if (hasRow && WillHaveEnoughData(metaData.Length - 1)
-                                && TryReadColumn(metaData.Length - 1, setTimeout: false) != TdsOperationStatus.Done)
+                            if (!hasRow)
                             {
-                                throw SQL.SynchronousCallMayNotPend();
+                                return true;
                             }
-                            return true;
+
+                            if (WillHaveEnoughData(metaData.Length - 1))
+                            {
+                                if (TryReadColumn(metaData.Length - 1, setTimeout: false) != TdsOperationStatus.Done)
+                                {
+                                    throw SQL.SynchronousCallMayNotPend();
+                                }
+                                return true;
+                            }
+
+                            // Row token was consumed, but the row spans beyond the current packet;
+                            // hand off to ReadAsync so column buffering runs asynchronously without blocking.
+                            _fastReadPendingRowBuffer = true;
+                            hasRow = false;
+                            return false;
                         }
                     }
 #if DEBUG

@@ -49,6 +49,7 @@ namespace Morion.SqlClient
             DeserializeFromBytes = deserializeFromBytes;
             NormalizedSqlName = SqlUdtRegistry.NormalizeSqlNameForIndex(SqlName);
             NormalizedSqlSchema = SqlUdtRegistry.ExtractSqlSchema(NormalizedSqlName);
+            NormalizedSqlShortName = SqlUdtRegistry.ExtractSqlShortName(NormalizedSqlName);
         }
 
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields)]
@@ -56,6 +57,7 @@ namespace Morion.SqlClient
         public string SqlName { get; }
         internal string NormalizedSqlName { get; }
         internal string? NormalizedSqlSchema { get; }
+        internal string NormalizedSqlShortName { get; }
         public string AssemblyQualifiedName { get; }
         public Format Format { get; }
         public int MaxByteSize { get; }
@@ -91,6 +93,12 @@ namespace Morion.SqlClient
             SqlUdtTryWriteSpanHandler<T> tryWriteToSpan)
         {
             Untyped = untyped ?? throw new ArgumentNullException(nameof(untyped));
+            if (untyped.ClrType != typeof(T))
+            {
+                throw new ArgumentException(
+                    $"Untyped UDT registration ClrType '{untyped.ClrType.FullName}' does not match generic type '{typeof(T).FullName}'.",
+                    nameof(untyped));
+            }
             GetNullValue = getNullValue ?? throw new ArgumentNullException(nameof(getNullValue));
             SerializeToStream = serializeToStream ?? throw new ArgumentNullException(nameof(serializeToStream));
             DeserializeFromStream = deserializeFromStream ?? throw new ArgumentNullException(nameof(deserializeFromStream));
@@ -128,25 +136,44 @@ namespace Morion.SqlClient
         {
             internal static readonly NameLookupSnapshot Empty = new(
                 FrozenDictionary<string, SqlUdtRegistration>.Empty,
+                FrozenDictionary<string, SqlUdtRegistration>.Empty,
                 FrozenDictionary<string, SqlUdtRegistration>.Empty);
 
             internal NameLookupSnapshot(
                 FrozenDictionary<string, SqlUdtRegistration> exact,
-                FrozenDictionary<string, SqlUdtRegistration> shortNames)
+                FrozenDictionary<string, SqlUdtRegistration> sqlShortNames,
+                FrozenDictionary<string, SqlUdtRegistration> clrShortNames)
             {
                 Exact = exact;
-                ShortNames = shortNames;
+                SqlShortNames = sqlShortNames;
+                ClrShortNames = clrShortNames;
             }
 
             internal FrozenDictionary<string, SqlUdtRegistration> Exact { get; }
-            internal FrozenDictionary<string, SqlUdtRegistration> ShortNames { get; }
+            internal FrozenDictionary<string, SqlUdtRegistration> SqlShortNames { get; }
+            internal FrozenDictionary<string, SqlUdtRegistration> ClrShortNames { get; }
+        }
+
+        private sealed class TypeCacheEntry<T>
+        {
+            internal readonly long Version;
+            internal readonly SqlUdtRegistration? Registration;
+            internal readonly SqlUdtRegistration<T>? TypedRegistration;
+
+            internal TypeCacheEntry(long version, SqlUdtRegistration? registration, SqlUdtRegistration<T>? typedRegistration)
+            {
+                Version = version;
+                Registration = registration;
+                TypedRegistration = typedRegistration;
+            }
         }
 
         private static readonly ConcurrentDictionary<Type, SqlUdtRegistration> s_byType = new();
+        private static readonly ConcurrentDictionary<Type, object> s_byTypedType = new();
         private static long s_version;
         private static readonly Lock s_byNameLock = new();
-        private static readonly Dictionary<string, SqlUdtRegistration> s_byNameMutable = new(StringComparer.OrdinalIgnoreCase);
-        private static readonly Dictionary<string, SqlUdtRegistration?> s_shortNameMutable = new(StringComparer.OrdinalIgnoreCase);
+        private static readonly List<Type> s_registrationOrder = new();
+        private static readonly Dictionary<Type, SqlUdtRegistration> s_registeredByType = new();
         private static volatile NameLookupSnapshot? s_nameLookupSnapshot = NameLookupSnapshot.Empty;
 
         public static void Register<T>(SqlUdtRegistration<T> registration)
@@ -156,10 +183,8 @@ namespace Morion.SqlClient
                 throw new ArgumentNullException(nameof(registration));
             }
 
-            Register(registration.Untyped);
-            Cache<T>.TypedRegistration = registration;
-            Cache<T>.Registration = registration.Untyped;
-            Volatile.Write(ref Cache<T>.Version, Volatile.Read(ref s_version));
+            long newVersion = RegisterCore(registration.Untyped, registration);
+            Volatile.Write(ref Cache<T>.Entry, new TypeCacheEntry<T>(newVersion, registration.Untyped, registration));
         }
 
         public static void Register(SqlUdtRegistration registration)
@@ -169,53 +194,34 @@ namespace Morion.SqlClient
                 throw new ArgumentNullException(nameof(registration));
             }
 
-            s_byType[registration.ClrType] = registration;
+            RegisterCore(registration, typedRegistration: null);
+        }
 
+        private static long RegisterCore(SqlUdtRegistration registration, object? typedRegistration)
+        {
             lock (s_byNameLock)
             {
-                if (!string.IsNullOrWhiteSpace(registration.SqlName))
+                Type clrType = registration.ClrType;
+                s_byType[clrType] = registration;
+                if (typedRegistration is not null)
                 {
-                    s_byNameMutable[registration.SqlName] = registration;
-                    if (!string.IsNullOrEmpty(registration.NormalizedSqlName) &&
-                        !string.Equals(registration.NormalizedSqlName, registration.SqlName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        s_byNameMutable[registration.NormalizedSqlName] = registration;
-                    }
+                    s_byTypedType[clrType] = typedRegistration;
+                }
+                else
+                {
+                    s_byTypedType.TryRemove(clrType, out _);
                 }
 
-                if (!string.IsNullOrWhiteSpace(registration.AssemblyQualifiedName))
+                if (s_registeredByType.ContainsKey(clrType))
                 {
-                    s_byNameMutable[registration.AssemblyQualifiedName] = registration;
+                    s_registrationOrder.Remove(clrType);
                 }
-
-                string? fullName = registration.ClrType.FullName;
-                if (!string.IsNullOrEmpty(fullName))
-                {
-                    s_byNameMutable[fullName] = registration;
-                }
-
-                string shortName = registration.ClrType.Name;
-                if (!string.IsNullOrEmpty(shortName))
-                {
-                    if (!s_shortNameMutable.TryGetValue(shortName, out SqlUdtRegistration? existing))
-                    {
-                        s_shortNameMutable[shortName] = registration;
-                    }
-                    else if (existing is not null && existing.ClrType == registration.ClrType)
-                    {
-                        s_shortNameMutable[shortName] = registration;
-                    }
-                    else
-                    {
-                        // Mark short name as ambiguous across multiple distinct CLR types.
-                        s_shortNameMutable[shortName] = null;
-                    }
-                }
+                s_registeredByType[clrType] = registration;
+                s_registrationOrder.Add(clrType);
 
                 s_nameLookupSnapshot = null;
+                return Interlocked.Increment(ref s_version);
             }
-
-            Interlocked.Increment(ref s_version);
         }
 
         private static NameLookupSnapshot GetNameLookupSnapshot()
@@ -231,20 +237,84 @@ namespace Morion.SqlClient
                 snapshot = s_nameLookupSnapshot;
                 if (snapshot is null)
                 {
-                    var exact = s_byNameMutable.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
-                    var unambiguousShort = new Dictionary<string, SqlUdtRegistration>(s_shortNameMutable.Count, StringComparer.OrdinalIgnoreCase);
-                    foreach (KeyValuePair<string, SqlUdtRegistration?> kvp in s_shortNameMutable)
+                    var exact = new Dictionary<string, SqlUdtRegistration>(s_registrationOrder.Count * 3, StringComparer.OrdinalIgnoreCase);
+                    var sqlShortRaw = new Dictionary<string, SqlUdtRegistration?>(s_registrationOrder.Count, StringComparer.OrdinalIgnoreCase);
+                    var clrShortRaw = new Dictionary<string, SqlUdtRegistration?>(s_registrationOrder.Count, StringComparer.OrdinalIgnoreCase);
+
+                    for (int i = 0; i < s_registrationOrder.Count; i++)
                     {
-                        if (kvp.Value is not null)
+                        SqlUdtRegistration reg = s_registeredByType[s_registrationOrder[i]];
+
+                        if (!string.IsNullOrWhiteSpace(reg.SqlName))
                         {
-                            unambiguousShort[kvp.Key] = kvp.Value;
+                            exact[reg.SqlName] = reg;
+                            if (!string.IsNullOrEmpty(reg.NormalizedSqlName) &&
+                                !string.Equals(reg.NormalizedSqlName, reg.SqlName, StringComparison.OrdinalIgnoreCase))
+                            {
+                                exact[reg.NormalizedSqlName] = reg;
+                            }
+                        }
+
+                        if (!string.IsNullOrWhiteSpace(reg.AssemblyQualifiedName))
+                        {
+                            exact[reg.AssemblyQualifiedName] = reg;
+                        }
+
+                        string? fullName = reg.ClrType.FullName;
+                        if (!string.IsNullOrEmpty(fullName))
+                        {
+                            exact[fullName] = reg;
+                        }
+
+                        if (!string.IsNullOrEmpty(reg.NormalizedSqlShortName))
+                        {
+                            AddShortNameEntry(sqlShortRaw, reg.NormalizedSqlShortName, reg);
+                        }
+
+                        string clrShort = reg.ClrType.Name;
+                        if (!string.IsNullOrEmpty(clrShort))
+                        {
+                            AddShortNameEntry(clrShortRaw, clrShort, reg);
                         }
                     }
-                    snapshot = new NameLookupSnapshot(exact, unambiguousShort.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase));
+
+                    snapshot = new NameLookupSnapshot(
+                        exact.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase),
+                        BuildUnambiguousShortMap(sqlShortRaw),
+                        BuildUnambiguousShortMap(clrShortRaw));
                     s_nameLookupSnapshot = snapshot;
                 }
                 return snapshot;
             }
+        }
+
+        private static void AddShortNameEntry(Dictionary<string, SqlUdtRegistration?> map, string shortName, SqlUdtRegistration reg)
+        {
+            if (!map.TryGetValue(shortName, out SqlUdtRegistration? existing))
+            {
+                map[shortName] = reg;
+            }
+            else if (existing is not null && existing.ClrType == reg.ClrType)
+            {
+                map[shortName] = reg;
+            }
+            else
+            {
+                map[shortName] = null;
+            }
+        }
+
+        private static FrozenDictionary<string, SqlUdtRegistration> BuildUnambiguousShortMap(Dictionary<string, SqlUdtRegistration?> raw)
+        {
+            var unambiguous = new Dictionary<string, SqlUdtRegistration>(raw.Count, StringComparer.OrdinalIgnoreCase);
+            foreach (KeyValuePair<string, SqlUdtRegistration?> kvp in raw)
+            {
+                if (kvp.Value is not null)
+                {
+                    unambiguous[kvp.Key] = kvp.Value;
+                }
+            }
+            return unambiguous.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
         }
 
         internal static string NormalizeSqlNameForIndex(string sqlName)
@@ -297,6 +367,19 @@ namespace Morion.SqlClient
             return length > 0 ? normalizedSqlName.Substring(start, length) : null;
         }
 
+        internal static string ExtractSqlShortName(string normalizedSqlName)
+        {
+            if (string.IsNullOrEmpty(normalizedSqlName))
+            {
+                return string.Empty;
+            }
+
+            int lastDot = normalizedSqlName.LastIndexOf('.');
+            return lastDot >= 0 && lastDot + 1 < normalizedSqlName.Length
+                ? normalizedSqlName.Substring(lastDot + 1)
+                : normalizedSqlName;
+        }
+
         public static bool TryGet(Type type, out SqlUdtRegistration? registration)
         {
             if (type is null)
@@ -340,7 +423,7 @@ namespace Morion.SqlClient
                 return true;
             }
 
-            int commaIndex = name.IndexOf(',');
+            int commaIndex = IndexOfCommaOutsideBrackets(name);
             bool isAssemblyQualified = commaIndex > 0;
             ReadOnlySpan<char> fullOrSqlName = (isAssemblyQualified ? name.Slice(0, commaIndex) : name).Trim();
             if (fullOrSqlName.IsEmpty)
@@ -349,15 +432,17 @@ namespace Morion.SqlClient
                 return false;
             }
 
-            FrozenDictionary<string, SqlUdtRegistration>.AlternateLookup<ReadOnlySpan<char>> shortLookup =
-                snapshot.ShortNames.GetAlternateLookup<ReadOnlySpan<char>>();
+            FrozenDictionary<string, SqlUdtRegistration>.AlternateLookup<ReadOnlySpan<char>> sqlShortLookup =
+                snapshot.SqlShortNames.GetAlternateLookup<ReadOnlySpan<char>>();
+            FrozenDictionary<string, SqlUdtRegistration>.AlternateLookup<ReadOnlySpan<char>> clrShortLookup =
+                snapshot.ClrShortNames.GetAlternateLookup<ReadOnlySpan<char>>();
 
-            if (TryLookupCandidates(exactLookup, shortLookup, fullOrSqlName, isAssemblyQualified, out registration))
+            if (TryLookupCandidates(exactLookup, sqlShortLookup, clrShortLookup, fullOrSqlName, isAssemblyQualified, out registration))
             {
                 return true;
             }
 
-            if (fullOrSqlName.IndexOf('[') >= 0)
+            if (!isAssemblyQualified && fullOrSqlName.IndexOf('[') >= 0)
             {
                 const int StackLimit = 512;
                 char[]? rented = null;
@@ -368,7 +453,7 @@ namespace Morion.SqlClient
                 {
                     int written = UnquoteSqlBrackets(fullOrSqlName, unquoted);
                     ReadOnlySpan<char> normalized = unquoted.Slice(0, written).Trim();
-                    if (!normalized.IsEmpty && TryLookupCandidates(exactLookup, shortLookup, normalized, isAssemblyQualified, out registration))
+                    if (!normalized.IsEmpty && TryLookupCandidates(exactLookup, sqlShortLookup, clrShortLookup, normalized, isAssemblyQualified: false, out registration))
                     {
                         return true;
                     }
@@ -386,9 +471,42 @@ namespace Morion.SqlClient
             return false;
         }
 
+        private static int IndexOfCommaOutsideBrackets(ReadOnlySpan<char> input)
+        {
+            bool inBrackets = false;
+            for (int i = 0; i < input.Length; i++)
+            {
+                char c = input[i];
+                if (!inBrackets)
+                {
+                    if (c == '[')
+                    {
+                        inBrackets = true;
+                    }
+                    else if (c == ',')
+                    {
+                        return i;
+                    }
+                }
+                else if (c == ']')
+                {
+                    if (i + 1 < input.Length && input[i + 1] == ']')
+                    {
+                        i++;
+                    }
+                    else
+                    {
+                        inBrackets = false;
+                    }
+                }
+            }
+            return -1;
+        }
+
         private static bool TryLookupCandidates(
             FrozenDictionary<string, SqlUdtRegistration>.AlternateLookup<ReadOnlySpan<char>> exactLookup,
-            FrozenDictionary<string, SqlUdtRegistration>.AlternateLookup<ReadOnlySpan<char>> shortLookup,
+            FrozenDictionary<string, SqlUdtRegistration>.AlternateLookup<ReadOnlySpan<char>> sqlShortLookup,
+            FrozenDictionary<string, SqlUdtRegistration>.AlternateLookup<ReadOnlySpan<char>> clrShortLookup,
             ReadOnlySpan<char> fullOrSqlName,
             bool isAssemblyQualified,
             out SqlUdtRegistration? registration)
@@ -398,20 +516,33 @@ namespace Morion.SqlClient
                 return true;
             }
 
-            int firstDotIndex = fullOrSqlName.IndexOf('.');
-            int lastDotIndex = fullOrSqlName.LastIndexOf('.');
-            if (firstDotIndex >= 0 && lastDotIndex > firstDotIndex)
+            // For assembly-qualified CLR names (e.g. "OtherNs.Point, OtherAsm"), never fall back
+            // to an unqualified short name match that could deserialize using the wrong CLR type.
+            if (isAssemblyQualified)
             {
-                ReadOnlySpan<char> schemaQualified = fullOrSqlName.Slice(firstDotIndex + 1);
-                if (exactLookup.TryGetValue(schemaQualified, out registration))
+                registration = null;
+                return false;
+            }
+
+            int lastDotIndex = fullOrSqlName.LastIndexOf('.');
+            if (lastDotIndex > 0)
+            {
+                int prevDotIndex = fullOrSqlName.Slice(0, lastDotIndex).LastIndexOf('.');
+                if (prevDotIndex >= 0)
                 {
-                    return true;
+                    // Supports 3-part (db.schema.type) and 4-part (server.db.schema.type) SQL names.
+                    ReadOnlySpan<char> schemaQualified = fullOrSqlName.Slice(prevDotIndex + 1);
+                    if (exactLookup.TryGetValue(schemaQualified, out registration))
+                    {
+                        return true;
+                    }
                 }
             }
 
             if (lastDotIndex < 0)
             {
-                if (shortLookup.TryGetValue(fullOrSqlName, out registration))
+                if (sqlShortLookup.TryGetValue(fullOrSqlName, out registration) ||
+                    clrShortLookup.TryGetValue(fullOrSqlName, out registration))
                 {
                     return true;
                 }
@@ -419,15 +550,10 @@ namespace Morion.SqlClient
             else if (lastDotIndex + 1 < fullOrSqlName.Length)
             {
                 ReadOnlySpan<char> shortName = fullOrSqlName.Slice(lastDotIndex + 1);
-                if (shortLookup.TryGetValue(shortName, out SqlUdtRegistration? candidate))
+                if (sqlShortLookup.TryGetValue(shortName, out SqlUdtRegistration? candidate) ||
+                    clrShortLookup.TryGetValue(shortName, out candidate))
                 {
-                    if (isAssemblyQualified)
-                    {
-                        registration = candidate;
-                        return true;
-                    }
-
-                    // For SQL schema-qualified lookups (e.g. "sales.Point" or "db.sales.Point"),
+                    // For SQL schema-qualified lookups (e.g. "sales.Point", "db.sales.Point", "srv.db.sales.Point"),
                     // never cross-match a UDT registered under a different SQL schema (e.g. "geo.Point").
                     string? registeredSchema = candidate.NormalizedSqlSchema;
                     if (registeredSchema is null)
@@ -436,7 +562,8 @@ namespace Morion.SqlClient
                         return true;
                     }
 
-                    int schemaStart = firstDotIndex < lastDotIndex ? firstDotIndex + 1 : 0;
+                    int prevDotIndex = fullOrSqlName.Slice(0, lastDotIndex).LastIndexOf('.');
+                    int schemaStart = prevDotIndex >= 0 ? prevDotIndex + 1 : 0;
                     ReadOnlySpan<char> requestedSchema = fullOrSqlName.Slice(schemaStart, lastDotIndex - schemaStart);
                     if (requestedSchema.Equals(registeredSchema.AsSpan(), StringComparison.OrdinalIgnoreCase))
                     {
@@ -505,62 +632,59 @@ namespace Morion.SqlClient
         public static bool TryGet<T>(out SqlUdtRegistration? registration)
         {
             long currentVersion = Volatile.Read(ref s_version);
-            SqlUdtRegistration? cached = Cache<T>.Registration;
-            if (cached is not null && Volatile.Read(ref Cache<T>.Version) == currentVersion)
+            TypeCacheEntry<T>? entry = Volatile.Read(ref Cache<T>.Entry);
+            if (entry is not null && entry.Version == currentVersion)
             {
-                registration = cached;
-                return true;
+                registration = entry.Registration;
+                return registration is not null;
             }
-            if (s_byType.TryGetValue(typeof(T), out registration))
-            {
-                Cache<T>.Registration = registration;
-                Volatile.Write(ref Cache<T>.Version, currentVersion);
-                return true;
-            }
-            return false;
+
+            TypeCacheEntry<T> refreshed = RefreshTypeCache<T>(currentVersion);
+            registration = refreshed.Registration;
+            return registration is not null;
         }
 
         public static SqlUdtRegistration GetRequired<T>()
         {
-            long currentVersion = Volatile.Read(ref s_version);
-            SqlUdtRegistration? registration = Cache<T>.Registration;
-            if (registration is not null && Volatile.Read(ref Cache<T>.Version) == currentVersion)
+            if (TryGet<T>(out SqlUdtRegistration? registration) && registration is not null)
             {
                 return registration;
             }
-            registration = GetRequired(typeof(T));
-            Cache<T>.Registration = registration;
-            Volatile.Write(ref Cache<T>.Version, currentVersion);
-            return registration;
+
+            throw ADP.CreateInvalidUdtException(typeof(T), nameof(Strings.SqlUdtReason_NoUdtAttribute));
         }
 
         public static bool TryGetTyped<T>(out SqlUdtRegistration<T>? registration)
         {
             long currentVersion = Volatile.Read(ref s_version);
-            SqlUdtRegistration<T>? typed = Cache<T>.TypedRegistration;
-            if (typed is not null)
+            TypeCacheEntry<T>? entry = Volatile.Read(ref Cache<T>.Entry);
+            if (entry is not null && entry.Version == currentVersion)
             {
-                if (Volatile.Read(ref Cache<T>.Version) == currentVersion)
-                {
-                    registration = typed;
-                    return true;
-                }
-
-                if (s_byType.TryGetValue(typeof(T), out SqlUdtRegistration? latest) && ReferenceEquals(latest, typed.Untyped))
-                {
-                    Cache<T>.Registration = latest;
-                    Volatile.Write(ref Cache<T>.Version, currentVersion);
-                    registration = typed;
-                    return true;
-                }
-
-                Cache<T>.TypedRegistration = null;
-                Cache<T>.Registration = latest;
-                Volatile.Write(ref Cache<T>.Version, currentVersion);
+                registration = entry.TypedRegistration;
+                return registration is not null;
             }
 
-            registration = null;
-            return false;
+            TypeCacheEntry<T> refreshed = RefreshTypeCache<T>(currentVersion);
+            registration = refreshed.TypedRegistration;
+            return registration is not null;
+        }
+
+        private static TypeCacheEntry<T> RefreshTypeCache<T>(long versionBefore)
+        {
+            s_byType.TryGetValue(typeof(T), out SqlUdtRegistration? untyped);
+            s_byTypedType.TryGetValue(typeof(T), out object? typedObj);
+            SqlUdtRegistration<T>? typed = typedObj as SqlUdtRegistration<T>;
+            if (typed is not null && !ReferenceEquals(typed.Untyped, untyped))
+            {
+                typed = null;
+            }
+
+            var entry = new TypeCacheEntry<T>(versionBefore, untyped, typed);
+            if (Volatile.Read(ref s_version) == versionBefore)
+            {
+                Volatile.Write(ref Cache<T>.Entry, entry);
+            }
+            return entry;
         }
 
         public static SqlUdtRegistration<T> GetRequiredTyped<T>()
@@ -587,9 +711,7 @@ namespace Morion.SqlClient
 
         private static class Cache<T>
         {
-            internal static long Version = -1;
-            internal static SqlUdtRegistration? Registration;
-            internal static SqlUdtRegistration<T>? TypedRegistration;
+            internal static TypeCacheEntry<T>? Entry;
         }
     }
 }

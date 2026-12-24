@@ -668,6 +668,11 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     try
                     {
                         Stream stream = _stream ?? throw new ObjectDisposedException(nameof(SniTcpHandle));
+                        SocketDirectTransport direct = _directTransport;
+                        if (direct != null && ReferenceEquals(stream, _tcpStream))
+                        {
+                            return direct.SendDirect(packet.RawBuffer.AsSpan(packet.RawHeaderLength, packet.Length));
+                        }
                         packet.WriteToStream(stream);
                         SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniTcpHandle), EventType.INFO, "Connection Id {0}, Data sent to stream synchronously", args0: _connectionId);
                         return TdsEnums.SNI_SUCCESS;
@@ -855,6 +860,11 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     var ode = new ObjectDisposedException(nameof(SniTcpHandle));
                     SniLoadHandle.LastError = new SniError(SniProviders.TCP_PROV, SniCommon.InternalExceptionError, ode);
                     return TdsEnums.SNI_ERROR;
+                }
+                SocketDirectTransport direct = _directTransport;
+                if (direct != null && ReferenceEquals(stream, _tcpStream))
+                {
+                    return direct.SendPacketAsync(packet, _sendCallback);
                 }
                 uint result = packet.TryWriteToStreamAsync(stream, _sendCallback, SniProviders.TCP_PROV, allowSyncCompletion: true);
                 SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniTcpHandle), EventType.INFO, "Connection Id {0}, Data sent to stream asynchronously (status={1})", args0: _connectionId, args1: result);

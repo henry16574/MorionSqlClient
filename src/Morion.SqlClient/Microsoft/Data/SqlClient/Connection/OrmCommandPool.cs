@@ -38,13 +38,14 @@ namespace Microsoft.Data.SqlClient.Connection
                 return cmd;
             }
 
+            cmd.MarkExitedOrmPool();
             cmd.PrepareForOrmRent(connection, sql, transaction, commandTimeout, commandType);
             return cmd;
         }
 
         internal void ReturnCommand(SqlCommand command)
         {
-            if (command is null || !command.CanReturnToOrmPool())
+            if (command is null || !command.CanReturnToOrmPool() || !command.TryMarkEnteredOrmPool())
             {
                 return;
             }

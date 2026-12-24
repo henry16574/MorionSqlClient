@@ -176,6 +176,8 @@ namespace Microsoft.Data.SqlClient
             _sqlBufferReturnValue = null;
             _valueAsINullable = null;
             _udtLoadError = null;
+            _collation = null;
+            _xmlTypeInfo = null;
             _actualSize = -1;
             _flags = (_flags & ~(SqlParameterFlags.IsSqlParameterSqlType | SqlParameterFlags.CoercedValueIsSqlType | SqlParameterFlags.CoercedValueIsDataFeed))
                      | SqlParameterFlags.IsNull;
@@ -265,7 +267,7 @@ namespace Microsoft.Data.SqlClient
                 {
                     return false;
                 }
-                if (_value is null || _value == DBNull.Value)
+                if (!HasUnboxedPrimitive && (_value is null || _value == DBNull.Value))
                 {
                     return true;
                 }
@@ -282,7 +284,7 @@ namespace Microsoft.Data.SqlClient
 
             if (mt.IsAnsiType)
             {
-                if (_value is null || _value == DBNull.Value)
+                if (!HasUnboxedPrimitive && (_value is null || _value == DBNull.Value))
                 {
                     return true;
                 }
@@ -293,7 +295,7 @@ namespace Microsoft.Data.SqlClient
                 return false;
             }
 
-            if (_value is null || _value == DBNull.Value)
+            if (!HasUnboxedPrimitive && (_value is null || _value == DBNull.Value))
             {
                 return true;
             }

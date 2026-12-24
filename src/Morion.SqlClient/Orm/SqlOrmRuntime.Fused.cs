@@ -38,10 +38,15 @@ namespace Morion.SqlClient
             {
                 started = cmd.TryStartOrmReaderFast(behavior, ct, out reader, out readVt, out writeTask, out reg, out completedSync);
             }
-            catch
+            catch (OperationCanceledException oce)
             {
                 CleanupQueryResources(connection, cmd, null, closeConn: false, tvpReaders);
-                throw;
+                return Task.FromCanceled<T?>(oce.CancellationToken.IsCancellationRequested ? oce.CancellationToken : ct);
+            }
+            catch (Exception ex)
+            {
+                CleanupQueryResources(connection, cmd, null, closeConn: false, tvpReaders);
+                return Task.FromException<T?>(ex);
             }
 
             if (!started)
@@ -51,10 +56,15 @@ namespace Morion.SqlClient
                 {
                     readerTask = cmd.ExecuteOrmReaderFastAsync(behavior, ct);
                 }
-                catch
+                catch (OperationCanceledException oce)
                 {
                     CleanupQueryResources(connection, cmd, null, closeConn: false, tvpReaders);
-                    throw;
+                    return Task.FromCanceled<T?>(oce.CancellationToken.IsCancellationRequested ? oce.CancellationToken : ct);
+                }
+                catch (Exception ex)
+                {
+                    CleanupQueryResources(connection, cmd, null, closeConn: false, tvpReaders);
+                    return Task.FromException<T?>(ex);
                 }
                 return readerTask.IsCompletedSuccessfully
                     ? FinishQueryOneSync<T, TParam, TOrd, TMat>(connection, cmd, readerTask.Result, false, param, readBack, tvpReaders, throwIfEmpty, throwIfMultiple, ct)
@@ -106,10 +116,15 @@ namespace Morion.SqlClient
             {
                 started = cmd.TryStartOrmReaderFast(behavior, ct, out reader, out readVt, out writeTask, out reg, out completedSync);
             }
-            catch
+            catch (OperationCanceledException oce)
             {
                 CleanupQueryResources(connection, cmd, null, closeConn: false, tvpReaders);
-                throw;
+                return Task.FromCanceled<List<T>>(oce.CancellationToken.IsCancellationRequested ? oce.CancellationToken : ct);
+            }
+            catch (Exception ex)
+            {
+                CleanupQueryResources(connection, cmd, null, closeConn: false, tvpReaders);
+                return Task.FromException<List<T>>(ex);
             }
 
             if (!started)
@@ -119,10 +134,15 @@ namespace Morion.SqlClient
                 {
                     readerTask = cmd.ExecuteOrmReaderFastAsync(behavior, ct);
                 }
-                catch
+                catch (OperationCanceledException oce)
                 {
                     CleanupQueryResources(connection, cmd, null, closeConn: false, tvpReaders);
-                    throw;
+                    return Task.FromCanceled<List<T>>(oce.CancellationToken.IsCancellationRequested ? oce.CancellationToken : ct);
+                }
+                catch (Exception ex)
+                {
+                    CleanupQueryResources(connection, cmd, null, closeConn: false, tvpReaders);
+                    return Task.FromException<List<T>>(ex);
                 }
                 return readerTask.IsCompletedSuccessfully
                     ? FinishQueryListSync<T, TParam, TOrd, TMat>(connection, cmd, readerTask.Result, false, param, readBack, tvpReaders, ct)
@@ -149,10 +169,11 @@ namespace Morion.SqlClient
             where TOrd : struct where TMat : struct, ISqlOrmFastMaterializer<T, TOrd>
         {
             bool readerReady = false;
+            bool asyncCountDecremented = false;
             try
             {
                 await readVt.ConfigureAwait(false);
-                reader = cmd.CompleteOrmReaderAfterReadCore(connection);
+                reader = cmd.CompleteOrmReaderAfterReadCore(connection, ref asyncCountDecremented);
                 readerReady = true;
                 cmd.FinishOrmReaderCleanup(connection, default);
 
@@ -186,7 +207,7 @@ namespace Morion.SqlClient
             {
                 if (!readerReady)
                 {
-                    cmd.AbortOrmReaderOnError(connection, reader, default);
+                    cmd.AbortOrmReaderOnError(connection, reader, default, asyncCountDecremented);
                 }
                 throw;
             }
@@ -194,7 +215,11 @@ namespace Morion.SqlClient
             {
                 if (readerReady)
                 {
-                    reader.Dispose();
+                    ValueTask disposeVt = reader.DisposeAsync();
+                    if (!disposeVt.IsCompletedSuccessfully)
+                    {
+                        await disposeVt.ConfigureAwait(false);
+                    }
                     SqlCommand.ReturnOrmInternalReader(connection, reader);
                 }
                 ReturnCommand(connection, cmd);
@@ -210,6 +235,7 @@ namespace Morion.SqlClient
         {
             bool readerReady = false;
             bool readerDisposed = false;
+            bool asyncCountDecremented = false;
             try
             {
                 if (writeTask is not null)
@@ -220,7 +246,7 @@ namespace Morion.SqlClient
                 else
                 {
                     await readVt.ConfigureAwait(false);
-                    reader = cmd.CompleteOrmReaderAfterReadCore(connection);
+                    reader = cmd.CompleteOrmReaderAfterReadCore(connection, ref asyncCountDecremented);
                     readerReady = true;
                     cmd.FinishOrmReaderCleanup(connection, reg);
                 }
@@ -271,7 +297,7 @@ namespace Morion.SqlClient
             {
                 if (!readerReady && writeTask is null)
                 {
-                    cmd.AbortOrmReaderOnError(connection, reader, reg);
+                    cmd.AbortOrmReaderOnError(connection, reader, reg, asyncCountDecremented);
                 }
                 throw;
             }
@@ -291,11 +317,12 @@ namespace Morion.SqlClient
             where TOrd : struct where TMat : struct, ISqlOrmFastMaterializer<T, TOrd>
         {
             bool readerReady = false;
+            bool asyncCountDecremented = false;
             var builder = new PooledListBuilder<T>();
             try
             {
                 await readVt.ConfigureAwait(false);
-                reader = cmd.CompleteOrmReaderAfterReadCore(connection);
+                reader = cmd.CompleteOrmReaderAfterReadCore(connection, ref asyncCountDecremented);
                 readerReady = true;
                 cmd.FinishOrmReaderCleanup(connection, default);
 
@@ -328,7 +355,7 @@ namespace Morion.SqlClient
                 builder.Dispose();
                 if (!readerReady)
                 {
-                    cmd.AbortOrmReaderOnError(connection, reader, default);
+                    cmd.AbortOrmReaderOnError(connection, reader, default, asyncCountDecremented);
                 }
                 throw;
             }
@@ -336,7 +363,11 @@ namespace Morion.SqlClient
             {
                 if (readerReady)
                 {
-                    reader.Dispose();
+                    ValueTask disposeVt = reader.DisposeAsync();
+                    if (!disposeVt.IsCompletedSuccessfully)
+                    {
+                        await disposeVt.ConfigureAwait(false);
+                    }
                     SqlCommand.ReturnOrmInternalReader(connection, reader);
                 }
                 ReturnCommand(connection, cmd);
@@ -351,6 +382,7 @@ namespace Morion.SqlClient
         {
             bool readerReady = false;
             bool readerDisposed = false;
+            bool asyncCountDecremented = false;
             var builder = new PooledListBuilder<T>();
             try
             {
@@ -362,7 +394,7 @@ namespace Morion.SqlClient
                 else
                 {
                     await readVt.ConfigureAwait(false);
-                    reader = cmd.CompleteOrmReaderAfterReadCore(connection);
+                    reader = cmd.CompleteOrmReaderAfterReadCore(connection, ref asyncCountDecremented);
                     readerReady = true;
                     cmd.FinishOrmReaderCleanup(connection, reg);
                 }
@@ -406,7 +438,7 @@ namespace Morion.SqlClient
                 builder.Dispose();
                 if (!readerReady && writeTask is null)
                 {
-                    cmd.AbortOrmReaderOnError(connection, reader, reg);
+                    cmd.AbortOrmReaderOnError(connection, reader, reg, asyncCountDecremented);
                 }
                 throw;
             }

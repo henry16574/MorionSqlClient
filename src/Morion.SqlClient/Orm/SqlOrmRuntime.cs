@@ -61,7 +61,11 @@ namespace Morion.SqlClient
         public static void DisposeTvpReaders(List<DbDataReader>? tvpReaders)
         {
             if (tvpReaders is null) return;
-            for (int i = 0; i < tvpReaders.Count; i++) tvpReaders[i]?.Dispose();
+            for (int i = 0; i < tvpReaders.Count; i++)
+            {
+                try { tvpReaders[i]?.Dispose(); }
+                catch { }
+            }
         }
 
         /// <summary>Creates a <see cref="SqlGridReader"/> wrapping a multi-result <see cref="SqlDataReader"/>.</summary>
@@ -275,12 +279,35 @@ namespace Morion.SqlClient
             return Convert.ToInt64(reader.GetValue(ordinal), CultureInfo.InvariantCulture);
         }
 
+        /// <summary>Reads an integer or numeric column as <see cref="ulong"/> for zero-reflection unsigned 64-bit enum hydration.</summary>
+        [CLSCompliant(false)]
+        public static ulong ReadEnumUInt64(SqlDataReader reader, int ordinal)
+        {
+            Type ft = reader.GetFieldType(ordinal);
+            if (ft == typeof(decimal)) return (ulong)reader.GetDecimal(ordinal);
+            if (ft == typeof(long)) return unchecked((ulong)reader.GetInt64(ordinal));
+            if (ft == typeof(int)) return unchecked((ulong)reader.GetInt32(ordinal));
+            if (ft == typeof(short)) return unchecked((ulong)reader.GetInt16(ordinal));
+            if (ft == typeof(byte)) return reader.GetByte(ordinal);
+            return Convert.ToUInt64(reader.GetValue(ordinal), CultureInfo.InvariantCulture);
+        }
+
+        internal static T NullScalarValue<T>()
+        {
+            Type t = typeof(T);
+            if (t == typeof(SqlVector<float>)) return SqlOrmLowLevel.Reinterpret<SqlVector<float>, T>(SqlVector<float>.CreateNull(0));
+            if (t == typeof(SqlVector<Half>)) return SqlOrmLowLevel.Reinterpret<SqlVector<Half>, T>(SqlVector<Half>.CreateNull(0));
+            if (t == typeof(SqlJson)) return SqlOrmLowLevel.Reinterpret<SqlJson, T>(SqlJson.Null);
+            if (t == typeof(SqlXml)) return SqlOrmLowLevel.Reinterpret<SqlXml, T>(SqlXml.Null);
+            return default!;
+        }
+
         /// <summary>Converts a boxed SQL/ADO.NET scalar value to <typeparamref name="T"/> without reflection.</summary>
         public static T ConvertScalar<T>(object? value)
         {
-            if (value is null || value is DBNull) return default!;
+            if (value is null || value is DBNull) return NullScalarValue<T>();
             if (value is T typed) return typed;
-            if (value is INullable nullable && nullable.IsNull) return default!;
+            if (value is INullable nullable && nullable.IsNull) return NullScalarValue<T>();
 
             Type t = typeof(T);
             if (t == typeof(bool)) return SqlOrmLowLevel.Reinterpret<bool, T>(Convert.ToBoolean(value, CultureInfo.InvariantCulture));
@@ -318,8 +345,8 @@ namespace Morion.SqlClient
             if (t == typeof(DateTimeOffset?)) return SqlOrmLowLevel.Reinterpret<DateTimeOffset?, T>(value is DateTime dt ? new DateTimeOffset(dt) : value is string dtos ? DateTimeOffset.Parse(dtos, CultureInfo.InvariantCulture) : (DateTimeOffset)value);
             if (t == typeof(DateOnly)) return SqlOrmLowLevel.Reinterpret<DateOnly, T>(value is DateTime ddt ? DateOnly.FromDateTime(ddt) : value is DateTimeOffset ddto ? DateOnly.FromDateTime(ddto.DateTime) : value is string dds ? DateOnly.Parse(dds, CultureInfo.InvariantCulture) : (DateOnly)value);
             if (t == typeof(DateOnly?)) return SqlOrmLowLevel.Reinterpret<DateOnly?, T>(value is DateTime ddt ? DateOnly.FromDateTime(ddt) : value is DateTimeOffset ddto ? DateOnly.FromDateTime(ddto.DateTime) : value is string dds ? DateOnly.Parse(dds, CultureInfo.InvariantCulture) : (DateOnly)value);
-            if (t == typeof(TimeOnly)) return SqlOrmLowLevel.Reinterpret<TimeOnly, T>(value is TimeSpan tts ? TimeOnly.FromTimeSpan(tts) : value is DateTime tdt ? TimeOnly.FromDateTime(tdt) : value is string ts ? TimeOnly.Parse(ts, CultureInfo.InvariantCulture) : (TimeOnly)value);
-            if (t == typeof(TimeOnly?)) return SqlOrmLowLevel.Reinterpret<TimeOnly?, T>(value is TimeSpan tts ? TimeOnly.FromTimeSpan(tts) : value is DateTime tdt ? TimeOnly.FromDateTime(tdt) : value is string ts ? TimeOnly.Parse(ts, CultureInfo.InvariantCulture) : (TimeOnly)value);
+            if (t == typeof(TimeOnly)) return SqlOrmLowLevel.Reinterpret<TimeOnly, T>(value is TimeSpan tts ? TimeOnly.FromTimeSpan(tts) : value is DateTime tdt ? TimeOnly.FromDateTime(tdt) : value is DateTimeOffset tdto ? TimeOnly.FromDateTime(tdto.DateTime) : value is string ts ? TimeOnly.Parse(ts, CultureInfo.InvariantCulture) : (TimeOnly)value);
+            if (t == typeof(TimeOnly?)) return SqlOrmLowLevel.Reinterpret<TimeOnly?, T>(value is TimeSpan tts ? TimeOnly.FromTimeSpan(tts) : value is DateTime tdt ? TimeOnly.FromDateTime(tdt) : value is DateTimeOffset tdto ? TimeOnly.FromDateTime(tdto.DateTime) : value is string ts ? TimeOnly.Parse(ts, CultureInfo.InvariantCulture) : (TimeOnly)value);
             if (t == typeof(TimeSpan)) return SqlOrmLowLevel.Reinterpret<TimeSpan, T>(value is TimeOnly to ? to.ToTimeSpan() : value is string tss ? TimeSpan.Parse(tss, CultureInfo.InvariantCulture) : (TimeSpan)value);
             if (t == typeof(TimeSpan?)) return SqlOrmLowLevel.Reinterpret<TimeSpan?, T>(value is TimeOnly to ? to.ToTimeSpan() : value is string tss ? TimeSpan.Parse(tss, CultureInfo.InvariantCulture) : (TimeSpan)value);
             if (t == typeof(byte[])) return SqlOrmLowLevel.Reinterpret<byte[], T>(value is SqlBinary sb ? sb.Value : (byte[])value);
@@ -382,11 +409,11 @@ namespace Morion.SqlClient
         {
             var accessor = new SqlOrmRowAccessor(reader);
             Type t = typeof(T);
-            if (t == typeof(SqlJson)) return accessor.TryGetSqlJson(ordinal, out SqlJson? j) ? SqlOrmLowLevel.Reinterpret<SqlJson, T>(j!) : default!;
-            if (t == typeof(SqlXml)) return accessor.TryGetSqlXml(ordinal, out SqlXml? x) ? SqlOrmLowLevel.Reinterpret<SqlXml, T>(x!) : default!;
-            if (t == typeof(SqlVector<float>)) return accessor.TryGetVector(ordinal, out SqlVector<float> vf) ? SqlOrmLowLevel.Reinterpret<SqlVector<float>, T>(vf) : default!;
+            if (t == typeof(SqlJson)) return accessor.TryGetSqlJson(ordinal, out SqlJson? j) ? SqlOrmLowLevel.Reinterpret<SqlJson, T>(j!) : SqlOrmLowLevel.Reinterpret<SqlJson, T>(SqlJson.Null);
+            if (t == typeof(SqlXml)) return accessor.TryGetSqlXml(ordinal, out SqlXml? x) ? SqlOrmLowLevel.Reinterpret<SqlXml, T>(x!) : SqlOrmLowLevel.Reinterpret<SqlXml, T>(SqlXml.Null);
+            if (t == typeof(SqlVector<float>)) return accessor.TryGetVector(ordinal, out SqlVector<float> vf) ? SqlOrmLowLevel.Reinterpret<SqlVector<float>, T>(vf) : SqlOrmLowLevel.Reinterpret<SqlVector<float>, T>(SqlVector<float>.CreateNull(0));
             if (t == typeof(SqlVector<float>?)) return accessor.TryGetVector(ordinal, out SqlVector<float> vf) ? SqlOrmLowLevel.Reinterpret<SqlVector<float>?, T>(vf) : default!;
-            if (t == typeof(SqlVector<Half>)) return accessor.TryGetVector(ordinal, out SqlVector<Half> vh) ? SqlOrmLowLevel.Reinterpret<SqlVector<Half>, T>(vh) : default!;
+            if (t == typeof(SqlVector<Half>)) return accessor.TryGetVector(ordinal, out SqlVector<Half> vh) ? SqlOrmLowLevel.Reinterpret<SqlVector<Half>, T>(vh) : SqlOrmLowLevel.Reinterpret<SqlVector<Half>, T>(SqlVector<Half>.CreateNull(0));
             if (t == typeof(SqlVector<Half>?)) return accessor.TryGetVector(ordinal, out SqlVector<Half> vh) ? SqlOrmLowLevel.Reinterpret<SqlVector<Half>?, T>(vh) : default!;
             if (t == typeof(DateOnly)) return accessor.TryGetDateOnly(ordinal, out DateOnly d) ? SqlOrmLowLevel.Reinterpret<DateOnly, T>(d) : default!;
             if (t == typeof(DateOnly?)) return accessor.TryGetDateOnly(ordinal, out DateOnly d) ? SqlOrmLowLevel.Reinterpret<DateOnly?, T>(d) : default!;
@@ -396,7 +423,7 @@ namespace Morion.SqlClient
             if (t == typeof(char?)) return accessor.TryGetChar(ordinal, out char ch) ? SqlOrmLowLevel.Reinterpret<char?, T>(ch) : default!;
             if (t == typeof(byte[])) return accessor.TryGetBytes(ordinal, out byte[]? bytes) ? SqlOrmLowLevel.Reinterpret<byte[], T>(bytes!) : default!;
 
-            Type? ft = reader.GetFieldType(ordinal);
+            Type? ft = reader.GetFieldType(reader.ResolveOrmColumnOrdinal(ordinal));
             if (ft == typeof(int))
             {
                 if (t == typeof(int)) return accessor.TryGetInt32(ordinal, out int i32) ? SqlOrmLowLevel.Reinterpret<int, T>(i32) : default!;
@@ -459,7 +486,7 @@ namespace Morion.SqlClient
                 if (t == typeof(byte?)) return accessor.TryGetByte(ordinal, out byte u8) ? SqlOrmLowLevel.Reinterpret<byte?, T>(u8) : default!;
             }
 
-            return accessor.IsDBNull(ordinal) ? default! : ConvertScalar<T>(accessor.GetValue(ordinal));
+            return accessor.IsDBNull(ordinal) ? NullScalarValue<T>() : ConvertScalar<T>(accessor.GetValue(ordinal));
         }
 
         internal static bool IsKnownScalarType<T>()
@@ -524,7 +551,8 @@ namespace Morion.SqlClient
             }
             if (value is TimeOnly t && dbType.HasValue && dbType.Value != SqlDbType.Time)
             {
-                if (dbType.Value is SqlDbType.DateTime or SqlDbType.DateTime2 or SqlDbType.SmallDateTime) return DateOnly.MinValue.ToDateTime(t);
+                if (dbType.Value == SqlDbType.DateTime2) return DateOnly.MinValue.ToDateTime(t);
+                if (dbType.Value is SqlDbType.DateTime or SqlDbType.SmallDateTime) return new DateOnly(1900, 1, 1).ToDateTime(t);
                 if (dbType.Value is SqlDbType.NVarChar or SqlDbType.VarChar or SqlDbType.NChar or SqlDbType.Char) return t.ToString("O", CultureInfo.InvariantCulture);
                 return t.ToTimeSpan();
             }
@@ -539,11 +567,12 @@ namespace Morion.SqlClient
         { SqlParameter p = AddSimpleParam(cmd, name, SqlDbType.Decimal, value, dir); if (precision > 0) p.Precision = precision; if (hasScale) p.Scale = scale; return p; }
         private static void AddInferredParam(SqlCommand cmd, string name, object? value)
         {
-            (SqlDbType? dbType, int? size) = SqlDynamicParameters.InferTypeAndSize(value, ParameterDirection.Input, null);
+            (SqlDbType? dbType, int? size, string? udtTypeName) = SqlDynamicParameters.InferTypeSizeAndUdt(value, ParameterDirection.Input, null);
             var p = new SqlParameter { ParameterName = NormalizeParamName(name), Direction = ParameterDirection.Input };
             if (dbType.HasValue) p.SqlDbType = dbType.Value;
             p.Value = CoerceParameterValue(value, dbType);
-            if (size.HasValue && (!dbType.HasValue || dbType.Value != SqlDbTypeExtensions.Vector)) p.Size = size.Value;
+            if (size.HasValue && (!dbType.HasValue || dbType.Value is not (SqlDbTypeExtensions.Vector or SqlDbType.Udt))) p.Size = size.Value;
+            if (!string.IsNullOrEmpty(udtTypeName)) p.UdtTypeName = udtTypeName;
             cmd.Parameters.Add(p);
         }
 

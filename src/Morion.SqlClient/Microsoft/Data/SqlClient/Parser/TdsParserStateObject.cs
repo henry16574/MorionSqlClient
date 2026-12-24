@@ -253,12 +253,25 @@ namespace Microsoft.Data.SqlClient.Parser
         internal SqlDataReader.SharedState _ownedReaderState;
         internal ISniReadCompletion CurrentReadCompletion => Volatile.Read(ref _readCompletion);
         internal void ClearReadCompletion() => Volatile.Write(ref _readCompletion, null);
+        internal void FailPendingReadCompletion(Exception exception)
+        {
+            ISniReadCompletion completion = Interlocked.Exchange(ref _readCompletion, null);
+            completion?.OnReadFaulted(exception);
+        }
         private Timer _networkPacketTimeout;
         private readonly Lock _timeoutSync = new();
         private bool _timerArmed;
         private long _armedDueTicks; // 0 means disarmed (Timeout.Infinite)
         private bool _timeoutDisposed;
         internal bool _syncOverAsync = true;
+        internal bool IsSnapshotActive => _snapshotStatus != SnapshotStatus.NotActive;
+        internal bool CanAdvanceSnapshot() =>
+            _snapshot != null &&
+            _snapshotStatus != SnapshotStatus.NotActive &&
+            _snapshot.CanAdvanceToCurrentPacket &&
+            _bTmpRead == 0 &&
+            _partialHeaderBytesRead == 0 &&
+            _inBytesRead >= TdsEnums.HEADER_LEN;
         private SnapshotStatus _snapshotStatus;
         private StateSnapshot _snapshot;
         private StateSnapshot _cachedSnapshot;
@@ -4097,6 +4110,27 @@ namespace Microsoft.Data.SqlClient.Parser
             return t == null ? new ValueTask<bool>(true) : AwaitWriteTaskAsValueTask(t);
         }
 
+        private void CheckBulkCopyWriteTimeout()
+        {
+            if (_bulkCopyOpperationInProgress && 0 == GetTimeoutRemaining())
+            {
+                _parser.Connection.ThreadHasParserLockForClose = true;
+                try
+                {
+                    Debug.Assert(_parser.Connection != null, "SqlConnectionInternalTds handler can not be null at this point.");
+                    AddError(new SqlError(TdsEnums.TIMEOUT_EXPIRED, 0x00, TdsEnums.MIN_ERROR_CLASS, _parser.Server, _parser.Connection.TimeoutErrorInternal.GetErrorMessage(), "", 0, TdsEnums.SNI_WAIT_TIMEOUT));
+                    _bulkCopyWriteTimeout = true;
+                    SendAttention();
+                    _parser.ProcessPendingAck(this);
+                    ThrowExceptionAndWarning();
+                }
+                finally
+                {
+                    _parser.Connection.ThreadHasParserLockForClose = false;
+                }
+            }
+        }
+
         private ValueTask<bool> WriteSniDirectValueTaskAsync(bool canAccumulate)
         {
             Exception delayedException = _delayedWriteAsyncCallbackException != null
@@ -4106,6 +4140,8 @@ namespace Microsoft.Data.SqlClient.Parser
             {
                 throw delayedException;
             }
+
+            CheckBulkCopyWriteTimeout();
 
             _writeCompletionSource = null;
 
@@ -4120,6 +4156,7 @@ namespace Microsoft.Data.SqlClient.Parser
                 SniWriteStatisticsAndTracing();
                 ResetBuffer();
                 AssertValidState();
+                CheckBulkCopyWriteTimeout();
                 if (canAccumulate)
                 {
                     return new ValueTask<bool>(true);
@@ -4151,6 +4188,7 @@ namespace Microsoft.Data.SqlClient.Parser
                 SniWriteStatisticsAndTracing();
                 ResetBuffer();
                 AssertValidState();
+                CheckBulkCopyWriteTimeout();
                 if (!canAccumulate && remaining > 0)
                 {
                     return WaitForAccumulatedWritesValueTask();
@@ -5304,8 +5342,11 @@ namespace Microsoft.Data.SqlClient.Parser
                 bool syncDone = TryReadSni(_readAwaiter);
                 if (syncDone)
                 {
-                    _readAwaiter.DisarmIfNotCompleted();
-                    return new ValueTask<bool>(true);
+                    if (_readAwaiter.TryDisarmOrGetFault(out Exception fault))
+                    {
+                        return new ValueTask<bool>(true);
+                    }
+                    return ValueTask.FromException<bool>(fault);
                 }
                 return vt;
             }
@@ -6538,6 +6579,12 @@ namespace Microsoft.Data.SqlClient.Parser
 
 #endif
             public bool ContinueEnabled => _continueRequested && !LocalAppContextSwitches.UseCompatibilityAsyncBehaviour;
+            internal bool CanAdvanceToCurrentPacket =>
+                _firstPacket != null &&
+                _current != null &&
+                ReferenceEquals(_current, _lastPacket) &&
+                !ReferenceEquals(_firstPacket, _lastPacket) &&
+                _storage == null;
 
             internal void CloneNullBitmapInfo()
             {
@@ -6626,6 +6673,7 @@ namespace Microsoft.Data.SqlClient.Parser
             internal void MoveToStart()
             {
                 // go back to the beginning
+                _continuePacket = null;
                 _current = null;
                 MoveNext();
                 _replayStateData.Restore(_stateObj);
@@ -6636,7 +6684,7 @@ namespace Microsoft.Data.SqlClient.Parser
             {
                 if (ContinueEnabled)
                 {
-                    if (_continuePacket != null && _continuePacket != _current)
+                    if (_continuePacket != null && _continuePacket.NextPacket == _current)
                     {
                         _continueStateData.Restore(_stateObj);
                         _stateObj.SetBuffer(_current.Buffer, 0, _current.Read);

@@ -106,6 +106,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         private sealed class Waiter : TaskCompletionSource<bool>
         {
             private readonly CancellationToken _ct;
+            private readonly Lock _regLock = new();
             private CancellationTokenRegistration _reg;
             private int _state; // 0 = waiting, 1 = granted, 2 = canceled
 
@@ -117,7 +118,24 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 
             public void RegisterCancellation()
             {
-                _reg = _ct.UnsafeRegister(static s => ((Waiter)s!).TryCancel(), this);
+                CancellationTokenRegistration reg = _ct.UnsafeRegister(static s => ((Waiter)s!).TryCancel(), this);
+                bool disposeImmediately = false;
+                lock (_regLock)
+                {
+                    if (Volatile.Read(ref _state) != 0)
+                    {
+                        disposeImmediately = true;
+                    }
+                    else
+                    {
+                        _reg = reg;
+                    }
+                }
+
+                if (disposeImmediately)
+                {
+                    reg.Dispose();
+                }
             }
 
             public bool TryClaimForGrant() =>
@@ -125,7 +143,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 
             public void CompleteGranted()
             {
-                _reg.Dispose();
+                DisposeRegistration();
                 TrySetResult(true);
             }
 
@@ -133,9 +151,20 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             {
                 if (Interlocked.CompareExchange(ref _state, 2, 0) == 0)
                 {
-                    _reg.Dispose();
+                    DisposeRegistration();
                     TrySetCanceled(_ct);
                 }
+            }
+
+            private void DisposeRegistration()
+            {
+                CancellationTokenRegistration reg;
+                lock (_regLock)
+                {
+                    reg = _reg;
+                    _reg = default;
+                }
+                reg.Dispose();
             }
         }
     }

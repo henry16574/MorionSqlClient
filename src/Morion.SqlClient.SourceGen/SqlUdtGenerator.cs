@@ -80,15 +80,15 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
         }
 
         AttributeData attr = ctx.Attributes[0];
+        Compilation compilation = ctx.SemanticModel.Compilation;
         string fq = typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-        string? ns = typeSymbol.ContainingNamespace is { IsGlobalNamespace: false } cns ? cns.ToDisplayString() : null;
-        string fullMeta = string.IsNullOrEmpty(ns) ? typeSymbol.MetadataName : $"{ns}.{typeSymbol.MetadataName}";
+        string fullMeta = GetFullMetadataName(typeSymbol);
         string asmFullName = typeSymbol.ContainingAssembly.Identity.ToString();
         string aqn = $"{fullMeta}, {asmFullName}";
 
         int format = 2; // Format.UserDefined
         string sqlName = typeSymbol.Name;
-        int maxByteSize = isSqlUdtAttr ? 8000 : 0;
+        int maxByteSize = 0;
         bool isFixedLength = false;
         bool isByteOrdered = false;
 
@@ -120,7 +120,7 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
             }
         }
 
-        if (typeSymbol.IsAbstract || !IsAccessibleFromGenerated(typeSymbol))
+        if (typeSymbol.IsAbstract || !IsAccessibleFromGenerated(typeSymbol, compilation))
         {
             return new UdtCandidate(fq, SourceGenHelpers.MakeSafeIdentifier(fullMeta), sqlName, aqn,
                 format, maxByteSize, isFixedLength, isByteOrdered, typeSymbol.IsValueType, false, false, false,
@@ -130,7 +130,7 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
         }
 
         bool hasNullProp = typeSymbol.GetMembers("Null").OfType<IPropertySymbol>()
-            .Any(p => p.IsStatic && p.GetMethod is { DeclaredAccessibility: Accessibility.Public or Accessibility.Internal });
+            .Any(p => p.IsStatic && p.GetMethod is not null && compilation.IsSymbolAccessibleWithin(p.GetMethod, compilation.Assembly));
         bool hasCtor = SourceGenHelpers.HasAccessibleParameterlessCtor(typeSymbol);
         bool implBinary = typeSymbol.AllInterfaces.Any(i => i.ToDisplayString() == BinarySerializeIface);
 
@@ -139,6 +139,10 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
 
         if (format == 2)
         {
+            if (isSqlUdtAttr && maxByteSize == 0)
+            {
+                maxByteSize = 8000;
+            }
             if (!implBinary)
                 error = $"UDT '{typeSymbol.ToDisplayString()}' specifies Format.UserDefined but does not implement {BinarySerializeIface}.";
             else if (!hasCtor)
@@ -152,6 +156,7 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
             }
             else if (!TryCollectNativeFields(
                 typeSymbol,
+                compilation,
                 new List<NativeFieldStep>(),
                 new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default),
                 out List<NativeFieldInfo> collected,
@@ -180,12 +185,27 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
             hasNullProp, hasCtor, implBinary, nativeFields, diagnosticLocation, error);
     }
 
-    private static bool IsAccessibleFromGenerated(INamedTypeSymbol typeSymbol)
+    private static string GetFullMetadataName(INamedTypeSymbol typeSymbol)
     {
+        var names = new List<string>();
         for (INamedTypeSymbol? cur = typeSymbol; cur is not null; cur = cur.ContainingType)
         {
-            if (cur.IsFileLocal || cur.IsGenericType ||
-                cur.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Internal))
+            names.Add(cur.MetadataName);
+        }
+        names.Reverse();
+        string typePath = string.Join("+", names);
+        string? ns = typeSymbol.ContainingNamespace is { IsGlobalNamespace: false } cns ? cns.ToDisplayString() : null;
+        return string.IsNullOrEmpty(ns) ? typePath : $"{ns}.{typePath}";
+    }
+
+    private static bool IsAccessibleFromGenerated(INamedTypeSymbol typeSymbol, Compilation compilation)
+    {
+        if (!compilation.IsSymbolAccessibleWithin(typeSymbol, compilation.Assembly))
+            return false;
+
+        for (INamedTypeSymbol? cur = typeSymbol; cur is not null; cur = cur.ContainingType)
+        {
+            if (cur.IsFileLocal || cur.IsGenericType)
             {
                 return false;
             }
@@ -195,6 +215,7 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
 
     private static bool TryCollectNativeFields(
         INamedTypeSymbol structType,
+        Compilation compilation,
         List<NativeFieldStep> prefixSteps,
         HashSet<INamedTypeSymbol> visited,
         out List<NativeFieldInfo> result,
@@ -259,12 +280,12 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
                 }
                 else if (field.Type is INamedTypeSymbol nested && nested.TypeKind == TypeKind.Struct)
                 {
-                    if (!IsAccessibleFromGenerated(nested))
+                    if (!IsAccessibleFromGenerated(nested, compilation))
                     {
                         error = $"Format.Native UDT '{structType.ToDisplayString()}' field '{field.Name}' uses inaccessible or generic struct type '{nested.ToDisplayString()}'.";
                         return false;
                     }
-                    if (!TryCollectNativeFields(nested, chain, visited, out List<NativeFieldInfo> sub, out int subBytes, out error))
+                    if (!TryCollectNativeFields(nested, compilation, chain, visited, out List<NativeFieldInfo> sub, out int subBytes, out error))
                         return false;
                     result.AddRange(sub);
                     totalBytes += subBytes;

@@ -139,10 +139,21 @@ namespace Morion.SqlClient
             string normalized = NormalizeName(name);
             SqlDbType? resolvedDbType = dbType;
             int? resolvedSize = size;
+            string? resolvedTypeName = typeName;
 
             if (resolvedDbType is null)
             {
-                (resolvedDbType, resolvedSize) = InferTypeAndSize(value, direction, resolvedSize);
+                (resolvedDbType, resolvedSize, string? inferredUdtTypeName) = InferTypeSizeAndUdt(value, direction, resolvedSize);
+                if (string.IsNullOrEmpty(resolvedTypeName) && !string.IsNullOrEmpty(inferredUdtTypeName))
+                {
+                    resolvedTypeName = inferredUdtTypeName;
+                }
+            }
+            else if (resolvedDbType == SqlDbType.Udt && string.IsNullOrEmpty(resolvedTypeName) && value is not null &&
+                     SqlUdtRegistry.TryGet(value.GetType(), out SqlUdtRegistration? udtReg) && udtReg is not null &&
+                     !string.IsNullOrEmpty(udtReg.SqlName))
+            {
+                resolvedTypeName = udtReg.SqlName;
             }
             else if (resolvedSize is null && direction == ParameterDirection.Input)
             {
@@ -178,7 +189,7 @@ namespace Morion.SqlClient
                 }
             }
 
-            var entry = new ParameterEntry(normalized, value, resolvedDbType, direction, resolvedSize, precision, scale, typeName);
+            var entry = new ParameterEntry(normalized, value, resolvedDbType, direction, resolvedSize, precision, scale, resolvedTypeName);
             bool isOutput = direction != ParameterDirection.Input;
             int existingIndex = FindEntryIndex(normalized);
             if (existingIndex >= 0)
@@ -365,7 +376,15 @@ namespace Morion.SqlClient
 
                     if (!string.IsNullOrEmpty(entry.TypeName))
                     {
-                        parameter.TypeName = entry.TypeName;
+                        if (SqlUdtRegistry.TryGetByName(entry.TypeName, out _))
+                        {
+                            parameter.SqlDbType = SqlDbType.Udt;
+                            parameter.UdtTypeName = entry.TypeName;
+                        }
+                        else
+                        {
+                            parameter.TypeName = entry.TypeName;
+                        }
                     }
 
                     command.Parameters.Add(parameter);
@@ -421,49 +440,55 @@ namespace Morion.SqlClient
 
         internal static (SqlDbType? DbType, int? Size) InferTypeAndSize(object? value, ParameterDirection direction, int? existingSize)
         {
+            (SqlDbType? dbType, int? size, _) = InferTypeSizeAndUdt(value, direction, existingSize);
+            return (dbType, size);
+        }
+
+        internal static (SqlDbType? DbType, int? Size, string? UdtTypeName) InferTypeSizeAndUdt(object? value, ParameterDirection direction, int? existingSize)
+        {
             int? size = existingSize;
             switch (value)
             {
                 case null:
                 case DBNull:
-                    return (null, size);
+                    return (null, size, null);
                 case string s:
                     size ??= direction == ParameterDirection.Input ? (s.Length > 4000 ? -1 : 4000) : -1;
-                    return (SqlDbType.NVarChar, size);
+                    return (SqlDbType.NVarChar, size, null);
                 case char:
                     size ??= 1;
-                    return (SqlDbType.NChar, size);
+                    return (SqlDbType.NChar, size, null);
                 case bool:
-                    return (SqlDbType.Bit, size);
+                    return (SqlDbType.Bit, size, null);
                 case byte:
-                    return (SqlDbType.TinyInt, size);
+                    return (SqlDbType.TinyInt, size, null);
                 case sbyte:
-                    return (SqlDbType.SmallInt, size);
+                    return (SqlDbType.SmallInt, size, null);
                 case short:
-                    return (SqlDbType.SmallInt, size);
+                    return (SqlDbType.SmallInt, size, null);
                 case ushort:
-                    return (SqlDbType.Int, size);
+                    return (SqlDbType.Int, size, null);
                 case int:
-                    return (SqlDbType.Int, size);
+                    return (SqlDbType.Int, size, null);
                 case uint:
-                    return (SqlDbType.BigInt, size);
+                    return (SqlDbType.BigInt, size, null);
                 case long:
-                    return (SqlDbType.BigInt, size);
+                    return (SqlDbType.BigInt, size, null);
                 case ulong:
-                    return (SqlDbType.Decimal, size);
+                    return (SqlDbType.Decimal, size, null);
                 case float:
-                    return (SqlDbType.Real, size);
+                    return (SqlDbType.Real, size, null);
                 case double:
-                    return (SqlDbType.Float, size);
+                    return (SqlDbType.Float, size, null);
                 case decimal:
                 case SqlDecimal:
-                    return (SqlDbType.Decimal, size);
+                    return (SqlDbType.Decimal, size, null);
                 case SqlString ss:
                     size ??= direction == ParameterDirection.Input ? (!ss.IsNull && ss.Value.Length > 4000 ? -1 : 4000) : -1;
-                    return (SqlDbType.NVarChar, size);
+                    return (SqlDbType.NVarChar, size, null);
                 case SqlBinary sb:
                     size ??= direction == ParameterDirection.Input ? (!sb.IsNull && sb.Length > 8000 ? -1 : 8000) : -1;
-                    return (SqlDbType.VarBinary, size);
+                    return (SqlDbType.VarBinary, size, null);
                 case Enum e:
                     return (Type.GetTypeCode(e.GetType()) switch
                     {
@@ -476,43 +501,56 @@ namespace Morion.SqlClient
                         TypeCode.Int64 => SqlDbType.BigInt,
                         TypeCode.UInt64 => SqlDbType.Decimal,
                         _ => (SqlDbType?)null
-                    }, size);
+                    }, size, null);
                 case Guid:
-                    return (SqlDbType.UniqueIdentifier, size);
+                    return (SqlDbType.UniqueIdentifier, size, null);
                 case DateOnly:
-                    return (SqlDbType.Date, size);
+                    return (SqlDbType.Date, size, null);
                 case TimeOnly:
-                    return (SqlDbType.Time, size);
+                    return (SqlDbType.Time, size, null);
                 case DateTime:
-                    return (SqlDbType.DateTime2, size);
+                    return (SqlDbType.DateTime2, size, null);
                 case DateTimeOffset:
-                    return (SqlDbType.DateTimeOffset, size);
+                    return (SqlDbType.DateTimeOffset, size, null);
                 case TimeSpan:
-                    return (SqlDbType.Time, size);
+                    return (SqlDbType.Time, size, null);
                 case byte[] b:
                     size ??= direction == ParameterDirection.Input ? (b.Length > 8000 ? -1 : 8000) : -1;
-                    return (SqlDbType.VarBinary, size);
+                    return (SqlDbType.VarBinary, size, null);
                 case ReadOnlyMemory<byte> rom:
                     size ??= direction == ParameterDirection.Input ? (rom.Length > 8000 ? -1 : 8000) : -1;
-                    return (SqlDbType.VarBinary, size);
+                    return (SqlDbType.VarBinary, size, null);
                 case SqlJson:
-                    return (SqlDbTypeExtensions.Json, size);
+                    return (SqlDbTypeExtensions.Json, size, null);
                 case ISqlVector:
-                    return (SqlDbTypeExtensions.Vector, null);
+                    return (SqlDbTypeExtensions.Vector, null, null);
                 case SqlXml:
-                    return (SqlDbType.Xml, size);
+                    return (SqlDbType.Xml, size, null);
                 case DbDataReader:
                 case IEnumerable<SqlDataRecord>:
-                    return (SqlDbType.Structured, size);
+                    return (SqlDbType.Structured, size, null);
                 default:
-                    return (null, size);
+                    if (SqlUdtRegistry.TryGet(value.GetType(), out SqlUdtRegistration? udtReg) && udtReg is not null)
+                    {
+                        return (SqlDbType.Udt, null, string.IsNullOrEmpty(udtReg.SqlName) ? null : udtReg.SqlName);
+                    }
+                    return (null, size, null);
             }
         }
 
         private static string NormalizeName(string name)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
-            return name[0] == '@' ? name : "@" + name;
+            ReadOnlySpan<char> trimmed = name.AsSpan().Trim();
+            if (trimmed.Length == 0 || (trimmed.Length == 1 && trimmed[0] == '@'))
+            {
+                throw new ArgumentException("Parameter name cannot be empty or '@'.", nameof(name));
+            }
+            if (trimmed.Length == name.Length)
+            {
+                return name[0] == '@' ? name : "@" + name;
+            }
+            return trimmed[0] == '@' ? new string(trimmed) : string.Concat("@", trimmed);
         }
     }
 }

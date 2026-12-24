@@ -163,30 +163,35 @@ namespace Microsoft.Data.SqlClient.Connection
             }
 
             TdsParser parser = _parser;
+            if (parser == null || parser.State == TdsParserState.Closed || parser.State == TdsParserState.Broken)
+            {
+                throw ADP.ClosedConnectionError();
+            }
+
             TdsParserStateObject stateObj = parser._physicalStateObj;
             bool mustPutSession = false;
 
-            if (internalTransaction != null && internalTransaction.IsDelegated)
-            {
-                if (parser.MARSOn)
-                {
-                    stateObj = parser.GetSession(this);
-                    mustPutSession = true;
-                }
-
-                if (internalTransaction.OpenResultsCount != 0)
-                {
-                    SqlClientEventSource.Log.TryTraceEvent(
-                        "<sc.SqlInternalConnectionTds.ExecuteTransactionInternalAsync|DATA|CATCH> {0}, Connection is marked to be doomed when closed. Transaction ended with OpenResultsCount {1} > 0, MARSOn {2}",
-                        ObjectID,
-                        internalTransaction.OpenResultsCount,
-                        parser.MARSOn);
-                    throw SQL.CannotCompleteDelegatedTransactionWithOpenResults(this, parser.MARSOn);
-                }
-            }
-
             try
             {
+                if (internalTransaction != null && internalTransaction.IsDelegated)
+                {
+                    if (internalTransaction.OpenResultsCount != 0)
+                    {
+                        SqlClientEventSource.Log.TryTraceEvent(
+                            "<sc.SqlInternalConnectionTds.ExecuteTransactionInternalAsync|DATA|CATCH> {0}, Connection is marked to be doomed when closed. Transaction ended with OpenResultsCount {1} > 0, MARSOn {2}",
+                            ObjectID,
+                            internalTransaction.OpenResultsCount,
+                            parser.MARSOn);
+                        throw SQL.CannotCompleteDelegatedTransactionWithOpenResults(this, parser.MARSOn);
+                    }
+
+                    if (parser.MARSOn)
+                    {
+                        stateObj = parser.GetSession(this);
+                        mustPutSession = true;
+                    }
+                }
+
                 ValueTask requestVt = parser.TdsExecuteTransactionManagerRequestAsync(
                     requestType,
                     transactionName,

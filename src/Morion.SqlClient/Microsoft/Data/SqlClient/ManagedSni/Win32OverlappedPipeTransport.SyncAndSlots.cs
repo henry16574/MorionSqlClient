@@ -69,6 +69,9 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
         _writeIdleEvent = null;
     }
 
+    private bool IsAnyWriteActiveLocked() =>
+        _syncWriteActive || HasAnyActiveWriteSlotLocked() || (_packetWriteSlot?.InUse ?? false) || _streamAsyncWriteActive;
+
     private void AcquireSyncWriteTurn()
     {
         while (true)
@@ -76,7 +79,7 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
             ManualResetEventSlim idleEv;
             lock (_writeLock)
             {
-                if (!_syncWriteActive && !HasAnyActiveWriteSlotLocked())
+                if (!IsAnyWriteActiveLocked())
                 {
                     _syncWriteActive = true;
                     return;
@@ -91,30 +94,61 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
     private void ReleaseSyncWriteTurn()
     {
         int refsToRelease = 0;
-        List<(ISniDirectCallback Callback, byte[] Buffer, uint Status)>? syncDone = null;
+        List<CompletedWriteItem>? syncDone = null;
+        PipeAsyncOp? streamOpToStart = null;
 
         lock (_writeLock)
         {
             _syncWriteActive = false;
-            DrainWriteQueueLocked(ref refsToRelease, ref syncDone);
-            if (!_syncWriteActive && !HasAnyActiveWriteSlotLocked())
+            DrainWriteQueueLocked(ref refsToRelease, ref syncDone, out streamOpToStart);
+            if (!IsAnyWriteActiveLocked())
             {
                 _writeIdleEvent?.Set();
             }
         }
 
+        FinishDrainedWrites(refsToRelease, syncDone, streamOpToStart);
+    }
+
+    private void OnStreamAsyncWriteFinished()
+    {
+        int refsToRelease = 0;
+        List<CompletedWriteItem>? syncDone = null;
+        PipeAsyncOp? streamOpToStart = null;
+
+        lock (_writeLock)
+        {
+            _streamAsyncWriteActive = false;
+            DrainWriteQueueLocked(ref refsToRelease, ref syncDone, out streamOpToStart);
+            if (!IsAnyWriteActiveLocked())
+            {
+                _writeIdleEvent?.Set();
+            }
+        }
+
+        FinishDrainedWrites(refsToRelease, syncDone, streamOpToStart);
+    }
+
+    private void FinishDrainedWrites(int refsToRelease, List<CompletedWriteItem>? syncDone, PipeAsyncOp? streamOpToStart)
+    {
         for (int i = 0; i < refsToRelease; i++)
         {
             ReleaseRef();
         }
 
-        if (syncDone is not null)
+        try
         {
-            for (int i = 0; i < syncDone.Count; i++)
+            if (syncDone is not null)
             {
-                var item = syncDone[i];
-                item.Callback.OnDirectWriteComplete(item.Buffer, item.Status);
+                for (int i = 0; i < syncDone.Count; i++)
+                {
+                    syncDone[i].Invoke();
+                }
             }
+        }
+        finally
+        {
+            streamOpToStart?.ResumeQueuedWrite();
         }
     }
 
@@ -131,32 +165,70 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
         return false;
     }
 
-    private void DrainWriteQueueLocked(ref int refsToRelease, ref List<(ISniDirectCallback Callback, byte[] Buffer, uint Status)>? syncDone)
+    private void DrainWriteQueueLocked(ref int refsToRelease, ref List<CompletedWriteItem>? syncDone, out PipeAsyncOp? streamOpToStart)
     {
-        while (_writeQueue is { Count: > 0 } && !_syncWriteActive)
+        streamOpToStart = null;
+        while (_writeQueue is { Count: > 0 } && !IsAnyWriteActiveLocked())
         {
-            WriteSlot? freeSlot = TryClaimWriteSlotLocked();
-            if (freeSlot is null)
+            PendingWrite next = _writeQueue.Dequeue();
+            if (next.Kind == PendingWriteKind.Direct)
             {
-                break;
-            }
+                WriteSlot? freeSlot = TryClaimWriteSlotLocked();
+                if (freeSlot is null)
+                {
+                    break;
+                }
 
-            QueuedWrite next = _writeQueue.Dequeue();
-            uint nextStatus;
-            if (!TryAddRef())
-            {
-                freeSlot.InUse = false;
-                SetDisposedLastError();
-                nextStatus = TdsEnums.SNI_ERROR;
-                (syncDone ??= new List<(ISniDirectCallback, byte[], uint)>(2)).Add((next.Callback, next.Buffer, nextStatus));
+                uint nextStatus;
+                if (!TryAddRef())
+                {
+                    freeSlot.InUse = false;
+                    SetDisposedLastError();
+                    nextStatus = TdsEnums.SNI_ERROR;
+                    (syncDone ??= new List<CompletedWriteItem>(2)).Add(CompletedWriteItem.ForDirect(next.DirectCallback!, next.Buffer!, nextStatus));
+                }
+                else if (SubmitWriteLocked(freeSlot, next.Buffer!, 0, next.Length, next.DirectCallback!, out nextStatus))
+                {
+                    freeSlot.InUse = false;
+                    freeSlot.Buffer = null;
+                    freeSlot.Callback = null;
+                    refsToRelease++;
+                    (syncDone ??= new List<CompletedWriteItem>(2)).Add(CompletedWriteItem.ForDirect(next.DirectCallback!, next.Buffer!, nextStatus));
+                }
             }
-            else if (SubmitWriteLocked(freeSlot, next.Buffer, 0, next.Length, next.Callback, out nextStatus))
+            else if (next.Kind == PendingWriteKind.Packet)
             {
-                freeSlot.InUse = false;
-                freeSlot.Buffer = null;
-                freeSlot.Callback = null;
-                refsToRelease++;
-                (syncDone ??= new List<(ISniDirectCallback, byte[], uint)>(2)).Add((next.Callback, next.Buffer, nextStatus));
+                SniPacket pkt = next.Packet!;
+                int nextStart = pkt.RawHeaderLength;
+                int nextEnd = nextStart + pkt.Length;
+                if (pkt.Length <= 0)
+                {
+                    (syncDone ??= new List<CompletedWriteItem>(2)).Add(CompletedWriteItem.ForPacket(next.PacketCallback!, pkt, IsOpen ? TdsEnums.SNI_SUCCESS : TdsEnums.SNI_ERROR));
+                    continue;
+                }
+                if (!TryAddRef())
+                {
+                    SetDisposedLastError();
+                    (syncDone ??= new List<CompletedWriteItem>(2)).Add(CompletedWriteItem.ForPacket(next.PacketCallback!, pkt, TdsEnums.SNI_ERROR));
+                    continue;
+                }
+
+                PacketWriteSlot slot = _packetWriteSlot ??= new PacketWriteSlot(this);
+                slot.InUse = true;
+                if (SubmitPacketWriteLocked(slot, pkt, nextStart, nextEnd, next.PacketCallback!, out uint nextStatus))
+                {
+                    slot.InUse = false;
+                    slot.Packet = null;
+                    slot.Callback = null;
+                    refsToRelease++;
+                    (syncDone ??= new List<CompletedWriteItem>(2)).Add(CompletedWriteItem.ForPacket(next.PacketCallback!, pkt, nextStatus));
+                }
+            }
+            else
+            {
+                _streamAsyncWriteActive = true;
+                streamOpToStart = next.StreamOp;
+                return;
             }
         }
     }
@@ -402,7 +474,9 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
 
         WriteSlot? slot = null;
         uint syncStatus = TdsEnums.SNI_SUCCESS_IO_PENDING;
-        bool needRefRelease = false;
+        int refsToRelease = 0;
+        List<CompletedWriteItem>? syncDone = null;
+        PipeAsyncOp? streamOpToStart = null;
 
         lock (_writeLock)
         {
@@ -412,9 +486,9 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
                 return TdsEnums.SNI_ERROR;
             }
 
-            if (_syncWriteActive || _writeQueue is { Count: > 0 } || (slot = TryClaimWriteSlotLocked()) is null)
+            if (IsAnyWriteActiveLocked() || _writeQueue is { Count: > 0 } || (slot = TryClaimWriteSlotLocked()) is null)
             {
-                (_writeQueue ??= new Queue<QueuedWrite>(4)).Enqueue(new QueuedWrite(buffer, length, callback));
+                (_writeQueue ??= new Queue<PendingWrite>(4)).Enqueue(PendingWrite.ForDirect(buffer, length, callback));
                 return TdsEnums.SNI_SUCCESS_IO_PENDING;
             }
 
@@ -431,14 +505,16 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
                 slot.InUse = false;
                 slot.Buffer = null;
                 slot.Callback = null;
-                needRefRelease = true;
+                refsToRelease++;
+                DrainWriteQueueLocked(ref refsToRelease, ref syncDone, out streamOpToStart);
+                if (!IsAnyWriteActiveLocked())
+                {
+                    _writeIdleEvent?.Set();
+                }
             }
         }
 
-        if (needRefRelease)
-        {
-            ReleaseRef();
-        }
+        FinishDrainedWrites(refsToRelease, syncDone, streamOpToStart);
         return syncStatus;
     }
 
@@ -519,7 +595,8 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
         ISniDirectCallback callback = slot.Callback!;
         uint status;
         int refsToRelease = 0;
-        List<(ISniDirectCallback Callback, byte[] Buffer, uint Status)>? syncDone = null;
+        List<CompletedWriteItem>? syncDone = null;
+        PipeAsyncOp? streamOpToStart = null;
 
         lock (_writeLock)
         {
@@ -549,8 +626,8 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
             slot.Callback = null;
             refsToRelease++;
 
-            DrainWriteQueueLocked(ref refsToRelease, ref syncDone);
-            if (!_syncWriteActive && !HasAnyActiveWriteSlotLocked())
+            DrainWriteQueueLocked(ref refsToRelease, ref syncDone, out streamOpToStart);
+            if (!IsAnyWriteActiveLocked())
             {
                 _writeIdleEvent?.Set();
             }
@@ -561,22 +638,83 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
             ReleaseRef();
         }
 
-        callback.OnDirectWriteComplete(buffer, status);
-        if (syncDone is not null)
+        try
         {
-            for (int i = 0; i < syncDone.Count; i++)
-            {
-                var item = syncDone[i];
-                item.Callback.OnDirectWriteComplete(item.Buffer, item.Status);
-            }
+            callback.OnDirectWriteComplete(buffer, status);
+        }
+        finally
+        {
+            FinishDrainedWrites(refsToRelease: 0, syncDone, streamOpToStart);
         }
     }
 
-    private readonly struct QueuedWrite(byte[] buffer, int length, ISniDirectCallback callback)
+    private enum PendingWriteKind : byte { Direct, Packet, StreamAsync }
+
+    private readonly struct PendingWrite
     {
-        public readonly byte[] Buffer = buffer;
-        public readonly int Length = length;
-        public readonly ISniDirectCallback Callback = callback;
+        public readonly PendingWriteKind Kind;
+        public readonly byte[]? Buffer;
+        public readonly int Length;
+        public readonly ISniDirectCallback? DirectCallback;
+        public readonly SniPacket? Packet;
+        public readonly SniAsyncCallback? PacketCallback;
+        public readonly PipeAsyncOp? StreamOp;
+
+        private PendingWrite(PendingWriteKind kind, byte[]? buffer, int length, ISniDirectCallback? directCallback, SniPacket? packet, SniAsyncCallback? packetCallback, PipeAsyncOp? streamOp)
+        {
+            Kind = kind;
+            Buffer = buffer;
+            Length = length;
+            DirectCallback = directCallback;
+            Packet = packet;
+            PacketCallback = packetCallback;
+            StreamOp = streamOp;
+        }
+
+        public static PendingWrite ForDirect(byte[] buffer, int length, ISniDirectCallback callback) =>
+            new(PendingWriteKind.Direct, buffer, length, callback, null, null, null);
+
+        public static PendingWrite ForPacket(SniPacket packet, SniAsyncCallback callback) =>
+            new(PendingWriteKind.Packet, null, 0, null, packet, callback, null);
+
+        public static PendingWrite ForStream(PipeAsyncOp streamOp) =>
+            new(PendingWriteKind.StreamAsync, null, 0, null, null, null, streamOp);
+    }
+
+    private readonly struct CompletedWriteItem
+    {
+        private readonly ISniDirectCallback? _directCallback;
+        private readonly byte[]? _buffer;
+        private readonly SniAsyncCallback? _packetCallback;
+        private readonly SniPacket? _packet;
+        private readonly uint _status;
+
+        private CompletedWriteItem(ISniDirectCallback? directCallback, byte[]? buffer, SniAsyncCallback? packetCallback, SniPacket? packet, uint status)
+        {
+            _directCallback = directCallback;
+            _buffer = buffer;
+            _packetCallback = packetCallback;
+            _packet = packet;
+            _status = status;
+        }
+
+        public static CompletedWriteItem ForDirect(ISniDirectCallback callback, byte[] buffer, uint status) =>
+            new(callback, buffer, null, null, status);
+
+        public static CompletedWriteItem ForPacket(SniAsyncCallback callback, SniPacket packet, uint status) =>
+            new(null, null, callback, packet, status);
+
+        public void Invoke()
+        {
+            if (_directCallback is not null)
+            {
+                _directCallback.OnDirectWriteComplete(_buffer!, _status);
+            }
+            else
+            {
+                _packetCallback!(_packet!, _status);
+            }
+        }
     }
 
     [SupportedOSPlatform("windows")]

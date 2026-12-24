@@ -36,6 +36,17 @@ namespace Microsoft.Data.SqlClient
                 return Task.FromException<object>(ADP.ExceptionWithStackTrace(ADP.ClosedConnectionError()));
             }
 
+            // ValidateAsyncCommand must run outside try/catch so a concurrent call throwing
+            // PendingBeginXXXExists does not overwrite _pendingCancel or put the active _stateObj back.
+            try
+            {
+                ValidateAsyncCommand();
+            }
+            catch (Exception e) when (ADP.IsCatchableOrSecurityExceptionType(e))
+            {
+                return Task.FromException<object>(e);
+            }
+
             SqlConnectionInternal internalConn = activeConnection.InnerConnection as SqlConnectionInternal;
             CachedContexts contexts = internalConn?.CachedContexts;
             SqlDataReader reader = contexts?.TakeInternalReader();
@@ -59,8 +70,6 @@ namespace Microsoft.Data.SqlClient
             Task writeTask;
             try
             {
-                ValidateAsyncCommand();
-
                 RunExecuteReaderCore(
                     CommandBehavior.Default,
                     RunBehavior.ReturnImmediately,
@@ -138,10 +147,17 @@ namespace Microsoft.Data.SqlClient
                 throw ADP.ClosedConnectionError();
             }
 
-            lock (_stateObj.SyncLock)
+            TdsParserStateObject stateObj = _stateObj;
+            if (stateObj is null)
             {
-                _stateObj._networkPacketTaskSource = null;
-                _stateObj.ClearReadCompletion();
+                _cachedAsyncState?.ResetAsyncState();
+                throw ADP.ClosedConnectionError();
+            }
+
+            lock (stateObj.SyncLock)
+            {
+                stateObj._networkPacketTaskSource = null;
+                stateObj.ClearReadCompletion();
                 activeConnection.GetOpenTdsConnection().DecrementAsyncCount();
                 asyncCountDecremented = true;
                 CheckThrowSNIException();
@@ -189,7 +205,7 @@ namespace Microsoft.Data.SqlClient
             }
             catch (Exception e) when (ADP.IsCatchableExceptionType(e))
             {
-                reader.Close();
+                try { reader.Close(); } catch (Exception closeEx) when (ADP.IsCatchableExceptionType(closeEx)) { }
                 WriteEndExecuteEvent(success: false, (e as SqlException)?.Number, isSynchronous: false);
                 registration.Dispose();
                 activeConnection.RemoveWeakReference(this);
@@ -209,7 +225,7 @@ namespace Microsoft.Data.SqlClient
             bool success = false;
             int? sqlExceptionNumber = null;
             bool readerStarted = false;
-            bool asyncCountDecremented = false;
+            bool asyncCountNeedsDecrement = false;
             try
             {
                 await writeTask.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
@@ -230,10 +246,12 @@ namespace Microsoft.Data.SqlClient
 
                     lock (_stateObj.SyncLock)
                     {
-                        VerifyEndExecuteState(writeTask, nameof(EndExecuteReader));
+                        _stateObj.ThrowExceptionAndWarning();
                     }
+                    throw new TaskCanceledException(writeTask);
                 }
 
+                asyncCountNeedsDecrement = true;
                 CachedAsyncState.SetActiveConnectionAndResult(null, nameof(EndExecuteReader), _activeConnection);
                 _asyncReadStagePending = false;
                 ValueTask<bool> readVt = _stateObj.ReadSniValueTaskAsync();
@@ -246,7 +264,18 @@ namespace Microsoft.Data.SqlClient
                     readVt.GetAwaiter().GetResult();
                 }
 
-                reader = FinishScalarReaderAfterRead(activeConnection, ref asyncCountDecremented);
+                bool decremented = false;
+                try
+                {
+                    reader = FinishScalarReaderAfterRead(activeConnection, ref decremented);
+                }
+                finally
+                {
+                    if (decremented)
+                    {
+                        asyncCountNeedsDecrement = false;
+                    }
+                }
                 readerStarted = true;
                 object result = null;
                 if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false) && reader.FieldCount > 0)
@@ -265,10 +294,10 @@ namespace Microsoft.Data.SqlClient
             catch (Exception e) when (ADP.IsCatchableExceptionType(e))
             {
                 sqlExceptionNumber = (e as SqlException)?.Number;
-                if (!asyncCountDecremented)
+                if (asyncCountNeedsDecrement)
                 {
                     TryDecrementAsyncCount(activeConnection);
-                    asyncCountDecremented = true;
+                    asyncCountNeedsDecrement = false;
                 }
                 if (!readerStarted)
                 {
@@ -280,22 +309,31 @@ namespace Microsoft.Data.SqlClient
             }
             finally
             {
-                if (!asyncCountDecremented)
+                if (asyncCountNeedsDecrement)
                 {
                     TryDecrementAsyncCount(activeConnection);
                 }
-                if (readerStarted)
+                try
                 {
-                    reader.Close();
+                    if (readerStarted)
+                    {
+                        reader.Close();
+                    }
+                    if (canPoolReader)
+                    {
+                        ReturnScalarInternalReader(contexts, reader);
+                    }
                 }
-                if (canPoolReader)
+                catch (Exception closeEx) when (ADP.IsCatchableExceptionType(closeEx) && !success)
                 {
-                    ReturnScalarInternalReader(contexts, reader);
                 }
-                _asyncReadStagePending = false;
-                WriteEndExecuteEvent(success, sqlExceptionNumber, isSynchronous: false);
-                registration.Dispose();
-                activeConnection.RemoveWeakReference(this);
+                finally
+                {
+                    _asyncReadStagePending = false;
+                    WriteEndExecuteEvent(success, sqlExceptionNumber, isSynchronous: false);
+                    registration.Dispose();
+                    activeConnection.RemoveWeakReference(this);
+                }
             }
         }
 
@@ -352,17 +390,26 @@ namespace Microsoft.Data.SqlClient
                 {
                     TryDecrementAsyncCount(activeConnection);
                 }
-                if (readerStarted)
+                try
                 {
-                    reader.Close();
+                    if (readerStarted)
+                    {
+                        reader.Close();
+                    }
+                    if (canPoolReader)
+                    {
+                        ReturnScalarInternalReader(contexts, reader);
+                    }
                 }
-                if (canPoolReader)
+                catch (Exception closeEx) when (ADP.IsCatchableExceptionType(closeEx) && !success)
                 {
-                    ReturnScalarInternalReader(contexts, reader);
                 }
-                WriteEndExecuteEvent(success, sqlExceptionNumber, isSynchronous: false);
-                registration.Dispose();
-                activeConnection.RemoveWeakReference(this);
+                finally
+                {
+                    WriteEndExecuteEvent(success, sqlExceptionNumber, isSynchronous: false);
+                    registration.Dispose();
+                    activeConnection.RemoveWeakReference(this);
+                }
             }
         }
 
@@ -417,16 +464,25 @@ namespace Microsoft.Data.SqlClient
                 {
                     TryDecrementAsyncCount(activeConnection);
                 }
-                if (readerStarted)
+                try
                 {
-                    reader.Close();
+                    if (readerStarted)
+                    {
+                        reader.Close();
+                    }
+                    if (canPoolReader)
+                    {
+                        ReturnScalarInternalReader(contexts, reader);
+                    }
                 }
-                if (canPoolReader)
+                catch (Exception closeEx) when (ADP.IsCatchableExceptionType(closeEx) && !success)
                 {
-                    ReturnScalarInternalReader(contexts, reader);
                 }
-                WriteEndExecuteEvent(success, sqlExceptionNumber, isSynchronous: false);
-                activeConnection.RemoveWeakReference(this);
+                finally
+                {
+                    WriteEndExecuteEvent(success, sqlExceptionNumber, isSynchronous: false);
+                    activeConnection.RemoveWeakReference(this);
+                }
             }
         }
 
@@ -458,14 +514,23 @@ namespace Microsoft.Data.SqlClient
             }
             finally
             {
-                reader.Close();
-                if (canPoolReader)
+                try
                 {
-                    ReturnScalarInternalReader(contexts, reader);
+                    reader.Close();
+                    if (canPoolReader)
+                    {
+                        ReturnScalarInternalReader(contexts, reader);
+                    }
                 }
-                WriteEndExecuteEvent(success, sqlExceptionNumber, isSynchronous: false);
-                registration.Dispose();
-                activeConnection.RemoveWeakReference(this);
+                catch (Exception closeEx) when (ADP.IsCatchableExceptionType(closeEx) && !success)
+                {
+                }
+                finally
+                {
+                    WriteEndExecuteEvent(success, sqlExceptionNumber, isSynchronous: false);
+                    registration.Dispose();
+                    activeConnection.RemoveWeakReference(this);
+                }
             }
         }
 
@@ -500,14 +565,23 @@ namespace Microsoft.Data.SqlClient
             }
             finally
             {
-                reader.Close();
-                if (canPoolReader)
+                try
                 {
-                    ReturnScalarInternalReader(contexts, reader);
+                    reader.Close();
+                    if (canPoolReader)
+                    {
+                        ReturnScalarInternalReader(contexts, reader);
+                    }
                 }
-                WriteEndExecuteEvent(success, sqlExceptionNumber, isSynchronous: false);
-                registration.Dispose();
-                activeConnection.RemoveWeakReference(this);
+                catch (Exception closeEx) when (ADP.IsCatchableExceptionType(closeEx) && !success)
+                {
+                }
+                finally
+                {
+                    WriteEndExecuteEvent(success, sqlExceptionNumber, isSynchronous: false);
+                    registration.Dispose();
+                    activeConnection.RemoveWeakReference(this);
+                }
             }
         }
 

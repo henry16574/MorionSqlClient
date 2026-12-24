@@ -23,15 +23,36 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         public uint sequenceNumber;
         public uint highwater;
 
-        public void Read(byte[] bytes)
+        public bool TryRead(byte[] bytes)
         {
             SMID = bytes[0];
             flags = bytes[1];
             Span<byte> span = bytes.AsSpan();
             sessionId = BinaryPrimitives.ReadUInt16LittleEndian(span.Slice(2));
-            length = BinaryPrimitives.ReadUInt32LittleEndian(span.Slice(4)) - SniSmuxHeader.HEADER_LENGTH;
+            uint rawLength = BinaryPrimitives.ReadUInt32LittleEndian(span.Slice(4));
+            if (rawLength < SniSmuxHeader.HEADER_LENGTH)
+            {
+                length = 0;
+                return false;
+            }
+            uint payloadLength = rawLength - SniSmuxHeader.HEADER_LENGTH;
+            if (payloadLength > int.MaxValue)
+            {
+                length = 0;
+                return false;
+            }
+            length = payloadLength;
             sequenceNumber = BinaryPrimitives.ReadUInt32LittleEndian(span.Slice(8));
             highwater = BinaryPrimitives.ReadUInt32LittleEndian(span.Slice(12));
+            return true;
+        }
+
+        public void Read(byte[] bytes)
+        {
+            if (!TryRead(bytes))
+            {
+                throw new InvalidOperationException("Invalid SMUX header length.");
+            }
         }
 
         public void Write(Span<byte> bytes)

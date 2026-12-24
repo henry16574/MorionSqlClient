@@ -81,6 +81,11 @@ namespace Microsoft.Data.SqlClient
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void PrepareUnboxedWrite(ParameterPrimitiveKind kind)
         {
+            if (_metaType is null && _primitiveKind != kind)
+            {
+                _internalMetaType = null;
+                _metadataVersion++;
+            }
             _value = null;
             _sqlBufferReturnValue = null;
             _coercedValue = null;
@@ -114,59 +119,87 @@ namespace Microsoft.Data.SqlClient
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal void ClearPrimitive() => _primitiveKind = ParameterPrimitiveKind.None;
 
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private void EnsureMetaTypeForSetValue(SqlDbType defaultDbType)
+        internal MetaType GetMetaTypeFromPrimitiveKind() => _primitiveKind switch
         {
-            if (_metaType is null)
-            {
-                MetaType mt = MetaType.GetMetaTypeFromSqlDbType(defaultDbType, isMultiValued: false);
-                _metaType = mt;
-                _internalMetaType = mt;
-                _metadataVersion++;
-            }
-        }
+            ParameterPrimitiveKind.Bool => MetaType.GetMetaTypeFromSqlDbType(SqlDbType.Bit, isMultiValued: false),
+            ParameterPrimitiveKind.Byte => MetaType.GetMetaTypeFromSqlDbType(SqlDbType.TinyInt, isMultiValued: false),
+            ParameterPrimitiveKind.Int16 => MetaType.GetMetaTypeFromSqlDbType(SqlDbType.SmallInt, isMultiValued: false),
+            ParameterPrimitiveKind.Int32 => MetaType.GetMetaTypeFromSqlDbType(SqlDbType.Int, isMultiValued: false),
+            ParameterPrimitiveKind.Int64 => MetaType.GetMetaTypeFromSqlDbType(SqlDbType.BigInt, isMultiValued: false),
+            ParameterPrimitiveKind.Float => MetaType.GetMetaTypeFromSqlDbType(SqlDbType.Real, isMultiValued: false),
+            ParameterPrimitiveKind.Double => MetaType.GetMetaTypeFromSqlDbType(SqlDbType.Float, isMultiValued: false),
+            ParameterPrimitiveKind.Decimal => MetaType.GetMetaTypeFromSqlDbType(SqlDbType.Decimal, isMultiValued: false),
+            ParameterPrimitiveKind.Guid => MetaType.GetMetaTypeFromSqlDbType(SqlDbType.UniqueIdentifier, isMultiValued: false),
+            ParameterPrimitiveKind.DateTime => MetaType.GetMetaTypeFromSqlDbType(SqlDbType.DateTime2, isMultiValued: false),
+            ParameterPrimitiveKind.DateTimeOffset => MetaType.GetMetaTypeFromSqlDbType(SqlDbType.DateTimeOffset, isMultiValued: false),
+            ParameterPrimitiveKind.TimeSpan => MetaType.GetMetaTypeFromSqlDbType(SqlDbType.Time, isMultiValued: false),
+            ParameterPrimitiveKind.DateOnly => MetaType.GetMetaTypeFromSqlDbType(SqlDbType.Date, isMultiValued: false),
+            ParameterPrimitiveKind.TimeOnly => MetaType.GetMetaTypeFromSqlDbType(SqlDbType.Time, isMultiValued: false),
+            _ => MetaType.GetDefaultMetaType(),
+        };
+
+        internal object? GetPrimitiveSqlValue() => _primitiveKind switch
+        {
+            ParameterPrimitiveKind.Bool => new SqlBoolean(_primitive.Bool),
+            ParameterPrimitiveKind.Byte => new SqlByte(_primitive.Byte),
+            ParameterPrimitiveKind.Int16 => new SqlInt16(_primitive.Int16),
+            ParameterPrimitiveKind.Int32 => new SqlInt32(_primitive.Int32),
+            ParameterPrimitiveKind.Int64 => new SqlInt64(_primitive.Int64),
+            ParameterPrimitiveKind.Float => new SqlSingle(_primitive.Float),
+            ParameterPrimitiveKind.Double => new SqlDouble(_primitive.Double),
+            ParameterPrimitiveKind.Decimal => new SqlDecimal(_primitive.Decimal),
+            ParameterPrimitiveKind.Guid => new SqlGuid(_primitive.Guid),
+            ParameterPrimitiveKind.DateTime => GetMetaTypeOnly().SqlDbType is SqlDbType.Date or SqlDbType.DateTime2
+                ? _primitive.DateTime
+                : new SqlDateTime(_primitive.DateTime),
+            ParameterPrimitiveKind.DateTimeOffset => new DateTimeOffset(_primitive.DateTimeOffsetTicks, TimeSpan.FromMinutes(_primitive.DateTimeOffsetMinutes)),
+            ParameterPrimitiveKind.TimeSpan => _primitive.TimeSpan,
+            ParameterPrimitiveKind.DateOnly => _primitive.DateOnly,
+            ParameterPrimitiveKind.TimeOnly => _primitive.TimeOnly,
+            _ => null,
+        };
 
         /// <summary>Sets the parameter value to an unboxed <see cref="bool"/> without heap allocation.</summary>
-        public void SetValue(bool value) { EnsureMetaTypeForSetValue(SqlDbType.Bit); SetPrimitiveBool(value); }
+        public void SetValue(bool value) => SetPrimitiveBool(value);
 
         /// <summary>Sets the parameter value to an unboxed <see cref="byte"/> without heap allocation.</summary>
-        public void SetValue(byte value) { EnsureMetaTypeForSetValue(SqlDbType.TinyInt); SetPrimitiveByte(value); }
+        public void SetValue(byte value) => SetPrimitiveByte(value);
 
         /// <summary>Sets the parameter value to an unboxed <see cref="short"/> without heap allocation.</summary>
-        public void SetValue(short value) { EnsureMetaTypeForSetValue(SqlDbType.SmallInt); SetPrimitiveInt16(value); }
+        public void SetValue(short value) => SetPrimitiveInt16(value);
 
         /// <summary>Sets the parameter value to an unboxed <see cref="int"/> without heap allocation.</summary>
-        public void SetValue(int value) { EnsureMetaTypeForSetValue(SqlDbType.Int); SetPrimitiveInt32(value); }
+        public void SetValue(int value) => SetPrimitiveInt32(value);
 
         /// <summary>Sets the parameter value to an unboxed <see cref="long"/> without heap allocation.</summary>
-        public void SetValue(long value) { EnsureMetaTypeForSetValue(SqlDbType.BigInt); SetPrimitiveInt64(value); }
+        public void SetValue(long value) => SetPrimitiveInt64(value);
 
         /// <summary>Sets the parameter value to an unboxed <see cref="float"/> without heap allocation.</summary>
-        public void SetValue(float value) { EnsureMetaTypeForSetValue(SqlDbType.Real); SetPrimitiveFloat(value); }
+        public void SetValue(float value) => SetPrimitiveFloat(value);
 
         /// <summary>Sets the parameter value to an unboxed <see cref="double"/> without heap allocation.</summary>
-        public void SetValue(double value) { EnsureMetaTypeForSetValue(SqlDbType.Float); SetPrimitiveDouble(value); }
+        public void SetValue(double value) => SetPrimitiveDouble(value);
 
         /// <summary>Sets the parameter value to an unboxed <see cref="decimal"/> without heap allocation.</summary>
-        public void SetValue(decimal value) { EnsureMetaTypeForSetValue(SqlDbType.Decimal); SetPrimitiveDecimal(value); }
+        public void SetValue(decimal value) => SetPrimitiveDecimal(value);
 
         /// <summary>Sets the parameter value to an unboxed <see cref="Guid"/> without heap allocation.</summary>
-        public void SetValue(Guid value) { EnsureMetaTypeForSetValue(SqlDbType.UniqueIdentifier); SetPrimitiveGuid(value); }
+        public void SetValue(Guid value) => SetPrimitiveGuid(value);
 
         /// <summary>Sets the parameter value to an unboxed <see cref="DateTime"/> without heap allocation.</summary>
-        public void SetValue(DateTime value) { EnsureMetaTypeForSetValue(SqlDbType.DateTime2); SetPrimitiveDateTime(value); }
+        public void SetValue(DateTime value) => SetPrimitiveDateTime(value);
 
         /// <summary>Sets the parameter value to an unboxed <see cref="DateTimeOffset"/> without heap allocation.</summary>
-        public void SetValue(DateTimeOffset value) { EnsureMetaTypeForSetValue(SqlDbType.DateTimeOffset); SetPrimitiveDateTimeOffset(value); }
+        public void SetValue(DateTimeOffset value) => SetPrimitiveDateTimeOffset(value);
 
         /// <summary>Sets the parameter value to an unboxed <see cref="TimeSpan"/> without heap allocation.</summary>
-        public void SetValue(TimeSpan value) { EnsureMetaTypeForSetValue(SqlDbType.Time); SetPrimitiveTimeSpan(value); }
+        public void SetValue(TimeSpan value) => SetPrimitiveTimeSpan(value);
 
         /// <summary>Sets the parameter value to an unboxed <see cref="DateOnly"/> without heap allocation.</summary>
-        public void SetValue(DateOnly value) { EnsureMetaTypeForSetValue(SqlDbType.Date); SetPrimitiveDateOnly(value); }
+        public void SetValue(DateOnly value) => SetPrimitiveDateOnly(value);
 
         /// <summary>Sets the parameter value to an unboxed <see cref="TimeOnly"/> without heap allocation.</summary>
-        public void SetValue(TimeOnly value) { EnsureMetaTypeForSetValue(SqlDbType.Time); SetPrimitiveTimeOnly(value); }
+        public void SetValue(TimeOnly value) => SetPrimitiveTimeOnly(value);
 
         internal object? BoxPrimitiveValue() => _primitiveKind switch
         {

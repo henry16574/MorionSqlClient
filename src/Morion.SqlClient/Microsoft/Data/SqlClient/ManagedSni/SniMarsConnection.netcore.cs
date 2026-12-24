@@ -72,7 +72,16 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             SniMarsHandle handle;
             lock (DemuxerSync)
             {
-                sessionId = _nextSessionId++;
+                if (_sessions.Count >= 65536)
+                {
+                    throw new InvalidOperationException("Maximum number of active MARS sessions reached.");
+                }
+                ushort candidate = _nextSessionId++;
+                while (_sessions.ContainsKey(candidate))
+                {
+                    candidate = _nextSessionId++;
+                }
+                sessionId = candidate;
                 handle = new SniMarsHandle(this, sessionId, callbackObject, async);
                 _sessions.Add(sessionId, handle);
             }
@@ -227,7 +236,17 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         /// </summary>
         public void HandleReceiveError(SniPacket packet)
         {
-            Debug.Assert(DemuxerSync.IsHeldByCurrentThread, "HandleReceiveError was called without being locked.");
+            SniMarsHandle[] sessions;
+            lock (DemuxerSync)
+            {
+                sessions = SnapshotSessionsForErrorLocked();
+            }
+            NotifyReceiveErrorUnlocked(packet, sessions);
+        }
+
+        private SniMarsHandle[] SnapshotSessionsForErrorLocked()
+        {
+            Debug.Assert(DemuxerSync.IsHeldByCurrentThread, "SnapshotSessionsForErrorLocked was called without being locked.");
             if (_dataBytesLeft > 0 && _currentPacket != null)
             {
                 SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsConnection), EventType.ERR, "MARS Session Id {0}, Returning incomplete packet after receive error, _dataBytesLeft {1}", args0: ConnectionId, args1: _dataBytesLeft);
@@ -236,11 +255,23 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 _dataBytesLeft = 0;
             }
 
-            foreach (SniMarsHandle handle in _sessions.Values)
+            if (_sessions.Count == 0)
+            {
+                return Array.Empty<SniMarsHandle>();
+            }
+
+            var sessions = new SniMarsHandle[_sessions.Count];
+            _sessions.Values.CopyTo(sessions, 0);
+            return sessions;
+        }
+
+        private void NotifyReceiveErrorUnlocked(SniPacket packet, SniMarsHandle[] sessions)
+        {
+            for (int i = 0; i < sessions.Length; i++)
             {
                 if (packet.HasAsyncIOCompletionCallback)
                 {
-                    handle.HandleReceiveError(packet);
+                    sessions[i].HandleReceiveError(packet);
 #if DEBUG
                     SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsConnection), EventType.ERR, "MARS Session Id {0}, Packet {1} has Completion Callback", args0: ConnectionId, args1: packet?._id);
                 }
@@ -285,16 +316,16 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 
                 if (sniErrorCode != TdsEnums.SNI_SUCCESS)
                 {
-                    lock (DemuxerSync)
-                    {
-                        HandleReceiveError(packet);
-                        SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsConnection), EventType.ERR, "MARS Session Id {0}, Handled receive error code: {1}", args0: _lowerHandle?.ConnectionId, args1: sniErrorCode);
-                        return;
-                    }
+                    HandleReceiveError(packet);
+                    SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsConnection), EventType.ERR, "MARS Session Id {0}, Handled receive error code: {1}", args0: _lowerHandle?.ConnectionId, args1: sniErrorCode);
+                    return;
                 }
 
                 while (true)
                 {
+                    SniMarsHandle[] errorSessions = null;
+                    bool disposeLowerHandleOnError = false;
+
                     lock (DemuxerSync)
                     {
                         if (_currentHeaderByteCount != SniSmuxHeader.HEADER_LENGTH)
@@ -327,13 +358,25 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                                         return;
                                     }
 
-                                    HandleReceiveError(packet);
-                                    SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsConnection), EventType.ERR, "MARS Session Id {0}, Handled receive error code: {1}", args0: _lowerHandle?.ConnectionId, args1: sniErrorCode);
-                                    return;
+                                    errorSessions = SnapshotSessionsForErrorLocked();
+                                    break;
                                 }
                             }
 
-                            _currentHeader.Read(_headerBytes);
+                            if (errorSessions != null)
+                            {
+                                goto NotifyError;
+                            }
+
+                            if (!_currentHeader.TryRead(_headerBytes))
+                            {
+                                _currentHeaderByteCount = 0;
+                                SniLoadHandle.LastError = new SniError(SniProviders.SMUX_PROV, 0, SniCommon.InvalidParameterError, Strings.SNI_ERROR_5);
+                                errorSessions = SnapshotSessionsForErrorLocked();
+                                disposeLowerHandleOnError = true;
+                                goto NotifyError;
+                            }
+
                             _dataBytesLeft = (int)_currentHeader.length;
                             if (_currentHeader.flags == (byte)SniSmuxFlags.SMUX_DATA)
                             {
@@ -384,10 +427,13 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                                         return;
                                     }
 
-                                    HandleReceiveError(packet);
-                                    SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsConnection), EventType.ERR, "MARS Session Id {0}, Handled receive error code: {1}", args0: _lowerHandle?.ConnectionId, args1: sniErrorCode);
-                                    return;
+                                    errorSessions = SnapshotSessionsForErrorLocked();
+                                    break;
                                 }
+                            }
+                            if (errorSessions != null)
+                            {
+                                goto NotifyError;
                             }
                             _currentPacket = null;
                         }
@@ -403,11 +449,9 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                                 currentPacket = null;
                             }
                             _currentPacket = null;
-                            HandleReceiveError(packet);
-                            SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsConnection), EventType.ERR, "Current Header Session Id {0} not found, MARS Session Id {1} will be destroyed, New SNI error created: {2}", args0: _currentHeader?.sessionId, args1: _lowerHandle?.ConnectionId, args2: sniErrorCode);
-                            _lowerHandle.Dispose();
-                            _lowerHandle = null;
-                            return;
+                            errorSessions = SnapshotSessionsForErrorLocked();
+                            disposeLowerHandleOnError = true;
+                            goto NotifyError;
                         }
 
                         finSession = null;
@@ -438,16 +482,25 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 
                     if (flags == (byte)SniSmuxFlags.SMUX_DATA)
                     {
-                        if (sliceBuffer is not null)
+                        try
                         {
-                            currentSession.HandleReceiveDirectSlice(sliceBuffer, sliceOffset, sliceLength, highwater);
+                            if (sliceBuffer is not null)
+                            {
+                                currentSession.HandleReceiveDirectSlice(sliceBuffer, sliceOffset, sliceLength, highwater);
+                                sliceBuffer = null;
+                            }
+                            else
+                            {
+                                currentSession.HandleReceiveComplete(currentPacket, highwater);
+                            }
+                            SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsConnection), EventType.INFO, "SMUX_DATA | MARS Session Id {0}, Current Session completed receiving Data", args0: _lowerHandle?.ConnectionId);
+                        }
+                        catch (Exception e)
+                        {
                             sliceBuffer = null;
+                            SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsConnection), EventType.ERR, "SMUX_DATA | MARS Session Id {0}, Exception occurred: {1}", args0: _lowerHandle?.ConnectionId, args1: e?.Message);
+                            SniCommon.ReportSNIError(SniProviders.SMUX_PROV, SniCommon.InternalExceptionError, e);
                         }
-                        else
-                        {
-                            currentSession.HandleReceiveComplete(currentPacket, highwater);
-                        }
-                        SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsConnection), EventType.INFO, "SMUX_DATA | MARS Session Id {0}, Current Session completed receiving Data", args0: _lowerHandle?.ConnectionId);
                     }
                     else if (flags == (byte)SniSmuxFlags.SMUX_ACK)
                     {
@@ -490,9 +543,8 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                             }
                             else
                             {
-                                HandleReceiveError(packet);
-                                SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsConnection), EventType.ERR, "MARS Session Id {0}, packet.DataLeft 0, SNI error {1}", args0: _lowerHandle?.ConnectionId, args1: sniErrorCode);
-                                return;
+                                errorSessions = SnapshotSessionsForErrorLocked();
+                                goto NotifyError;
                             }
                         }
                     }
@@ -501,6 +553,16 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     {
                         continue;
                     }
+                    continue;
+
+                NotifyError:
+                    NotifyReceiveErrorUnlocked(packet, errorSessions);
+                    SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsConnection), EventType.ERR, "MARS Session Id {0}, Handled receive error code: {1}", args0: _lowerHandle?.ConnectionId, args1: sniErrorCode);
+                    if (disposeLowerHandleOnError)
+                    {
+                        _lowerHandle.Dispose();
+                    }
+                    return;
                 }
             }
         }

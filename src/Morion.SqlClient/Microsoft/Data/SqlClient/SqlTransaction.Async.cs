@@ -125,7 +125,15 @@ namespace Microsoft.Data.SqlClient
                     : Task.CompletedTask;
             }
 
-            ZombieCheck();
+            try
+            {
+                ZombieCheck();
+            }
+            catch (System.Exception ex) when (ADP.IsCatchableExceptionType(ex))
+            {
+                return Task.FromException(ex);
+            }
+
             if (cancellationToken.IsCancellationRequested)
             {
                 return Task.FromCanceled(cancellationToken);

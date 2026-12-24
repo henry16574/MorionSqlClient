@@ -539,6 +539,11 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                     Debug.Assert(obj.CanBePooled, "pooled object is not poolable");
 
                     _stackOld.Push(obj);
+                    Interlocked.MemoryBarrier();
+                    if (Volatile.Read(ref _kernelPoolWaiters) > 0)
+                    {
+                        ReleasePoolSemaphoreSafe();
+                    }
                 }
             }
 

@@ -94,6 +94,33 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             }
         }
 
+        // Prevent synchronous Write and WriteAsync collisions by sharing _writeAsyncSemaphore.
+        public override void Write(byte[] buffer, int offset, int count)
+        {
+            _writeAsyncSemaphore.Wait();
+            try
+            {
+                base.Write(buffer, offset, count);
+            }
+            finally
+            {
+                _writeAsyncSemaphore.Release();
+            }
+        }
+
+        public override void Write(ReadOnlySpan<byte> buffer)
+        {
+            _writeAsyncSemaphore.Wait();
+            try
+            {
+                base.Write(buffer);
+            }
+            finally
+            {
+                _writeAsyncSemaphore.Release();
+            }
+        }
+
         // Prevent the WriteAsync collisions by running the task in a Semaphore Slim
         public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
         {

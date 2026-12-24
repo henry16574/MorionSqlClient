@@ -263,7 +263,8 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         {
             using (SqlClientSNIEventScope.Create(nameof(SniNpHandle)))
             {
-                if (!_stream.CanWrite || !_stream.CanRead)
+                Stream stream = _stream;
+                if (stream is null || !stream.CanWrite || !stream.CanRead)
                 {
                     SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, Cannot write or read to/from the stream", args0: _connectionId);
                     return TdsEnums.SNI_ERROR;
@@ -404,7 +405,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                             Stream stream = _stream;
                             if (stream is null)
                             {
-                                return ReportErrorAndReleasePacket(packet, new ObjectDisposedException(nameof(SniNpHandle)));
+                                return SniCommon.ReportSNIError(SniProviders.NP_PROV, SniCommon.InternalExceptionError, new ObjectDisposedException(nameof(SniNpHandle)));
                             }
                             SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.INFO, "Connection Id {0}, Packet writing to stream, dataLeft {1}", args0: _connectionId, args1: packet?.DataLeft);
                             packet.WriteToStream(stream);
@@ -413,12 +414,12 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                         catch (ObjectDisposedException ode)
                         {
                             SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, ObjectDisposedException occurred: {1}.", args0: _connectionId, args1: ode?.Message);
-                            return ReportErrorAndReleasePacket(packet, ode);
+                            return SniCommon.ReportSNIError(SniProviders.NP_PROV, SniCommon.InternalExceptionError, ode);
                         }
                         catch (IOException ioe)
                         {
                             SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, IOException occurred: {1}.", args0: _connectionId, args1: ioe?.Message);
-                            return ReportErrorAndReleasePacket(packet, ioe);
+                            return SniCommon.ReportSNIError(SniProviders.NP_PROV, SniCommon.InternalExceptionError, ioe);
                         }
                     }
                 }

@@ -202,13 +202,13 @@ public sealed class ArchitectureComplianceAndZeroAllocTests
         Assert.AreEqual(0L, allocated);
     }
 
-    /// <summary>驗證 SqlUdtRegistry.TryGetByName(ReadOnlySpan) 面對組件限定名稱與前後空白時可零配置剝除並命中短名稱。</summary>
+    /// <summary>驗證 SqlUdtRegistry.TryGetByName(ReadOnlySpan) 面對組件限定名稱與前後空白時可零配置剝除組件後綴並命中完整 CLR 型別名稱。</summary>
     [TestMethod]
-    public void Given_AssemblyQualifiedUdtNameSpan_When_TryGetByNameCalledAfterWarmup_Then_ResolvesShortNameWithZeroAllocation()
+    public void Given_AssemblyQualifiedUdtNameSpan_When_TryGetByNameCalledAfterWarmup_Then_ResolvesFullClrNameWithZeroAllocation()
     {
         // Arrange
         _ = SqlUdtRegistry.GetRequired<TestUserTagUdt>();
-        ReadOnlySpan<char> key = "  CustomSchema.TestUserTagUdt, CustomAsm, Version=1.0.0.0  ".AsSpan();
+        ReadOnlySpan<char> key = $"  {typeof(TestUserTagUdt).FullName}, CustomAsm, Version=1.0.0.0  ".AsSpan();
         Assert.IsTrue(SqlUdtRegistry.TryGetByName(key, out _));
 
         // Act

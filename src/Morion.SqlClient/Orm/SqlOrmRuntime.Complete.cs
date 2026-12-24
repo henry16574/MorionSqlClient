@@ -178,13 +178,42 @@ namespace Morion.SqlClient
                     }
                 }
 
+                ValueTask disposeVt = reader.DisposeAsync();
+                if (!disposeVt.IsCompletedSuccessfully || closeConn)
+                {
+                    handedOff = true;
+                    return CompleteFinishQueryOneCleanupAsync(connection, cmd, reader, disposeVt, result, closeConn, param, readBack, tvpReaders);
+                }
+
                 readerDisposed = true;
-                reader.Dispose();
                 SqlCommand.ReturnOrmInternalReader(connection, reader);
                 readBack?.Invoke(cmd, param);
                 return Task.FromResult(result);
             }
             finally { if (!handedOff) CleanupQueryResources(connection, cmd, readerDisposed ? null : reader, closeConn, tvpReaders); }
+        }
+
+        private static async Task<T?> CompleteFinishQueryOneCleanupAsync<T, TParam>(
+            SqlConnection connection, SqlCommand cmd, SqlDataReader reader, ValueTask disposeVt, T? result,
+            bool closeConn, TParam param, Action<SqlCommand, TParam>? readBack, List<DbDataReader>? tvpReaders)
+        {
+            try
+            {
+                try
+                {
+                    await disposeVt.ConfigureAwait(false);
+                }
+                finally
+                {
+                    SqlCommand.ReturnOrmInternalReader(connection, reader);
+                }
+                readBack?.Invoke(cmd, param);
+                return result;
+            }
+            finally
+            {
+                await CleanupAsync(connection, cmd, closeConn, tvpReaders).ConfigureAwait(false);
+            }
         }
 
         /// <summary>Non-null variant of <see cref="FinishQueryOneSync{T, TParam, TOrd, TMat}"/> for First/Single.</summary>
@@ -396,7 +425,7 @@ namespace Morion.SqlClient
         { return SqlOrmLowLevel.AsNonNullTask(CompleteGridQueryOneAsync<T, TOrd, TMat>(grid, advanceTask, true, throwIfMultiple, ct)); }
 
         private static T? ConvertRawScalar<T>(object? raw, Func<object?, T>? converter) =>
-            converter is not null ? (raw is null || raw is DBNull ? default : converter(raw)) : ConvertScalar<T>(raw);
+            converter is not null ? (raw is null || raw is DBNull ? NullScalarValue<T>() : converter(raw)) : ConvertScalar<T>(raw);
 
         private static Action<SqlCommand, object?>? WrapGridReadBack<TParam>(Action<SqlCommand, TParam>? readBack) =>
             readBack is null ? null
@@ -405,18 +434,34 @@ namespace Morion.SqlClient
 
         private static void CleanupQueryResources(SqlConnection connection, SqlCommand cmd, SqlDataReader? reader, bool closeConn, List<DbDataReader>? tvpReaders)
         {
-            if (reader is not null)
+            try
             {
-                reader.Dispose();
-                SqlCommand.ReturnOrmInternalReader(connection, reader);
+                if (reader is not null)
+                {
+                    reader.Dispose();
+                    SqlCommand.ReturnOrmInternalReader(connection, reader);
+                }
             }
-            ReturnCommand(connection, cmd);
-            DisposeTvpReaders(tvpReaders);
-            if (closeConn) connection.Close();
+            finally
+            {
+                DisposeTvpReaders(tvpReaders);
+                ReturnCommand(connection, cmd);
+                if (closeConn) connection.Close();
+            }
         }
 
         private static async ValueTask CleanupAsync(SqlConnection connection, SqlCommand cmd, bool closeConn, List<DbDataReader>? tvpReaders)
-        { ReturnCommand(connection, cmd); DisposeTvpReaders(tvpReaders); if (closeConn) await connection.CloseAsync().ConfigureAwait(false); }
+        {
+            try
+            {
+                DisposeTvpReaders(tvpReaders);
+                ReturnCommand(connection, cmd);
+            }
+            finally
+            {
+                if (closeConn) await connection.CloseAsync().ConfigureAwait(false);
+            }
+        }
 
         private struct PooledListBuilder<T>
         {

@@ -24,6 +24,11 @@ namespace Microsoft.Data.SqlClient
         private int[]? _cachedParamListVectorShapes;
         private CommandType _cachedParamListCommandType;
         private bool _cachedParamListIncludeReturnValue;
+        private int _inOrmPool;
+
+        internal bool TryMarkEnteredOrmPool() => System.Threading.Interlocked.Exchange(ref _inOrmPool, 1) == 0;
+
+        internal void MarkExitedOrmPool() => System.Threading.Volatile.Write(ref _inOrmPool, 0);
 
         internal static SqlCommand RentOrmCommand(
             SqlConnection connection, string sql, SqlTransaction? transaction, int? commandTimeout, CommandType? commandType) =>
@@ -208,6 +213,10 @@ namespace Microsoft.Data.SqlClient
         internal void InitializeNewForOrm(
             SqlConnection connection, string sql, SqlTransaction? transaction, int? commandTimeout, CommandType? commandType)
         {
+            if (commandTimeout.HasValue && commandTimeout.Value < 0)
+            {
+                throw ADP.InvalidCommandTimeout(commandTimeout.Value);
+            }
             _activeConnection = connection;
             _commandText = sql;
             _transaction = transaction;
@@ -275,6 +284,8 @@ namespace Microsoft.Data.SqlClient
             _commandTimeout = null;
             _commandType = 0;
             _designTimeInvisible = false;
+            _retryLogicProvider = null;
+            _updatedRowSource = UpdateRowSource.Both;
             EnableOptimizedParameterBinding = false;
 
             _SqlRPC? rpc = _rpcArrayOf1?[0];

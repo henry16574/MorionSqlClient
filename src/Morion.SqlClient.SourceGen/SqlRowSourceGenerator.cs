@@ -28,7 +28,7 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
         string ColumnName,
         int Order,
         int DeclIndex,
-        string NonNullTypeFq,
+        string FieldTypeFq,
         string SqlTypeName,
         string SqlDbTypeExpr,
         int MaxLength,
@@ -40,7 +40,8 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
         bool IsByteArray,
         bool IsString,
         bool IsDecimal,
-        string TypeKind);
+        string TypeKind,
+        string? EnumCastPrefix);
 
     private sealed record RowSourceModel(
         string HintName,
@@ -94,51 +95,89 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
                 $"Type '{typeSymbol.ToDisplayString()}' marked with [SqlRowSource] must be a non-nested, non-abstract, non-generic, non-file-local public or internal class/struct.");
         }
 
-        var cols = new List<ColumnInfo>();
+        var colMap = new Dictionary<string, ColumnInfo>(StringComparer.Ordinal);
+        var colOrder = new List<string>();
         int declIndex = 0;
 
-        foreach (ISymbol member in typeSymbol.GetMembers())
+        foreach (INamedTypeSymbol layer in GetHierarchyBaseToDerived(typeSymbol))
         {
-            if (member.IsStatic || member.IsImplicitlyDeclared) continue;
-            if (SourceGenHelpers.HasAttribute(member, SqlColumnIgnoreAttr)) continue;
+            foreach (ISymbol member in layer.GetMembers())
+            {
+                if (member.IsStatic || member.IsImplicitlyDeclared) continue;
 
-            ITypeSymbol? memberType = null;
-            if (member is IPropertySymbol prop)
-            {
-                if (prop.IsIndexer || prop.GetMethod is not { DeclaredAccessibility: Accessibility.Public }) continue;
-                memberType = prop.Type;
-            }
-            else if (member is IFieldSymbol field)
-            {
-                if (field.IsConst || field.DeclaredAccessibility != Accessibility.Public) continue;
-                memberType = field.Type;
-            }
-            else continue;
-
-            string colName = member.Name;
-            int order = -1;
-            AttributeData? colAttr = SourceGenHelpers.FindAttribute(member, SqlColumnAttr);
-            if (colAttr is not null)
-            {
-                if (colAttr.ConstructorArguments.Length > 0 && colAttr.ConstructorArguments[0].Value is string ctorName && !string.IsNullOrWhiteSpace(ctorName))
-                    colName = ctorName;
-                foreach (KeyValuePair<string, TypedConstant> kv in colAttr.NamedArguments)
+                ITypeSymbol? memberType = null;
+                IPropertySymbol? propSymbol = null;
+                if (member is IPropertySymbol prop)
                 {
-                    if (kv.Key == "ColumnName" && kv.Value.Value is string cn && !string.IsNullOrWhiteSpace(cn)) colName = cn;
-                    else if (kv.Key == "Order" && kv.Value.Value is int ord) order = ord;
+                    if (prop.IsIndexer) continue;
+                    if (SourceGenHelpers.HasAttribute(prop, SqlColumnIgnoreAttr))
+                    {
+                        colMap.Remove(prop.Name);
+                        continue;
+                    }
+                    IMethodSymbol? getter = GetEffectiveGetter(prop);
+                    if (getter is not { DeclaredAccessibility: Accessibility.Public }) continue;
+                    memberType = prop.Type;
+                    propSymbol = prop;
                 }
+                else if (member is IFieldSymbol field)
+                {
+                    if (field.IsConst) continue;
+                    if (SourceGenHelpers.HasAttribute(field, SqlColumnIgnoreAttr))
+                    {
+                        colMap.Remove(field.Name);
+                        continue;
+                    }
+                    if (field.DeclaredAccessibility != Accessibility.Public) continue;
+                    memberType = field.Type;
+                }
+                else continue;
+
+                string colName = member.Name;
+                int order = -1;
+                AttributeData? colAttr = FindEffectiveSqlColumnAttr(member, propSymbol);
+                if (colAttr is not null)
+                {
+                    if (colAttr.ConstructorArguments.Length > 0 && colAttr.ConstructorArguments[0].Value is string ctorName && !string.IsNullOrWhiteSpace(ctorName))
+                        colName = ctorName;
+                    foreach (KeyValuePair<string, TypedConstant> kv in colAttr.NamedArguments)
+                    {
+                        if (kv.Key == "ColumnName" && kv.Value.Value is string cn && !string.IsNullOrWhiteSpace(cn)) colName = cn;
+                        else if (kv.Key == "Order" && kv.Value.Value is int ord) order = ord;
+                    }
+                }
+
+                ITypeSymbol coreType = SourceGenHelpers.UnwrapNullable(memberType, out bool isNullableVal);
+                bool isRef = coreType.IsReferenceType;
+                bool allowNull = isNullableVal || isRef;
+                string nonNullFq = coreType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat).TrimEnd('?');
+                var (sqlTypeName, sqlDbTypeExpr, maxLen, prec, scale, typeKind, fieldTypeFq, enumCastPrefix) = MapSqlType(coreType, nonNullFq);
+                bool isBytes = coreType is IArrayTypeSymbol arr && arr.ElementType.SpecialType == SpecialType.System_Byte;
+                bool isStr = coreType.SpecialType == SpecialType.System_String;
+                bool isDec = typeKind == "decimal";
+
+                int assignedDeclIndex;
+                if (colMap.TryGetValue(member.Name, out ColumnInfo? existing))
+                {
+                    assignedDeclIndex = existing.DeclIndex;
+                }
+                else
+                {
+                    assignedDeclIndex = declIndex++;
+                    colOrder.Add(member.Name);
+                }
+
+                colMap[member.Name] = new ColumnInfo(
+                    member.Name, colName, order, assignedDeclIndex, fieldTypeFq, sqlTypeName, sqlDbTypeExpr,
+                    maxLen, prec, scale, allowNull, isNullableVal, isRef, isBytes, isStr, isDec, typeKind, enumCastPrefix);
             }
+        }
 
-            ITypeSymbol coreType = SourceGenHelpers.UnwrapNullable(memberType, out bool isNullableVal);
-            bool isRef = coreType.IsReferenceType;
-            bool allowNull = isNullableVal || isRef;
-            string nonNullFq = coreType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat).TrimEnd('?');
-            var (sqlTypeName, sqlDbTypeExpr, maxLen, prec, scale, typeKind) = MapSqlType(coreType);
-            bool isBytes = coreType is IArrayTypeSymbol arr && arr.ElementType.SpecialType == SpecialType.System_Byte;
-            bool isStr = coreType.SpecialType == SpecialType.System_String;
-            bool isDec = coreType.SpecialType == SpecialType.System_Decimal;
-
-            cols.Add(new ColumnInfo(member.Name, colName, order, declIndex++, nonNullFq, sqlTypeName, sqlDbTypeExpr, maxLen, prec, scale, allowNull, isNullableVal, isRef, isBytes, isStr, isDec, typeKind));
+        var cols = new List<ColumnInfo>(colMap.Count);
+        foreach (string key in colOrder)
+        {
+            if (colMap.TryGetValue(key, out ColumnInfo? ci))
+                cols.Add(ci);
         }
 
         if (cols.Count == 0)
@@ -167,29 +206,76 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
             EquatableArray<ColumnInfo>.FromList(cols), default, null);
     }
 
-    private static (string Name, string DbType, int MaxLen, byte Prec, byte Scale, string Kind) MapSqlType(ITypeSymbol type) => type.SpecialType switch
+    private static List<INamedTypeSymbol> GetHierarchyBaseToDerived(INamedTypeSymbol type)
     {
-        SpecialType.System_Boolean => ("bit", "global::System.Data.SqlDbType.Bit", 1, 0, 0, "bool"),
-        SpecialType.System_Byte => ("tinyint", "global::System.Data.SqlDbType.TinyInt", 1, 0, 0, "byte"),
-        SpecialType.System_Int16 => ("smallint", "global::System.Data.SqlDbType.SmallInt", 2, 0, 0, "short"),
-        SpecialType.System_Int32 => ("int", "global::System.Data.SqlDbType.Int", 4, 0, 0, "int"),
-        SpecialType.System_Int64 => ("bigint", "global::System.Data.SqlDbType.BigInt", 8, 0, 0, "long"),
-        SpecialType.System_Single => ("real", "global::System.Data.SqlDbType.Real", 4, 0, 0, "float"),
-        SpecialType.System_Double => ("float", "global::System.Data.SqlDbType.Float", 8, 0, 0, "double"),
-        SpecialType.System_Decimal => ("decimal", "global::System.Data.SqlDbType.Decimal", 17, 28, 6, "decimal"),
-        SpecialType.System_DateTime => ("datetime2", "global::System.Data.SqlDbType.DateTime2", 8, 0, 7, "DateTime"),
-        SpecialType.System_String => ("nvarchar", "global::System.Data.SqlDbType.NVarChar", -1, 0, 0, "string"),
-        _ => type.ToDisplayString() switch
+        var list = new List<INamedTypeSymbol>();
+        for (INamedTypeSymbol? cur = type; cur is not null && cur.SpecialType is not (SpecialType.System_Object or SpecialType.System_ValueType); cur = cur.BaseType)
+            list.Add(cur);
+        list.Reverse();
+        return list;
+    }
+
+    private static IMethodSymbol? GetEffectiveGetter(IPropertySymbol prop)
+    {
+        for (IPropertySymbol? cur = prop; cur is not null; cur = cur.OverriddenProperty)
+            if (cur.GetMethod is not null) return cur.GetMethod;
+        return null;
+    }
+
+    private static AttributeData? FindEffectiveSqlColumnAttr(ISymbol member, IPropertySymbol? prop)
+    {
+        AttributeData? direct = SourceGenHelpers.FindAttribute(member, SqlColumnAttr);
+        if (direct is not null || prop is null) return direct;
+        for (IPropertySymbol? cur = prop.OverriddenProperty; cur is not null; cur = cur.OverriddenProperty)
         {
-            "System.Guid" => ("uniqueidentifier", "global::System.Data.SqlDbType.UniqueIdentifier", 16, 0, 0, "Guid"),
-            "System.DateTimeOffset" => ("datetimeoffset", "global::System.Data.SqlDbType.DateTimeOffset", 10, 0, 7, "DateTimeOffset"),
-            "System.DateOnly" => ("date", "global::System.Data.SqlDbType.Date", 3, 0, 0, "DateOnly"),
-            "System.TimeOnly" => ("time", "global::System.Data.SqlDbType.Time", 5, 0, 7, "TimeOnly"),
-            "System.TimeSpan" => ("time", "global::System.Data.SqlDbType.Time", 5, 0, 7, "TimeSpan"),
-            "byte[]" => ("varbinary", "global::System.Data.SqlDbType.VarBinary", -1, 0, 0, "bytes"),
-            _ => ("sql_variant", "global::System.Data.SqlDbType.Variant", 8016, 0, 0, "other")
+            AttributeData? inherited = SourceGenHelpers.FindAttribute(cur, SqlColumnAttr);
+            if (inherited is not null) return inherited;
         }
-    };
+        return null;
+    }
+
+    private static (string Name, string DbType, int MaxLen, byte Prec, byte Scale, string Kind, string FieldTypeFq, string? EnumCastPrefix) MapSqlType(ITypeSymbol type, string nonNullFq)
+    {
+        if (type is INamedTypeSymbol enumNamed && enumNamed.TypeKind == TypeKind.Enum)
+        {
+            return (enumNamed.EnumUnderlyingType?.SpecialType ?? SpecialType.System_Int32) switch
+            {
+                SpecialType.System_Byte => ("tinyint", "global::System.Data.SqlDbType.TinyInt", 1, 0, 0, "byte", "byte", "(byte)"),
+                SpecialType.System_SByte => ("smallint", "global::System.Data.SqlDbType.SmallInt", 2, 0, 0, "short", "short", "(short)(sbyte)"),
+                SpecialType.System_Int16 => ("smallint", "global::System.Data.SqlDbType.SmallInt", 2, 0, 0, "short", "short", "(short)"),
+                SpecialType.System_UInt16 => ("int", "global::System.Data.SqlDbType.Int", 4, 0, 0, "int", "int", "(int)(ushort)"),
+                SpecialType.System_Int32 => ("int", "global::System.Data.SqlDbType.Int", 4, 0, 0, "int", "int", "(int)"),
+                SpecialType.System_UInt32 => ("bigint", "global::System.Data.SqlDbType.BigInt", 8, 0, 0, "long", "long", "(long)(uint)"),
+                SpecialType.System_Int64 => ("bigint", "global::System.Data.SqlDbType.BigInt", 8, 0, 0, "long", "long", "(long)"),
+                SpecialType.System_UInt64 => ("decimal", "global::System.Data.SqlDbType.Decimal", 17, 20, 0, "decimal", "decimal", "(decimal)(ulong)"),
+                _ => ("int", "global::System.Data.SqlDbType.Int", 4, 0, 0, "int", "int", "(int)")
+            };
+        }
+
+        return type.SpecialType switch
+        {
+            SpecialType.System_Boolean => ("bit", "global::System.Data.SqlDbType.Bit", 1, 0, 0, "bool", nonNullFq, null),
+            SpecialType.System_Byte => ("tinyint", "global::System.Data.SqlDbType.TinyInt", 1, 0, 0, "byte", nonNullFq, null),
+            SpecialType.System_Int16 => ("smallint", "global::System.Data.SqlDbType.SmallInt", 2, 0, 0, "short", nonNullFq, null),
+            SpecialType.System_Int32 => ("int", "global::System.Data.SqlDbType.Int", 4, 0, 0, "int", nonNullFq, null),
+            SpecialType.System_Int64 => ("bigint", "global::System.Data.SqlDbType.BigInt", 8, 0, 0, "long", nonNullFq, null),
+            SpecialType.System_Single => ("real", "global::System.Data.SqlDbType.Real", 4, 0, 0, "float", nonNullFq, null),
+            SpecialType.System_Double => ("float", "global::System.Data.SqlDbType.Float", 8, 0, 0, "double", nonNullFq, null),
+            SpecialType.System_Decimal => ("decimal", "global::System.Data.SqlDbType.Decimal", 17, 28, 6, "decimal", nonNullFq, null),
+            SpecialType.System_DateTime => ("datetime2", "global::System.Data.SqlDbType.DateTime2", 8, 0, 7, "DateTime", nonNullFq, null),
+            SpecialType.System_String => ("nvarchar", "global::System.Data.SqlDbType.NVarChar", -1, 0, 0, "string", nonNullFq, null),
+            _ => type.ToDisplayString() switch
+            {
+                "System.Guid" => ("uniqueidentifier", "global::System.Data.SqlDbType.UniqueIdentifier", 16, 0, 0, "Guid", nonNullFq, null),
+                "System.DateTimeOffset" => ("datetimeoffset", "global::System.Data.SqlDbType.DateTimeOffset", 10, 0, 7, "DateTimeOffset", nonNullFq, null),
+                "System.DateOnly" => ("date", "global::System.Data.SqlDbType.Date", 3, 0, 0, "DateOnly", nonNullFq, null),
+                "System.TimeOnly" => ("time", "global::System.Data.SqlDbType.Time", 5, 0, 7, "TimeOnly", nonNullFq, null),
+                "System.TimeSpan" => ("time", "global::System.Data.SqlDbType.Time", 5, 0, 7, "TimeSpan", nonNullFq, null),
+                "byte[]" => ("varbinary", "global::System.Data.SqlDbType.VarBinary", -1, 0, 0, "bytes", nonNullFq, null),
+                _ => ("sql_variant", "global::System.Data.SqlDbType.Variant", 8016, 0, 0, "other", nonNullFq, null)
+            }
+        };
+    }
 
     private static string EscapeIdent(string name)
         => SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None ? "@" + name : name;
@@ -330,9 +416,19 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
         {
             ColumnInfo c = m.Columns[i];
             string member = EscapeIdent(c.MemberName);
-            string expr = c.IsNullableValueType ? $"(object?)_current.{member} ?? global::System.DBNull.Value"
-                : c.IsReferenceType ? $"(object?)_current.{member} ?? global::System.DBNull.Value"
-                : $"(object)_current.{member}";
+            string expr;
+            if (c.EnumCastPrefix is not null)
+            {
+                expr = c.IsNullableValueType
+                    ? $"_current.{member}.HasValue ? (object)({c.EnumCastPrefix}_current.{member}.Value) : global::System.DBNull.Value"
+                    : $"(object)({c.EnumCastPrefix}_current.{member})";
+            }
+            else
+            {
+                expr = c.IsNullableValueType ? $"(object?)_current.{member} ?? global::System.DBNull.Value"
+                    : c.IsReferenceType ? $"(object?)_current.{member} ?? global::System.DBNull.Value"
+                    : $"(object)_current.{member}";
+            }
             sb.AppendLine($"{ind}            {i} => {expr},");
         }
         sb.AppendLine($"{ind}            _ => throw new global::System.IndexOutOfRangeException()");
@@ -341,6 +437,8 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
         sb.AppendLine();
         sb.AppendLine($"{ind}    public override int GetValues(object[] values)");
         sb.AppendLine($"{ind}    {{");
+        sb.AppendLine($"{ind}        if (values is null) throw new global::System.ArgumentNullException(nameof(values));");
+        sb.AppendLine($"{ind}        if (!_hasCurrent) throw new global::System.InvalidOperationException(\"No current row.\");");
         sb.AppendLine($"{ind}        int count = global::System.Math.Min(values.Length, {n});");
         sb.AppendLine($"{ind}        for (int i = 0; i < count; i++) values[i] = GetValue(i);");
         sb.AppendLine($"{ind}        return count;");
@@ -369,7 +467,7 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
         sb.AppendLine($"{ind}    public override global::System.Type GetFieldType(int ordinal) => ordinal switch");
         sb.AppendLine($"{ind}    {{");
         for (int i = 0; i < n; i++)
-            sb.AppendLine($"{ind}        {i} => typeof({m.Columns[i].NonNullTypeFq}),");
+            sb.AppendLine($"{ind}        {i} => typeof({m.Columns[i].FieldTypeFq}),");
         sb.AppendLine($"{ind}        _ => throw new global::System.IndexOutOfRangeException()");
         sb.AppendLine($"{ind}    }};");
         sb.AppendLine();
@@ -394,9 +492,9 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
         for (int i = 0; i < n; i++)
         {
             ColumnInfo c = m.Columns[i];
-            string precExpr = c.IsDecimal ? "(object)(short)28" : "global::System.DBNull.Value";
-            string scaleExpr = c.IsDecimal ? "(object)(short)6" : "global::System.DBNull.Value";
-            sb.AppendLine($"{ind}        dt.Rows.Add({SourceGenHelpers.EscapeStringLiteral(c.ColumnName)}, {i}, -1, {precExpr}, {scaleExpr}, {(c.AllowDbNull ? "true" : "false")}, false, typeof({c.NonNullTypeFq}));");
+            string precExpr = c.IsDecimal ? $"(object)(short){c.Precision}" : "global::System.DBNull.Value";
+            string scaleExpr = c.IsDecimal ? $"(object)(short){c.Scale}" : "global::System.DBNull.Value";
+            sb.AppendLine($"{ind}        dt.Rows.Add({SourceGenHelpers.EscapeStringLiteral(c.ColumnName)}, {i}, -1, {precExpr}, {scaleExpr}, {(c.AllowDbNull ? "true" : "false")}, false, typeof({c.FieldTypeFq}));");
         }
         sb.AppendLine($"{ind}        return dt;");
         sb.AppendLine($"{ind}    }}");
@@ -405,7 +503,6 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
 
     private static void EmitTypedSwitchGetter(StringBuilder sb, string ind, string signature, RowSourceModel m, string kind, string returnType, string fallbackExpr)
     {
-        sb.Append($"{ind}    {signature} => ");
         var matches = new List<(int Ordinal, ColumnInfo Col)>();
         for (int i = 0; i < m.Columns.Length; i++)
         {
@@ -414,21 +511,26 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
         }
         if (matches.Count == 0)
         {
-            sb.AppendLine($"{fallbackExpr};");
+            sb.AppendLine($"{ind}    {signature} => {fallbackExpr};");
             return;
         }
-        sb.AppendLine("ordinal switch");
+        sb.AppendLine($"{ind}    {signature}");
         sb.AppendLine($"{ind}    {{");
+        sb.AppendLine($"{ind}        if (!_hasCurrent) throw new global::System.InvalidOperationException(\"No current row.\");");
+        sb.AppendLine($"{ind}        return ordinal switch");
+        sb.AppendLine($"{ind}        {{");
         foreach (var (ord, c) in matches)
         {
             string member = EscapeIdent(c.MemberName);
-            string expr = c.IsNullableValueType ? $"_current.{member}!.Value"
+            string rawExpr = c.IsNullableValueType ? $"_current.{member}!.Value"
                 : c.IsReferenceType ? $"_current.{member}!"
                 : $"_current.{member}";
-            sb.AppendLine($"{ind}        {ord} => {expr},");
+            string expr = c.EnumCastPrefix is not null ? $"{c.EnumCastPrefix}{rawExpr}" : rawExpr;
+            sb.AppendLine($"{ind}            {ord} => {expr},");
         }
-        sb.AppendLine($"{ind}        _ => {fallbackExpr}");
-        sb.AppendLine($"{ind}    }};");
+        sb.AppendLine($"{ind}            _ => {fallbackExpr}");
+        sb.AppendLine($"{ind}        }};");
+        sb.AppendLine($"{ind}    }}");
     }
 
     private static void EmitTypedGetters(StringBuilder sb, string ind, RowSourceModel m)
@@ -448,6 +550,7 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
         sb.AppendLine($"{ind}    public override global::System.Collections.IEnumerator GetEnumerator() => new global::System.Data.Common.DbEnumerator(this, closeReader: false);");
         sb.AppendLine($"{ind}    public override long GetBytes(int ordinal, long dataOffset, byte[]? buffer, int bufferOffset, int length)");
         sb.AppendLine($"{ind}    {{");
+        sb.AppendLine($"{ind}        if (IsDBNull(ordinal)) throw new global::System.Data.SqlTypes.SqlNullValueException();");
         sb.AppendLine($"{ind}        byte[] data = ((global::Morion.SqlClient.ISqlTypedRowSource)this).GetBytesDirect(ordinal);");
         sb.AppendLine($"{ind}        if (buffer is null) return data.LongLength;");
         sb.AppendLine($"{ind}        if (dataOffset < 0) throw new global::System.ArgumentOutOfRangeException(nameof(dataOffset));");
@@ -461,6 +564,7 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
         sb.AppendLine($"{ind}    }}");
         sb.AppendLine($"{ind}    public override long GetChars(int ordinal, long dataOffset, char[]? buffer, int bufferOffset, int length)");
         sb.AppendLine($"{ind}    {{");
+        sb.AppendLine($"{ind}        if (IsDBNull(ordinal)) throw new global::System.Data.SqlTypes.SqlNullValueException();");
         sb.AppendLine($"{ind}        string s = GetString(ordinal);");
         sb.AppendLine($"{ind}        if (buffer is null) return s.Length;");
         sb.AppendLine($"{ind}        if (dataOffset < 0) throw new global::System.ArgumentOutOfRangeException(nameof(dataOffset));");
@@ -534,23 +638,26 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
             if (m.Columns[i].TypeKind is "TimeSpan" or "TimeOnly")
                 matches.Add((i, m.Columns[i]));
         }
-        sb.Append($"{ind}    {signature} => ");
         if (matches.Count == 0)
         {
-            sb.AppendLine($"{fallbackExpr};");
+            sb.AppendLine($"{ind}    {signature} => {fallbackExpr};");
             return;
         }
-        sb.AppendLine("ordinal switch");
+        sb.AppendLine($"{ind}    {signature}");
         sb.AppendLine($"{ind}    {{");
+        sb.AppendLine($"{ind}        if (!_hasCurrent) throw new global::System.InvalidOperationException(\"No current row.\");");
+        sb.AppendLine($"{ind}        return ordinal switch");
+        sb.AppendLine($"{ind}        {{");
         foreach (var (ord, c) in matches)
         {
             string member = EscapeIdent(c.MemberName);
             string baseExpr = c.IsNullableValueType ? $"_current.{member}!.Value" : $"_current.{member}";
             string expr = c.TypeKind == "TimeOnly" ? $"{baseExpr}.ToTimeSpan()" : baseExpr;
-            sb.AppendLine($"{ind}        {ord} => {expr},");
+            sb.AppendLine($"{ind}            {ord} => {expr},");
         }
-        sb.AppendLine($"{ind}        _ => {fallbackExpr}");
-        sb.AppendLine($"{ind}    }};");
+        sb.AppendLine($"{ind}            _ => {fallbackExpr}");
+        sb.AppendLine($"{ind}        }};");
+        sb.AppendLine($"{ind}    }}");
     }
 
     private static void EmitExtensionClass(StringBuilder sb, string ind, RowSourceModel m, string readerName, string extName)

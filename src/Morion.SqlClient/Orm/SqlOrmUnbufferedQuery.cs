@@ -188,15 +188,16 @@ namespace Morion.SqlClient
                 }
                 else
                 {
+                    bool asyncCountDecremented = false;
                     try
                     {
                         await readVt.ConfigureAwait(false);
-                        _reader = _cmd.CompleteOrmReaderAfterReadCore(_connection);
+                        _reader = _cmd.CompleteOrmReaderAfterReadCore(_connection, ref asyncCountDecremented);
                         _cmd.FinishOrmReaderCleanup(_connection, reg);
                     }
                     catch
                     {
-                        _cmd.AbortOrmReaderOnError(_connection, fastReader!, reg);
+                        _cmd.AbortOrmReaderOnError(_connection, fastReader!, reg, asyncCountDecremented);
                         throw;
                     }
                 }
@@ -318,6 +319,12 @@ namespace Morion.SqlClient
                     _reader = null;
                     await r.DisposeAsync().ConfigureAwait(false);
                     SqlCommand.ReturnOrmInternalReader(_connection, r);
+                }
+
+                if (!_readBackDone && _readBack is not null && _cmd is not null)
+                {
+                    _readBackDone = true;
+                    _readBack(_cmd, _param);
                 }
             }
             finally

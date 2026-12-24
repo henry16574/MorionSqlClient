@@ -33,7 +33,7 @@ namespace Microsoft.Data.SqlClient
                         : Task.FromException<bool>(ADP.ExceptionWithStackTrace(ADP.ClosedConnectionError()));
                 }
 
-                // Preserve NextResultAsync's non-snapshot invocation contract.
+                PrepareAsyncInvocation(useSnapshot: true);
                 context._stateObj = stateObj;
                 stateObj._directReadCompletion = context;
                 stateObj._directReadCompletedSync = false;
@@ -151,6 +151,13 @@ namespace Microsoft.Data.SqlClient
                         context._inlineError = error;
                         context._inlineCanceled = canceled;
                         return;
+                    }
+
+                    if (done && ReferenceEquals(lockObj._directReadCompletion, context))
+                    {
+                        lockObj._directReadCompletion = null;
+                        lockObj._directReadCompletedSync = false;
+                        lockObj.ClearReadCompletion();
                     }
                 }
             }
@@ -307,6 +314,13 @@ namespace Microsoft.Data.SqlClient
                         context._inlineError = error;
                         context._inlineCanceled = canceled;
                         return;
+                    }
+
+                    if (done && ReferenceEquals(lockObj._directReadCompletion, context))
+                    {
+                        lockObj._directReadCompletion = null;
+                        lockObj._directReadCompletedSync = false;
+                        lockObj.ClearReadCompletion();
                     }
                 }
             }

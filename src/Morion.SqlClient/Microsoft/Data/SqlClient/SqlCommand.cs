@@ -2313,7 +2313,7 @@ namespace Microsoft.Data.SqlClient
             }
             internal bool PendingAsyncOperation
             {
-                get { return _cachedAsyncResult != null; }
+                get { return _cachedAsyncResult != null || _cachedAsyncConnection != null; }
             }
             internal string EndMethodName
             {

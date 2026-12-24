@@ -54,6 +54,17 @@ namespace Microsoft.Data.SqlClient
                 return Task.FromException<int>(ADP.ExceptionWithStackTrace(ADP.ClosedConnectionError()));
             }
 
+            // ValidateAsyncCommand must run outside try/catch so a concurrent call throwing
+            // PendingBeginXXXExists does not overwrite _pendingCancel or put the active _stateObj back.
+            try
+            {
+                ValidateAsyncCommand();
+            }
+            catch (Exception e) when (ADP.IsCatchableOrSecurityExceptionType(e))
+            {
+                return Task.FromException<int>(e);
+            }
+
             _pendingCancel = false;
             CancellationTokenRegistration registration = cancellationToken.CanBeCanceled
                 ? cancellationToken.Register(s_cancelIgnoreFailure, state: this)
@@ -70,8 +81,6 @@ namespace Microsoft.Data.SqlClient
             Task writeTask;
             try
             {
-                ValidateAsyncCommand();
-
                 if (isSimpleBatch)
                 {
                     ValidateCommand(isAsync: true, nameof(BeginExecuteNonQuery));
@@ -170,15 +179,23 @@ namespace Microsoft.Data.SqlClient
                 throw ADP.ClosedConnectionError();
             }
 
+            TdsParserStateObject stateObj = _stateObj;
+            if (stateObj is null)
+            {
+                _cachedAsyncState?.ResetAsyncState();
+                WriteEndExecuteEvent(success: false, sqlExceptionNumber: null, isSynchronous: false);
+                throw ADP.ClosedConnectionError();
+            }
+
             SqlStatistics statistics = SqlStatistics.StartTimer(Statistics);
             bool success = false;
             int? sqlExceptionNumber = null;
             try
             {
-                lock (_stateObj.SyncLock)
+                lock (stateObj.SyncLock)
                 {
-                    _stateObj._networkPacketTaskSource = null;
-                    _stateObj.ClearReadCompletion();
+                    stateObj._networkPacketTaskSource = null;
+                    stateObj.ClearReadCompletion();
                     activeConnection.GetOpenTdsConnection().DecrementAsyncCount();
                     asyncCountDecremented = true;
                     CheckThrowSNIException();
@@ -190,13 +207,13 @@ namespace Microsoft.Data.SqlClient
                         {
                             try
                             {
-                                Debug.Assert(_stateObj._syncOverAsync, "Should not attempt pends in a synchronous call");
-                                TdsOperationStatus result = _stateObj.Parser.TryRun(
+                                Debug.Assert(stateObj._syncOverAsync, "Should not attempt pends in a synchronous call");
+                                TdsOperationStatus result = stateObj.Parser.TryRun(
                                     RunBehavior.UntilDone,
                                     cmdHandler: this,
                                     dataStream: null,
                                     bulkCopyHandler: null,
-                                    _stateObj,
+                                    stateObj,
                                     out _);
 
                                 if (result is not TdsOperationStatus.Done)
@@ -260,7 +277,9 @@ namespace Microsoft.Data.SqlClient
             Task writeTask,
             CancellationTokenRegistration registration)
         {
-            bool asyncCountDecremented = false;
+            bool asyncCountNeedsDecrement = false;
+            bool endEventWritten = false;
+            int? sqlExceptionNumber = null;
             try
             {
                 await writeTask.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
@@ -284,15 +303,17 @@ namespace Microsoft.Data.SqlClient
                     {
                         lock (_stateObj.SyncLock)
                         {
-                            VerifyEndExecuteState(writeTask, nameof(EndExecuteNonQuery));
+                            _stateObj.ThrowExceptionAndWarning();
                         }
                     }
                     finally
                     {
                         SqlStatistics.StopTimer(statistics);
                     }
+                    throw new TaskCanceledException(writeTask);
                 }
 
+                asyncCountNeedsDecrement = true;
                 CachedAsyncState.SetActiveConnectionAndResult(null, nameof(EndExecuteNonQuery), _activeConnection);
                 _asyncReadStagePending = false;
                 ValueTask<bool> readVt = _stateObj.ReadSniValueTaskAsync();
@@ -305,10 +326,23 @@ namespace Microsoft.Data.SqlClient
                     readVt.GetAwaiter().GetResult();
                 }
 
-                return FinishNonQueryAfterRead(activeConnection, isSimpleBatch, ref asyncCountDecremented);
+                endEventWritten = true;
+                bool decremented = false;
+                try
+                {
+                    return FinishNonQueryAfterRead(activeConnection, isSimpleBatch, ref decremented);
+                }
+                finally
+                {
+                    if (decremented)
+                    {
+                        asyncCountNeedsDecrement = false;
+                    }
+                }
             }
             catch (Exception e) when (ADP.IsCatchableExceptionType(e))
             {
+                sqlExceptionNumber = (e as SqlException)?.Number;
                 _asyncReadStagePending = false;
                 _cachedAsyncState?.ResetAsyncState();
                 ReliablePutStateObject();
@@ -316,9 +350,13 @@ namespace Microsoft.Data.SqlClient
             }
             finally
             {
-                if (!asyncCountDecremented)
+                if (asyncCountNeedsDecrement)
                 {
                     TryDecrementAsyncCount(activeConnection);
+                }
+                if (!endEventWritten)
+                {
+                    WriteEndExecuteEvent(success: false, sqlExceptionNumber, isSynchronous: false);
                 }
                 _asyncReadStagePending = false;
                 registration.Dispose();
@@ -333,13 +371,17 @@ namespace Microsoft.Data.SqlClient
             CancellationTokenRegistration registration)
         {
             bool asyncCountDecremented = false;
+            bool endEventWritten = false;
+            int? sqlExceptionNumber = null;
             try
             {
                 await readVt.ConfigureAwait(false);
+                endEventWritten = true;
                 return FinishNonQueryAfterRead(activeConnection, isSimpleBatch, ref asyncCountDecremented);
             }
             catch (Exception e) when (ADP.IsCatchableExceptionType(e))
             {
+                sqlExceptionNumber = (e as SqlException)?.Number;
                 _cachedAsyncState?.ResetAsyncState();
                 ReliablePutStateObject();
                 throw;
@@ -349,6 +391,10 @@ namespace Microsoft.Data.SqlClient
                 if (!asyncCountDecremented)
                 {
                     TryDecrementAsyncCount(activeConnection);
+                }
+                if (!endEventWritten)
+                {
+                    WriteEndExecuteEvent(success: false, sqlExceptionNumber, isSynchronous: false);
                 }
                 registration.Dispose();
                 activeConnection.RemoveWeakReference(this);

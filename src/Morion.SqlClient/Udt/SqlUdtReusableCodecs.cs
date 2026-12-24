@@ -450,6 +450,7 @@ namespace Morion.SqlClient
             public override void Flush() { }
             public override int Read(byte[] buffer, int offset, int count)
             {
+                ValidateBufferArguments(buffer, offset, count);
                 int avail = _length - _pos;
                 if (avail <= 0 || count <= 0) return 0;
                 int n = Math.Min(avail, count);

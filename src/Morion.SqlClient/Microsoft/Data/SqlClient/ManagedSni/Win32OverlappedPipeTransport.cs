@@ -41,7 +41,8 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport : IDisposable
     private int _refCount = 1, _disposed;
     private byte[]? _readDest;
     private ISniDirectCallback? _readCallback;
-    private Queue<QueuedWrite>? _writeQueue;
+    private Queue<PendingWrite>? _writeQueue;
+    private bool _streamAsyncWriteActive;
     private PipeAsyncOp? _asyncReadOp;
     private PipeAsyncOp?[]? _asyncWriteOps;
     private const int AsyncWriteOpPoolSize = 4;
@@ -266,9 +267,17 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport : IDisposable
         private int _inUse, _offset, _length;
         private MemoryHandle _pin;
         private NativeOverlapped* _overlapped;
+        private bool _canceled;
         private CancellationToken _ct;
         private CancellationTokenRegistration _ctReg;
-        public PipeAsyncOp(Win32OverlappedPipeTransport transport, bool isRead, bool isReusable) { _transport = transport; _isRead = isRead; _isReusable = isReusable; _preAlloc = PreAllocatedOverlapped.UnsafeCreate(s_asyncPipeCallback, this, null); }
+        public PipeAsyncOp(Win32OverlappedPipeTransport transport, bool isRead, bool isReusable)
+        {
+            _transport = transport;
+            _isRead = isRead;
+            _isReusable = isReusable;
+            _core.RunContinuationsAsynchronously = true;
+            _preAlloc = PreAllocatedOverlapped.UnsafeCreate(s_asyncPipeCallback, this, null);
+        }
         public bool TryAcquire() => Interlocked.CompareExchange(ref _inUse, 1, 0) == 0;
 
         public ValueTask<int> StartRead(Memory<byte> buffer, CancellationToken ct)
@@ -277,6 +286,7 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport : IDisposable
             try
             {
                 _ct = ct;
+                _canceled = false;
                 _core.Reset();
                 short token = _core.Version;
                 if (ct.IsCancellationRequested)
@@ -288,14 +298,15 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport : IDisposable
                 _pin = buffer.Pin();
                 _length = buffer.Length;
                 ov = _transport.AllocateZeroedOverlapped(_preAlloc);
-                if (ct.CanBeCanceled)
+                bool canCancel = ct.CanBeCanceled;
+                if (canCancel)
                 {
                     _ctReg = ct.UnsafeRegister(static s => ((PipeAsyncOp)s!).Cancel(), this);
                 }
                 bool canceled = false;
                 lock (_cancelLock)
                 {
-                    if (ct.IsCancellationRequested)
+                    if (_canceled || ct.IsCancellationRequested)
                     {
                         canceled = true;
                     }
@@ -313,7 +324,20 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport : IDisposable
                 }
 
                 IoResult res = _transport.IssueIo(true, (byte*)_pin.Pointer, _length, ov, out int read, out int err, out Exception? ex);
-                if (res == IoResult.Pending) { return new ValueTask<int>(this, token); }
+                if (res == IoResult.Pending)
+                {
+                    if (canCancel)
+                    {
+                        lock (_cancelLock)
+                        {
+                            if ((_canceled || ct.IsCancellationRequested) && _overlapped == ov && _transport.IsOpen)
+                            {
+                                try { Kernel32.CancelIoEx(_transport._handle, ov); } catch (ObjectDisposedException) { }
+                            }
+                        }
+                    }
+                    return new ValueTask<int>(this, token);
+                }
                 NativeOverlapped* syncOv = ov;
                 ov = null;
                 CleanupSync(syncOv);
@@ -329,9 +353,11 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport : IDisposable
 
         public ValueTask StartWrite(ReadOnlyMemory<byte> buffer, CancellationToken ct)
         {
+            bool writeGateAcquired = false;
             try
             {
                 _ct = ct;
+                _canceled = false;
                 _core.Reset();
                 short token = _core.Version;
                 if (ct.IsCancellationRequested)
@@ -344,14 +370,67 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport : IDisposable
                 _offset = 0;
                 _length = buffer.Length;
                 if (ct.CanBeCanceled) { _ctReg = ct.UnsafeRegister(static s => ((PipeAsyncOp)s!).Cancel(), this); }
+
+                lock (_transport._writeLock)
+                {
+                    if (!_transport.IsOpen)
+                    {
+                        CleanupSync(null);
+                        return ValueTask.FromException(new ObjectDisposedException(nameof(Win32PipeStream)));
+                    }
+
+                    if (_transport.IsAnyWriteActiveLocked() || _transport._writeQueue is { Count: > 0 })
+                    {
+                        (_transport._writeQueue ??= new Queue<PendingWrite>(4)).Enqueue(PendingWrite.ForStream(this));
+                        return new ValueTask(this, token);
+                    }
+
+                    _transport._streamAsyncWriteActive = true;
+                    writeGateAcquired = true;
+                }
+
                 if (PumpWrite(out Exception? err)) { return new ValueTask(this, token); }
+                writeGateAcquired = false;
+                _transport.OnStreamAsyncWriteFinished();
                 CleanupSync(null);
                 return err is null ? ValueTask.CompletedTask : err is OperationCanceledException ? ValueTask.FromCanceled(ct) : ValueTask.FromException(err);
             }
             catch
             {
+                if (writeGateAcquired)
+                {
+                    _transport.OnStreamAsyncWriteFinished();
+                }
                 CleanupSync(null);
                 throw;
+            }
+        }
+
+        internal void ResumeQueuedWrite()
+        {
+            try
+            {
+                if (PumpWrite(out Exception? err))
+                {
+                    return;
+                }
+
+                _transport.OnStreamAsyncWriteFinished();
+                FinishAsyncCleanup();
+                if (err is null)
+                {
+                    _core.SetResult(0);
+                }
+                else
+                {
+                    _core.SetException(err);
+                }
+            }
+            catch (Exception ex)
+            {
+                _transport.OnStreamAsyncWriteFinished();
+                FinishAsyncCleanup();
+                _core.SetException(ex);
             }
         }
 
@@ -365,7 +444,7 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport : IDisposable
                 NativeOverlapped* ov = _transport.AllocateZeroedOverlapped(_preAlloc);
                 lock (_cancelLock)
                 {
-                    if (canCancel && _ct.IsCancellationRequested)
+                    if (_canceled || (canCancel && _ct.IsCancellationRequested))
                     {
                         _transport._boundHandle.FreeNativeOverlapped(ov);
                         failure = new OperationCanceledException(_ct);
@@ -374,7 +453,20 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport : IDisposable
                     _overlapped = ov;
                 }
                 IoResult res = _transport.IssueIo(false, (byte*)_pin.Pointer + _offset, _length - _offset, ov, out int written, out int err, out Exception? ex);
-                if (res == IoResult.Pending) { return true; }
+                if (res == IoResult.Pending)
+                {
+                    if (canCancel)
+                    {
+                        lock (_cancelLock)
+                        {
+                            if ((_canceled || _ct.IsCancellationRequested) && _overlapped == ov && _transport.IsOpen)
+                            {
+                                try { Kernel32.CancelIoEx(_transport._handle, ov); } catch (ObjectDisposedException) { }
+                            }
+                        }
+                    }
+                    return true;
+                }
                 lock (_cancelLock) { _overlapped = null; }
                 _transport._boundHandle.FreeNativeOverlapped(ov);
                 if (res == IoResult.Completed && written > 0) { _offset += written; continue; }
@@ -400,15 +492,27 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport : IDisposable
             {
                 _offset += (int)numBytes;
                 if (PumpWrite(out Exception? err)) { return; }
+                _transport.OnStreamAsyncWriteFinished();
                 FinishAsyncCleanup();
                 if (err is null) { _core.SetResult(0); } else { _core.SetException(err); }
                 return;
             }
+            _transport.OnStreamAsyncWriteFinished();
             FinishAsyncCleanup();
             _core.SetException(MapAsyncError(errorCode == 0 ? Kernel32.ERROR_BROKEN_PIPE : (int)errorCode, _ct));
         }
 
-        private void Cancel() { lock (_cancelLock) { if (_overlapped != null && _transport.IsOpen) { try { Kernel32.CancelIoEx(_transport._handle, _overlapped); } catch (ObjectDisposedException) { } } } }
+        private void Cancel()
+        {
+            lock (_cancelLock)
+            {
+                _canceled = true;
+                if (_overlapped != null && _transport.IsOpen)
+                {
+                    try { Kernel32.CancelIoEx(_transport._handle, _overlapped); } catch (ObjectDisposedException) { }
+                }
+            }
+        }
         private void FinishAsyncCleanup() { if (_ct.CanBeCanceled) { _ctReg.Dispose(); _ctReg = default; } _pin.Dispose(); _pin = default; _transport.ReleaseRef(); }
         private void CleanupSync(NativeOverlapped* ov) { if (ov != null) { lock (_cancelLock) { _overlapped = null; } _transport._boundHandle.FreeNativeOverlapped(ov); } FinishAsyncCleanup(); _ct = default; ReleaseReusable(); }
         private Exception MapAsyncError(int err, CancellationToken ct) =>

@@ -38,8 +38,10 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         private ManualResetEventSlim? _writeIdleEvent;
         private byte[]? _writeBuffer;
         private int _writeOffset;
-        private int _writeLength;
+        private int _writeEnd;
         private ISniDirectCallback? _writeCallback;
+        private SniPacket? _writePacket;
+        private SniAsyncCallback? _writePacketCallback;
         private Queue<QueuedWrite>? _writeQueue;
 
         internal SocketDirectTransport(Socket socket)
@@ -190,16 +192,31 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             }
 
         Finish:
+            List<CompletedWrite>? drainedSync = null;
             if (TryDequeueWrite(out QueuedWrite next))
             {
                 SniError saved = SniLoadHandle.LastError;
-                DrainQueuedWrites(next);
+                DrainQueuedWritesNoCallback(next, ref drainedSync);
                 if (result != TdsEnums.SNI_SUCCESS)
                 {
                     SniLoadHandle.LastError = saved;
                 }
             }
             ReleaseRef();
+            // Dispatch any drained async callbacks on the ThreadPool so callers holding SniTcpHandle locks never re-enter or deadlock.
+            if (drainedSync is not null)
+            {
+                ThreadPool.UnsafeQueueUserWorkItem(
+                    static list =>
+                    {
+                        for (int i = 0; i < list.Count; i++)
+                        {
+                            list[i].Invoke();
+                        }
+                    },
+                    drainedSync,
+                    preferLocal: false);
+            }
             return result;
         }
 
@@ -312,50 +329,106 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 }
                 if (_writeActive)
                 {
-                    (_writeQueue ??= new Queue<QueuedWrite>(2)).Enqueue(new QueuedWrite(buffer, length, callback));
+                    (_writeQueue ??= new Queue<QueuedWrite>(2)).Enqueue(QueuedWrite.ForDirect(buffer, length, callback));
                     return TdsEnums.SNI_SUCCESS_IO_PENDING;
+                }
+                if (!TryAddRef())
+                {
+                    SetDisposedError();
+                    return TdsEnums.SNI_ERROR;
                 }
                 _writeActive = true;
             }
 
-            if (!TryAddRef())
-            {
-                lock (_writeLock)
-                {
-                    _writeActive = false;
-                    _writeIdleEvent?.Set();
-                }
-                SetDisposedError();
-                return TdsEnums.SNI_ERROR;
-            }
-
-            if (!StartOrContinueWrite(buffer, 0, length, callback, out uint status))
+            if (!StartOrContinueWrite(buffer, 0, length, callback, packet: null, packetCallback: null, out uint status))
             {
                 return TdsEnums.SNI_SUCCESS_IO_PENDING;
             }
 
+            List<CompletedWrite>? drainedSync = null;
             if (TryDequeueWrite(out QueuedWrite next))
             {
                 SniError saved = SniLoadHandle.LastError;
-                DrainQueuedWrites(next);
+                DrainQueuedWritesNoCallback(next, ref drainedSync);
                 if (status != TdsEnums.SNI_SUCCESS)
                 {
                     SniLoadHandle.LastError = saved;
                 }
             }
 
+            InvokeCompletedWrites(drainedSync);
             return status;
         }
 
-        private bool StartOrContinueWrite(byte[] buffer, int offset, int length, ISniDirectCallback callback, out uint status)
+        internal uint SendPacketAsync(SniPacket packet, SniAsyncCallback callback)
         {
-            while (offset < length)
+            int start = packet.RawHeaderLength;
+            int length = packet.Length;
+            if (length <= 0)
+            {
+                if (IsOpen) return TdsEnums.SNI_SUCCESS;
+                SetDisposedError();
+                return TdsEnums.SNI_ERROR;
+            }
+
+            lock (_writeLock)
+            {
+                if (!IsOpen)
+                {
+                    SetDisposedError();
+                    return TdsEnums.SNI_ERROR;
+                }
+                if (_writeActive)
+                {
+                    (_writeQueue ??= new Queue<QueuedWrite>(2)).Enqueue(QueuedWrite.ForPacket(packet, callback));
+                    return TdsEnums.SNI_SUCCESS_IO_PENDING;
+                }
+                if (!TryAddRef())
+                {
+                    SetDisposedError();
+                    return TdsEnums.SNI_ERROR;
+                }
+                _writeActive = true;
+            }
+
+            if (!StartOrContinueWrite(packet.RawBuffer, start, start + length, callback: null, packet, callback, out uint status))
+            {
+                return TdsEnums.SNI_SUCCESS_IO_PENDING;
+            }
+
+            List<CompletedWrite>? drainedSync = null;
+            if (TryDequeueWrite(out QueuedWrite next))
+            {
+                SniError saved = SniLoadHandle.LastError;
+                DrainQueuedWritesNoCallback(next, ref drainedSync);
+                if (status != TdsEnums.SNI_SUCCESS)
+                {
+                    SniLoadHandle.LastError = saved;
+                }
+            }
+
+            InvokeCompletedWrites(drainedSync);
+            return status;
+        }
+
+        private bool StartOrContinueWrite(
+            byte[] buffer,
+            int offset,
+            int end,
+            ISniDirectCallback? callback,
+            SniPacket? packet,
+            SniAsyncCallback? packetCallback,
+            out uint status)
+        {
+            while (offset < end)
             {
                 _writeBuffer = buffer;
                 _writeOffset = offset;
-                _writeLength = length;
+                _writeEnd = end;
                 _writeCallback = callback;
-                _writeArgs.SetBuffer(buffer, offset, length - offset);
+                _writePacket = packet;
+                _writePacketCallback = packetCallback;
+                _writeArgs.SetBuffer(buffer, offset, end - offset);
 
                 bool pending;
                 try
@@ -366,6 +439,8 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 {
                     _writeBuffer = null;
                     _writeCallback = null;
+                    _writePacket = null;
+                    _writePacketCallback = null;
                     _writeArgs.SetBuffer(null, 0, 0);
                     ReleaseRef();
                     SniLoadHandle.LastError = new SniError(SniProviders.TCP_PROV, SniCommon.InternalExceptionError, ex);
@@ -391,6 +466,8 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 
                 _writeBuffer = null;
                 _writeCallback = null;
+                _writePacket = null;
+                _writePacketCallback = null;
                 ReleaseRef();
                 if (error == SocketError.Success)
                 {
@@ -406,6 +483,8 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 
             _writeBuffer = null;
             _writeCallback = null;
+            _writePacket = null;
+            _writePacketCallback = null;
             ReleaseRef();
             status = TdsEnums.SNI_SUCCESS;
             return true;
@@ -415,22 +494,26 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         {
             byte[] buffer = _writeBuffer!;
             int offset = _writeOffset;
-            int length = _writeLength;
-            ISniDirectCallback callback = _writeCallback!;
+            int end = _writeEnd;
+            ISniDirectCallback? callback = _writeCallback;
+            SniPacket? packet = _writePacket;
+            SniAsyncCallback? packetCallback = _writePacketCallback;
             SocketError error = e.SocketError;
             int transferred = e.BytesTransferred;
 
             _writeBuffer = null;
             _writeCallback = null;
+            _writePacket = null;
+            _writePacketCallback = null;
             e.SetBuffer(null, 0, 0);
 
             uint status;
             if (error == SocketError.Success && transferred > 0)
             {
                 int nextOffset = offset + transferred;
-                if (nextOffset < length)
+                if (nextOffset < end)
                 {
-                    if (!StartOrContinueWrite(buffer, nextOffset, length, callback, out status))
+                    if (!StartOrContinueWrite(buffer, nextOffset, end, callback, packet, packetCallback, out status))
                     {
                         return;
                     }
@@ -455,15 +538,32 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 status = TdsEnums.SNI_ERROR;
             }
 
-            bool hasNext = TryDequeueWrite(out QueuedWrite next);
-            callback.OnDirectWriteComplete(buffer, status);
-            if (hasNext)
+            // Advance the write pump (either arming the next kernel async send or clearing _writeActive)
+            // BEFORE invoking user continuations so sync continuations calling SendDirect cannot self-deadlock.
+            List<CompletedWrite>? drainedSync = null;
+            if (TryDequeueWrite(out QueuedWrite next))
             {
-                DrainQueuedWrites(next);
+                DrainQueuedWritesNoCallback(next, ref drainedSync);
+            }
+
+            try
+            {
+                if (callback is not null)
+                {
+                    callback.OnDirectWriteComplete(buffer, status);
+                }
+                else
+                {
+                    packetCallback!(packet!, status);
+                }
+            }
+            finally
+            {
+                InvokeCompletedWrites(drainedSync);
             }
         }
 
-        private void DrainQueuedWrites(QueuedWrite next)
+        private void DrainQueuedWritesNoCallback(QueuedWrite next, ref List<CompletedWrite>? drainedSync)
         {
             while (true)
             {
@@ -473,18 +573,42 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     SetDisposedError();
                     status = TdsEnums.SNI_ERROR;
                 }
-                else if (!StartOrContinueWrite(next.Buffer, 0, next.Length, next.Callback, out status))
+                else if (next.Packet is not null)
+                {
+                    int start = next.Packet.RawHeaderLength;
+                    int length = next.Packet.Length;
+                    if (length <= 0)
+                    {
+                        ReleaseRef();
+                        status = IsOpen ? TdsEnums.SNI_SUCCESS : TdsEnums.SNI_ERROR;
+                    }
+                    else if (!StartOrContinueWrite(next.Packet.RawBuffer, start, start + length, callback: null, next.Packet, next.PacketCallback, out status))
+                    {
+                        return;
+                    }
+                }
+                else if (!StartOrContinueWrite(next.Buffer!, 0, next.Length, next.Callback, packet: null, packetCallback: null, out status))
                 {
                     return;
                 }
 
-                QueuedWrite completed = next;
-                bool hasMore = TryDequeueWrite(out next);
-                completed.Callback.OnDirectWriteComplete(completed.Buffer, status);
-                if (!hasMore)
+                (drainedSync ??= new List<CompletedWrite>(2)).Add(new CompletedWrite(next.Callback, next.Buffer, next.PacketCallback, next.Packet, status));
+                if (!TryDequeueWrite(out next))
                 {
                     return;
                 }
+            }
+        }
+
+        private static void InvokeCompletedWrites(List<CompletedWrite>? completed)
+        {
+            if (completed is null)
+            {
+                return;
+            }
+            for (int i = 0; i < completed.Count; i++)
+            {
+                completed[i].Invoke();
             }
         }
 
@@ -554,11 +678,48 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         private static void SetSocketError(SocketError error) =>
             SniLoadHandle.LastError = new SniError(SniProviders.TCP_PROV, SniCommon.InternalExceptionError, new SocketException((int)error));
 
-        private readonly struct QueuedWrite(byte[] buffer, int length, ISniDirectCallback callback)
+        private readonly struct QueuedWrite
         {
-            public readonly byte[] Buffer = buffer;
-            public readonly int Length = length;
-            public readonly ISniDirectCallback Callback = callback;
+            public readonly byte[]? Buffer;
+            public readonly int Length;
+            public readonly ISniDirectCallback? Callback;
+            public readonly SniPacket? Packet;
+            public readonly SniAsyncCallback? PacketCallback;
+
+            private QueuedWrite(byte[]? buffer, int length, ISniDirectCallback? callback, SniPacket? packet, SniAsyncCallback? packetCallback)
+            {
+                Buffer = buffer;
+                Length = length;
+                Callback = callback;
+                Packet = packet;
+                PacketCallback = packetCallback;
+            }
+
+            public static QueuedWrite ForDirect(byte[] buffer, int length, ISniDirectCallback callback) =>
+                new(buffer, length, callback, null, null);
+
+            public static QueuedWrite ForPacket(SniPacket packet, SniAsyncCallback callback) =>
+                new(null, 0, null, packet, callback);
+        }
+
+        private readonly struct CompletedWrite(
+            ISniDirectCallback? directCallback,
+            byte[]? buffer,
+            SniAsyncCallback? packetCallback,
+            SniPacket? packet,
+            uint status)
+        {
+            public void Invoke()
+            {
+                if (directCallback is not null)
+                {
+                    directCallback.OnDirectWriteComplete(buffer!, status);
+                }
+                else
+                {
+                    packetCallback!(packet!, status);
+                }
+            }
         }
     }
 }

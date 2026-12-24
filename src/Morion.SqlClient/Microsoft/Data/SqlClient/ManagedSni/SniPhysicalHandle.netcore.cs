@@ -284,7 +284,12 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         protected void DisposePool()
         {
             Volatile.Write(ref _disposed, true);
-            while (_pool.TryGet(out SniPacket pooled))
+            ObjectPool<SniPacket> pool = _pool;
+            if (pool is null)
+            {
+                return;
+            }
+            while (pool.TryGet(out SniPacket pooled))
             {
                 pooled.Release();
             }

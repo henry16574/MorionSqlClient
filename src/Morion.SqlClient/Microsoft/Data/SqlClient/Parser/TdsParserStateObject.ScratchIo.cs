@@ -212,7 +212,7 @@ namespace Microsoft.Data.SqlClient.Parser
                 TdsOperationStatus lenResult = TryReadPlpLength(false, out _);
                 if (lenResult != TdsOperationStatus.Done)
                 {
-                    if (_snapshot != null && (compatibilityMode || (lenResult == TdsOperationStatus.NeedMoreData && useContinue)))
+                    if (_snapshot != null && lenResult == TdsOperationStatus.NeedMoreData && useContinue)
                     {
                         SetSnapshotStorage(scratch);
                     }
@@ -251,7 +251,7 @@ namespace Microsoft.Data.SqlClient.Parser
 
                 if (result != TdsOperationStatus.Done)
                 {
-                    if (_snapshot != null && (compatibilityMode || useContinue))
+                    if (_snapshot != null && result == TdsOperationStatus.NeedMoreData && useContinue)
                     {
                         SetSnapshotStorage(scratch);
                     }
@@ -263,7 +263,7 @@ namespace Microsoft.Data.SqlClient.Parser
                     result = TryReadPlpLength(false, out _);
                     if (result != TdsOperationStatus.Done)
                     {
-                        if (_snapshot != null && (compatibilityMode || result == TdsOperationStatus.NeedMoreData))
+                        if (_snapshot != null && result == TdsOperationStatus.NeedMoreData && useContinue)
                         {
                             SetSnapshotStorage(scratch);
                         }

@@ -23,6 +23,8 @@ namespace Microsoft.Data.SqlClient.Parser
         private ManualResetValueTaskSourceCore<bool> _core;
         private int _state; // 0 = idle, 1 = armed, 2 = completing-fault, 3 = completed/faulted
         private short _activeVersion;
+        private bool _hasContinuation;
+        private Exception? _faultException;
 
         internal TdsAsyncReadCompletion()
         {
@@ -39,7 +41,9 @@ namespace Microsoft.Data.SqlClient.Parser
                 _core.Reset();
                 _core.RunContinuationsAsynchronously = runContinuationsAsynchronously;
                 version = _core.Version;
-                Volatile.Write(ref _activeVersion, version);
+                _activeVersion = version;
+                _hasContinuation = false;
+                _faultException = null;
                 Volatile.Write(ref _state, 1);
             }
             return new ValueTask<bool>(this, version);
@@ -47,7 +51,25 @@ namespace Microsoft.Data.SqlClient.Parser
 
         public void OnReadCompleted()
         {
-            if (Interlocked.CompareExchange(ref _state, 3, 1) == 1)
+            bool invokeOutsideLock = false;
+            lock (_faultLock)
+            {
+                if (_state != 1)
+                {
+                    return;
+                }
+
+                Volatile.Write(ref _state, 3);
+                if (!_hasContinuation)
+                {
+                    _core.SetResult(true);
+                    return;
+                }
+
+                invokeOutsideLock = true;
+            }
+
+            if (invokeOutsideLock)
             {
                 _core.SetResult(true);
             }
@@ -55,24 +77,47 @@ namespace Microsoft.Data.SqlClient.Parser
 
         public void OnReadFaulted(Exception exception)
         {
-            if (Interlocked.CompareExchange(ref _state, 2, 1) == 1)
+            short version;
+            lock (_faultLock)
             {
-                short version = Volatile.Read(ref _activeVersion);
-                ThreadPool.UnsafeQueueUserWorkItem(
-                    static state =>
-                    {
-                        lock (state.Self._faultLock)
-                        {
-                            if (state.Self._core.Version == state.Version &&
-                                Interlocked.CompareExchange(ref state.Self._state, 3, 2) == 2)
-                            {
-                                state.Self._core.SetException(state.Ex);
-                            }
-                        }
-                    },
-                    (Self: this, Ex: exception, Version: version),
-                    preferLocal: false);
+                if (_state != 1)
+                {
+                    return;
+                }
+
+                version = _activeVersion;
+                _faultException = exception;
+                Volatile.Write(ref _state, 2);
             }
+
+            ThreadPool.UnsafeQueueUserWorkItem(
+                static state =>
+                {
+                    bool invokeOutsideLock = false;
+                    lock (state.Self._faultLock)
+                    {
+                        if (state.Self._activeVersion != state.Version || state.Self._state != 2)
+                        {
+                            return;
+                        }
+
+                        Volatile.Write(ref state.Self._state, 3);
+                        if (!state.Self._hasContinuation)
+                        {
+                            state.Self._core.SetException(state.Ex);
+                            return;
+                        }
+
+                        invokeOutsideLock = true;
+                    }
+
+                    if (invokeOutsideLock)
+                    {
+                        state.Self._core.SetException(state.Ex);
+                    }
+                },
+                (Self: this, Ex: exception, Version: version),
+                preferLocal: false);
         }
 
         internal void DisarmIfNotCompleted()
@@ -80,6 +125,20 @@ namespace Microsoft.Data.SqlClient.Parser
             lock (_faultLock)
             {
                 Volatile.Write(ref _state, 0);
+                _hasContinuation = false;
+                _faultException = null;
+            }
+        }
+
+        internal bool TryDisarmOrGetFault(out Exception? fault)
+        {
+            lock (_faultLock)
+            {
+                fault = _faultException;
+                Volatile.Write(ref _state, 0);
+                _hasContinuation = false;
+                _faultException = null;
+                return fault is null;
             }
         }
 
@@ -91,13 +150,39 @@ namespace Microsoft.Data.SqlClient.Parser
             }
             finally
             {
-                Volatile.Write(ref _state, 0);
+                lock (_faultLock)
+                {
+                    if (_activeVersion == token)
+                    {
+                        Volatile.Write(ref _state, 0);
+                        _hasContinuation = false;
+                        _faultException = null;
+                    }
+                }
             }
         }
 
         public ValueTaskSourceStatus GetStatus(short token) => _core.GetStatus(token);
 
         public void OnCompleted(Action<object?> continuation, object? state, short token, ValueTaskSourceOnCompletedFlags flags)
-            => _core.OnCompleted(continuation, state, token, flags);
+        {
+            bool invokeOutsideLock = false;
+            lock (_faultLock)
+            {
+                if (_activeVersion == token && (_state == 1 || _state == 2))
+                {
+                    _hasContinuation = true;
+                    _core.OnCompleted(continuation, state, token, flags);
+                    return;
+                }
+
+                invokeOutsideLock = true;
+            }
+
+            if (invokeOutsideLock)
+            {
+                _core.OnCompleted(continuation, state, token, flags);
+            }
+        }
     }
 }

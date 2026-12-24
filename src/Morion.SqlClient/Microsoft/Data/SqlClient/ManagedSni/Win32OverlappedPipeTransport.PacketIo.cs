@@ -29,7 +29,6 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
     private SniPacket? _packetReadPending;
     private SniAsyncCallback? _packetReadCallback;
     private PacketWriteSlot? _packetWriteSlot;
-    private Queue<QueuedPacketWrite>? _packetWriteQueue;
 
     internal uint ReceivePacketAsync(SniPacket packet, int maxRead, SniAsyncCallback callback)
     {
@@ -119,7 +118,9 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
         }
 
         uint syncStatus = TdsEnums.SNI_SUCCESS_IO_PENDING;
-        bool needRefRelease = false;
+        int refsToRelease = 0;
+        List<CompletedWriteItem>? syncDone = null;
+        PipeAsyncOp? streamOpToStart = null;
 
         lock (_writeLock)
         {
@@ -129,35 +130,36 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
                 return TdsEnums.SNI_ERROR;
             }
 
-            PacketWriteSlot slot = _packetWriteSlot ??= new PacketWriteSlot(this);
-            // Single FIFO slot keeps SMUX frames strictly ordered on the byte-stream pipe.
-            if (slot.InUse || _packetWriteQueue is { Count: > 0 })
+            // Single unified FIFO gate prevents interleaving across direct, packet, sync, and stream writes.
+            if (IsAnyWriteActiveLocked() || _writeQueue is { Count: > 0 })
             {
-                (_packetWriteQueue ??= new Queue<QueuedPacketWrite>(4)).Enqueue(new QueuedPacketWrite(packet, callback));
+                (_writeQueue ??= new Queue<PendingWrite>(4)).Enqueue(PendingWrite.ForPacket(packet, callback));
                 return TdsEnums.SNI_SUCCESS_IO_PENDING;
             }
 
-            slot.InUse = true;
+            PacketWriteSlot slot = _packetWriteSlot ??= new PacketWriteSlot(this);
             if (!TryAddRef())
             {
-                slot.InUse = false;
                 SetDisposedLastError();
                 return TdsEnums.SNI_ERROR;
             }
 
+            slot.InUse = true;
             if (SubmitPacketWriteLocked(slot, packet, start, start + length, callback, out syncStatus))
             {
                 slot.InUse = false;
                 slot.Packet = null;
                 slot.Callback = null;
-                needRefRelease = true;
+                refsToRelease++;
+                DrainWriteQueueLocked(ref refsToRelease, ref syncDone, out streamOpToStart);
+                if (!IsAnyWriteActiveLocked())
+                {
+                    _writeIdleEvent?.Set();
+                }
             }
         }
 
-        if (needRefRelease)
-        {
-            ReleaseRef();
-        }
+        FinishDrainedWrites(refsToRelease, syncDone, streamOpToStart);
         return syncStatus;
     }
 
@@ -224,7 +226,8 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
         SniAsyncCallback callback = slot.Callback!;
         uint status;
         int refsToRelease = 0;
-        List<(SniAsyncCallback Callback, SniPacket Packet, uint Status)>? syncDone = null;
+        List<CompletedWriteItem>? syncDone = null;
+        PipeAsyncOp? streamOpToStart = null;
 
         lock (_writeLock)
         {
@@ -254,31 +257,10 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
             slot.Callback = null;
             refsToRelease++;
 
-            while (_packetWriteQueue is { Count: > 0 } && !slot.InUse)
+            DrainWriteQueueLocked(ref refsToRelease, ref syncDone, out streamOpToStart);
+            if (!IsAnyWriteActiveLocked())
             {
-                QueuedPacketWrite next = _packetWriteQueue.Dequeue();
-                int nextStart = next.Packet.RawHeaderLength;
-                int nextEnd = nextStart + next.Packet.Length;
-                if (next.Packet.Length <= 0)
-                {
-                    (syncDone ??= new List<(SniAsyncCallback, SniPacket, uint)>(2)).Add((next.Callback, next.Packet, IsOpen ? TdsEnums.SNI_SUCCESS : TdsEnums.SNI_ERROR));
-                    continue;
-                }
-                if (!TryAddRef())
-                {
-                    SetDisposedLastError();
-                    (syncDone ??= new List<(SniAsyncCallback, SniPacket, uint)>(2)).Add((next.Callback, next.Packet, TdsEnums.SNI_ERROR));
-                    continue;
-                }
-                slot.InUse = true;
-                if (SubmitPacketWriteLocked(slot, next.Packet, nextStart, nextEnd, next.Callback, out uint nextStatus))
-                {
-                    slot.InUse = false;
-                    slot.Packet = null;
-                    slot.Callback = null;
-                    refsToRelease++;
-                    (syncDone ??= new List<(SniAsyncCallback, SniPacket, uint)>(2)).Add((next.Callback, next.Packet, nextStatus));
-                }
+                _writeIdleEvent?.Set();
             }
         }
 
@@ -287,14 +269,13 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
             ReleaseRef();
         }
 
-        callback(packet, status);
-        if (syncDone is not null)
+        try
         {
-            for (int i = 0; i < syncDone.Count; i++)
-            {
-                var item = syncDone[i];
-                item.Callback(item.Packet, item.Status);
-            }
+            callback(packet, status);
+        }
+        finally
+        {
+            FinishDrainedWrites(refsToRelease: 0, syncDone, streamOpToStart);
         }
     }
 
@@ -303,12 +284,6 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
         Interlocked.Exchange(ref _packetReadPreAlloc, null)?.Dispose();
         _packetWriteSlot?.Dispose();
         _packetWriteSlot = null;
-    }
-
-    private readonly struct QueuedPacketWrite(SniPacket packet, SniAsyncCallback callback)
-    {
-        public readonly SniPacket Packet = packet;
-        public readonly SniAsyncCallback Callback = callback;
     }
 
     [SupportedOSPlatform("windows")]

@@ -106,6 +106,7 @@ namespace Microsoft.Data.SqlClient
         private Task _currentTask;
         private Snapshot _snapshot;
         private volatile bool _cancelAsyncOnCloseRequested;
+        private bool _fastReadPendingRowBuffer;
         private static readonly Task<bool> s_canceledBoolTask = Task.FromCanceled<bool>(new CancellationToken(canceled: true));
 
         internal bool _isInternalPooled;
@@ -158,6 +159,7 @@ namespace Microsoft.Data.SqlClient
             _currentTask = null;
             _snapshot = null;
             _cancelAsyncOnCloseRequested = false;
+            _fastReadPendingRowBuffer = false;
             _currentStream = null;
             _currentTextReader = null;
             SensitivityClassification = null;
@@ -840,6 +842,126 @@ namespace Microsoft.Data.SqlClient
             }
         }
 
+        /// <summary>Asynchronously drains any unread TDS data and closes the reader.</summary>
+        public override ValueTask DisposeAsync()
+        {
+            TdsParserStateObject stateObj = _stateObj;
+            TdsParser parser = _parser;
+            Task currentTask = _currentTask;
+            if (_isClosed
+                || stateObj == null
+                || parser == null
+                || parser.State != TdsParserState.OpenLoggedIn
+                || (!stateObj.HasPendingData && (currentTask == null || currentTask.IsCompleted)))
+            {
+                Dispose();
+                return ValueTask.CompletedTask;
+            }
+
+            return DisposeAsyncSlowAsync();
+        }
+
+        private async ValueTask DisposeAsyncSlowAsync()
+        {
+            try
+            {
+                await DrainBeforeCloseAsync(swallowSqlExceptions: true).ConfigureAwait(false);
+            }
+            finally
+            {
+                Dispose();
+            }
+        }
+
+        /// <summary>Asynchronously drains any unread TDS data and closes the reader.</summary>
+        public override Task CloseAsync()
+        {
+            TdsParserStateObject stateObj = _stateObj;
+            TdsParser parser = _parser;
+            Task currentTask = _currentTask;
+            if (_isClosed
+                || stateObj == null
+                || parser == null
+                || parser.State != TdsParserState.OpenLoggedIn
+                || (!stateObj.HasPendingData && (currentTask == null || currentTask.IsCompleted)))
+            {
+                try
+                {
+                    Close();
+                    return Task.CompletedTask;
+                }
+                catch (Exception ex) when (ADP.IsCatchableExceptionType(ex))
+                {
+                    return Task.FromException(ex);
+                }
+            }
+
+            return CloseAsyncSlowAsync();
+        }
+
+        private async Task CloseAsyncSlowAsync()
+        {
+            try
+            {
+                await DrainBeforeCloseAsync(swallowSqlExceptions: false).ConfigureAwait(false);
+            }
+            finally
+            {
+                Close();
+            }
+        }
+
+        private async ValueTask DrainBeforeCloseAsync(bool swallowSqlExceptions)
+        {
+            Task currentTask = _currentTask;
+            if (currentTask != null && !currentTask.IsCompleted)
+            {
+                _cancelAsyncOnCloseRequested = true;
+                try
+                {
+                    await currentTask.ConfigureAwait(false);
+                }
+                catch
+                {
+                }
+                TdsParserStateObject stateObj = _stateObj;
+                TaskCompletionSource<object> networkPacketTaskSource = stateObj?._networkPacketTaskSource;
+                if (networkPacketTaskSource != null && !networkPacketTaskSource.Task.IsCompleted)
+                {
+                    try
+                    {
+                        await networkPacketTaskSource.Task.ConfigureAwait(false);
+                    }
+                    catch
+                    {
+                    }
+                }
+                return;
+            }
+
+            CloseActiveSequentialStreamAndTextReader();
+
+            try
+            {
+                while (!_isClosed
+                    && !_cancelAsyncOnCloseRequested
+                    && _parser != null
+                    && _parser.State == TdsParserState.OpenLoggedIn
+                    && _stateObj != null
+                    && _stateObj.HasPendingData)
+                {
+                    if (!await NextResultAsync().ConfigureAwait(false))
+                    {
+                        break;
+                    }
+                }
+            }
+            catch (SqlException ex) when (swallowSqlExceptions)
+            {
+                SqlClientEventSource.Log.TryTraceEvent("SqlDataReader.DisposeAsync | ERR | Error Message: {0}, Stack Trace: {1}", ex.Message, ex.StackTrace);
+            }
+        }
+
         /// <include file='../../../../../../doc/snippets/Microsoft.Data.SqlClient/SqlDataReader.xml' path='docs/members[@name="SqlDataReader"]/Close/*' />
         public override void Close()
         {
@@ -1003,6 +1125,7 @@ namespace Microsoft.Data.SqlClient
                 {
                     bool wasClosed = _isClosed;
                     _isClosed = true;
+                    _fastReadPendingRowBuffer = false;
                     ReturnBufferArray(canPool: !cleanDataFailed && (parser == null || parser.State != TdsParserState.Broken));
                     ReturnColumnScratch();
                     _parser = null;
@@ -1092,6 +1215,7 @@ namespace Microsoft.Data.SqlClient
 
                 var stateObj = _stateObj;
                 _isClosed = true;
+                _fastReadPendingRowBuffer = false;
                 // Request that the current task is stopped
                 _cancelAsyncOnCloseRequested = true;
                 if (stateObj != null)
@@ -1102,6 +1226,7 @@ namespace Microsoft.Data.SqlClient
                         // If the connection is closed or broken, this will never complete
                         networkPacketTaskSource.TrySetException(ADP.ClosedConnectionError());
                     }
+                    stateObj.FailPendingReadCompletion(ADP.ClosedConnectionError());
                     if (_snapshot != null)
                     {
                         // CleanWire will do cleanup - so we don't really care about the snapshot
@@ -3151,6 +3276,7 @@ namespace Microsoft.Data.SqlClient
                     {
                         throw ADP.DataReaderClosed(nameof(NextResult));
                     }
+                    _fastReadPendingRowBuffer = false;
                     _fieldNameLookup = null;
 
                     bool success = false; // WebData 100390
@@ -3186,6 +3312,16 @@ namespace Microsoft.Data.SqlClient
                                 // don't reset set the timeout value
                                 more = false;
                                 return result;
+                            }
+
+                            if (moreRows && _snapshot != null && _stateObj != null && !_stateObj._syncOverAsync && _stateObj.CanAdvanceSnapshot())
+                            {
+                                if (Connection?.InnerConnection is SqlConnectionInternal sqlInternalConnection)
+                                {
+                                    sqlInternalConnection.CachedContexts.TrySetDataReaderSnapshot(_snapshot);
+                                }
+                                _snapshot = null;
+                                PrepareAsyncInvocation(useSnapshot: true);
                             }
                         }
                     }
@@ -3298,6 +3434,7 @@ namespace Microsoft.Data.SqlClient
                 throw SQL.PendingBeginXXXExists();
             }
 
+            _fastReadPendingRowBuffer = false;
             bool more;
 
             Debug.Assert(_stateObj == null || _stateObj._syncOverAsync, "Should not attempt pends in a synchronous call");
@@ -4289,7 +4426,7 @@ namespace Microsoft.Data.SqlClient
                 }
 
                 TdsParserStateObject stateObj = _stateObj;
-                if (stateObj == null || stateObj._syncOverAsync)
+                if (_parser == null || stateObj == null)
                 {
                     Task syncOriginal = Interlocked.CompareExchange(ref _currentTask, s_syncNextResultPending, null);
                     if (syncOriginal != null)
@@ -4674,66 +4811,75 @@ namespace Microsoft.Data.SqlClient
                 bool rowTokenRead = false;
                 bool more = false;
 
-                // Shortcut, do we have enough data to immediately do the ReadAsync?
-                try
+                if (_fastReadPendingRowBuffer)
                 {
-                    // First, check if we can finish reading the current row
-                    // NOTE: If we are in SingleRow mode and we've read that single row (i.e. _haltRead == true), then skip the shortcut
-                    if ((!_haltRead) && ((!_sharedState._dataReady) || (WillHaveEnoughData(_metaData.Length - 1))))
-                    {
-#if DEBUG
-                        try
-                        {
-                            _stateObj._shouldHaveEnoughData = true;
-#endif
-                            if (_sharedState._dataReady)
-                            {
-                                // Clean off current row
-                                CleanPartialReadReliable();
-                            }
-
-                            // If there a ROW token ready (as well as any metadata for the row)
-                            if (_stateObj.IsRowTokenReady())
-                            {
-                                // Read the ROW token
-                                TdsOperationStatus result = TryReadInternal(true, out more);
-                                Debug.Assert(result == TdsOperationStatus.Done, "Should not have run out of data");
-
-                                rowTokenRead = true;
-                                if (more)
-                                {
-                                    // Sequential mode, nothing left to do
-                                    if (IsCommandBehavior(CommandBehavior.SequentialAccess))
-                                    {
-                                        return ADP.TrueTask;
-                                    }
-                                    // For non-sequential, check if we can read the row data now
-                                    else if (WillHaveEnoughData(_metaData.Length - 1))
-                                    {
-                                        // Read row data
-                                        result = TryReadColumn(_metaData.Length - 1, setTimeout: true);
-                                        Debug.Assert(result == TdsOperationStatus.Done, "Should not have run out of data");
-                                        return ADP.TrueTask;
-                                    }
-                                }
-                                else
-                                {
-                                    // No data left, return
-                                    return ADP.FalseTask;
-                                }
-                            }
-#if DEBUG
-                        }
-                        finally
-                        {
-                            _stateObj._shouldHaveEnoughData = false;
-                        }
-#endif
-                    }
+                    _fastReadPendingRowBuffer = false;
+                    rowTokenRead = true;
+                    more = true;
                 }
-                catch (Exception ex) when (ADP.IsCatchableExceptionType(ex))
+                else
                 {
-                    return Task.FromException<bool>(ex);
+                    // Shortcut, do we have enough data to immediately do the ReadAsync?
+                    try
+                    {
+                        // First, check if we can finish reading the current row
+                        // NOTE: If we are in SingleRow mode and we've read that single row (i.e. _haltRead == true), then skip the shortcut
+                        if ((!_haltRead) && ((!_sharedState._dataReady) || (WillHaveEnoughData(_metaData.Length - 1))))
+                        {
+#if DEBUG
+                            try
+                            {
+                                _stateObj._shouldHaveEnoughData = true;
+#endif
+                                if (_sharedState._dataReady)
+                                {
+                                    // Clean off current row
+                                    CleanPartialReadReliable();
+                                }
+
+                                // If there a ROW token ready (as well as any metadata for the row)
+                                if (_stateObj.IsRowTokenReady())
+                                {
+                                    // Read the ROW token
+                                    TdsOperationStatus result = TryReadInternal(true, out more);
+                                    Debug.Assert(result == TdsOperationStatus.Done, "Should not have run out of data");
+
+                                    rowTokenRead = true;
+                                    if (more)
+                                    {
+                                        // Sequential mode, nothing left to do
+                                        if (IsCommandBehavior(CommandBehavior.SequentialAccess))
+                                        {
+                                            return ADP.TrueTask;
+                                        }
+                                        // For non-sequential, check if we can read the row data now
+                                        else if (WillHaveEnoughData(_metaData.Length - 1))
+                                        {
+                                            // Read row data
+                                            result = TryReadColumn(_metaData.Length - 1, setTimeout: true);
+                                            Debug.Assert(result == TdsOperationStatus.Done, "Should not have run out of data");
+                                            return ADP.TrueTask;
+                                        }
+                                    }
+                                    else
+                                    {
+                                        // No data left, return
+                                        return ADP.FalseTask;
+                                    }
+                                }
+#if DEBUG
+                            }
+                            finally
+                            {
+                                _stateObj._shouldHaveEnoughData = false;
+                            }
+#endif
+                        }
+                    }
+                    catch (Exception ex) when (ADP.IsCatchableExceptionType(ex))
+                    {
+                        return Task.FromException<bool>(ex);
+                    }
                 }
 
                 Task original = Interlocked.CompareExchange(ref _currentTask, s_syncNextResultPending, null);
@@ -5403,6 +5549,13 @@ namespace Microsoft.Data.SqlClient
                         context._inlineError = error;
                         context._inlineCanceled = canceled;
                         return;
+                    }
+
+                    if (done && ReferenceEquals(lockObj._directReadCompletion, context))
+                    {
+                        lockObj._directReadCompletion = null;
+                        lockObj._directReadCompletedSync = false;
+                        lockObj.ClearReadCompletion();
                     }
                 }
             }

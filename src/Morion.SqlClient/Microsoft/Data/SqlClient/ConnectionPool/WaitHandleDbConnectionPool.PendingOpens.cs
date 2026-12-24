@@ -58,18 +58,41 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
             }
         }
 
+        private bool TryExitExcessPendingWorker()
+        {
+            while (true)
+            {
+                int current = Volatile.Read(ref _pendingOpenWorkers);
+                if (current <= 1)
+                {
+                    return false;
+                }
+
+                if (Interlocked.CompareExchange(ref _pendingOpenWorkers, current - 1, current) == current)
+                {
+                    return true;
+                }
+            }
+        }
+
         private void WaitForPendingOpen()
         {
             Debug.Assert(!Thread.CurrentThread.IsThreadPoolThread, "This thread may block for a long time.  Threadpool threads should not be used.");
 
+            bool workerCountDecremented = false;
             try
             {
                 while (true)
                 {
                     if (!_pendingOpens.TryPeek(out PendingGetConnection head))
                     {
-                        if (!IsRunning || Volatile.Read(ref _pendingOpenWorkers) > 1)
+                        if (!IsRunning)
                         {
+                            break;
+                        }
+                        if (TryExitExcessPendingWorker())
+                        {
+                            workerCountDecremented = true;
                             break;
                         }
 
@@ -98,8 +121,9 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
 
                     if (MaxPoolSize != 0 && Count + Volatile.Read(ref _creatingCount) >= MaxPoolSize)
                     {
-                        if (Volatile.Read(ref _pendingOpenWorkers) > 1)
+                        if (TryExitExcessPendingWorker())
                         {
+                            workerCountDecremented = true;
                             break;
                         }
 
@@ -117,8 +141,11 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
             }
             finally
             {
-                Interlocked.Decrement(ref _pendingOpenWorkers);
-                if (!_pendingOpens.IsEmpty && IsRunning)
+                if (!workerCountDecremented)
+                {
+                    Interlocked.Decrement(ref _pendingOpenWorkers);
+                }
+                if (!_pendingOpens.IsEmpty)
                 {
                     try
                     {
@@ -194,6 +221,35 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                 return;
             }
 
+            long earliestDueTime = head.DueTime;
+            if (_pendingOpens.Count > 1)
+            {
+                foreach (PendingGetConnection item in _pendingOpens)
+                {
+                    if (item.Completion.Task.IsCompleted)
+                    {
+                        continue;
+                    }
+                    long due = item.DueTime;
+                    if (due != Timeout.Infinite)
+                    {
+                        if (ADP.TimerRemainingMilliseconds(due) <= 0)
+                        {
+                            if (item.TryClaim())
+                            {
+                                item.Completion.TrySetException(ADP.ExceptionWithStackTrace(ADP.PooledOpenTimeout()));
+                                item.ReleaseLease();
+                            }
+                            continue;
+                        }
+                        if (earliestDueTime == Timeout.Infinite || due < earliestDueTime)
+                        {
+                            earliestDueTime = due;
+                        }
+                    }
+                }
+            }
+
             if (ReclaimEmancipatedObjects())
             {
                 return;
@@ -203,7 +259,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
             bool kernelWaitRegistered = false;
             try
             {
-                Volatile.Write(ref _watchedDueTime, head.DueTime);
+                Volatile.Write(ref _watchedDueTime, earliestDueTime);
                 Interlocked.Increment(ref _kernelPoolWaiters);
                 kernelWaitRegistered = true;
 
@@ -224,9 +280,9 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                     return;
                 }
 
-                int remainingMs = head.DueTime == Timeout.Infinite
+                int remainingMs = earliestDueTime == Timeout.Infinite
                     ? Timeout.Infinite
-                    : (int)Math.Max(ADP.TimerRemainingMilliseconds(head.DueTime), 0);
+                    : (int)Math.Clamp(ADP.TimerRemainingMilliseconds(earliestDueTime), 0L, int.MaxValue);
                 if (remainingMs == 0)
                 {
                     return;
@@ -303,7 +359,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
             }
             else
             {
-                delay = (uint)Math.Max(ADP.TimerRemainingMilliseconds(next.DueTime), 0);
+                delay = (uint)Math.Clamp(ADP.TimerRemainingMilliseconds(next.DueTime), 0L, int.MaxValue);
             }
 
             DbConnectionInternal connection = null;

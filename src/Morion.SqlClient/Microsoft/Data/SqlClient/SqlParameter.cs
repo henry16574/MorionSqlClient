@@ -402,7 +402,9 @@ namespace Microsoft.Data.SqlClient
                 SqlDbType dbtype = GetMetaSqlDbTypeOnly();
                 if ((scale == 0) && (dbtype == SqlDbType.Decimal))
                 {
-                    scale = ValueScale(SqlValue);
+                    scale = (_value == null && _primitiveKind == ParameterPrimitiveKind.Decimal)
+                        ? _primitive.Decimal.Scale
+                        : ValueScale(SqlValue);
                 }
                 return scale;
             }
@@ -511,6 +513,10 @@ namespace Microsoft.Data.SqlClient
                     }
 
                     return (MetaType.GetSqlValueFromComVariant(_value));
+                }
+                else if (_primitiveKind != ParameterPrimitiveKind.None)
+                {
+                    return GetPrimitiveSqlValue();
                 }
                 else if (_sqlBufferReturnValue != null)
                 {
@@ -847,7 +853,7 @@ namespace Microsoft.Data.SqlClient
                 // NOTE: Udts can change their value any time
                 if (_internalMetaType.SqlDbType == SqlDbType.Udt)
                 {
-                    SetFlag(SqlParameterFlags.IsNull, (_value == null) || (_value == DBNull.Value) || (HasFlag(SqlParameterFlags.IsSqlParameterSqlType) && _valueAsINullable.IsNull));
+                    SetFlag(SqlParameterFlags.IsNull, (!HasUnboxedPrimitive && (_value == null)) || (_value == DBNull.Value) || (HasFlag(SqlParameterFlags.IsSqlParameterSqlType) && _valueAsINullable.IsNull));
                 }
                 return HasFlag(SqlParameterFlags.IsNull);
             }
@@ -871,7 +877,9 @@ namespace Microsoft.Data.SqlClient
                 SqlDbType dbtype = GetMetaSqlDbTypeOnly();
                 if ((0 == precision) && (SqlDbType.Decimal == dbtype))
                 {
-                    precision = ValuePrecision(SqlValue);
+                    precision = (_value == null && _primitiveKind == ParameterPrimitiveKind.Decimal)
+                        ? ((SqlDecimal)_primitive.Decimal).Precision
+                        : ValuePrecision(SqlValue);
                 }
                 return precision;
             }
@@ -985,6 +993,8 @@ namespace Microsoft.Data.SqlClient
         {
             // NOTE: _parent is not cloned
             destination._value = _value;
+            destination._primitive = _primitive;
+            destination._primitiveKind = _primitiveKind;
             destination._direction = _direction;
             destination._size = _size;
             destination._offset = _offset;
@@ -1805,7 +1815,9 @@ namespace Microsoft.Data.SqlClient
             MetaType metaType = _metaType;
             if (metaType == null)
             { // infer the type from the value
-                metaType = MetaType.GetDefaultMetaType();
+                metaType = _primitiveKind != ParameterPrimitiveKind.None
+                    ? GetMetaTypeFromPrimitiveKind()
+                    : MetaType.GetDefaultMetaType();
             }
             return metaType.SqlDbType;
         }
@@ -1841,6 +1853,10 @@ namespace Microsoft.Data.SqlClient
                     valueType = typeof(string);
                 }
                 return MetaType.GetMetaTypeFromType(valueType);
+            }
+            else if (_primitiveKind != ParameterPrimitiveKind.None)
+            {
+                return GetMetaTypeFromPrimitiveKind();
             }
             else if (_sqlBufferReturnValue != null)
             {  // value came back from the server
@@ -1917,7 +1933,7 @@ namespace Microsoft.Data.SqlClient
                 !ADP.IsDirection(this, ParameterDirection.ReturnValue) &&
                 (!metaType.IsFixed) &&
                 !ShouldSerializeSize() &&
-                (_value == null || Convert.IsDBNull(_value)) &&
+                (!HasUnboxedPrimitive && (_value == null || Convert.IsDBNull(_value))) &&
                 (SqlDbType != SqlDbType.Timestamp) &&
                 (SqlDbType != SqlDbType.Udt) &&
                 // BUG: (VSTFDevDiv - 479609): Output parameter with size 0 throws for XML, TEXT, NTEXT, IMAGE.

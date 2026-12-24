@@ -92,19 +92,43 @@ namespace Microsoft.Data.SqlClient
             }
             set
             {
-                ResetSpecifiedKeywords();
-                _cachedConnectionString = null;
+                string? previousConnectionString = _specifiedKeywordsMask != 0
+                    ? (_cachedConnectionString ?? BuildConnectionString())
+                    : null;
+                try
+                {
+                    ResetSpecifiedKeywords();
+                    _cachedConnectionString = null;
 #if NET
-                BaseConnectionString(this) = null;
+                    BaseConnectionString(this) = null;
 #endif
-                if (!string.IsNullOrEmpty(value))
-                {
-                    _sourceCs = value;
-                    ParseConnectionStringSpan(value.AsSpan());
+                    if (!string.IsNullOrEmpty(value))
+                    {
+                        _sourceCs = value;
+                        ParseConnectionStringSpan(value.AsSpan());
+                    }
+                    else
+                    {
+                        _sourceCs = null;
+                    }
                 }
-                else
+                catch
                 {
-                    _sourceCs = null;
+                    ResetSpecifiedKeywords();
+                    _cachedConnectionString = null;
+#if NET
+                    BaseConnectionString(this) = null;
+#endif
+                    if (!string.IsNullOrEmpty(previousConnectionString))
+                    {
+                        _sourceCs = previousConnectionString;
+                        ParseConnectionStringSpan(previousConnectionString.AsSpan());
+                        _cachedConnectionString = previousConnectionString;
+#if NET
+                        BaseConnectionString(this) = previousConnectionString;
+#endif
+                    }
+                    throw;
                 }
             }
         }
@@ -716,9 +740,31 @@ namespace Microsoft.Data.SqlClient
                 }
             }
 
-            public object Key => s_validKeywords[_index];
+            public object Key
+            {
+                get
+                {
+                    int i = _index;
+                    if ((uint)i >= (uint)s_validKeywords.Length)
+                    {
+                        throw new InvalidOperationException();
+                    }
+                    return s_validKeywords[i];
+                }
+            }
 
-            public object Value => _owner.GetAt((Keywords)_index);
+            public object Value
+            {
+                get
+                {
+                    int i = _index;
+                    if ((uint)i >= (uint)s_validKeywords.Length)
+                    {
+                        throw new InvalidOperationException();
+                    }
+                    return _owner.GetAt((Keywords)i);
+                }
+            }
 
             public object Current => Entry;
 

@@ -49,14 +49,18 @@ namespace Microsoft.Data.SqlClient
                 }
 
                 bool batchCompleted = false;
+                bool atRowBoundary = false;
+                bool doneWritten = false;
                 try
                 {
                     WriteMetaData(internalResults);
+                    atRowBoundary = true;
 
                     for (int rowsSoFar = 0; (totalRows <= 0 || rowsSoFar < totalRows) && _hasMoreRowToCopy; rowsSoFar++)
                     {
                         cts.ThrowIfCancellationRequested();
 
+                        atRowBoundary = false;
                         _stateObj.WriteByte(TdsEnums.SQLROW);
 
                         if (typedSource != null)
@@ -96,6 +100,8 @@ namespace Microsoft.Data.SqlClient
                             }
                         }
 
+                        atRowBoundary = true;
+
                         if (_stateObj.AsyncWriteCount >= 4)
                         {
                             ValueTask<bool> bp = _stateObj.WaitForWriteWindowValueTask(4, 2);
@@ -113,7 +119,17 @@ namespace Microsoft.Data.SqlClient
 
                         if (typedSource != null)
                         {
-                            _hasMoreRowToCopy = typedSource.ReadRow();
+                            bool semaphoreLock = internalConnection._parserLock.CanBeReleasedFromAnyThread;
+                            internalConnection._parserLock.Release();
+                            _hasMoreRowToCopy = false;
+                            try
+                            {
+                                _hasMoreRowToCopy = typedSource.ReadRow();
+                            }
+                            finally
+                            {
+                                internalConnection._parserLock.Wait(canReleaseFromAnyThread: semaphoreLock);
+                            }
                         }
                         else if (_dbDataReaderRowSource != null)
                         {
@@ -129,6 +145,8 @@ namespace Microsoft.Data.SqlClient
                         }
                     }
 
+                    atRowBoundary = false;
+                    doneWritten = true;
                     ValueTask<bool> doneVt = _parser.WriteBulkCopyDoneValueTaskAsync(_stateObj);
                     if (!doneVt.IsCompletedSuccessfully)
                     {
@@ -145,7 +163,7 @@ namespace Microsoft.Data.SqlClient
                 }
                 catch (OperationCanceledException) when (!batchCompleted)
                 {
-                    CopyBatchesAsyncContinuedOnError(cleanupParser: true);
+                    CopyBatchesAsyncContinuedOnError(cleanupParser: atRowBoundary && !doneWritten);
                     throw;
                 }
                 catch when (!batchCompleted)

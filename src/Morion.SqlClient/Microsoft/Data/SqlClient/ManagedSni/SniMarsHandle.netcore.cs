@@ -78,10 +78,36 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 {
                     try { _packetEvent?.Set(); } catch (ObjectDisposedException) { }
                 }
+
+                List<SniPacket> failedSendPackets = null;
                 lock (_sessionLock)
                 {
                     try { _ackEvent?.Set(); } catch (ObjectDisposedException) { }
+                    DrainSendQueueLocked(ref failedSendPackets);
                 }
+
+                FailQueuedSendPackets(failedSendPackets);
+            }
+        }
+
+        private void DrainSendQueueLocked(ref List<SniPacket> failedSendPackets)
+        {
+            Debug.Assert(_sessionLock.IsHeldByCurrentThread);
+            while (_sendPacketQueue.Count > 0)
+            {
+                (failedSendPackets ??= new List<SniPacket>(_sendPacketQueue.Count)).Add(_sendPacketQueue.Dequeue());
+            }
+        }
+
+        private void FailQueuedSendPackets(List<SniPacket> failedSendPackets)
+        {
+            if (failedSendPackets is null)
+            {
+                return;
+            }
+            for (int i = 0; i < failedSendPackets.Count; i++)
+            {
+                HandleSendComplete(failedSendPackets[i], TdsEnums.SNI_ERROR);
             }
         }
 
@@ -151,26 +177,30 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             using (SqlClientSNIEventScope.Create(nameof(SniMarsHandle)))
             {
                 SniPacket packet = RentPacket(headerSize: SniSmuxHeader.HEADER_LENGTH, dataSize: 0);
+                bool returnPacket = false;
                 lock (_sessionLock)
                 {
                     SetupSMUXHeader(0, flags);
                     _currentHeader.Write(packet.GetHeaderBuffer(SniSmuxHeader.HEADER_LENGTH));
                     packet.SetHeaderActive();
-                }
 
-                if (ProtocolVersion == SslProtocols.None)
-                {
-                    packet.SetAsyncIOCompletionCallback(_returnControlPacketCallback);
-                    uint status = _connection.SendAsync(packet);
-                    if (status != TdsEnums.SNI_SUCCESS_IO_PENDING)
+                    if (ProtocolVersion == SslProtocols.None)
                     {
-                        ReturnPacket(packet);
+                        packet.SetAsyncIOCompletionCallback(_returnControlPacketCallback);
+                        uint status = _connection.SendAsync(packet);
+                        returnPacket = status != TdsEnums.SNI_SUCCESS_IO_PENDING;
                     }
-                    return;
+                    else
+                    {
+                        _connection.Send(packet);
+                        returnPacket = true;
+                    }
                 }
 
-                _connection.Send(packet);
-                ReturnPacket(packet);
+                if (returnPacket)
+                {
+                    ReturnPacket(packet);
+                }
             }
         }
 
@@ -211,11 +241,21 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                         {
                             return SniCommon.ReportSNIError(SniProviders.SMUX_PROV, 0, SniCommon.ConnNotUsableError, Strings.SNI_ERROR_19);
                         }
-                        if (_sequenceNumber < _sendHighwater)
+                        SniError connError = Volatile.Read(ref _connectionError);
+                        if (connError != null)
                         {
-                            break;
+                            return SniCommon.ReportSNIError(connError);
+                        }
+                        if (_sendPacketQueue.Count == 0 && _sequenceNumber < _sendHighwater)
+                        {
+                            SniPacket muxedPacket = SetPacketSMUXHeader(packet);
+                            return _connection.Send(muxedPacket);
                         }
                         ackEv = _ackEvent ??= new ManualResetEventSlim(false);
+                        try { ackEv.Reset(); } catch (ObjectDisposedException)
+                        {
+                            return SniCommon.ReportSNIError(SniProviders.SMUX_PROV, 0, SniCommon.ConnNotUsableError, Strings.SNI_ERROR_19);
+                        }
                     }
 
                     SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsHandle), EventType.INFO, "MARS Session Id {0}, _sequenceNumber {1}, _sendHighwater {2}, Waiting for Acknowledgment event.", args0: ConnectionId, args1: _sequenceNumber, args2: _sendHighwater);
@@ -227,23 +267,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     {
                         return SniCommon.ReportSNIError(SniProviders.SMUX_PROV, 0, SniCommon.ConnNotUsableError, Strings.SNI_ERROR_19);
                     }
-
-                    lock (_sessionLock)
-                    {
-                        if (Volatile.Read(ref _disposed) != 0)
-                        {
-                            return SniCommon.ReportSNIError(SniProviders.SMUX_PROV, 0, SniCommon.ConnNotUsableError, Strings.SNI_ERROR_19);
-                        }
-                        try { _ackEvent?.Reset(); } catch (ObjectDisposedException) { }
-                    }
                 }
-
-                SniPacket muxedPacket;
-                lock (_sessionLock)
-                {
-                    muxedPacket = SetPacketSMUXHeader(packet);
-                }
-                return _connection.Send(muxedPacket);
             }
         }
 
@@ -332,6 +356,16 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 
                 lock (_sessionLock)
                 {
+                    if (Volatile.Read(ref _disposed) != 0)
+                    {
+                        return SniCommon.ReportSNIError(SniProviders.SMUX_PROV, 0, SniCommon.ConnNotUsableError, Strings.SNI_ERROR_19);
+                    }
+                    SniError connError = Volatile.Read(ref _connectionError);
+                    if (connError != null)
+                    {
+                        return SniCommon.ReportSNIError(connError);
+                    }
+
                     if (_sendPacketQueue.Count == 0 && _sequenceNumber < _sendHighwater)
                     {
                         SniPacket muxedPacket = SetPacketSMUXHeader(packet);
@@ -397,9 +431,10 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             using (SqlClientSNIEventScope.Create(nameof(SniMarsHandle)))
             {
                 bool notifyAsyncReceive;
+                SniError error = SniLoadHandle.LastError ?? new SniError(SniProviders.SMUX_PROV, 0, SniCommon.ConnNotUsableError, Strings.SNI_ERROR_19);
                 lock (_receiveQueueLock)
                 {
-                    _connectionError = SniLoadHandle.LastError;
+                    Volatile.Write(ref _connectionError, error);
                     if (Volatile.Read(ref _disposed) == 0)
                     {
                         try { _packetEvent?.Set(); } catch (ObjectDisposedException) { }
@@ -410,6 +445,15 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                         _asyncReceives--;
                     }
                 }
+
+                List<SniPacket> failedSendPackets = null;
+                lock (_sessionLock)
+                {
+                    try { _ackEvent?.Set(); } catch (ObjectDisposedException) { }
+                    DrainSendQueueLocked(ref failedSendPackets);
+                }
+
+                FailQueuedSendPackets(failedSendPackets);
 
                 if (notifyAsyncReceive)
                 {
@@ -506,9 +550,10 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 return;
             }
             SniPacket ackPacket = null;
+            bool returnPacket = false;
             lock (_sessionLock)
             {
-                if (_receiveHighwater - _receiveHighwaterLastAck <= ACK_THRESHOLD)
+                if (Volatile.Read(ref _disposed) != 0 || _receiveHighwater - _receiveHighwaterLastAck <= ACK_THRESHOLD)
                 {
                     return;
                 }
@@ -517,9 +562,10 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 _currentHeader.Write(ackPacket.GetHeaderBuffer(SniSmuxHeader.HEADER_LENGTH));
                 ackPacket.SetHeaderActive();
                 ackPacket.SetAsyncIOCompletionCallback(_returnControlPacketCallback);
+                uint status = _connection.SendAsync(ackPacket);
+                returnPacket = status != TdsEnums.SNI_SUCCESS_IO_PENDING;
             }
-            uint status = _connection.SendAsync(ackPacket);
-            if (status != TdsEnums.SNI_SUCCESS_IO_PENDING)
+            if (returnPacket)
             {
                 ReturnPacket(ackPacket);
             }

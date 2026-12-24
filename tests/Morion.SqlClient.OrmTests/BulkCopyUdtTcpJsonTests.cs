@@ -157,10 +157,10 @@ public sealed class BulkCopyUdtTcpJsonTests
     }
 
     /// <summary>
-    /// 測試 decimal 數值超過目的欄位 precision 時，須擲出例外而非寫入毀損資料。
+    /// 測試 decimal 數值超過目的欄位 precision 時，須包裝為附欄位與列號上下文之 InvalidOperationException（內層保留 ArgumentException），與標準 SqlBulkCopy 行為一致。
     /// </summary>
     [TestMethod]
-    public async Task Given_TypedDecimalOverflow_When_BulkCopyingIntoNarrowPrecision_Then_ThrowsArgumentException()
+    public async Task Given_TypedDecimalOverflow_When_BulkCopyingIntoNarrowPrecision_Then_ThrowsWrappedInvalidOperationException()
     {
         // Arrange
         await using var conn = new SqlConnection(OrmTestFixture.ExpressConnectionString);
@@ -186,7 +186,9 @@ public sealed class BulkCopyUdtTcpJsonTests
         Func<Task> act = async () => await bulk.WriteToServerAsync(rows);
 
         // Assert
-        await Assert.ThrowsExceptionAsync<ArgumentException>(act);
+        InvalidOperationException ex = await Assert.ThrowsExceptionAsync<InvalidOperationException>(act);
+        Assert.IsInstanceOfType<ArgumentException>(ex.InnerException);
+        StringAssert.Contains(ex.Message, "ExactAmt");
     }
 
     #endregion

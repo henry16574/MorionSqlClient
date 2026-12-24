@@ -74,6 +74,11 @@ namespace Microsoft.Data.SqlClient
                 }
 
                 string s = buf.String;
+                if (dataOffset > int.MaxValue)
+                {
+                    throw ADP.InvalidSourceBufferIndex(s.Length, dataOffset, nameof(dataOffset));
+                }
+
                 if (dataOffset >= s.Length || buffer.IsEmpty)
                 {
                     return 0;

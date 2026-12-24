@@ -6,7 +6,10 @@
 
 using System;
 using System.Data;
+using System.Data.SqlTypes;
+using System.Globalization;
 using System.Threading.Tasks;
+using Microsoft.Data.Common;
 using Microsoft.Data.SqlClient.Parser;
 using Microsoft.Data.SqlClient.Parser.Tokens;
 using Morion.SqlClient;
@@ -43,7 +46,9 @@ namespace Microsoft.Data.SqlClient
             SqlDbType destType = metadata.DbType;
             SqlDbType srcType = typed.GetColumnSqlDbType(srcOrd);
 
-            if (srcType != destType)
+            if (srcType != destType &&
+                !((srcType == SqlDbType.DateTime2 && destType == SqlDbType.DateTime) ||
+                  (srcType == SqlDbType.DateTime && destType == SqlDbType.DateTime2)))
             {
                 return false;
             }
@@ -83,12 +88,48 @@ namespace Microsoft.Data.SqlClient
                     return true;
 
                 case SqlDbType.Decimal:
-                    _parser.WriteBulkCopyDecimalFast(typed.GetDecimalDirect(srcOrd), metadata, _stateObj);
+                {
+                    decimal decVal = typed.GetDecimalDirect(srcOrd);
+                    try
+                    {
+                        _parser.WriteBulkCopyDecimalFast(decVal, metadata, _stateObj);
+                    }
+                    catch (Exception ex) when (ex is ArgumentException or OverflowException or SqlTypeException)
+                    {
+                        throw SQL.BulkLoadCannotConvertValue(
+                            typeof(decimal),
+                            metadata.MetaType,
+                            metadata.Ordinal,
+                            RowNumber,
+                            false,
+                            metadata.column,
+                            decVal.ToString(CultureInfo.InvariantCulture),
+                            ex);
+                    }
                     return true;
+                }
 
                 case SqlDbType.DateTime:
-                    _parser.WriteBulkCopyDateTimeFast(typed.GetDateTimeDirect(srcOrd), metadata, _stateObj);
+                {
+                    DateTime dtVal = typed.GetDateTimeDirect(srcOrd);
+                    try
+                    {
+                        _parser.WriteBulkCopyDateTimeFast(dtVal, metadata, _stateObj);
+                    }
+                    catch (Exception ex) when (ex is SqlTypeException or OverflowException or ArgumentException)
+                    {
+                        throw SQL.BulkLoadCannotConvertValue(
+                            typeof(DateTime),
+                            metadata.MetaType,
+                            metadata.Ordinal,
+                            RowNumber,
+                            false,
+                            metadata.column,
+                            dtVal.ToString(CultureInfo.InvariantCulture),
+                            ex);
+                    }
                     return true;
+                }
 
                 case SqlDbType.DateTime2:
                     _parser.WriteBulkCopyDateTime2Fast(typed.GetDateTimeDirect(srcOrd), metadata, _stateObj);
@@ -99,13 +140,37 @@ namespace Microsoft.Data.SqlClient
                     return true;
 
                 case SqlDbType.Time:
-                    _parser.WriteBulkCopyTimeFast(typed.GetTimeSpanDirect(srcOrd), metadata, _stateObj);
+                {
+                    TimeSpan tsVal = typed.GetTimeSpanDirect(srcOrd);
+                    if (tsVal < TimeSpan.Zero || tsVal >= TimeSpan.FromDays(1))
+                    {
+                        throw SQL.BulkLoadCannotConvertValue(
+                            typeof(TimeSpan),
+                            metadata.MetaType,
+                            metadata.Ordinal,
+                            RowNumber,
+                            false,
+                            metadata.column,
+                            tsVal.ToString(),
+                            ADP.InvalidMetaDataValue());
+                    }
+                    _parser.WriteBulkCopyTimeFast(tsVal, metadata, _stateObj);
                     return true;
+                }
 
                 case SqlDbType.NVarChar:
                 case SqlDbType.NChar:
                 {
-                    string s = typed.GetStringDirect(srcOrd);
+                    string? s = typed.GetStringDirect(srcOrd);
+                    if (s is null)
+                    {
+                        if (!metadata.IsNullable)
+                        {
+                            throw SQL.BulkLoadBulkLoadNotAllowDBNull(metadata.column);
+                        }
+                        _parser.WriteBulkCopyNullFast(metadata, _stateObj);
+                        return true;
+                    }
                     if (!metadata.MetaType.IsLong && s.Length * 2 > metadata.length)
                     {
                         return false;
@@ -125,7 +190,16 @@ namespace Microsoft.Data.SqlClient
                 case SqlDbType.VarBinary:
                 case SqlDbType.Binary:
                 {
-                    byte[] bytes = typed.GetBytesDirect(srcOrd);
+                    byte[]? bytes = typed.GetBytesDirect(srcOrd);
+                    if (bytes is null)
+                    {
+                        if (!metadata.IsNullable)
+                        {
+                            throw SQL.BulkLoadBulkLoadNotAllowDBNull(metadata.column);
+                        }
+                        _parser.WriteBulkCopyNullFast(metadata, _stateObj);
+                        return true;
+                    }
                     if (!metadata.MetaType.IsLong && bytes.Length > metadata.length)
                     {
                         return false;

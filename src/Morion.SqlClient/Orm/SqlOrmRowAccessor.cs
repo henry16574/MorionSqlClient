@@ -227,6 +227,11 @@ namespace Morion.SqlClient
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool TryGetEnumValue(int ordinal, out string? strVal, out long intVal, out bool isString) => _reader.TryGetOrmEnumValue(ordinal, out strVal, out intVal, out isString);
 
+        /// <summary>Attempts to read a non-null unsigned 64-bit enum backing value or string from <paramref name="ordinal"/>.</summary>
+        [CLSCompliant(false)]
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool TryGetEnumValueUInt64(int ordinal, out string? strVal, out ulong uintVal, out bool isString) => _reader.TryGetOrmEnumValueUInt64(ordinal, out strVal, out uintVal, out isString);
+
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static sbyte ReadSByteSlow(SqlBuffer buf) => buf.VariantInternalStorageType switch
         { SqlBuffer.StorageType.Int16 => checked((sbyte)buf.Int16), SqlBuffer.StorageType.Int32 => checked((sbyte)buf.Int32), _ => Convert.ToSByte(buf.Value, CultureInfo.InvariantCulture) };

@@ -1493,14 +1493,26 @@ namespace Microsoft.Data.SqlClient
                 state: _activeConnection,
                 onSuccess: sqlConnection =>
                 {
-                    // This will throw if the connection is closed.
-                    // @TODO: So... can we have something that specifically does that?
-                    sqlConnection.GetOpenTdsConnection();
-                    CachedAsyncState.SetAsyncReaderState(ds, runBehavior, optionSettings);
+                    try
+                    {
+                        // This will throw if the connection is closed.
+                        // @TODO: So... can we have something that specifically does that?
+                        sqlConnection.GetOpenTdsConnection();
+                        CachedAsyncState.SetAsyncReaderState(ds, runBehavior, optionSettings);
+                    }
+                    catch
+                    {
+                        TryDecrementAsyncCount(sqlConnection);
+                        throw;
+                    }
                 },
-                onFailure: (sqlConnection, _) =>
+                onFailure: static (sqlConnection, _) =>
                 {
-                    sqlConnection.GetOpenTdsConnection().DecrementAsyncCount();
+                    TryDecrementAsyncCount(sqlConnection);
+                },
+                onCancellation: static sqlConnection =>
+                {
+                    TryDecrementAsyncCount(sqlConnection);
                 });
         }
 

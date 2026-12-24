@@ -39,6 +39,7 @@ where T : unmanaged
 
     private readonly byte _elementType;
     private readonly byte _elementSize;
+    private readonly bool _isNull;
     private readonly byte[]? _tdsBytes;
     private readonly int _size;
 
@@ -54,7 +55,7 @@ where T : unmanaged
             throw ADP.InvalidArraySize(nameof(length));
         }
 
-        IsNull = true;
+        _isNull = true;
 
         Length = length;
         _size = TdsEnums.VECTOR_HEADER_SIZE + (_elementSize * Length);
@@ -94,7 +95,7 @@ where T : unmanaged
             throw ADP.InvalidArraySize(nameof(memory));
         }
 
-        IsNull = false;
+        _isNull = false;
 
         Length = memory.Length;
         _size = TdsEnums.VECTOR_HEADER_SIZE + (_elementSize * Length);
@@ -107,7 +108,7 @@ where T : unmanaged
     {
         _elementType = elementType;
         _elementSize = elementSize;
-        IsNull = false;
+        _isNull = false;
         Length = elements.Length;
         _size = TdsEnums.VECTOR_HEADER_SIZE + (_elementSize * Length);
         _tdsBytes = null;
@@ -120,7 +121,7 @@ where T : unmanaged
 
         (Length, _size) = GetCountsOrThrow(tdsBytes);
 
-        IsNull = false;
+        _isNull = false;
 
         _tdsBytes = tdsBytes;
         Memory = new(MakeArray());
@@ -220,7 +221,11 @@ where T : unmanaged
         {
             float[]? values = JsonSerializer.Deserialize(
                 json, SqlClientJsonSerializerContext.Default.SingleArray);
-            return new SqlVector<T>(Unsafe.As<float[]?, T[]?>(ref values));
+            if (values is null)
+            {
+                throw new JsonException("JSON vector payload cannot be null.");
+            }
+            return new SqlVector<T>(Unsafe.As<float[], T[]>(ref values));
         }
         catch (Exception ex) when (ex is ArgumentNullException || ex is JsonException)
         {
@@ -414,7 +419,7 @@ where T : unmanaged
     #region Properties
 
     /// <include file='../../../../../../doc/snippets/Microsoft.Data.SqlTypes/SqlVector.xml' path='docs/members[@name="SqlVector"]/IsNull/*' />
-    public bool IsNull { get; }
+    public bool IsNull => _isNull || _size == 0;
 
     /// <include file='../../../../../../doc/snippets/Microsoft.Data.SqlTypes/SqlVector.xml' path='docs/members[@name="SqlVector"]/Null/*' />
     public static SqlVector<T>? Null => null;
@@ -428,10 +433,10 @@ where T : unmanaged
     #endregion
 
     #region ISqlVector Internal Properties
-    byte ISqlVector.ElementType => _elementType;
-    byte ISqlVector.ElementSize => _elementSize;
-    byte[] ISqlVector.VectorPayload => _tdsBytes ?? MakeTdsBytes(Memory);
-    int ISqlVector.Size => _size;
+    byte ISqlVector.ElementType => _size == 0 ? ElementTypeOf() : _elementType;
+    byte ISqlVector.ElementSize => _size == 0 ? GetTypeFieldsOrThrow().Item2 : _elementSize;
+    byte[] ISqlVector.VectorPayload => IsNull ? Array.Empty<byte>() : (_tdsBytes ?? MakeTdsBytes(Memory));
+    int ISqlVector.Size => _size == 0 ? TdsEnums.VECTOR_HEADER_SIZE : _size;
 
     Task ISqlVector.WriteTdsPayload(TdsParserStateObject stateObj)
     {

@@ -22,9 +22,9 @@ namespace Morion.SqlClient
         public Format Format { get; set; } = Format.UserDefined;
 
         /// <summary>
-        /// Gets or sets the maximum serialized byte size (-1 for MAX / unlimited up to 2 GB).
+        /// Gets or sets the maximum serialized byte size (0 to auto-compute for <see cref="Format.Native"/> or default to 8000 for <see cref="Format.UserDefined"/>; -1 for MAX / unlimited up to 2 GB).
         /// </summary>
-        public int MaxByteSize { get; set; } = 8000;
+        public int MaxByteSize { get; set; } = 0;
 
         /// <summary>
         /// Gets or sets whether the serialized representation has fixed byte length.
