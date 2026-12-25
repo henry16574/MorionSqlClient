@@ -43,14 +43,20 @@ namespace Microsoft.Data.SqlClient.Connection
 
             SqlTransaction transaction = new(this, Connection, iso, AvailableInternalTransaction);
             transaction.InternalTransaction.RestoreBrokenConnection = shouldReconnect;
-            await ExecuteTransactionAsync(
-                TransactionRequest.Begin,
-                transactionName,
-                iso,
-                transaction.InternalTransaction,
-                isDelegateControlRequest: false,
-                cancellationToken).ConfigureAwait(false);
-            transaction.InternalTransaction.RestoreBrokenConnection = false;
+            try
+            {
+                await ExecuteTransactionAsync(
+                    TransactionRequest.Begin,
+                    transactionName,
+                    iso,
+                    transaction.InternalTransaction,
+                    isDelegateControlRequest: false,
+                    cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                transaction.InternalTransaction.RestoreBrokenConnection = false;
+            }
             return transaction;
         }
 

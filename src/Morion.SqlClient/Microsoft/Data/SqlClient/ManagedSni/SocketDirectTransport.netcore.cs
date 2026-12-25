@@ -192,30 +192,28 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             }
 
         Finish:
+            int refsToRelease = 1;
             List<CompletedWrite>? drainedSync = null;
-            if (TryDequeueWrite(out QueuedWrite next))
+            try
             {
-                SniError saved = SniLoadHandle.LastError;
-                DrainQueuedWritesNoCallback(next, ref drainedSync);
-                if (result != TdsEnums.SNI_SUCCESS)
+                if (TryDequeueWrite(out QueuedWrite next))
                 {
-                    SniLoadHandle.LastError = saved;
+                    SniError saved = SniLoadHandle.LastError;
+                    DrainQueuedWritesNoCallback(next, ref refsToRelease, ref drainedSync);
+                    if (result != TdsEnums.SNI_SUCCESS)
+                    {
+                        SniLoadHandle.LastError = saved;
+                    }
                 }
             }
-            ReleaseRef();
-            // Dispatch any drained async callbacks on the ThreadPool so callers holding SniTcpHandle locks never re-enter or deadlock.
-            if (drainedSync is not null)
+            finally
             {
-                ThreadPool.UnsafeQueueUserWorkItem(
-                    static list =>
-                    {
-                        for (int i = 0; i < list.Count; i++)
-                        {
-                            list[i].Invoke();
-                        }
-                    },
-                    drainedSync,
-                    preferLocal: false);
+                ReleaseRefs(refsToRelease);
+            }
+            // Dispatch any drained async callbacks on the ThreadPool so callers holding SniTcpHandle locks never re-enter or deadlock.
+            if (drainedSync is { Count: > 0 })
+            {
+                ThreadPool.UnsafeQueueUserWorkItem(static list => InvokeCompletedWrites(list), drainedSync, preferLocal: false);
             }
             return result;
         }
@@ -340,20 +338,30 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 _writeActive = true;
             }
 
-            if (!StartOrContinueWrite(buffer, 0, length, callback, packet: null, packetCallback: null, out uint status))
-            {
-                return TdsEnums.SNI_SUCCESS_IO_PENDING;
-            }
-
+            int refsToRelease = 1;
+            uint status;
             List<CompletedWrite>? drainedSync = null;
-            if (TryDequeueWrite(out QueuedWrite next))
+            try
             {
-                SniError saved = SniLoadHandle.LastError;
-                DrainQueuedWritesNoCallback(next, ref drainedSync);
-                if (status != TdsEnums.SNI_SUCCESS)
+                if (!StartOrContinueWrite(buffer, 0, length, callback, packet: null, packetCallback: null, out status))
                 {
-                    SniLoadHandle.LastError = saved;
+                    refsToRelease = 0;
+                    return TdsEnums.SNI_SUCCESS_IO_PENDING;
                 }
+
+                if (TryDequeueWrite(out QueuedWrite next))
+                {
+                    SniError saved = SniLoadHandle.LastError;
+                    DrainQueuedWritesNoCallback(next, ref refsToRelease, ref drainedSync);
+                    if (status != TdsEnums.SNI_SUCCESS)
+                    {
+                        SniLoadHandle.LastError = saved;
+                    }
+                }
+            }
+            finally
+            {
+                ReleaseRefs(refsToRelease);
             }
 
             if (drainedSync is { Count: > 0 })
@@ -394,20 +402,30 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 _writeActive = true;
             }
 
-            if (!StartOrContinueWrite(packet.RawBuffer, start, start + length, callback: null, packet, callback, out uint status))
-            {
-                return TdsEnums.SNI_SUCCESS_IO_PENDING;
-            }
-
+            int refsToRelease = 1;
+            uint status;
             List<CompletedWrite>? drainedSync = null;
-            if (TryDequeueWrite(out QueuedWrite next))
+            try
             {
-                SniError saved = SniLoadHandle.LastError;
-                DrainQueuedWritesNoCallback(next, ref drainedSync);
-                if (status != TdsEnums.SNI_SUCCESS)
+                if (!StartOrContinueWrite(packet.RawBuffer, start, start + length, callback: null, packet, callback, out status))
                 {
-                    SniLoadHandle.LastError = saved;
+                    refsToRelease = 0;
+                    return TdsEnums.SNI_SUCCESS_IO_PENDING;
                 }
+
+                if (TryDequeueWrite(out QueuedWrite next))
+                {
+                    SniError saved = SniLoadHandle.LastError;
+                    DrainQueuedWritesNoCallback(next, ref refsToRelease, ref drainedSync);
+                    if (status != TdsEnums.SNI_SUCCESS)
+                    {
+                        SniLoadHandle.LastError = saved;
+                    }
+                }
+            }
+            finally
+            {
+                ReleaseRefs(refsToRelease);
             }
 
             if (drainedSync is { Count: > 0 })
@@ -448,7 +466,6 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     _writePacket = null;
                     _writePacketCallback = null;
                     _writeArgs.SetBuffer(null, 0, 0);
-                    ReleaseRef();
                     SniLoadHandle.LastError = new SniError(SniProviders.TCP_PROV, SniCommon.InternalExceptionError, ex);
                     status = TdsEnums.SNI_ERROR;
                     return true;
@@ -474,7 +491,6 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 _writeCallback = null;
                 _writePacket = null;
                 _writePacketCallback = null;
-                ReleaseRef();
                 if (error == SocketError.Success)
                 {
                     SetConnTerminatedError();
@@ -491,7 +507,6 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             _writeCallback = null;
             _writePacket = null;
             _writePacketCallback = null;
-            ReleaseRef();
             status = TdsEnums.SNI_SUCCESS;
             return true;
         }
@@ -513,44 +528,56 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             _writePacketCallback = null;
             e.SetBuffer(null, 0, 0);
 
+            int refsToRelease = 1;
             uint status;
-            if (error == SocketError.Success && transferred > 0)
+            SniError? primaryError = null;
+            List<CompletedWrite>? drainedSync = null;
+            try
             {
-                int nextOffset = offset + transferred;
-                if (nextOffset < end)
+                if (error == SocketError.Success && transferred > 0)
                 {
-                    if (!StartOrContinueWrite(buffer, nextOffset, end, callback, packet, packetCallback, out status))
+                    int nextOffset = offset + transferred;
+                    if (nextOffset < end)
                     {
-                        return;
+                        if (!StartOrContinueWrite(buffer, nextOffset, end, callback, packet, packetCallback, out status))
+                        {
+                            refsToRelease = 0;
+                            return;
+                        }
+                    }
+                    else
+                    {
+                        status = TdsEnums.SNI_SUCCESS;
                     }
                 }
                 else
                 {
-                    ReleaseRef();
-                    status = TdsEnums.SNI_SUCCESS;
+                    if (error == SocketError.Success)
+                    {
+                        SetConnTerminatedError();
+                    }
+                    else
+                    {
+                        SetSocketError(error);
+                    }
+                    status = TdsEnums.SNI_ERROR;
                 }
-            }
-            else
-            {
-                ReleaseRef();
-                if (error == SocketError.Success)
-                {
-                    SetConnTerminatedError();
-                }
-                else
-                {
-                    SetSocketError(error);
-                }
-                status = TdsEnums.SNI_ERROR;
-            }
 
-            // Advance the write pump (either arming the next kernel async send or clearing _writeActive)
-            // BEFORE invoking user continuations so sync continuations calling SendDirect cannot self-deadlock.
-            SniError? primaryError = status != TdsEnums.SNI_SUCCESS ? SniLoadHandle.LastError : null;
-            List<CompletedWrite>? drainedSync = null;
-            if (TryDequeueWrite(out QueuedWrite next))
+                // Advance the write pump (either arming the next kernel async send or clearing _writeActive)
+                // BEFORE releasing transport refs or invoking user continuations so _writeIdleEvent cannot
+                // be disposed under TryDequeueWrite and sync continuations calling SendDirect cannot deadlock.
+                if (status != TdsEnums.SNI_SUCCESS)
+                {
+                    primaryError = SniLoadHandle.LastError;
+                }
+                if (TryDequeueWrite(out QueuedWrite next))
+                {
+                    DrainQueuedWritesNoCallback(next, ref refsToRelease, ref drainedSync);
+                }
+            }
+            finally
             {
-                DrainQueuedWritesNoCallback(next, ref drainedSync);
+                ReleaseRefs(refsToRelease);
             }
 
             try
@@ -574,7 +601,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             }
         }
 
-        private void DrainQueuedWritesNoCallback(QueuedWrite next, ref List<CompletedWrite>? drainedSync)
+        private void DrainQueuedWritesNoCallback(QueuedWrite next, ref int refsToRelease, ref List<CompletedWrite>? drainedSync)
         {
             while (true)
             {
@@ -590,17 +617,35 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     int length = next.Packet.Length;
                     if (length <= 0)
                     {
-                        ReleaseRef();
-                        status = IsOpen ? TdsEnums.SNI_SUCCESS : TdsEnums.SNI_ERROR;
+                        refsToRelease++;
+                        if (IsOpen)
+                        {
+                            status = TdsEnums.SNI_SUCCESS;
+                        }
+                        else
+                        {
+                            SetDisposedError();
+                            status = TdsEnums.SNI_ERROR;
+                        }
                     }
-                    else if (!StartOrContinueWrite(next.Packet.RawBuffer, start, start + length, callback: null, next.Packet, next.PacketCallback, out status))
+                    else
                     {
-                        return;
+                        refsToRelease++;
+                        if (!StartOrContinueWrite(next.Packet.RawBuffer, start, start + length, callback: null, next.Packet, next.PacketCallback, out status))
+                        {
+                            refsToRelease--;
+                            return;
+                        }
                     }
                 }
-                else if (!StartOrContinueWrite(next.Buffer!, 0, next.Length, next.Callback, packet: null, packetCallback: null, out status))
+                else
                 {
-                    return;
+                    refsToRelease++;
+                    if (!StartOrContinueWrite(next.Buffer!, 0, next.Length, next.Callback, packet: null, packetCallback: null, out status))
+                    {
+                        refsToRelease--;
+                        return;
+                    }
                 }
 
                 (drainedSync ??= new List<CompletedWrite>(2)).Add(new CompletedWrite(next.Callback, next.Buffer, next.PacketCallback, next.Packet, status, status == TdsEnums.SNI_SUCCESS ? null : SniLoadHandle.LastError));
@@ -673,11 +718,28 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         {
             if (Interlocked.Decrement(ref _refCount) == 0)
             {
-                _readArgs.Dispose();
-                _writeArgs.Dispose();
-                _writeIdleEvent?.Dispose();
-                _writeIdleEvent = null;
+                DisposeManagedResources();
             }
+        }
+
+        private void ReleaseRefs(int count)
+        {
+            if (count <= 0)
+            {
+                return;
+            }
+            if (Interlocked.Add(ref _refCount, -count) == 0)
+            {
+                DisposeManagedResources();
+            }
+        }
+
+        private void DisposeManagedResources()
+        {
+            _readArgs.Dispose();
+            _writeArgs.Dispose();
+            _writeIdleEvent?.Dispose();
+            _writeIdleEvent = null;
         }
 
         private static void SetDisposedError() =>

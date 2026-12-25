@@ -35,6 +35,11 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 
                 lock (_sessionLock)
                 {
+                    if (Volatile.Read(ref _disposed) != 0)
+                    {
+                        return;
+                    }
+
                     if (_sendHighwater != highwater)
                     {
                         _sendHighwater = highwater;

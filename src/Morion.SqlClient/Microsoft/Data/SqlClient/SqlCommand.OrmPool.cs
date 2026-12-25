@@ -541,15 +541,41 @@ namespace Microsoft.Data.SqlClient
             return true;
         }
 
-        private void CacheParamList(SqlParameterCollection parameters, bool includeReturnValue, string builtParamList)
+        private void InvalidateParamListCache()
         {
+            _cachedParamList = null;
+            _cachedParamListVectorShapes = null;
+        }
+
+        private void CacheParamList(SqlParameterCollection parameters, bool includeReturnValue, string builtParamList, bool allowCache = true)
+        {
+            if (!allowCache)
+            {
+                InvalidateParamListCache();
+                return;
+            }
+
             int count = parameters.Count;
+            bool hasVector = false;
+            for (int i = 0; i < count; i++)
+            {
+                SqlParameter p = parameters.InternalGet(i);
+                if (!p.IsParamListStateStable())
+                {
+                    InvalidateParamListCache();
+                    return;
+                }
+                if (p.SqlDbType == SqlDbTypeExtensions.Vector)
+                {
+                    hasVector = true;
+                }
+            }
+
             if (count > 4 && (_cachedParamListMetaVersions is null || _cachedParamListMetaVersions.Length < count))
             {
                 _cachedParamListMetaVersions = new int[count];
             }
 
-            bool hasVector = false;
             for (int i = 0; i < count; i++)
             {
                 SqlParameter p = parameters.InternalGet(i);
@@ -561,10 +587,6 @@ namespace Microsoft.Data.SqlClient
                     case 2: _cachedMetaVer2 = mv; break;
                     case 3: _cachedMetaVer3 = mv; break;
                     default: _cachedParamListMetaVersions![i] = mv; break;
-                }
-                if (p.SqlDbType == SqlDbTypeExtensions.Vector)
-                {
-                    hasVector = true;
                 }
             }
 
@@ -581,6 +603,10 @@ namespace Microsoft.Data.SqlClient
                         ? ((vec.ElementType << 16) | (vec.Length & 0xFFFF))
                         : -1;
                 }
+            }
+            else
+            {
+                _cachedParamListVectorShapes = null;
             }
 
             _cachedParamList = builtParamList;

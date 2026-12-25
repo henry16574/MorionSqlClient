@@ -374,7 +374,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
         }
 
         /// <inheritdoc/>
-        public int Count => _totalObjects;
+        public int Count => Volatile.Read(ref _totalObjects);
 
         /// <inheritdoc/>
         public int IdleCount => _stackNew.Count + _stackOld.Count;
@@ -665,6 +665,15 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                     {
                         _creatingCount--;
                     }
+                    Interlocked.MemoryBarrier();
+                    if (!_pendingOpens.IsEmpty)
+                    {
+                        _waitHandles.PendingOpenWakeup.Set();
+                    }
+                    if (!ErrorOccurred && Volatile.Read(ref _kernelPoolWaiters) > 0)
+                    {
+                        ReleasePoolSemaphoreSafe();
+                    }
                 }
             }
             return newObj;
@@ -803,10 +812,21 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                 {
                     SqlClientEventSource.Log.TryPoolerTraceEvent("<prov.DbConnectionPool.DestroyObject|RES|CPOOL> {0}, Connection {1}, Removed from pool.", Id, obj.ObjectID);
                 }
-                obj.Dispose();
-                if (!_pendingOpens.IsEmpty)
+                try
                 {
-                    _waitHandles.PendingOpenWakeup.Set();
+                    obj.Dispose();
+                }
+                finally
+                {
+                    Interlocked.MemoryBarrier();
+                    if (!_pendingOpens.IsEmpty)
+                    {
+                        _waitHandles.PendingOpenWakeup.Set();
+                    }
+                    if (Volatile.Read(ref _kernelPoolWaiters) > 0)
+                    {
+                        ReleasePoolSemaphoreSafe();
+                    }
                 }
                 SqlClientEventSource.Log.TryPoolerTraceEvent("<prov.DbConnectionPool.DestroyObject|RES|CPOOL> {0}, Connection {1}, Disposed.", Id, obj.ObjectID);
             }
@@ -974,6 +994,10 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                     if (obj.IsConnectionDoomed || !obj.CanBePooled || !IsRunning)
                     {
                         DestroyObject(obj);
+                        if (IsRunning)
+                        {
+                            QueuePoolCreateRequest();
+                        }
                     }
                     else
                     {
@@ -1007,6 +1031,10 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                 if (obj.IsConnectionDoomed || !obj.CanBePooled || !IsRunning)
                 {
                     DestroyObject(obj);
+                    if (IsRunning)
+                    {
+                        QueuePoolCreateRequest();
+                    }
                     return true;
                 }
             }
@@ -1251,6 +1279,10 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                                         }
                                         else
                                         {
+                                            if (Volatile.Read(ref _waitCount) > 1)
+                                            {
+                                                QueuePoolCreateRequest();
+                                            }
                                             SqlClientEventSource.Log.TryPoolerTraceEvent("<prov.DbConnectionPool.GetConnection|RES|CPOOL> {0}, Wait timed out.", Id);
                                             connection = null;
                                             return false;
@@ -1265,7 +1297,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                                         }
                                     }
                                 }
-                                else if (obj == null && !allowCreate && (Count + Volatile.Read(ref _creatingCount)) < MaxPoolSize)
+                                else if (obj == null && !allowCreate && MaxPoolSize != 0 && (Count + Volatile.Read(ref _creatingCount)) < MaxPoolSize)
                                 {
                                     allowCreate = true;
                                 }
@@ -1817,6 +1849,15 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                     lock (_objectListLock)
                     {
                         _creatingCount--;
+                    }
+                    Interlocked.MemoryBarrier();
+                    if (!_pendingOpens.IsEmpty)
+                    {
+                        _waitHandles.PendingOpenWakeup.Set();
+                    }
+                    if (!ErrorOccurred && Volatile.Read(ref _kernelPoolWaiters) > 0)
+                    {
+                        ReleasePoolSemaphoreSafe();
                     }
                 }
             }

@@ -207,14 +207,49 @@ namespace Microsoft.Data.SqlClient
             if (_items != null)
             {
                 ((System.Collections.ICollection)_items).CopyTo(array, index);
+                return;
             }
-            else if (_singleItem != null)
+
+            if (array == null)
             {
-                if (array == null)
+                throw ADP.ArgumentNull(nameof(array));
+            }
+            if (array.Rank != 1)
+            {
+                throw ADP.Argument("Only single dimensional arrays are supported for the requested action.", nameof(array));
+            }
+            if (array.GetLowerBound(0) != 0)
+            {
+                throw ADP.Argument("The lower bound of target array must be zero.", nameof(array));
+            }
+            if (index < 0)
+            {
+                throw ADP.ArgumentOutOfRange(nameof(index));
+            }
+
+            int count = _singleItem != null ? 1 : 0;
+            if (array.Length - index < count)
+            {
+                throw ADP.Argument("Destination array was not long enough. Check the destination index, length, and the array's lower bounds.", nameof(array));
+            }
+
+            if (_singleItem != null)
+            {
+                if (array is SqlParameter[] typedArray)
                 {
-                    throw ADP.ArgumentNull(nameof(array));
+                    typedArray[index] = _singleItem;
                 }
-                array.SetValue(_singleItem, index);
+                else
+                {
+                    try
+                    {
+                        array.SetValue(_singleItem, index);
+                    }
+                    catch (InvalidCastException ex)
+                    {
+                        throw ADP.Argument(ex.Message, ex);
+                    }
+                }
             }
         }
 

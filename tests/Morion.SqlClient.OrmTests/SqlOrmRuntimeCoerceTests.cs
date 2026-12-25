@@ -18,7 +18,7 @@ public sealed partial class SqlOrmRuntimeTests
         object? value = null;
 
         // Act
-        object coerced = SqlOrmRuntime.CoerceParameterValue(value, SqlDbType.Int);
+        object? coerced = SqlOrmRuntime.CoerceParameterValue(value, SqlDbType.Int);
 
         // Assert
         Assert.AreEqual(DBNull.Value, coerced);
@@ -32,7 +32,7 @@ public sealed partial class SqlOrmRuntimeTests
         char ch = 'K';
 
         // Act
-        object coerced = SqlOrmRuntime.CoerceParameterValue(ch, SqlDbType.NChar);
+        object? coerced = SqlOrmRuntime.CoerceParameterValue(ch, SqlDbType.NChar);
 
         // Assert
         Assert.AreEqual("K", coerced);
@@ -46,7 +46,7 @@ public sealed partial class SqlOrmRuntimeTests
         var d = new DateOnly(2026, 11, 20);
 
         // Act
-        object coerced = SqlOrmRuntime.CoerceParameterValue(d, SqlDbType.NVarChar);
+        object? coerced = SqlOrmRuntime.CoerceParameterValue(d, SqlDbType.NVarChar);
 
         // Assert
         Assert.AreEqual("2026-11-20", coerced);
@@ -60,7 +60,7 @@ public sealed partial class SqlOrmRuntimeTests
         var d = new DateOnly(2026, 11, 20);
 
         // Act
-        object coerced = SqlOrmRuntime.CoerceParameterValue(d, SqlDbType.DateTimeOffset);
+        object? coerced = SqlOrmRuntime.CoerceParameterValue(d, SqlDbType.DateTimeOffset);
 
         // Assert
         Assert.IsInstanceOfType<DateTimeOffset>(coerced);
@@ -74,7 +74,7 @@ public sealed partial class SqlOrmRuntimeTests
         var d = new DateOnly(2026, 11, 20);
 
         // Act
-        object coerced = SqlOrmRuntime.CoerceParameterValue(d, SqlDbType.DateTime2);
+        object? coerced = SqlOrmRuntime.CoerceParameterValue(d, SqlDbType.DateTime2);
 
         // Assert
         Assert.AreEqual(new DateTime(2026, 11, 20), coerced);
@@ -88,7 +88,7 @@ public sealed partial class SqlOrmRuntimeTests
         var t = new TimeOnly(8, 15, 30);
 
         // Act
-        object coerced = SqlOrmRuntime.CoerceParameterValue(t, SqlDbType.DateTime2);
+        object? coerced = SqlOrmRuntime.CoerceParameterValue(t, SqlDbType.DateTime2);
 
         // Assert
         Assert.AreEqual(DateOnly.MinValue.ToDateTime(t), coerced);
@@ -102,7 +102,7 @@ public sealed partial class SqlOrmRuntimeTests
         var t = new TimeOnly(8, 15, 30);
 
         // Act
-        object coerced = SqlOrmRuntime.CoerceParameterValue(t, SqlDbType.VarChar);
+        object? coerced = SqlOrmRuntime.CoerceParameterValue(t, SqlDbType.VarChar);
 
         // Assert
         Assert.IsInstanceOfType<string>(coerced);
@@ -116,7 +116,7 @@ public sealed partial class SqlOrmRuntimeTests
         var t = new TimeOnly(8, 15, 30);
 
         // Act
-        object coerced = SqlOrmRuntime.CoerceParameterValue(t, SqlDbType.BigInt);
+        object? coerced = SqlOrmRuntime.CoerceParameterValue(t, SqlDbType.BigInt);
 
         // Assert
         Assert.AreEqual(t.ToTimeSpan(), coerced);

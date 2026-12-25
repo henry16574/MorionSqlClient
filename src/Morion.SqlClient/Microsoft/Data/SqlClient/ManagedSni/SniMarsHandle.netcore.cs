@@ -63,30 +63,72 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             }
             using (SqlClientSNIEventScope.Create(nameof(SniMarsHandle)))
             {
+                List<SniPacket> failedSendPackets = null;
+                SniPacket finPacket = null;
+                bool returnFinPacket = false;
                 try
                 {
-                    SendControlPacket(SniSmuxFlags.SMUX_FIN);
-                    SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsHandle), EventType.INFO, "MARS Session Id {0}, Sent SMUX_FIN packet to terminate session.", args0: ConnectionId);
+                    finPacket = RentPacket(headerSize: SniSmuxHeader.HEADER_LENGTH, dataSize: 0);
                 }
                 catch (Exception e)
                 {
                     SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsHandle), EventType.ERR, "MARS Session Id {0}, Internal exception error = {1}, Member Name={2}", args0: ConnectionId, args1: e?.Message, args2: e?.GetType()?.Name);
                     SniCommon.ReportSNIError(SniProviders.SMUX_PROV, SniCommon.InternalExceptionError, e);
                 }
-                DrainReceivedPackets();
-                lock (_receiveQueueLock)
-                {
-                    try { _packetEvent?.Set(); } catch (ObjectDisposedException) { }
-                }
 
-                List<SniPacket> failedSendPackets = null;
+                // Drain queued sends and transmit SMUX_FIN within one _sessionLock critical section
+                // so no in-flight SMUX_ACK / highwater advance can flush queued SMUX_DATA after SMUX_FIN.
                 lock (_sessionLock)
                 {
                     try { _ackEvent?.Set(); } catch (ObjectDisposedException) { }
                     DrainSendQueueLocked(ref failedSendPackets);
+
+                    if (finPacket is not null)
+                    {
+                        try
+                        {
+                            returnFinPacket = SendControlPacketLocked(finPacket, SniSmuxFlags.SMUX_FIN);
+                            SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsHandle), EventType.INFO, "MARS Session Id {0}, Sent SMUX_FIN packet to terminate session.", args0: ConnectionId);
+                        }
+                        catch (Exception e)
+                        {
+                            returnFinPacket = true;
+                            SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsHandle), EventType.ERR, "MARS Session Id {0}, Internal exception error = {1}, Member Name={2}", args0: ConnectionId, args1: e?.Message, args2: e?.GetType()?.Name);
+                            SniCommon.ReportSNIError(SniProviders.SMUX_PROV, SniCommon.InternalExceptionError, e);
+                        }
+                    }
                 }
 
-                FailQueuedSendPackets(failedSendPackets);
+                if (returnFinPacket && finPacket is not null)
+                {
+                    ReturnPacket(finPacket);
+                }
+
+                int asyncReceivesToNotify;
+                SniError disposeError = null;
+                lock (_receiveQueueLock)
+                {
+                    while (_receivedPacketQueue.Count > 0)
+                    {
+                        _connection.ReturnPacket(_receivedPacketQueue.Dequeue());
+                    }
+                    try { _packetEvent?.Set(); } catch (ObjectDisposedException) { }
+                    asyncReceivesToNotify = _asyncReceives;
+                    _asyncReceives = 0;
+                    if (asyncReceivesToNotify > 0 || failedSendPackets is not null)
+                    {
+                        disposeError = Volatile.Read(ref _connectionError) ?? new SniError(SniProviders.SMUX_PROV, 0, SniCommon.ConnNotUsableError, Strings.SNI_ERROR_19);
+                    }
+                }
+
+                try
+                {
+                    FailQueuedSendPackets(failedSendPackets, disposeError);
+                }
+                finally
+                {
+                    FailPendingAsyncReceives(asyncReceivesToNotify, disposeError, nameof(Dispose));
+                }
             }
         }
 
@@ -133,17 +175,47 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             }
         }
 
+        private void FailPendingAsyncReceives(int asyncReceivesToNotify, SniError error, string caller)
+        {
+            if (asyncReceivesToNotify <= 0 || _callbackObject is not TdsParserStateObject stateObj)
+            {
+                return;
+            }
+            for (int i = 0; i < asyncReceivesToNotify; i++)
+            {
+                SniPacket errPacket = RentPacket(headerSize: 0, dataSize: 0);
+                try
+                {
+                    if (error is not null)
+                    {
+                        SniLoadHandle.LastError = error;
+                    }
+                    stateObj.ReadAsyncCallback(PacketHandle.FromManagedPacket(errPacket), 1);
+                }
+                catch (Exception ex) when (Microsoft.Data.Common.ADP.IsCatchableExceptionType(ex))
+                {
+                    SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsHandle), EventType.ERR, "MARS Session Id {0}, {1} ReadAsyncCallback failed: {2}", args0: ConnectionId, args1: caller, args2: ex.Message);
+                }
+                finally
+                {
+                    ReturnPacket(errPacket);
+                }
+            }
+        }
+
         internal void OnFinReceived()
         {
             DrainReceivedPackets();
             SniError finError = new SniError(SniProviders.SMUX_PROV, 0, SniCommon.ConnTerminatedError, Strings.SNI_ERROR_2);
             SniError effectiveError;
-            int asyncReceivesToNotify = 0;
+            int asyncReceivesToNotify;
             ManualResetEventSlim packetEv = null;
             lock (_receiveQueueLock)
             {
                 effectiveError = _connectionError ?? finError;
                 Volatile.Write(ref _connectionError, effectiveError);
+                asyncReceivesToNotify = _asyncReceives;
+                _asyncReceives = 0;
                 if (Volatile.Read(ref _disposed) != 0)
                 {
                     packetEv = _packetEvent;
@@ -152,8 +224,6 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 else
                 {
                     try { _packetEvent?.Set(); } catch (ObjectDisposedException) { }
-                    asyncReceivesToNotify = _asyncReceives;
-                    _asyncReceives = 0;
                 }
             }
             if (packetEv is not null)
@@ -189,26 +259,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             }
             finally
             {
-                if (asyncReceivesToNotify > 0 && _callbackObject is TdsParserStateObject stateObj)
-                {
-                    for (int i = 0; i < asyncReceivesToNotify; i++)
-                    {
-                        SniPacket errPacket = RentPacket(headerSize: 0, dataSize: 0);
-                        try
-                        {
-                            SniLoadHandle.LastError = effectiveError;
-                            stateObj.ReadAsyncCallback(PacketHandle.FromManagedPacket(errPacket), 1);
-                        }
-                        catch (Exception ex) when (Microsoft.Data.Common.ADP.IsCatchableExceptionType(ex))
-                        {
-                            SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsHandle), EventType.ERR, "MARS Session Id {0}, OnFinReceived ReadAsyncCallback failed: {1}", args0: ConnectionId, args1: ex.Message);
-                        }
-                        finally
-                        {
-                            ReturnPacket(errPacket);
-                        }
-                    }
-                }
+                FailPendingAsyncReceives(asyncReceivesToNotify, effectiveError, nameof(OnFinReceived));
             }
         }
 
@@ -236,30 +287,41 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             using (SqlClientSNIEventScope.Create(nameof(SniMarsHandle)))
             {
                 SniPacket packet = RentPacket(headerSize: SniSmuxHeader.HEADER_LENGTH, dataSize: 0);
-                bool returnPacket = false;
-                lock (_sessionLock)
+                bool returnPacket = true;
+                try
                 {
-                    SetupSMUXHeader(0, flags);
-                    _currentHeader.Write(packet.GetHeaderBuffer(SniSmuxHeader.HEADER_LENGTH));
-                    packet.SetHeaderActive();
-
-                    if (ProtocolVersion == SslProtocols.None)
+                    lock (_sessionLock)
                     {
-                        packet.SetAsyncIOCompletionCallback(_returnControlPacketCallback);
-                        uint status = _connection.SendAsync(packet);
-                        returnPacket = status != TdsEnums.SNI_SUCCESS_IO_PENDING;
-                    }
-                    else
-                    {
-                        _connection.Send(packet);
-                        returnPacket = true;
+                        returnPacket = SendControlPacketLocked(packet, flags);
                     }
                 }
-
-                if (returnPacket)
+                finally
                 {
-                    ReturnPacket(packet);
+                    if (returnPacket)
+                    {
+                        ReturnPacket(packet);
+                    }
                 }
+            }
+        }
+
+        private bool SendControlPacketLocked(SniPacket packet, SniSmuxFlags flags)
+        {
+            Debug.Assert(_sessionLock.IsHeldByCurrentThread);
+            SetupSMUXHeader(0, flags);
+            _currentHeader.Write(packet.GetHeaderBuffer(SniSmuxHeader.HEADER_LENGTH));
+            packet.SetHeaderActive();
+
+            if (ProtocolVersion == SslProtocols.None)
+            {
+                packet.SetAsyncIOCompletionCallback(_returnControlPacketCallback);
+                uint status = _connection.SendAsync(packet);
+                return status != TdsEnums.SNI_SUCCESS_IO_PENDING;
+            }
+            else
+            {
+                _connection.Send(packet);
+                return true;
             }
         }
 
@@ -347,7 +409,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         private uint SendPendingPacketsLocked(ref SniPacket firstDone, ref uint firstStatus, ref List<(SniPacket Packet, uint Status)> extraDone)
         {
             Debug.Assert(_sessionLock.IsHeldByCurrentThread);
-            while (true)
+            while (Volatile.Read(ref _disposed) == 0)
             {
                 if (_sequenceNumber >= _sendHighwater)
                 {
@@ -401,12 +463,20 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         {
             if (firstDone is not null)
             {
+                if (firstStatus != TdsEnums.SNI_SUCCESS && Volatile.Read(ref _connectionError) is { } err)
+                {
+                    SniLoadHandle.LastError = err;
+                }
                 HandleSendComplete(firstDone, firstStatus);
             }
             if (extraDone is not null)
             {
                 for (int i = 0; i < extraDone.Count; i++)
                 {
+                    if (extraDone[i].Status != TdsEnums.SNI_SUCCESS && Volatile.Read(ref _connectionError) is { } err)
+                    {
+                        SniLoadHandle.LastError = err;
+                    }
                     HandleSendComplete(extraDone[i].Packet, extraDone[i].Status);
                 }
             }
@@ -465,12 +535,16 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             {
                 lock (_receiveQueueLock)
                 {
-                    int queueCount = _receivedPacketQueue.Count;
                     if (_connectionError != null)
                     {
                         return SniCommon.ReportSNIError(_connectionError);
                     }
+                    if (Volatile.Read(ref _disposed) != 0)
+                    {
+                        return SniCommon.ReportSNIError(SniProviders.SMUX_PROV, 0, SniCommon.ConnNotUsableError, Strings.SNI_ERROR_19);
+                    }
 
+                    int queueCount = _receivedPacketQueue.Count;
                     if (queueCount == 0)
                     {
                         _asyncReceives++;
@@ -498,7 +572,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         {
             using (SqlClientSNIEventScope.Create(nameof(SniMarsHandle)))
             {
-                bool notifyAsyncReceive;
+                int asyncReceivesToNotify;
                 SniError error = SniLoadHandle.LastError ?? new SniError(SniProviders.SMUX_PROV, 0, SniCommon.ConnNotUsableError, Strings.SNI_ERROR_19);
                 lock (_receiveQueueLock)
                 {
@@ -507,11 +581,8 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     {
                         try { _packetEvent?.Set(); } catch (ObjectDisposedException) { }
                     }
-                    notifyAsyncReceive = _asyncReceives > 0;
-                    if (notifyAsyncReceive)
-                    {
-                        _asyncReceives--;
-                    }
+                    asyncReceivesToNotify = _asyncReceives;
+                    _asyncReceives = 0;
                 }
 
                 List<SniPacket> failedSendPackets = null;
@@ -521,11 +592,27 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     DrainSendQueueLocked(ref failedSendPackets);
                 }
 
-                FailQueuedSendPackets(failedSendPackets);
-
-                if (notifyAsyncReceive)
+                try
                 {
-                    ((TdsParserStateObject)_callbackObject).ReadAsyncCallback(PacketHandle.FromManagedPacket(packet), 1);
+                    FailQueuedSendPackets(failedSendPackets, error);
+                }
+                finally
+                {
+                    if (asyncReceivesToNotify > 0 && _callbackObject is TdsParserStateObject stateObj)
+                    {
+                        for (int i = 0; i < asyncReceivesToNotify; i++)
+                        {
+                            try
+                            {
+                                SniLoadHandle.LastError = error;
+                                stateObj.ReadAsyncCallback(PacketHandle.FromManagedPacket(packet), 1);
+                            }
+                            catch (Exception ex) when (Microsoft.Data.Common.ADP.IsCatchableExceptionType(ex))
+                            {
+                                SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsHandle), EventType.ERR, "MARS Session Id {0}, HandleReceiveError ReadAsyncCallback failed: {1}", args0: ConnectionId, args1: ex.Message);
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -555,6 +642,10 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 List<(SniPacket Packet, uint Status)> extraDone = null;
                 lock (_sessionLock)
                 {
+                    if (Volatile.Read(ref _disposed) != 0)
+                    {
+                        return;
+                    }
                     if (_sendHighwater != highwater)
                     {
                         _sendHighwater = highwater;
@@ -582,28 +673,35 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 
                 lock (_sessionLock)
                 {
-                    if (_sendHighwater != highwater)
+                    if (Volatile.Read(ref _disposed) != 0)
                     {
-                        _sendHighwater = highwater;
-                        SendPendingPacketsLocked(ref firstDone, ref firstStatus, ref extraDone);
+                        disposedInsideLock = true;
                     }
-
-                    lock (_receiveQueueLock)
+                    else
                     {
-                        if (Volatile.Read(ref _disposed) != 0)
+                        if (_sendHighwater != highwater)
                         {
-                            disposedInsideLock = true;
+                            _sendHighwater = highwater;
+                            SendPendingPacketsLocked(ref firstDone, ref firstStatus, ref extraDone);
                         }
-                        else if (_asyncReceives == 0)
+
+                        lock (_receiveQueueLock)
                         {
-                            _receivedPacketQueue.Enqueue(packet);
-                            _packetEvent?.Set();
-                        }
-                        else
-                        {
-                            _asyncReceives--;
-                            _receiveHighwater++;
-                            deliveredAsync = true;
+                            if (Volatile.Read(ref _disposed) != 0)
+                            {
+                                disposedInsideLock = true;
+                            }
+                            else if (_asyncReceives == 0)
+                            {
+                                _receivedPacketQueue.Enqueue(packet);
+                                _packetEvent?.Set();
+                            }
+                            else
+                            {
+                                _asyncReceives--;
+                                _receiveHighwater++;
+                                deliveredAsync = true;
+                            }
                         }
                     }
                 }

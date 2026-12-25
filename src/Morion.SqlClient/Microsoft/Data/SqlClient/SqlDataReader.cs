@@ -1913,6 +1913,15 @@ namespace Microsoft.Data.SqlClient
             //                 doing isn't exactly pretty, but it does work.
             if (_metaData[i].MetaType.IsBinType)
             {
+                result = TryReadColumn(i, setTimeout: false, allowPartiallyReadColumn: true);
+                if (result != TdsOperationStatus.Done)
+                {
+                    return result;
+                }
+                if (_data[i].IsNull)
+                {
+                    throw new SqlNullValueException();
+                }
                 data = _data[i].ByteArrayInternal;
             }
             else
@@ -2105,7 +2114,7 @@ namespace Microsoft.Data.SqlClient
                 System.Text.Encoding encoding;
                 if (mt.SqlDbType == SqlDbTypeExtensions.Json)
                 {
-                    encoding = new UTF8Encoding();
+                    encoding = _metaData[i].Encoding ?? System.Text.Encoding.UTF8;
                 }
                 else if (mt.IsNCharType)
                 {
@@ -2992,8 +3001,16 @@ namespace Microsoft.Data.SqlClient
                 // For non-variant types with sequential access, we support proper streaming
                 if ((metaType.SqlDbType != SqlDbType.Variant) && IsCommandBehavior(CommandBehavior.SequentialAccess))
                 {
-                    System.Text.Encoding encoding = SqlUnicodeEncoding.SqlUnicodeEncodingInstance;
-                    if (!metaType.IsNCharType)
+                    System.Text.Encoding encoding;
+                    if (metaType.SqlDbType == SqlDbTypeExtensions.Json)
+                    {
+                        encoding = metaData.Encoding ?? System.Text.Encoding.UTF8;
+                    }
+                    else if (metaType.IsNCharType)
+                    {
+                        encoding = SqlUnicodeEncoding.SqlUnicodeEncodingInstance;
+                    }
+                    else
                     {
                         encoding = metaData.Encoding;
                     }
@@ -4196,7 +4213,7 @@ namespace Microsoft.Data.SqlClient
             if (_currentTextReader != null)
             {
                 _currentTextReader.SetClosed();
-                _currentStream = null;
+                _currentTextReader = null;
             }
         }
 

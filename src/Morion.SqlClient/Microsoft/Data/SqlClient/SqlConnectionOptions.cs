@@ -469,6 +469,7 @@ namespace Microsoft.Data.SqlClient
             _hasUserIdKeyword = connectionOptions._hasUserIdKeyword;
             _integratedSecurity = connectionOptions._integratedSecurity;
             _encrypt = connectionOptions._encrypt;
+            _trustServerCertificate = connectionOptions._trustServerCertificate;
 
             if (setEnlistValue.HasValue)
             {
@@ -507,20 +508,22 @@ namespace Microsoft.Data.SqlClient
             _workstationId = connectionOptions._workstationId;
             _expandedAttachDBFilename = connectionOptions._expandedAttachDBFilename;
             _typeSystemVersion = connectionOptions._typeSystemVersion;
+            _typeSystemAssemblyVersion = connectionOptions._typeSystemAssemblyVersion;
             _transactionBinding = connectionOptions._transactionBinding;
             _applicationIntent = connectionOptions._applicationIntent;
             _connectRetryCount = connectionOptions._connectRetryCount;
             _connectRetryInterval = connectionOptions._connectRetryInterval;
             _authType = connectionOptions._authType;
+            _ipAddressPreference = connectionOptions._ipAddressPreference;
             _serverSPN = connectionOptions._serverSPN;
             _failoverPartnerSPN = connectionOptions._failoverPartnerSPN;
             _hostNameInCertificate = connectionOptions._hostNameInCertificate;
+            _serverCertificate = connectionOptions._serverCertificate;
             _vectorTypeSupport = connectionOptions._vectorTypeSupport;
 #if NETFRAMEWORK
             _connectionReset = connectionOptions._connectionReset;
             _transparentNetworkIPResolution = connectionOptions._transparentNetworkIPResolution;
             _networkLibrary = connectionOptions._networkLibrary;
-            _typeSystemAssemblyVersion = connectionOptions._typeSystemAssemblyVersion;
 #endif // NETFRAMEWORK
             ValidateValueLength(_dataSource, TdsEnums.MAXLEN_SERVERNAME, DbConnectionStringKeywords.DataSource);
         }

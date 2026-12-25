@@ -368,8 +368,8 @@ public sealed class OrmUdtAndInClauseAuditRegressionTests
         var expected = new DateTime(1900, 1, 1, 14, 30, 0);
 
         // Act
-        object dtCoerced = SqlOrmRuntime.CoerceParameterValue(t, SqlDbType.DateTime);
-        object smallDtCoerced = SqlOrmRuntime.CoerceParameterValue(t, SqlDbType.SmallDateTime);
+        object? dtCoerced = SqlOrmRuntime.CoerceParameterValue(t, SqlDbType.DateTime);
+        object? smallDtCoerced = SqlOrmRuntime.CoerceParameterValue(t, SqlDbType.SmallDateTime);
 
         // Assert
         Assert.AreEqual(expected, dtCoerced);

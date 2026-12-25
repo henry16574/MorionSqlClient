@@ -102,8 +102,8 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
 
             unchecked
             {
-                hashCode = (hashCode * 17) + StsAuthority.GetHashCode();
-                hashCode = (hashCode * 17) + ServicePrincipalName.GetHashCode();
+                hashCode = (hashCode * 17) + (StsAuthority is not null ? StringComparer.InvariantCultureIgnoreCase.GetHashCode(StsAuthority) : 0);
+                hashCode = (hashCode * 17) + (ServicePrincipalName is not null ? StringComparer.InvariantCultureIgnoreCase.GetHashCode(ServicePrincipalName) : 0);
             }
 
             return hashCode;

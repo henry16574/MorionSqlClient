@@ -159,12 +159,12 @@ internal static class OrmParameterEmitter
         if (pAttr is not null)
         {
             if (pAttr.ConstructorArguments.Length > 0 && pAttr.ConstructorArguments[0].Value is string cn && !string.IsNullOrWhiteSpace(cn))
-                cleanName = cn.Trim().TrimStart('@');
+                cleanName = cn.Trim().TrimStart('@').Trim();
             foreach (KeyValuePair<string, TypedConstant> kv in pAttr.NamedArguments)
             {
                 switch (kv.Key)
                 {
-                    case "Name": if (kv.Value.Value is string n && !string.IsNullOrWhiteSpace(n)) cleanName = n.Trim().TrimStart('@'); break;
+                    case "Name": if (kv.Value.Value is string n && !string.IsNullOrWhiteSpace(n)) cleanName = n.Trim().TrimStart('@').Trim(); break;
                     case "DbType": if (kv.Value.Value is int dt) { hasDbType = true; dbType = dt; } break;
                     case "Size": if (kv.Value.Value is int sz) { hasSize = true; size = sz; } break;
                     case "Precision": if (kv.Value.Value is byte pr) { hasPrec = true; prec = pr; } break;
@@ -173,6 +173,13 @@ internal static class OrmParameterEmitter
                     case "TypeName": if (kv.Value.Value is string tn && !string.IsNullOrWhiteSpace(tn)) typeName = tn; break;
                 }
             }
+        }
+
+        if (cleanName.Length == 0)
+        {
+            error = new OrmDiagnosticItem("MSQL006", location, ownerDisplay,
+                $"parameter member '{memberSymbol.Name}' specifies an empty SQL parameter name");
+            return false;
         }
 
         if (dir != ParamDirectionKind.Input && !writableRefMember && (parentIsValueType || hasDir))
@@ -213,10 +220,46 @@ internal static class OrmParameterEmitter
             return true;
         }
 
-        if (OrmTypeAnalyzer.ImplementsEnumerableOf(core, out ITypeSymbol? elem) && elem is not null)
+        List<ITypeSymbol> enumerableElems = OrmTypeAnalyzer.GetEnumerableElementTypes(core);
+        if (enumerableElems.Count > 0)
         {
-            if (elem is INamedTypeSymbol elemNamed && SourceGenHelpers.HasAttribute(elemNamed, OrmTypeAnalyzer.SqlRowSourceAttr))
+            var tvpMatches = new List<(ITypeSymbol RawElem, INamedTypeSymbol RowSourceType, bool IsNullableElem)>();
+            var inListMatches = new List<string>();
+
+            foreach (ITypeSymbol elem in enumerableElems)
             {
+                ITypeSymbol unwrappedElem = SourceGenHelpers.UnwrapNullable(elem, out bool isNullableValElem);
+                if (unwrappedElem is INamedTypeSymbol elemNamed &&
+                    SourceGenHelpers.HasAttribute(elemNamed, OrmTypeAnalyzer.SqlRowSourceAttr))
+                {
+                    bool isNullableElem = isNullableValElem || elem.NullableAnnotation == NullableAnnotation.Annotated;
+                    tvpMatches.Add((elem, elemNamed, isNullableElem));
+                }
+                else if (TryGetInListElementFq(elem, out string? inElemFq) && inElemFq is not null)
+                {
+                    if (!inListMatches.Contains(inElemFq))
+                    {
+                        inListMatches.Add(inElemFq);
+                    }
+                }
+            }
+
+            if (tvpMatches.Count > 1)
+            {
+                error = new OrmDiagnosticItem("MSQL004", location, ownerDisplay,
+                    $"parameter member '{memberSymbol.Name}' of type '{memberType.ToDisplayString()}' implements multiple [SqlRowSource] IEnumerable<T> interfaces (ambiguous TVP element type)");
+                return false;
+            }
+
+            if (tvpMatches.Count == 1)
+            {
+                var (rawElem, elemNamed, isNullableElem) = tvpMatches[0];
+                if (isNullableElem)
+                {
+                    error = new OrmDiagnosticItem("MSQL006", location, ownerDisplay,
+                        $"TVP parameter member '{memberSymbol.Name}' cannot use nullable element type '{rawElem.ToDisplayString(OrmTypeAnalyzer.FqNullableFormat)}'");
+                    return false;
+                }
                 if (string.IsNullOrWhiteSpace(typeName))
                 {
                     error = new OrmDiagnosticItem("MSQL006", location, ownerDisplay,
@@ -239,11 +282,19 @@ internal static class OrmParameterEmitter
                     null, null, null, extFq, typeName, null, false, 0, false, 0, false, 0, false, 0, false, ParamDirectionKind.Input, false);
                 return true;
             }
-            if (TryGetInListElementFq(elem, out string? inElemFq))
+
+            if (inListMatches.Count > 1)
+            {
+                error = new OrmDiagnosticItem("MSQL004", location, ownerDisplay,
+                    $"parameter member '{memberSymbol.Name}' of type '{memberType.ToDisplayString()}' implements multiple supported IN-list IEnumerable<T> interfaces (ambiguous IN-list element type)");
+                return false;
+            }
+
+            if (inListMatches.Count == 1)
             {
                 model = new ParamMemberModel(
                     memberSymbol.Name, cleanName, ParamPropertyKind.InList, ScalarKind.Int32, typeDisplay, nonNullFq, isNullVal, isRef, isNullRef,
-                    null, null, null, null, null, inElemFq, false, 0, false, 0, false, 0, false, 0, false, ParamDirectionKind.Input, false);
+                    null, null, null, null, null, inListMatches[0], false, 0, false, 0, false, 0, false, 0, false, ParamDirectionKind.Input, false);
                 return true;
             }
         }
@@ -354,7 +405,7 @@ internal static class OrmParameterEmitter
                 case ParamPropertyKind.InList:
                     string inExpr = m.IsNullableValueType
                         ? $"({acc}.HasValue ? (global::System.Collections.Generic.IEnumerable<{m.InElementFq}>){acc}.Value : null)"
-                        : acc;
+                        : $"(global::System.Collections.Generic.IEnumerable<{m.InElementFq}>?){acc}";
                     sb.AppendLine($"            global::Morion.SqlClient.SqlOrmRuntime.ExpandInClause(cmd, ref __orm_slot, {pNameLit}, {inExpr});");
                     break;
                 case ParamPropertyKind.Vector:

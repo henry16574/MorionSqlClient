@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -169,6 +170,7 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
                 new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default),
                 out List<NativeFieldInfo> collected,
                 out int nativeSize,
+                out _,
                 out string? fieldErr))
             {
                 error = fieldErr;
@@ -206,7 +208,7 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
         }
         names.Reverse();
         string typePath = string.Join("+", names);
-        string? ns = typeSymbol.ContainingNamespace is { IsGlobalNamespace: false } cns ? cns.ToDisplayString() : null;
+        string ns = SourceGenHelpers.GetUnescapedNamespace(typeSymbol.ContainingNamespace);
         return string.IsNullOrEmpty(ns) ? typePath : $"{ns}.{typePath}";
     }
 
@@ -232,10 +234,12 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
         HashSet<INamedTypeSymbol> visited,
         out List<NativeFieldInfo> result,
         out int totalBytes,
+        out int layoutSpanBytes,
         out string? error)
     {
         result = new List<NativeFieldInfo>();
         totalBytes = 0;
+        layoutSpanBytes = 0;
         error = null;
 
         if (!visited.Add(structType))
@@ -257,11 +261,73 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
                 return false;
             }
 
-            AttributeData? layoutAttr = SourceGenHelpers.FindAttribute(structType, "System.Runtime.InteropServices.StructLayoutAttribute");
-            bool isExplicitLayout = layoutAttr is not null &&
-                                    layoutAttr.ConstructorArguments.Length > 0 &&
-                                    layoutAttr.ConstructorArguments[0].Value is int layoutKind &&
-                                    layoutKind == (int)System.Runtime.InteropServices.LayoutKind.Explicit;
+            bool isExplicitLayout;
+            Dictionary<string, int>? metadataFieldOffsets = null;
+            bool isMetadataStruct = structType.DeclaringSyntaxReferences.Length == 0
+                || (structType.Locations.Length > 0 && structType.Locations.All(static l => l.IsInMetadata));
+
+            if (isMetadataStruct)
+            {
+                if (!SourceGenHelpers.TryReadMetadataStructLayout(structType, compilation, out TypeAttributes peLayout, out metadataFieldOffsets))
+                {
+                    error = $"Format.Native UDT '{structType.ToDisplayString()}' uses metadata struct whose layout cannot be verified.";
+                    return false;
+                }
+                if (peLayout == TypeAttributes.AutoLayout)
+                {
+                    error = $"Format.Native UDT '{structType.ToDisplayString()}' uses unsupported LayoutKind.Auto.";
+                    return false;
+                }
+                if (peLayout == TypeAttributes.ExplicitLayout)
+                {
+                    isExplicitLayout = true;
+                }
+                else if (peLayout == TypeAttributes.SequentialLayout)
+                {
+                    isExplicitLayout = false;
+                }
+                else
+                {
+                    error = $"Format.Native UDT '{structType.ToDisplayString()}' uses unsupported struct layout ({peLayout}).";
+                    return false;
+                }
+            }
+            else
+            {
+                AttributeData? layoutAttr = SourceGenHelpers.FindAttribute(structType, "System.Runtime.InteropServices.StructLayoutAttribute");
+                int? layoutKindVal = null;
+                if (layoutAttr is not null && layoutAttr.ConstructorArguments.Length > 0)
+                {
+                    object? rawKind = layoutAttr.ConstructorArguments[0].Value;
+                    if (rawKind is int iv) layoutKindVal = iv;
+                    else if (rawKind is short sv) layoutKindVal = sv;
+                }
+                if (layoutKindVal.HasValue)
+                {
+                    if (layoutKindVal.Value == (int)System.Runtime.InteropServices.LayoutKind.Auto)
+                    {
+                        error = $"Format.Native UDT '{structType.ToDisplayString()}' uses unsupported LayoutKind.Auto.";
+                        return false;
+                    }
+                    if (layoutKindVal.Value == (int)System.Runtime.InteropServices.LayoutKind.Explicit)
+                    {
+                        isExplicitLayout = true;
+                    }
+                    else if (layoutKindVal.Value == (int)System.Runtime.InteropServices.LayoutKind.Sequential)
+                    {
+                        isExplicitLayout = false;
+                    }
+                    else
+                    {
+                        error = $"Format.Native UDT '{structType.ToDisplayString()}' uses unsupported LayoutKind ({layoutKindVal.Value}).";
+                        return false;
+                    }
+                }
+                else
+                {
+                    isExplicitLayout = false;
+                }
+            }
 
             var instanceFields = new List<(IFieldSymbol Field, int DeclOrder, int? ExplicitOffset)>();
             int declOrder = 0;
@@ -276,16 +342,42 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
                     return false;
                 }
                 int? explicitOffset = null;
-                AttributeData? offsetAttr = SourceGenHelpers.FindAttribute(field, FieldOffsetAttr);
-                if (offsetAttr is not null && offsetAttr.ConstructorArguments.Length > 0 && offsetAttr.ConstructorArguments[0].Value is int off)
+                if (isMetadataStruct)
                 {
-                    explicitOffset = off;
-                    hasAnyExplicitOffset = true;
+                    if (isExplicitLayout)
+                    {
+                        if (metadataFieldOffsets is not null &&
+                            metadataFieldOffsets.TryGetValue(field.Name, out int metaOff) &&
+                            metaOff >= 0)
+                        {
+                            explicitOffset = metaOff;
+                            hasAnyExplicitOffset = true;
+                        }
+                        else
+                        {
+                            error = $"Format.Native UDT '{structType.ToDisplayString()}' field '{field.Name}' in explicit layout must specify [FieldOffset].";
+                            return false;
+                        }
+                    }
                 }
-                else if (isExplicitLayout)
+                else
                 {
-                    error = $"Format.Native UDT '{structType.ToDisplayString()}' field '{field.Name}' in explicit layout must specify [FieldOffset].";
-                    return false;
+                    AttributeData? offsetAttr = SourceGenHelpers.FindAttribute(field, FieldOffsetAttr);
+                    if (offsetAttr is not null && offsetAttr.ConstructorArguments.Length > 0 && offsetAttr.ConstructorArguments[0].Value is int off)
+                    {
+                        if (off < 0)
+                        {
+                            error = $"Format.Native UDT '{structType.ToDisplayString()}' field '{field.Name}' specifies a negative [FieldOffset] ({off}).";
+                            return false;
+                        }
+                        explicitOffset = off;
+                        hasAnyExplicitOffset = true;
+                    }
+                    else if (isExplicitLayout)
+                    {
+                        error = $"Format.Native UDT '{structType.ToDisplayString()}' field '{field.Name}' in explicit layout must specify [FieldOffset].";
+                        return false;
+                    }
                 }
                 instanceFields.Add((field, declOrder++, explicitOffset));
             }
@@ -301,6 +393,7 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
 
             string ownerFq = structType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
             int? prevEndOffset = null;
+            int maxExplicitEnd = 0;
             foreach (var (field, _, explicitOffset) in instanceFields)
             {
                 bool needsAccessor = field.IsReadOnly
@@ -313,12 +406,12 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
                 chain.AddRange(prefixSteps);
                 chain.Add(step);
 
-                int fieldSizeBytes;
+                int fieldLayoutBytes;
                 if (TryMapPrimitive(field.Type, out string? rMethod, out string? wCast, out int size))
                 {
                     result.Add(new NativeFieldInfo(EquatableArray<NativeFieldStep>.FromList(chain), rMethod!, wCast!, size));
                     totalBytes += size;
-                    fieldSizeBytes = size;
+                    fieldLayoutBytes = size;
                 }
                 else if (field.Type is INamedTypeSymbol nested && nested.TypeKind == TypeKind.Struct)
                 {
@@ -332,7 +425,7 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
                         error = $"Format.Native UDT '{structType.ToDisplayString()}' field '{field.Name}' uses inaccessible or generic struct type '{nested.ToDisplayString()}'.";
                         return false;
                     }
-                    if (!TryCollectNativeFields(nested, compilation, chain, visited, out List<NativeFieldInfo> sub, out int subBytes, out error))
+                    if (!TryCollectNativeFields(nested, compilation, chain, visited, out List<NativeFieldInfo> sub, out int subBytes, out int subLayoutSpan, out error))
                         return false;
                     if (sub.Count == 0)
                     {
@@ -341,7 +434,7 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
                     }
                     result.AddRange(sub);
                     totalBytes += subBytes;
-                    fieldSizeBytes = subBytes;
+                    fieldLayoutBytes = subLayoutSpan;
                 }
                 else
                 {
@@ -356,10 +449,13 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
                         error = $"Format.Native UDT '{structType.ToDisplayString()}' field '{field.Name}' overlaps a preceding [FieldOffset] field (unions are not supported).";
                         return false;
                     }
-                    prevEndOffset = explicitOffset.Value + fieldSizeBytes;
+                    int endOff = explicitOffset.Value + fieldLayoutBytes;
+                    prevEndOffset = endOff;
+                    if (endOff > maxExplicitEnd) maxExplicitEnd = endOff;
                 }
             }
 
+            layoutSpanBytes = isExplicitLayout ? Math.Max(totalBytes, maxExplicitEnd) : totalBytes;
             return true;
         }
         finally
@@ -385,7 +481,7 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
             reason = $"uses unsupported [InlineArray] struct type '{nested.ToDisplayString()}'.";
             return true;
         }
-        string ns = nested.ContainingNamespace is { IsGlobalNamespace: false } cns ? cns.ToDisplayString() : string.Empty;
+        string ns = SourceGenHelpers.GetUnescapedNamespace(nested.ContainingNamespace);
         if (ns == "System" || ns.StartsWith("System.", StringComparison.Ordinal) ||
             ns == "Microsoft.Data.SqlTypes" || ns.StartsWith("Microsoft.Data.SqlTypes.", StringComparison.Ordinal) ||
             ns == "Microsoft.SqlServer.Server" || ns.StartsWith("Microsoft.SqlServer.Server.", StringComparison.Ordinal))

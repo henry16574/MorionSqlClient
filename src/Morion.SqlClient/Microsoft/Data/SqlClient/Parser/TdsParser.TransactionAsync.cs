@@ -114,6 +114,37 @@ namespace Microsoft.Data.SqlClient.Parser
             }
         }
 
+        private static bool IsAttentionCancellationOnly(SqlException ex)
+        {
+            SqlErrorCollection errors = ex.Errors;
+            if (errors == null || errors.Count == 0)
+            {
+                return false;
+            }
+
+            string cancelMessage = SQLMessage.OperationCancelled();
+            bool hasCancelError = false;
+            for (int i = 0; i < errors.Count; i++)
+            {
+                SqlError err = errors[i];
+                if (err.Number == 0 &&
+                    err.State == 0 &&
+                    err.Class == TdsEnums.MIN_ERROR_CLASS &&
+                    err.Win32ErrorCode == 0 &&
+                    err.Exception == null &&
+                    string.Equals(err.Message, cancelMessage, StringComparison.Ordinal))
+                {
+                    hasCancelError = true;
+                }
+                else
+                {
+                    return false;
+                }
+            }
+
+            return hasCancelError;
+        }
+
         /// <summary>
         /// Executes a TDS Transaction Manager request asynchronously without blocking a ThreadPool thread
         /// during packet write or server response wait. Uses <see cref="PoolingAsyncValueTaskMethodBuilder"/>
@@ -325,6 +356,62 @@ namespace Microsoft.Data.SqlClient.Parser
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                 }
+            }
+            catch (SqlException ex) when (
+                cancelState is not null &&
+                Volatile.Read(ref cancelState.AttentionSent) != 0 &&
+                cancellationToken.IsCancellationRequested &&
+                IsAttentionCancellationOnly(ex))
+            {
+                if (!parserLockHeld)
+                {
+                    _connHandler._parserLock.Wait(canReleaseFromAnyThread: false);
+                    parserLockHeld = true;
+                }
+                _connHandler.ThreadHasParserLockForClose = true;
+
+                Volatile.Write(ref cancelState.Completed, 1);
+
+                stateObj.ClearReadCompletion();
+                stateObj._networkPacketTaskSource = null;
+                if (snapshotSet)
+                {
+                    stateObj.ResetSnapshot();
+                    snapshotSet = false;
+                }
+                if (asyncWriteDirty)
+                {
+                    _asyncWrite = hadAsyncWrites;
+                    asyncWriteDirty = false;
+                }
+                if (pendingTransactionOwned && ReferenceEquals(_pendingTransaction, transaction))
+                {
+                    _pendingTransaction = null;
+                }
+                pendingTransactionOwned = false;
+
+                serverTxCreated = (request is TdsEnums.TransactionManagerRequestType.Begin or TdsEnums.TransactionManagerRequestType.Propagate) &&
+                                  _currentTransaction is not null;
+
+                if (serverTxCreated && State == TdsParserState.OpenLoggedIn)
+                {
+                    if (transaction == null || transaction.TransactionId != _retainedTransactionId)
+                    {
+                        _retainedTransactionId = SqlInternalTransaction.NullTransactionId;
+                    }
+
+                    // SQL Server already acknowledged Begin/Propagate (ENV_BEGINTRAN) and activated _currentTransaction
+                    // before processing DONE_ATTN. Return cleanly so BeginSqlTransactionAsync hands back the live
+                    // SqlTransaction handle instead of orphaning _currentTransaction on the connection.
+                    stateObj._syncOverAsync = hadSyncOverAsync;
+                    syncOverAsyncDirty = false;
+                    return;
+                }
+
+                syncOverAsyncDirty = true;
+                stateObj._syncOverAsync = true;
+                FailureCleanup(stateObj, ex);
+                throw new OperationCanceledException(cancellationToken);
             }
             catch (Exception e) when (ADP.IsCatchableExceptionType(e))
             {

@@ -517,8 +517,8 @@ namespace Microsoft.Data.SqlClient.Parser
         {
             get
             {
-                Debug.Assert(0 == _timeoutMilliseconds || 0 == _timeoutTime, "_timeoutTime hasn't been reset");
-                return TdsParserStaticMethods.TimeoutHasExpired(_timeoutTime);
+                Debug.Assert(0 == Volatile.Read(ref _timeoutMilliseconds) || 0 == Volatile.Read(ref _timeoutTime), "_timeoutTime hasn't been reset");
+                return TdsParserStaticMethods.TimeoutHasExpired(Volatile.Read(ref _timeoutTime));
             }
         }
 
@@ -526,17 +526,17 @@ namespace Microsoft.Data.SqlClient.Parser
         {
             get
             {
-                if (0 != _timeoutMilliseconds)
+                long timeoutMilliseconds = Interlocked.Exchange(ref _timeoutMilliseconds, 0);
+                if (0 != timeoutMilliseconds)
                 {
-                    _timeoutTime = TdsParserStaticMethods.GetTimeout(_timeoutMilliseconds);
-                    _timeoutMilliseconds = 0;
+                    Volatile.Write(ref _timeoutTime, TdsParserStaticMethods.GetTimeout(timeoutMilliseconds));
                 }
-                return _timeoutTime;
+                return Volatile.Read(ref _timeoutTime);
             }
             set
             {
-                _timeoutMilliseconds = 0;
-                _timeoutTime = value;
+                Volatile.Write(ref _timeoutMilliseconds, 0);
+                Volatile.Write(ref _timeoutTime, value);
             }
         }
 
@@ -652,18 +652,17 @@ namespace Microsoft.Data.SqlClient.Parser
 
         internal int GetTimeoutRemaining()
         {
-            int remaining;
-            if (0 != _timeoutMilliseconds)
+            long timeoutMilliseconds = Interlocked.Exchange(ref _timeoutMilliseconds, 0);
+            if (0 != timeoutMilliseconds)
             {
-                remaining = (int)Math.Min((long)int.MaxValue, _timeoutMilliseconds);
-                _timeoutTime = TdsParserStaticMethods.GetTimeout(_timeoutMilliseconds);
-                _timeoutMilliseconds = 0;
+                int remaining = (int)Math.Min((long)int.MaxValue, timeoutMilliseconds);
+                Volatile.Write(ref _timeoutTime, TdsParserStaticMethods.GetTimeout(timeoutMilliseconds));
+                return remaining;
             }
             else
             {
-                remaining = TdsParserStaticMethods.GetTimeoutMilliseconds(_timeoutTime);
+                return TdsParserStaticMethods.GetTimeoutMilliseconds(Volatile.Read(ref _timeoutTime));
             }
-            return remaining;
         }
 
         internal TdsOperationStatus TryStartNewRow(bool isNullCompressed, int nullBitmapColumnsCount = 0)
@@ -1201,13 +1200,13 @@ namespace Microsoft.Data.SqlClient.Parser
             if (timeout <= 0)
             {
                 // 0 or less (i.e. Timespan.Infinite) == infinite (which is represented by Int64.MaxValue)
-                _timeoutMilliseconds = 0;
-                _timeoutTime = long.MaxValue;
+                Volatile.Write(ref _timeoutMilliseconds, 0);
+                Volatile.Write(ref _timeoutTime, long.MaxValue);
             }
             else
             {
-                _timeoutMilliseconds = timeout;
-                _timeoutTime = 0;
+                Volatile.Write(ref _timeoutTime, 0);
+                Volatile.Write(ref _timeoutMilliseconds, timeout);
             }
         }
 
@@ -1220,7 +1219,7 @@ namespace Microsoft.Data.SqlClient.Parser
                     return;
                 }
 
-                long desiredDueTicks = _timeoutTime;
+                long desiredDueTicks = Volatile.Read(ref _timeoutTime);
                 // Sticky timer fast path: if already armed to fire at or before this query's deadline
                 // (and not under test-forced delay), avoid global CLR TimerQueue Change().
                 if (!_enforceTimeoutDelay && _timerArmed && _armedDueTicks > 0 && desiredDueTicks > 0 && _armedDueTicks <= desiredDueTicks)
@@ -3437,18 +3436,14 @@ namespace Microsoft.Data.SqlClient.Parser
                         {
                             writeCompletionSource.TrySetException(e);
                         }
-                        else if (_writeCompletion.IsArmed)
-                        {
-                            _writeCompletion.CompleteException(e);
-                        }
-                        else
+                        else if (!_writeCompletion.TryCompleteException(e))
                         {
                             _delayedWriteAsyncCallbackException = e;
 
-                            // Ensure that _delayedWriteAsyncCallbackException is set before checking _writeCompletionSource
+                            // Ensure that _delayedWriteAsyncCallbackException is set before checking _writeCompletionSource / _writeCompletion
                             Interlocked.MemoryBarrier();
 
-                            // Double check that _writeCompletionSource hasn't been created in the meantime
+                            // Double check that _writeCompletionSource or _writeCompletion hasn't been armed in the meantime
                             writeCompletionSource = _writeCompletionSource;
                             if (writeCompletionSource != null)
                             {
@@ -3458,13 +3453,10 @@ namespace Microsoft.Data.SqlClient.Parser
                                     writeCompletionSource.TrySetException(delayedException);
                                 }
                             }
-                            else if (_writeCompletion.IsArmed)
+                            else if (_writeCompletion.TryCompleteException(e))
                             {
-                                Exception delayedException = Interlocked.Exchange(ref _delayedWriteAsyncCallbackException, null);
-                                if (delayedException != null)
-                                {
-                                    _writeCompletion.CompleteException(delayedException);
-                                }
+                                // _faultException is now recorded under _faultLock before clearing the delayed slot.
+                                Interlocked.CompareExchange(ref _delayedWriteAsyncCallbackException, null, e);
                             }
                         }
 
@@ -4003,25 +3995,30 @@ namespace Microsoft.Data.SqlClient.Parser
             ValueTask<bool> vt = _writeCompletion.Arm(runContinuationsAsynchronously: _parser.MARSOn);
             Interlocked.MemoryBarrier();
 
-            if ((_parser.State == TdsParserState.Closed) || (_parser.State == TdsParserState.Broken))
+            Exception delayedException = Interlocked.Exchange(ref _delayedWriteAsyncCallbackException, null);
+            if (delayedException != null)
             {
                 _writeWakeThreshold = 0;
-                _writeCompletion.DisarmIfNotCompleted();
-                return ValueTask.FromException<bool>(ADP.ClosedConnectionError());
+                _writeCompletion.TryDisarmOrGetFault(out _);
+                return ValueTask.FromException<bool>(delayedException);
             }
 
-            if (_delayedWriteAsyncCallbackException != null)
+            int remainingWrites = _asyncWriteCount;
+            if (remainingWrites == 0)
             {
-                Exception delayed = Interlocked.Exchange(ref _delayedWriteAsyncCallbackException, null);
-                if (delayed != null)
+                _writeWakeThreshold = 0;
+                if ((_parser.State == TdsParserState.Closed) || (_parser.State == TdsParserState.Broken))
                 {
-                    _writeWakeThreshold = 0;
-                    _writeCompletion.DisarmIfNotCompleted();
-                    return ValueTask.FromException<bool>(delayed);
+                    _writeCompletion.TryDisarmOrGetFault(out Exception fault);
+                    Exception writeException = fault
+                        ?? Interlocked.Exchange(ref _delayedWriteAsyncCallbackException, null)
+                        ?? ADP.ClosedConnectionError();
+                    return ValueTask.FromException<bool>(writeException);
                 }
-            }
 
-            if (_asyncWriteCount <= resumeAt)
+                _writeCompletion.CompleteSuccess();
+            }
+            else if (remainingWrites <= resumeAt && _parser.State != TdsParserState.Closed && _parser.State != TdsParserState.Broken)
             {
                 _writeWakeThreshold = 0;
                 _writeCompletion.CompleteSuccess();
@@ -4049,21 +4046,24 @@ namespace Microsoft.Data.SqlClient.Parser
             ValueTask<bool> vt = _writeCompletion.Arm(runContinuationsAsynchronously: _parser.MARSOn);
             Interlocked.MemoryBarrier();
 
-            if ((_parser.State == TdsParserState.Closed) || (_parser.State == TdsParserState.Broken))
-            {
-                _writeCompletion.DisarmIfNotCompleted();
-                return ValueTask.FromException<bool>(ADP.ClosedConnectionError());
-            }
-
             delayedException = Interlocked.Exchange(ref _delayedWriteAsyncCallbackException, null);
             if (delayedException != null)
             {
-                _writeCompletion.DisarmIfNotCompleted();
+                _writeCompletion.TryDisarmOrGetFault(out _);
                 return ValueTask.FromException<bool>(delayedException);
             }
 
             if (_asyncWriteCount == 0)
             {
+                if ((_parser.State == TdsParserState.Closed) || (_parser.State == TdsParserState.Broken))
+                {
+                    _writeCompletion.TryDisarmOrGetFault(out Exception fault);
+                    Exception writeException = fault
+                        ?? Interlocked.Exchange(ref _delayedWriteAsyncCallbackException, null)
+                        ?? ADP.ClosedConnectionError();
+                    return ValueTask.FromException<bool>(writeException);
+                }
+
                 _writeCompletion.CompleteSuccess();
             }
 
@@ -4175,19 +4175,21 @@ namespace Microsoft.Data.SqlClient.Parser
                 delayedException = Interlocked.Exchange(ref _delayedWriteAsyncCallbackException, null);
                 if (delayedException != null)
                 {
-                    _writeCompletion.DisarmIfNotCompleted();
+                    _writeCompletion.TryDisarmOrGetFault(out _);
                     throw delayedException;
                 }
 
                 if (_asyncWriteCount == 0)
                 {
-                    _writeCompletion.CompleteSuccess();
-                }
+                    if (_parser.State == TdsParserState.Closed || _parser.State == TdsParserState.Broken)
+                    {
+                        _writeCompletion.TryDisarmOrGetFault(out Exception fault);
+                        throw fault
+                            ?? Interlocked.Exchange(ref _delayedWriteAsyncCallbackException, null)
+                            ?? ADP.ClosedConnectionError();
+                    }
 
-                if (_parser.State == TdsParserState.Closed || _parser.State == TdsParserState.Broken)
-                {
-                    _writeCompletion.DisarmIfNotCompleted();
-                    throw ADP.ClosedConnectionError();
+                    _writeCompletion.CompleteSuccess();
                 }
 
                 return vt;
@@ -4964,7 +4966,20 @@ namespace Microsoft.Data.SqlClient.Parser
             }
             if (_writeCompletion.IsArmed)
             {
-                _writeCompletion.CompleteException(ADP.ExceptionWithStackTrace(ADP.ClosedConnectionError()));
+                _writeCompletion.TryCompleteException(ADP.ExceptionWithStackTrace(ADP.ClosedConnectionError()));
+            }
+        }
+
+        internal void TryFailPendingWriteCompletions(Exception exception)
+        {
+            TaskCompletionSource<object> writeCompletionSource = _writeCompletionSource;
+            if (writeCompletionSource != null)
+            {
+                writeCompletionSource.TrySetException(ADP.ExceptionWithStackTrace(exception));
+            }
+            if (_writeCompletion.IsArmed)
+            {
+                _writeCompletion.TryCompleteException(ADP.ExceptionWithStackTrace(exception));
             }
         }
 
@@ -5005,22 +5020,45 @@ namespace Microsoft.Data.SqlClient.Parser
                     return;
                 }
 
-                if (!_enforceTimeoutDelay && !TimeoutHasExpired)
+                if (!_enforceTimeoutDelay)
                 {
-                    int remaining = GetTimeoutRemaining();
-                    if (remaining < 0)
+                    long timeoutTime = Volatile.Read(ref _timeoutTime);
+                    if (!TdsParserStaticMethods.TimeoutHasExpired(timeoutTime))
                     {
-                        // Current running operation has an infinite timeout (CommandTimeout=0): disarm and never time it out.
-                        _timerArmed = false;
-                        _armedDueTicks = 0;
-                        return;
-                    }
-                    if (remaining > 0)
-                    {
-                        _timerArmed = true;
-                        _armedDueTicks = _timeoutTime;
-                        ChangeNetworkPacketTimeout(remaining, Timeout.Infinite);
-                        return;
+                        if (timeoutTime == 0)
+                        {
+                            // Deadline not materialized yet (e.g., SendAttention reset timeout); do not mutate _timeoutMilliseconds.
+                            long pendingMs = Volatile.Read(ref _timeoutMilliseconds);
+                            if (pendingMs > 0)
+                            {
+                                int rearmMs = (int)Math.Min((long)int.MaxValue, pendingMs);
+                                _timerArmed = true;
+                                _armedDueTicks = 0;
+                                ChangeNetworkPacketTimeout(rearmMs, Timeout.Infinite);
+                            }
+                            else
+                            {
+                                _timerArmed = false;
+                                _armedDueTicks = 0;
+                            }
+                            return;
+                        }
+
+                        int remaining = TdsParserStaticMethods.GetTimeoutMilliseconds(timeoutTime);
+                        if (remaining < 0)
+                        {
+                            // Current running operation has an infinite timeout (CommandTimeout=0): disarm and never time it out.
+                            _timerArmed = false;
+                            _armedDueTicks = 0;
+                            return;
+                        }
+                        if (remaining > 0)
+                        {
+                            _timerArmed = true;
+                            _armedDueTicks = timeoutTime;
+                            ChangeNetworkPacketTimeout(remaining, Timeout.Infinite);
+                            return;
+                        }
                     }
                 }
 
@@ -5226,6 +5264,10 @@ namespace Microsoft.Data.SqlClient.Parser
 
             try
             {
+                // Materialize _timeoutTime before flipping _timeoutState to Running so OnTimeoutAsync
+                // always observes the concrete deadline and never races with _timeoutMilliseconds.
+                int msecsRemaining = GetTimeoutRemaining();
+
                 int previousTimeoutState = Interlocked.CompareExchange(ref _timeoutState, TimeoutState.Running, TimeoutState.Stopped);
                 int myTimeoutIdentity;
                 if (previousTimeoutState == TimeoutState.Stopped)
@@ -5239,7 +5281,6 @@ namespace Microsoft.Data.SqlClient.Parser
                     myTimeoutIdentity = _timeoutIdentityValue;
                 }
 
-                int msecsRemaining = GetTimeoutRemaining();
                 SessionHandle handle = default;
 
                 Interlocked.Increment(ref _readingCount);
@@ -5402,6 +5443,13 @@ namespace Microsoft.Data.SqlClient.Parser
             {
                 Debug.Assert(completion != null, "Async on but null asyncResult passed");
 
+                // -1 == Infinite
+                //  0 == Already timed out (NOTE: To simulate the same behavior as sync we will only timeout on 0 if we receive an IO Pending from SNI)
+                // >0 == Actual timeout remaining
+                // Materialize _timeoutTime before flipping _timeoutState to Running so OnTimeoutAsync
+                // always observes the concrete deadline and never races with _timeoutMilliseconds.
+                int msecsRemaining = GetTimeoutRemaining();
+
                 // if the state is currently stopped then change it to running and allocate a new identity value from
                 // the identity source. The identity value is used to correlate timer callback events to the currently
                 // running timeout and prevents a late timer callback affecting a result it does not relate to
@@ -5418,11 +5466,6 @@ namespace Microsoft.Data.SqlClient.Parser
                 {
                     myTimeoutIdentity = _timeoutIdentityValue;
                 }
-
-                // -1 == Infinite
-                //  0 == Already timed out (NOTE: To simulate the same behavior as sync we will only timeout on 0 if we receive an IO Pending from SNI)
-                // >0 == Actual timeout remaining
-                int msecsRemaining = GetTimeoutRemaining();
 
                 SessionHandle handle = default;
 

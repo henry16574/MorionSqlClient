@@ -1803,6 +1803,8 @@ namespace Microsoft.Data.SqlClient.Parser
                     {
                         taskSource.TrySetException(ADP.ExceptionWithStackTrace(exception));
                     }
+
+                    stateObj.TryFailPendingWriteCompletions(exception);
                 }
 
                 if (asyncClose)
@@ -4929,6 +4931,11 @@ namespace Microsoft.Data.SqlClient.Parser
                     }
                 }
             }
+            else if (rec.MetaType.SqlDbType == SqlDbTypeExtensions.Json)
+            {
+                rec.CodePage = Encoding.UTF8.CodePage;
+                rec.Encoding = s_utf8EncodingWithoutBom;
+            }
 
             // for now we coerce return values into a SQLVariant, not good...
             bool isNull = false;
@@ -5469,6 +5476,11 @@ namespace Microsoft.Data.SqlClient.Parser
                         col.Encoding = System.Text.Encoding.GetEncoding(col.CodePage);
                     }
                 }
+            }
+            else if (tdsType == TdsEnums.SQLJSON)
+            {
+                col.CodePage = Encoding.UTF8.CodePage;
+                col.Encoding = s_utf8EncodingWithoutBom;
             }
 
             if (col.DbType == SqlDbTypeExtensions.Vector)

@@ -342,12 +342,42 @@ namespace Microsoft.Data.SqlClient
 
             if (TryPrepareOrmColumn(i, out SqlBuffer? buf))
             {
+                if (buf.VariantInternalStorageType == SqlBuffer.StorageType.Vector)
+                {
+                    SqlVector<T>.ThrowIfNotConvertibleFrom(buf.GetVectorInfo()._vectorInfo._elementType);
+                }
                 if (buf.IsNull) { value = default; return false; }
                 value = buf.GetSqlVector<T>(); return true;
             }
             int col = ResolveOrmColumnOrdinal(i);
+            TdsColumnMetadataToken? meta = _metaData;
+            if (!_isClosed && _currentTask == null && meta != null && (uint)col < (uint)meta.Length && meta[col].DbType == SqlDbTypeExtensions.Vector)
+            {
+                SqlVector<T> vector = GetSqlVector<T>(col);
+                if (vector.IsNull) { value = default; return false; }
+                value = vector; return true;
+            }
             if (IsDBNull(col)) { value = default; return false; }
             value = GetSqlVector<T>(col); return true;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal SqlVector<T> GetOrmVector<T>(int i) where T : unmanaged
+        {
+            if (typeof(T) != typeof(float)
+#if NET
+                && typeof(T) != typeof(Half)
+#endif
+                )
+            {
+                throw SQL.VectorTypeNotSupported(typeof(T).FullName ?? typeof(T).Name);
+            }
+
+            if (TryPrepareOrmColumn(i, out SqlBuffer? buf))
+            {
+                return buf.GetSqlVector<T>();
+            }
+            return GetSqlVector<T>(ResolveOrmColumnOrdinal(i));
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

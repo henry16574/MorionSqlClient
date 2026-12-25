@@ -123,13 +123,7 @@ namespace Microsoft.Data.SqlClient
                 return ormBuf.TryCopyVectorDirect(destination, out elementsWritten);
             }
 
-            if (IsDBNull(ordinal))
-            {
-                elementsWritten = 0;
-                return false;
-            }
-
-            SqlVector<T> fallback = GetFieldValue<SqlVector<T>>(ordinal);
+            SqlVector<T> fallback = GetSqlVector<T>(ordinal);
             if (fallback.IsNull)
             {
                 elementsWritten = 0;

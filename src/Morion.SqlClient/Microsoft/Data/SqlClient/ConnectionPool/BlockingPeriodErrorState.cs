@@ -41,8 +41,16 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
         // deterministically. Defaults to TimeProvider.System.
         private readonly TimeProvider _timeProvider;
 
-        // Guards the mutable error state (_cachedException, _exitTimer, _nextWait, _disposed).
+        // Shared delegate for the exit timer so Enter() does not allocate a new delegate per call.
+        private static readonly Action<(BlockingPeriodErrorState State, int Generation)> s_exitCallback =
+            static state => ExitCallback(state.State, state.Generation);
+
+        // Guards the mutable error state (_cachedException, _exitTimer, _nextWait, _generation).
         private readonly Lock _lock = new();
+
+        // Monotonic generation counter incremented under _lock on Enter/Clear/ExitCallback/Dispose
+        // so a stale ExitCallback from a superseded timer cannot wipe a newer blocking period.
+        private int _generation;
 
         // Non-null while the pool is in the blocking period. Doubles as the "has error"
         // flag, so callers don't need a separate bool. Volatile so other threads observe
@@ -121,14 +129,15 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
             // If we call this, we're already in an exception path. Prefer correctness over performance.
             lock (_lock)
             {
+                int generation = unchecked(++_generation);
                 _inElevatedState = true;
                 _cachedException = ex;
                 wait = _nextWait;
 
                 ITimer newTimer = ADP.UnsafeCreateTimer(
                     _timeProvider,
-                    ExitCallback,
-                    this,
+                    s_exitCallback,
+                    (this, generation),
                     wait,
                     wait);
                 oldTimer = _exitTimer;
@@ -181,6 +190,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
 
             lock (_lock)
             {
+                unchecked { _generation++; }
                 _cachedException = null;
                 _nextWait = InitialWait;
                 _inElevatedState = false;
@@ -216,12 +226,18 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
         /// backoff is left intact so that, if the next attempt fails, the backoff continues
         /// to grow rather than resetting. The backoff is reset only on <see cref="Clear"/>.
         /// </summary>
-        private static void ExitCallback(BlockingPeriodErrorState state)
+        private static void ExitCallback(BlockingPeriodErrorState state, int expectedGeneration)
         {
             ITimer? oldTimer;
 
             lock (state._lock)
             {
+                if (state._generation != expectedGeneration)
+                {
+                    return;
+                }
+
+                unchecked { state._generation++; }
                 state._cachedException = null;
                 oldTimer = state._exitTimer;
                 state._exitTimer = null;
@@ -255,15 +271,17 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
         /// </summary>
         public void Dispose()
         {
+            ITimer? timerToDispose;
             lock (_lock)
             {
+                unchecked { _generation++; }
                 _cachedException = null;
                 _inElevatedState = false;
-                ITimer? timerToDispose = _exitTimer;
+                timerToDispose = _exitTimer;
                 _exitTimer = null;
-                timerToDispose?.Dispose();
             }
 
+            timerToDispose?.Dispose();
         }
     }
 }

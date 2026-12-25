@@ -246,7 +246,7 @@ namespace Morion.SqlClient
                 (tvpReaders ??= new List<DbDataReader>()).Add(reader);
             }
 
-            return SqlCommand.BindOrmTypedParam(cmd, slot, name, SqlDbType.Structured, (object?)reader ?? DBNull.Value, size: -1, precision: 0, scale: 0, direction: ParameterDirection.Input, typeName: typeName);
+            return SqlCommand.BindOrmTypedParam(cmd, slot, name, SqlDbType.Structured, reader, size: -1, precision: 0, scale: 0, direction: ParameterDirection.Input, typeName: typeName);
         }
 
         /// <summary>Binds an explicitly typed parameter at <paramref name="slot"/>, converting <see cref="DateOnly"/>, <see cref="TimeOnly"/>, and <see cref="char"/> cleanly without reflection.</summary>
@@ -263,7 +263,7 @@ namespace Morion.SqlClient
             string? typeName = null,
             bool hasScale = false)
         {
-            object coerced = CoerceParameterValue(value, dbType);
+            object? coerced = CoerceParameterValue(value, dbType);
             int effectiveSize = size;
             if (effectiveSize < 0 && dbType != SqlDbTypeExtensions.Vector && dbType != SqlDbType.Structured && dbType != SqlDbType.Udt)
             {

@@ -170,92 +170,129 @@ namespace Microsoft.Data.SqlClient
                             }
                         }
 
-                        byte[] byteBuffer = PrepareByteBuffer(charsNeeded, out int byteBufferUsed);
-
-                        // Permit a 0 byte read in order to advance the reader to the correct column
-                        if (byteBufferUsed <= byteBuffer.Length || byteBuffer.Length == 0)
+                        byte[] byteBuffer = null;
+                        bool bufferOwnedByAsyncCallback = false;
+                        try
                         {
-                            SqlDataReader reader = _reader;
-                            if (reader != null)
+                            byteBuffer = PrepareByteBuffer(charsNeeded, out int byteBufferUsed, out int targetByteCount);
+                            int bytesToRead = Math.Max(0, targetByteCount - byteBufferUsed);
+                            bool closedBeforeRead = false;
+
+                            // Permit a 0 byte read in order to advance the reader to the correct column
+                            if (bytesToRead > 0 || byteBufferUsed == 0)
                             {
-                                Task<int> getBytesTask = reader.GetBytesAsync(_columnIndex, byteBuffer, byteBufferUsed, byteBuffer.Length - byteBufferUsed, Timeout.Infinite, _disposalTokenSource.Token, out int bytesRead);
-                                if (getBytesTask == null)
+                                SqlDataReader reader = _reader;
+                                if (reader != null)
                                 {
-                                    byteBufferUsed += bytesRead;
-                                }
-                                else
-                                {
-                                    // We need more data - setup the callback, and mark this as not completed sync
-                                    completedSynchronously = false;
-                                    getBytesTask.ContinueWith((t) =>
+                                    Task<int> getBytesTask = reader.GetBytesAsync(_columnIndex, byteBuffer, byteBufferUsed, bytesToRead, Timeout.Infinite, _disposalTokenSource.Token, out int bytesRead);
+                                    if (getBytesTask == null)
                                     {
-                                        _currentTask = null;
-                                        // If we completed but the textreader is closed, then report cancellation
-                                        if ((t.Status == TaskStatus.RanToCompletion) && (!IsClosed))
+                                        byteBufferUsed += bytesRead;
+                                    }
+                                    else
+                                    {
+                                        // We need more data - setup the callback, and mark this as not completed sync
+                                        completedSynchronously = false;
+                                        bufferOwnedByAsyncCallback = true;
+                                        byte[] callbackBuffer = byteBuffer;
+                                        getBytesTask.ContinueWith((t) =>
                                         {
                                             try
                                             {
-                                                int bytesReadFromStream = t.Result;
-                                                byteBufferUsed += bytesReadFromStream;
-                                                if (byteBufferUsed > 0)
+                                                // If we completed but the textreader is closed, then report cancellation
+                                                if ((t.Status == TaskStatus.RanToCompletion) && (!IsClosed))
                                                 {
-                                                    charsRead += DecodeBytesToChars(byteBuffer, byteBufferUsed, buffer, adjustedIndex, charsNeeded);
+                                                    try
+                                                    {
+                                                        int bytesReadFromStream = t.Result;
+                                                        byteBufferUsed += bytesReadFromStream;
+                                                        if (byteBufferUsed > 0)
+                                                        {
+                                                            charsRead += DecodeBytesToChars(callbackBuffer, byteBufferUsed, buffer, adjustedIndex, charsNeeded);
+                                                        }
+                                                        _currentTask = null;
+                                                        completion.SetResult(charsRead);
+                                                    }
+                                                    catch (Exception ex)
+                                                    {
+                                                        _currentTask = null;
+                                                        completion.SetException(ex);
+                                                    }
                                                 }
-                                                completion.SetResult(charsRead);
+                                                else if (IsClosed)
+                                                {
+                                                    _currentTask = null;
+                                                    completion.SetException(ADP.ExceptionWithStackTrace(ADP.ObjectDisposed(this)));
+                                                }
+                                                else if (t.Status == TaskStatus.Faulted)
+                                                {
+                                                    _currentTask = null;
+                                                    if (t.Exception.InnerException is SqlException)
+                                                    {
+                                                        // ReadAsync can't throw a SqlException, so wrap it in an IOException
+                                                        completion.SetException(ADP.ExceptionWithStackTrace(ADP.ErrorReadingFromStream(t.Exception.InnerException)));
+                                                    }
+                                                    else
+                                                    {
+                                                        completion.SetException(t.Exception.InnerException);
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    _currentTask = null;
+                                                    completion.SetCanceled();
+                                                }
                                             }
-                                            catch (Exception ex)
+                                            finally
                                             {
-                                                completion.SetException(ex);
+                                                ReturnPooledBuffer(callbackBuffer);
                                             }
-                                        }
-                                        else if (IsClosed)
-                                        {
-                                            completion.SetException(ADP.ExceptionWithStackTrace(ADP.ObjectDisposed(this)));
-                                        }
-                                        else if (t.Status == TaskStatus.Faulted)
-                                        {
-                                            if (t.Exception.InnerException is SqlException)
-                                            {
-                                                // ReadAsync can't throw a SqlException, so wrap it in an IOException
-                                                completion.SetException(ADP.ExceptionWithStackTrace(ADP.ErrorReadingFromStream(t.Exception.InnerException)));
-                                            }
-                                            else
-                                            {
-                                                completion.SetException(t.Exception.InnerException);
-                                            }
-                                        }
-                                        else
-                                        {
-                                            completion.SetCanceled();
-                                        }
-                                    }, TaskScheduler.Default);
+                                        }, TaskScheduler.Default);
+                                    }
                                 }
-
-
-                                if ((completedSynchronously) && (byteBufferUsed > 0))
+                                else
                                 {
-                                    // No more data needed, decode what we have
-                                    charsRead += DecodeBytesToChars(byteBuffer, byteBufferUsed, buffer, adjustedIndex, charsNeeded);
+                                    // Reader is null, close must have happened in the middle of this read
+                                    closedBeforeRead = true;
                                 }
                             }
-                            else
+                            else if (IsClosed)
                             {
-                                // Reader is null, close must of happened in the middle of this read
-                                completion.SetException(ADP.ExceptionWithStackTrace(ADP.ObjectDisposed(this)));
+                                closedBeforeRead = true;
+                            }
+
+                            if (completedSynchronously)
+                            {
+                                if (closedBeforeRead)
+                                {
+                                    _currentTask = null;
+                                    completion.SetException(ADP.ExceptionWithStackTrace(ADP.ObjectDisposed(this)));
+                                }
+                                else
+                                {
+                                    if (byteBufferUsed > 0)
+                                    {
+                                        // No more data needed, decode what we have
+                                        charsRead += DecodeBytesToChars(byteBuffer, byteBufferUsed, buffer, adjustedIndex, charsNeeded);
+                                    }
+
+                                    _currentTask = null;
+                                    if (IsClosed)
+                                    {
+                                        completion.SetCanceled();
+                                    }
+                                    else
+                                    {
+                                        completion.SetResult(charsRead);
+                                    }
+                                }
                             }
                         }
-
-
-                        if (completedSynchronously)
+                        finally
                         {
-                            _currentTask = null;
-                            if (IsClosed)
+                            if (!bufferOwnedByAsyncCallback)
                             {
-                                completion.SetCanceled();
-                            }
-                            else
-                            {
-                                completion.SetResult(charsRead);
+                                ReturnPooledBuffer(byteBuffer);
                             }
                         }
                     }
@@ -285,6 +322,10 @@ namespace Microsoft.Data.SqlClient
                 // (and thus Cancel()) runs at most once, and CancellationTokenSource.Dispose()
                 // is idempotent, so repeated Dispose() calls do not throw.
                 _disposalTokenSource.Dispose();
+
+                byte[] leftOver = Interlocked.Exchange(ref _leftOverBytes, null);
+                _leftOverByteBufferUsed = 0;
+                ReturnPooledBuffer(leftOver);
             }
 
             base.Dispose(disposing);
@@ -331,10 +372,15 @@ namespace Microsoft.Data.SqlClient
             Debug.Assert((index >= 0) && (count >= 0) && (index + count <= buffer.Length), $"Bad count: {count} or index: {index}");
             Debug.Assert(!IsClosed, "Can't read while textreader is closed");
 
+            byte[] byteBuffer = null;
             try
             {
-                byte[] byteBuffer = PrepareByteBuffer(count, out int byteBufferUsed);
-                byteBufferUsed += _reader.GetBytesInternalSequential(_columnIndex, byteBuffer, byteBufferUsed, byteBuffer.Length - byteBufferUsed);
+                byteBuffer = PrepareByteBuffer(count, out int byteBufferUsed, out int targetByteCount);
+                int bytesToRead = Math.Max(0, targetByteCount - byteBufferUsed);
+                if (bytesToRead > 0 || byteBufferUsed == 0)
+                {
+                    byteBufferUsed += _reader.GetBytesInternalSequential(_columnIndex, byteBuffer, byteBufferUsed, bytesToRead);
+                }
 
                 if (byteBufferUsed > 0)
                 {
@@ -351,6 +397,18 @@ namespace Microsoft.Data.SqlClient
                 // Read can't throw a SqlException - so wrap it in an IOException
                 throw ADP.ErrorReadingFromStream(ex);
             }
+            finally
+            {
+                ReturnPooledBuffer(byteBuffer);
+            }
+        }
+
+        private static void ReturnPooledBuffer(byte[] buffer)
+        {
+            if (buffer != null && buffer.Length > 0)
+            {
+                ArrayPool<byte>.Shared.Return(buffer);
+            }
         }
 
         /// <summary>
@@ -358,8 +416,9 @@ namespace Microsoft.Data.SqlClient
         /// </summary>
         /// <param name="numberOfChars">Number of characters that are to be read</param>
         /// <param name="byteBufferUsed">Number of bytes pre-filled by the leftover bytes</param>
-        /// <returns>A byte array of the correct size, pre-filled with leftover bytes</returns>
-        private byte[] PrepareByteBuffer(int numberOfChars, out int byteBufferUsed)
+        /// <param name="targetByteCount">Logical byte budget requested for <paramref name="numberOfChars"/></param>
+        /// <returns>A byte array of at least <c>Math.Max(targetByteCount, _leftOverByteBufferUsed)</c> bytes, pre-filled with leftover bytes</returns>
+        private byte[] PrepareByteBuffer(int numberOfChars, out int byteBufferUsed, out int targetByteCount)
         {
             Debug.Assert(numberOfChars >= 0, "Can't prepare a byte buffer for negative characters");
 
@@ -369,25 +428,27 @@ namespace Microsoft.Data.SqlClient
             {
                 byteBuffer = Array.Empty<byte>();
                 byteBufferUsed = 0;
+                targetByteCount = 0;
             }
             else
             {
-                int byteBufferSize = _encoding.GetMaxByteCount(numberOfChars);
+                targetByteCount = _encoding.GetMaxByteCount(numberOfChars);
+                int rentSize = Math.Max(targetByteCount, _leftOverByteBufferUsed);
 
                 if (_leftOverBytes != null)
                 {
                     // Copy over the leftover buffer
-                    byteBuffer = ArrayPool<byte>.Shared.Rent(byteBufferSize);
+                    byteBuffer = ArrayPool<byte>.Shared.Rent(rentSize);
                     Buffer.BlockCopy(_leftOverBytes, 0, byteBuffer, 0, _leftOverByteBufferUsed);
                     byteBufferUsed = _leftOverByteBufferUsed;
-                    //return _leftOverBytes and clean _leftOverBytes reference
+                    // Return _leftOverBytes and clean _leftOverBytes reference
                     ArrayPool<byte>.Shared.Return(_leftOverBytes);
                     _leftOverBytes = null;
                     _leftOverByteBufferUsed = 0;
                 }
                 else
                 {
-                    byteBuffer = ArrayPool<byte>.Shared.Rent(byteBufferSize);
+                    byteBuffer = ArrayPool<byte>.Shared.Rent(rentSize);
                     byteBufferUsed = 0;
                 }
             }
@@ -431,11 +492,6 @@ namespace Microsoft.Data.SqlClient
                     _leftOverBytes = null;
                     _leftOverByteBufferUsed = 0;
                 }
-            }
-
-            if (inBuffer.Length > 0)
-            {
-                ArrayPool<byte>.Shared.Return(inBuffer);
             }
 
             Debug.Assert(((_reader == null) || (_reader.ColumnDataBytesRemaining() > 0) || (!completed) || (_leftOverBytes == null)), "Stream has run out of data and the decoder finished, but there are leftover bytes");

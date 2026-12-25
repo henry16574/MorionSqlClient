@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
+using System.Reflection.Metadata;
 using System.Text;
 using Microsoft.CodeAnalysis;
 
@@ -61,14 +63,24 @@ internal static class SourceGenHelpers
     internal static string GetHintFileName(INamedTypeSymbol typeSymbol, string suffix)
     {
         string rawKey = typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-        string full = rawKey
-            .Replace("global::", string.Empty)
-            .Replace('<', '_')
-            .Replace('>', '_')
-            .Replace('.', '_')
-            .Replace(',', '_')
-            .Replace(' ', '_');
+        string full = MakeSafeIdentifier(rawKey.Replace("global::", string.Empty));
         return $"{full}_{ComputeStableHashHex(rawKey)}.{suffix}.g.cs";
+    }
+
+    internal static string GetUnescapedNamespace(INamespaceSymbol? ns)
+    {
+        if (ns is null || ns.IsGlobalNamespace)
+        {
+            return string.Empty;
+        }
+
+        var parts = new List<string>();
+        for (INamespaceSymbol? cur = ns; cur is not null && !cur.IsGlobalNamespace; cur = cur.ContainingNamespace)
+        {
+            parts.Add(cur.MetadataName);
+        }
+        parts.Reverse();
+        return string.Join(".", parts);
     }
 
     internal static bool HasAccessibleParameterlessCtor(INamedTypeSymbol typeSymbol, Compilation compilation)
@@ -133,5 +145,183 @@ internal static class SourceGenHelpers
             }
         }
         return null;
+    }
+
+    internal static bool TryReadMetadataStructLayout(
+        INamedTypeSymbol structType,
+        Compilation compilation,
+        out TypeAttributes layoutKind,
+        out Dictionary<string, int>? fieldOffsets)
+    {
+        layoutKind = default;
+        fieldOffsets = null;
+
+        MetadataReference? metaRef = compilation.GetMetadataReference(structType.ContainingAssembly);
+        if (metaRef is PortableExecutableReference peRef)
+        {
+            return TryReadMetadataFromReference(peRef, structType, out layoutKind, out fieldOffsets);
+        }
+
+        if (metaRef is null && SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, compilation.Assembly))
+        {
+            foreach (MetadataReference r in compilation.References)
+            {
+                if (r is PortableExecutableReference modRef &&
+                    modRef.Properties.Kind == MetadataImageKind.Module &&
+                    TryReadMetadataFromReference(modRef, structType, out layoutKind, out fieldOffsets))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static bool TryReadMetadataFromReference(
+        PortableExecutableReference peRef,
+        INamedTypeSymbol structType,
+        out TypeAttributes layoutKind,
+        out Dictionary<string, int>? fieldOffsets)
+    {
+        layoutKind = default;
+        fieldOffsets = null;
+
+        try
+        {
+            Metadata metadata = peRef.GetMetadata();
+            if (metadata is AssemblyMetadata asmMetadata)
+            {
+                foreach (ModuleMetadata module in asmMetadata.GetModules())
+                {
+                    if (TryReadMetadataFromModule(module, structType, out layoutKind, out fieldOffsets))
+                    {
+                        return true;
+                    }
+                }
+            }
+            else if (metadata is ModuleMetadata modMetadata)
+            {
+                return TryReadMetadataFromModule(modMetadata, structType, out layoutKind, out fieldOffsets);
+            }
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+
+        return false;
+    }
+
+    private static bool TryReadMetadataFromModule(
+        ModuleMetadata module,
+        INamedTypeSymbol structType,
+        out TypeAttributes layoutKind,
+        out Dictionary<string, int>? fieldOffsets)
+    {
+        layoutKind = default;
+        fieldOffsets = null;
+
+        MetadataReader reader = module.GetMetadataReader();
+        if (!TryFindMetadataTypeDefinition(reader, structType, out TypeDefinition targetTd))
+        {
+            return false;
+        }
+
+        layoutKind = targetTd.Attributes & TypeAttributes.LayoutMask;
+        if (layoutKind == TypeAttributes.ExplicitLayout)
+        {
+            var offsets = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (FieldDefinitionHandle fdh in targetTd.GetFields())
+            {
+                FieldDefinition fd = reader.GetFieldDefinition(fdh);
+                if ((fd.Attributes & (FieldAttributes.Static | FieldAttributes.Literal)) != 0)
+                {
+                    continue;
+                }
+                string fieldName = reader.GetString(fd.Name);
+                int offset = fd.GetOffset();
+                if (offsets.ContainsKey(fieldName))
+                {
+                    return false;
+                }
+                offsets[fieldName] = offset;
+            }
+            fieldOffsets = offsets;
+        }
+
+        return true;
+    }
+
+    private static bool TryFindMetadataTypeDefinition(
+        MetadataReader reader,
+        INamedTypeSymbol structType,
+        out TypeDefinition targetTd)
+    {
+        var typeChain = new List<INamedTypeSymbol>();
+        for (INamedTypeSymbol? cur = structType; cur is not null; cur = cur.ContainingType)
+        {
+            typeChain.Add(cur);
+        }
+        typeChain.Reverse();
+
+        INamedTypeSymbol topLevel = typeChain[0];
+        string expectedNamespace = GetUnescapedNamespace(topLevel.ContainingNamespace);
+        string topName = topLevel.MetadataName;
+
+        bool foundTop = false;
+        TypeDefinition current = default;
+        foreach (TypeDefinitionHandle tdh in reader.TypeDefinitions)
+        {
+            TypeDefinition td = reader.GetTypeDefinition(tdh);
+            if (td.IsNested)
+            {
+                continue;
+            }
+            if (!reader.StringComparer.Equals(td.Name, topName))
+            {
+                continue;
+            }
+            bool nsMatches = expectedNamespace.Length == 0
+                ? td.Namespace.IsNil || reader.StringComparer.Equals(td.Namespace, string.Empty)
+                : !td.Namespace.IsNil && reader.StringComparer.Equals(td.Namespace, expectedNamespace);
+            if (!nsMatches)
+            {
+                continue;
+            }
+            current = td;
+            foundTop = true;
+            break;
+        }
+
+        if (!foundTop)
+        {
+            targetTd = default;
+            return false;
+        }
+
+        for (int i = 1; i < typeChain.Count; i++)
+        {
+            string nestedName = typeChain[i].MetadataName;
+            bool foundNested = false;
+            foreach (TypeDefinitionHandle nestedHandle in current.GetNestedTypes())
+            {
+                TypeDefinition nestedTd = reader.GetTypeDefinition(nestedHandle);
+                if (reader.StringComparer.Equals(nestedTd.Name, nestedName))
+                {
+                    current = nestedTd;
+                    foundNested = true;
+                    break;
+                }
+            }
+            if (!foundNested)
+            {
+                targetTd = default;
+                return false;
+            }
+        }
+
+        targetTd = current;
+        return true;
     }
 }

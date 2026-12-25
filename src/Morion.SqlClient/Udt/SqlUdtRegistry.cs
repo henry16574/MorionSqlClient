@@ -740,8 +740,12 @@ namespace Morion.SqlClient
                     }
                 }
 
-                if (!isAssemblyQualified && fullOrSqlName.IndexOf('[') < 0 && sqlShortLookup.TryGetValue(fullOrSqlName, out registration))
+                if (!isAssemblyQualified &&
+                    fullOrSqlName.IndexOf('[') < 0 &&
+                    sqlShortLookup.TryGetValue(fullOrSqlName, out SqlUdtRegistration? dottedCandidate) &&
+                    dottedCandidate.NormalizedSqlSchema is null)
                 {
+                    registration = dottedCandidate;
                     return true;
                 }
 

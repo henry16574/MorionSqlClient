@@ -291,7 +291,14 @@ namespace Morion.SqlClient
         /// <returns><see langword="true"/> if the parameter exists; otherwise <see langword="false"/>.</returns>
         public bool TryGet<T>(string name, out T? value)
         {
-            if (string.IsNullOrWhiteSpace(name))
+            if (name is null)
+            {
+                value = default;
+                return false;
+            }
+
+            ReadOnlySpan<char> trimmed = name.AsSpan().Trim();
+            if (trimmed.IsEmpty || (trimmed.Length == 1 && trimmed[0] == '@'))
             {
                 value = default;
                 return false;
@@ -317,7 +324,7 @@ namespace Morion.SqlClient
             for (int i = 0; i < _entries.Count; i++)
             {
                 ParameterEntry entry = _entries[i];
-                object coercedValue = SqlOrmRuntime.CoerceParameterValue(entry.Value, entry.DbType);
+                object? coercedValue = SqlOrmRuntime.CoerceParameterValue(entry.Value, entry.DbType);
                 SqlParameter parameter;
 
                 if (entry.DbType.HasValue)

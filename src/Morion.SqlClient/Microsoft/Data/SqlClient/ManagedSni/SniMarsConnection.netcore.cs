@@ -267,6 +267,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 
         private void NotifyReceiveErrorUnlocked(SniPacket packet, SniMarsHandle[] sessions)
         {
+            SniError transportError = SniLoadHandle.LastError;
             try
             {
                 for (int i = 0; i < sessions.Length; i++)
@@ -275,6 +276,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     {
                         try
                         {
+                            SniLoadHandle.LastError = transportError;
                             sessions[i].HandleReceiveError(packet);
                         }
                         catch (Exception ex) when (Microsoft.Data.Common.ADP.IsCatchableExceptionType(ex))
@@ -293,6 +295,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             }
             finally
             {
+                SniLoadHandle.LastError = transportError;
                 Debug.Assert(!packet.IsInvalid, "packet was returned by MarsConnection child, child sessions should not release the packet");
                 ReturnPacket(packet);
             }

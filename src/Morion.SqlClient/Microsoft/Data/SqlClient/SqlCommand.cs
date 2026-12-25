@@ -1539,6 +1539,7 @@ namespace Microsoft.Data.SqlClient
             try
             {
                 bool fAddSeparator = false; // @TODO: Drop f prefix
+                bool ansiSizeExpanded = false;
 
                 int count = parameters.Count;
                 for (int i = 0; i < count; i++)
@@ -1658,6 +1659,7 @@ namespace Microsoft.Data.SqlClient
                                 if (actualBytes > size)
                                 {
                                     size = actualBytes;
+                                    ansiSizeExpanded = true;
                                 }
                             }
                         }
@@ -1696,7 +1698,7 @@ namespace Microsoft.Data.SqlClient
                 {
                     TryCacheHomogeneousIndexedParamList((firstIndexedName, indexedDbType, parameters.Count), builtParamList);
                 }
-                CacheParamList(parameters, includeReturnValue, builtParamList);
+                CacheParamList(parameters, includeReturnValue, builtParamList, allowCache: !ansiSizeExpanded);
                 return builtParamList;
             }
             finally

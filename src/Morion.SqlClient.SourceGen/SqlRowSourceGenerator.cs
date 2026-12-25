@@ -150,6 +150,24 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
                 string colName = member.Name;
                 int order = -1;
                 AttributeData? colAttr = FindEffectiveSqlColumnAttr(member, propSymbol);
+
+                if (IsUnsupportedRowSourceMemberType(memberType) || (member is IFieldSymbol fixedField && fixedField.IsFixedSizeBuffer))
+                {
+                    colMap.Remove(member.Name);
+                    colOrder.Remove(member.Name);
+                    if (colAttr is not null)
+                    {
+                        Location memberLoc = member.Locations.Length > 0 && member.Locations[0].IsInSource
+                            ? member.Locations[0]
+                            : ctx.TargetNode.GetLocation();
+                        return new RowSourceModel(hint, ns, access, typeSymbol.Name, fq, safePrefix, tableName, typeSymbol.IsValueType,
+                            EquatableArray<ColumnInfo>.Empty,
+                            LocationInfo.FromLocation(memberLoc),
+                            $"Type '{typeSymbol.ToDisplayString()}' member '{member.Name}' marked with [SqlColumn] has unsupported type '{memberType.ToDisplayString()}'.");
+                    }
+                    continue;
+                }
+
                 if (colAttr is not null)
                 {
                     if (colAttr.ConstructorArguments.Length > 0 && colAttr.ConstructorArguments[0].Value is string ctorName && !string.IsNullOrWhiteSpace(ctorName))
@@ -218,6 +236,19 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
 
         return new RowSourceModel(hint, ns, access, typeSymbol.Name, fq, safePrefix, tableName, typeSymbol.IsValueType,
             EquatableArray<ColumnInfo>.FromList(cols), default, null);
+    }
+
+    private static bool IsUnsupportedRowSourceMemberType(ITypeSymbol type)
+    {
+        if (type.IsRefLikeType || type is IPointerTypeSymbol or IFunctionPointerTypeSymbol)
+        {
+            return true;
+        }
+        if (type is IArrayTypeSymbol arr)
+        {
+            return IsUnsupportedRowSourceMemberType(arr.ElementType);
+        }
+        return false;
     }
 
     private static List<INamedTypeSymbol> GetHierarchyBaseToDerived(INamedTypeSymbol type)

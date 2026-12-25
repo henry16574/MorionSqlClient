@@ -23,6 +23,7 @@ namespace Microsoft.Data.SqlClient.Parser
         private int _armed; // 0 = idle, 1 = armed, 2 = completing-fault, 3 = completed/faulted
         private short _activeVersion;
         private bool _hasContinuation;
+        private Exception? _faultException;
 
         internal TdsAsyncWriteCompletion()
         {
@@ -44,6 +45,7 @@ namespace Microsoft.Data.SqlClient.Parser
                 version = _core.Version;
                 _activeVersion = version;
                 _hasContinuation = false;
+                _faultException = null;
                 Volatile.Write(ref _armed, 1);
             }
             return new ValueTask<bool>(this, version);
@@ -75,17 +77,18 @@ namespace Microsoft.Data.SqlClient.Parser
             }
         }
 
-        internal void CompleteException(Exception exception)
+        internal bool TryCompleteException(Exception exception)
         {
             short version;
             lock (_faultLock)
             {
                 if (_armed != 1)
                 {
-                    return;
+                    return ReferenceEquals(_faultException, exception);
                 }
 
                 version = _activeVersion;
+                _faultException = exception;
                 Volatile.Write(ref _armed, 2);
             }
 
@@ -117,6 +120,8 @@ namespace Microsoft.Data.SqlClient.Parser
                 },
                 (Self: this, Ex: exception, Version: version),
                 preferLocal: false);
+
+            return true;
         }
 
         internal void DisarmIfNotCompleted()
@@ -125,6 +130,19 @@ namespace Microsoft.Data.SqlClient.Parser
             {
                 Volatile.Write(ref _armed, 0);
                 _hasContinuation = false;
+                _faultException = null;
+            }
+        }
+
+        internal bool TryDisarmOrGetFault(out Exception? fault)
+        {
+            lock (_faultLock)
+            {
+                fault = _faultException;
+                Volatile.Write(ref _armed, 0);
+                _hasContinuation = false;
+                _faultException = null;
+                return fault is null;
             }
         }
 
@@ -142,6 +160,7 @@ namespace Microsoft.Data.SqlClient.Parser
                     {
                         Volatile.Write(ref _armed, 0);
                         _hasContinuation = false;
+                        _faultException = null;
                     }
                 }
             }

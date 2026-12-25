@@ -217,7 +217,7 @@ namespace Morion.SqlClient
         /// <summary>Adds a Table-Valued Parameter and registers its <see cref="DbDataReader"/> for post-execution disposal.</summary>
         public static SqlParameter AddTvpParam(SqlCommand cmd, string name, string typeName, DbDataReader? reader, ref List<DbDataReader>? tvpReaders)
         {
-            SqlParameter p = AddSimpleParam(cmd, name, SqlDbType.Structured, (object?)reader ?? DBNull.Value, ParameterDirection.Input);
+            SqlParameter p = AddSimpleParam(cmd, name, SqlDbType.Structured, reader, ParameterDirection.Input);
             p.TypeName = typeName;
             if (reader is not null) (tvpReaders ??= new List<DbDataReader>()).Add(reader);
             return p;
@@ -359,7 +359,13 @@ namespace Morion.SqlClient
             if (t == typeof(double?)) return SqlOrmLowLevel.Reinterpret<double?, T>(Convert.ToDouble(value, CultureInfo.InvariantCulture));
             if (t == typeof(decimal)) return SqlOrmLowLevel.Reinterpret<decimal, T>(Convert.ToDecimal(value, CultureInfo.InvariantCulture));
             if (t == typeof(decimal?)) return SqlOrmLowLevel.Reinterpret<decimal?, T>(Convert.ToDecimal(value, CultureInfo.InvariantCulture));
-            if (t == typeof(string)) return SqlOrmLowLevel.Reinterpret<string, T>(value is SqlJson sj ? sj.Value : value is SqlXml sx ? sx.Value : Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty);
+            if (t == typeof(string))
+                return SqlOrmLowLevel.Reinterpret<string, T>(
+                    value is SqlJson sj ? sj.Value
+                    : value is SqlXml sx ? sx.Value
+                    : value is SqlVector<float> svf ? svf.GetString()
+                    : value is SqlVector<Half> svh ? svh.GetString()
+                    : Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty);
             if (t == typeof(char)) return SqlOrmLowLevel.Reinterpret<char, T>(value is string cs ? (cs.Length > 0 ? cs[0] : '\0') : Convert.ToChar(value, CultureInfo.InvariantCulture));
             if (t == typeof(char?)) return SqlOrmLowLevel.Reinterpret<char?, T>(value is string cs ? (cs.Length > 0 ? cs[0] : '\0') : Convert.ToChar(value, CultureInfo.InvariantCulture));
             if (t == typeof(Guid)) return SqlOrmLowLevel.Reinterpret<Guid, T>(value is string gs ? Guid.Parse(gs) : value is byte[] gb ? new Guid(gb) : (Guid)value);
@@ -513,10 +519,12 @@ namespace Morion.SqlClient
             if (t == typeof(SqlVector<float>))
             {
                 bool hasMeta = reader.TryGetOrmColumnSqlDbType(ordinal, out SqlDbType colDbType, out _);
-                if (!hasMeta || colDbType == SqlDbTypeExtensions.Vector)
+                if (hasMeta && colDbType == SqlDbTypeExtensions.Vector)
+                    return SqlOrmLowLevel.Reinterpret<SqlVector<float>, T>(reader.GetOrmVector<float>(ordinal));
+                if (!hasMeta)
                     return accessor.TryGetVector(ordinal, out SqlVector<float> vf)
                         ? SqlOrmLowLevel.Reinterpret<SqlVector<float>, T>(vf)
-                        : SqlOrmLowLevel.Reinterpret<SqlVector<float>, T>(hasMeta ? reader.GetSqlVector<float>(reader.ResolveOrmColumnOrdinal(ordinal)) : SqlVector<float>.CreateNull(0));
+                        : SqlOrmLowLevel.Reinterpret<SqlVector<float>, T>(SqlVector<float>.CreateNull(0));
                 return accessor.IsDBNull(ordinal) ? NullScalarValue<T>() : ConvertScalar<T>(accessor.GetValue(ordinal));
             }
             if (t == typeof(SqlVector<float>?))
@@ -528,10 +536,12 @@ namespace Morion.SqlClient
             if (t == typeof(SqlVector<Half>))
             {
                 bool hasMeta = reader.TryGetOrmColumnSqlDbType(ordinal, out SqlDbType colDbType, out _);
-                if (!hasMeta || colDbType == SqlDbTypeExtensions.Vector)
+                if (hasMeta && colDbType == SqlDbTypeExtensions.Vector)
+                    return SqlOrmLowLevel.Reinterpret<SqlVector<Half>, T>(reader.GetOrmVector<Half>(ordinal));
+                if (!hasMeta)
                     return accessor.TryGetVector(ordinal, out SqlVector<Half> vh)
                         ? SqlOrmLowLevel.Reinterpret<SqlVector<Half>, T>(vh)
-                        : SqlOrmLowLevel.Reinterpret<SqlVector<Half>, T>(hasMeta ? reader.GetSqlVector<Half>(reader.ResolveOrmColumnOrdinal(ordinal)) : SqlVector<Half>.CreateNull(0));
+                        : SqlOrmLowLevel.Reinterpret<SqlVector<Half>, T>(SqlVector<Half>.CreateNull(0));
                 return accessor.IsDBNull(ordinal) ? NullScalarValue<T>() : ConvertScalar<T>(accessor.GetValue(ordinal));
             }
             if (t == typeof(SqlVector<Half>?))
@@ -664,9 +674,10 @@ namespace Morion.SqlClient
                 $"Annotate '{typeof(T).Name}' with [SqlMap] or [SqlRowSource], or call SqlRowMapperRegistry.Register<{typeof(T).Name}>(...).");
         }
 
-        internal static object CoerceParameterValue(object? value, SqlDbType? dbType)
+        internal static object? CoerceParameterValue(object? value, SqlDbType? dbType)
         {
-            if (value is null || value is DBNull) return DBNull.Value;
+            if (value is null) return dbType == SqlDbType.Structured ? null : DBNull.Value;
+            if (value is DBNull) return DBNull.Value;
             if (value is char c) return c.ToString();
             if (value is sbyte sb) return (short)sb;
             if (value is ushort us) return (int)us;
@@ -715,7 +726,7 @@ namespace Morion.SqlClient
 
         internal static bool NeedsExplicitOutputSize(SqlDbType dbType) => dbType is SqlDbType.NVarChar or SqlDbType.VarChar or SqlDbType.VarBinary;
 
-        private static SqlParameter AddSimpleParam(SqlCommand cmd, string name, SqlDbType dbType, object value, ParameterDirection dir)
+        private static SqlParameter AddSimpleParam(SqlCommand cmd, string name, SqlDbType dbType, object? value, ParameterDirection dir)
         { ArgumentNullException.ThrowIfNull(cmd); var p = new SqlParameter { ParameterName = NormalizeParamName(name), SqlDbType = dbType, Direction = dir, Value = value }; cmd.Parameters.Add(p); return p; }
         private static SqlParameter AddDecimalParam(SqlCommand cmd, string name, object value, byte precision, byte scale, bool hasScale, ParameterDirection dir)
         { SqlParameter p = AddSimpleParam(cmd, name, SqlDbType.Decimal, value, dir); if (precision > 0) p.Precision = precision; if (hasScale) p.Scale = scale; return p; }

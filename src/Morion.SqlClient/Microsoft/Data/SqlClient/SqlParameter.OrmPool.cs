@@ -242,12 +242,13 @@ namespace Microsoft.Data.SqlClient
 
             if (mt.IsPlp)
             {
-                return dbType != SqlDbType.Xml || _value is not DataFeed;
+                return dbType != SqlDbType.Xml ||
+                       _value is not (DataFeed or System.IO.Stream or System.IO.TextReader or System.Xml.XmlReader);
             }
 
             if (mt.IsLong)
             {
-                return _value is not DataFeed;
+                return _value is not (DataFeed or System.IO.Stream or System.IO.TextReader or System.Xml.XmlReader);
             }
 
             if (_offset != 0 || _value is DataFeed or SqlChars or SqlBytes or char[])
