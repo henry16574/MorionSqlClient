@@ -9,7 +9,7 @@
 <div align="center">
 <table>
   <tr>
-    <td><img alt="版本 1.0.0" src="https://img.shields.io/badge/version-1.0.0-06B6D4?style=flat-square" /></td>
+    <td><img alt="版本 1.0.1" src="https://img.shields.io/badge/version-1.0.1-06B6D4?style=flat-square" /></td>
     <td><img alt=".NET 10" src="https://img.shields.io/badge/.NET-10.0-512BD4?style=flat-square" /></td>
     <td><img alt="NativeAOT 零警告" src="https://img.shields.io/badge/NativeAOT-零警告-2DD4BF?style=flat-square" /></td>
     <td><img alt="純託管 SNI 零原生庫" src="https://img.shields.io/badge/SNI-純託管%200%20原生庫-0EA5E9?style=flat-square" /></td>
@@ -31,16 +31,16 @@
 
 ---
 
-## NuGet 套件列表（`v1.0.0`）
+## NuGet 套件列表（`v1.0.1`）
 
-正式發行套件統一採用 **`1.0.0`** 版本與 **MIT + NO CLAUDE 授權條款（`MITNC-1.0`）**。
+正式發行套件統一採用 **`1.0.1`** 版本與 **MIT + NO CLAUDE 授權條款（`MITNC-1.0`）**。
 
-| 套件名稱 | 目標框架 (TFM) | `unsafe` | DLL 大小 | 核心職責簡述 | 安裝指令 (`v1.0.0`) |
+| 套件名稱 | 目標框架 (TFM) | `unsafe` | DLL 大小 | 核心職責簡述 | 安裝指令 (`v1.0.1`) |
 | :--- | :--- | :--- | ---: | :--- | :--- |
-| **`Morion.SqlClient`** | `net10.0` | `true` | `1.68 MB` | 純託管 SNI ADO.NET SQL Server 驅動程式（`Microsoft.Data.SqlClient`）、內建零反射 Interceptor Micro-ORM（`Morion.SqlClient`）、SQL Server 2025 `JSON`/`VECTOR`（含 SIMD `SqlVector<Half>` 展寬）與 `buildTransitive/Morion.SqlClient.props`（自動配置 `InterceptorsNamespaces`）；僅相依 `Microsoft.Extensions.Logging.Abstractions` | `dotnet add package Morion.SqlClient --version 1.0.0` |
+| **`Morion.SqlClient`** | `net10.0` | `true` | `1.68 MB` | 純託管 SNI ADO.NET SQL Server 驅動程式（`Microsoft.Data.SqlClient`）、內建零反射 Interceptor Micro-ORM（`Morion.SqlClient`）、SQL Server 2025 `JSON`/`VECTOR`（含 SIMD `SqlVector<Half>` 展寬）與 `buildTransitive/Morion.SqlClient.props`（自動配置 `InterceptorsNamespaces`）；僅相依 `Microsoft.Extensions.Logging.Abstractions` | `dotnet add package Morion.SqlClient --version 1.0.1` |
 | **`Morion.SqlClient.SourceGen`** *（隨套件內附）* | `netstandard2.0` | `false` | `344 KB` | 編譯期 Roslyn 增量原始碼產生器（`[InterceptsLocation]` Micro-ORM 綁定與材質化、融合 `QueryInto`/`QueryAggregateAsync` 路徑、`[SqlRowSource]` 強型別讀取器、`[SqlUdt]` `[ModuleInitializer]` 註冊、`FrozenDictionary` 連線字串關鍵字與 `MSQL001`–`006` 診斷） | *（隨 `Morion.SqlClient` 內附）* |
 
-> **Release DLL 與 NativeAOT 產物體積：** 核心 `Morion.SqlClient.dll` 僅 **1.68 MB**（`1,761,280 bytes`；`7` 個命名空間、`109` 個公開型別、`1,261` 個公開成員），**0 個原生 SNI 動態庫**；隨套件內附之編譯期分析器 `Morion.SqlClient.SourceGen.dll` 為 `344 KB`（`352,256 bytes`）。`win-x64` 獨立 NativeAOT 發佈（`TrimMode=full`）產出單一 **14.46 MB**（`15,158,272` bytes）`.exe`（`Bench.Aot`；`AotSmoke` 為 `14.50 MB`，已含完整 .NET 10 執行時期）。
+> **Release DLL 與 NativeAOT 產物體積：** 核心 `Morion.SqlClient.dll` 僅 **1.68 MB**（`1,761,280 bytes`；`7` 個命名空間、`109` 個公開型別、`1,268` 個公開成員），**0 個原生 SNI 動態庫**；隨套件內附之編譯期分析器 `Morion.SqlClient.SourceGen.dll` 為 `344 KB`（`352,256 bytes`）。`win-x64` 獨立 NativeAOT 發佈（`TrimMode=full`）產出單一 **14.46 MB**（`15,158,272` bytes）`.exe`（`Bench.Aot`；`AotSmoke` 為 `14.50 MB`，已含完整 .NET 10 執行時期）。
 
 ---
 

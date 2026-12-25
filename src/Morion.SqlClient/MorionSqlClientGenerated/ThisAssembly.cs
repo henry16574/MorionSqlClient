@@ -2,7 +2,7 @@ namespace Morion.SqlClient
 {
     internal static class ThisAssembly
     {
-        internal const string FileVersion = "1.0.0.0";
-        internal const string PackageVersion = "1.0.0";
+        internal const string FileVersion = "1.0.1.0";
+        internal const string PackageVersion = "1.0.1";
     }
 }

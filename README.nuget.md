@@ -2,7 +2,7 @@
 
 **English** | [繁體中文](https://github.com/henry16574/MorionSqlClient/blob/master/README.zh-TW.md) | [Usage & Migration Guide](https://github.com/henry16574/MorionSqlClient/blob/master/docs/USAGE_GUIDE.md) | [Benchmarks (Markdown)](https://github.com/henry16574/MorionSqlClient/blob/master/docs/BENCHMARKS_AND_TESTS.md) | [Documentation Website](https://henry16574.github.io/MorionSqlClient/) | [Tutorials & Migration](https://henry16574.github.io/MorionSqlClient/tutorials.html) | [Interactive Benchmarks](https://henry16574.github.io/MorionSqlClient/benchmarks.html) | [API Reference](https://henry16574.github.io/MorionSqlClient/api.html)
 
-![Version 1.0.0](https://img.shields.io/badge/version-1.0.0-06B6D4?style=flat-square) ![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?style=flat-square) ![NativeAOT Zero Warnings](https://img.shields.io/badge/NativeAOT-Zero%20Warnings-2DD4BF?style=flat-square) ![Pure Managed SNI](https://img.shields.io/badge/SNI-Pure%20Managed-0EA5E9?style=flat-square) ![License MITNC-1.0](https://img.shields.io/badge/license-MITNC--1.0-38BDF8?style=flat-square) ![Built with Gemini Neon](https://img.shields.io/badge/Built%20with-Gemini%20Neon-8E75B2?style=flat-square&logo=googlegemini&logoColor=white) [![Support .Morion. ❤️](https://img.shields.io/badge/Support%20.Morion.%20%E2%9D%A4%EF%B8%8F-FF5E5B?style=flat-square&logo=ko-fi&logoColor=white)](https://ko-fi.com/morionl)
+![Version 1.0.1](https://img.shields.io/badge/version-1.0.1-06B6D4?style=flat-square) ![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?style=flat-square) ![NativeAOT Zero Warnings](https://img.shields.io/badge/NativeAOT-Zero%20Warnings-2DD4BF?style=flat-square) ![Pure Managed SNI](https://img.shields.io/badge/SNI-Pure%20Managed-0EA5E9?style=flat-square) ![License MITNC-1.0](https://img.shields.io/badge/license-MITNC--1.0-38BDF8?style=flat-square) ![Built with Gemini Neon](https://img.shields.io/badge/Built%20with-Gemini%20Neon-8E75B2?style=flat-square&logo=googlegemini&logoColor=white) [![Support .Morion. ❤️](https://img.shields.io/badge/Support%20.Morion.%20%E2%9D%A4%EF%B8%8F-FF5E5B?style=flat-square&logo=ko-fi&logoColor=white)](https://ko-fi.com/morionl)
 
 # Morion SqlClient
 
@@ -14,16 +14,16 @@ Built with `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`, `<IsAotCompati
 
 ---
 
-## NuGet Package (`v1.0.0`)
+## NuGet Package (`v1.0.1`)
 
-The distributable library uses version **`1.0.0`** under the **MIT + NO CLAUDE License (`MITNC-1.0`)**.
+The distributable library uses version **`1.0.1`** under the **MIT + NO CLAUDE License (`MITNC-1.0`)**.
 
-| Package | TFM | `unsafe` | DLL Size | Description | Install (`v1.0.0`) |
+| Package | TFM | `unsafe` | DLL Size | Description | Install (`v1.0.1`) |
 | :--- | :--- | :--- | ---: | :--- | :--- |
-| **`Morion.SqlClient`** | `net10.0` | `true` | `1.68 MB` | Pure-managed SNI ADO.NET SQL Server driver (`Microsoft.Data.SqlClient`), built-in zero-reflection Interceptor Micro-ORM (`Morion.SqlClient`), SQL Server 2025 `JSON`/`VECTOR` (with SIMD `SqlVector<Half>` widening), and `buildTransitive/Morion.SqlClient.props` (`InterceptorsNamespaces` auto-configuration); depends only on `Microsoft.Extensions.Logging.Abstractions` | `dotnet add package Morion.SqlClient --version 1.0.0` |
+| **`Morion.SqlClient`** | `net10.0` | `true` | `1.68 MB` | Pure-managed SNI ADO.NET SQL Server driver (`Microsoft.Data.SqlClient`), built-in zero-reflection Interceptor Micro-ORM (`Morion.SqlClient`), SQL Server 2025 `JSON`/`VECTOR` (with SIMD `SqlVector<Half>` widening), and `buildTransitive/Morion.SqlClient.props` (`InterceptorsNamespaces` auto-configuration); depends only on `Microsoft.Extensions.Logging.Abstractions` | `dotnet add package Morion.SqlClient --version 1.0.1` |
 | **`Morion.SqlClient.SourceGen`** *(bundled)* | `netstandard2.0` | `false` | `344 KB` | Compile-time Roslyn incremental source generators (`[InterceptsLocation]` Micro-ORM binders/materializers & `QueryInto`/`QueryAggregateAsync` fused paths, `[SqlRowSource]` typed readers, `[SqlUdt]` `[ModuleInitializer]` registry, `FrozenDictionary` connection string keywords, `MSQL001`–`006` diagnostics) | *(Bundled in `Morion.SqlClient`)* |
 
-> **Release DLL & NativeAOT footprint:** Core `Morion.SqlClient.dll` is **1.68 MB** (`1,761,280 bytes`; `7` namespaces, `109` public types, `1,261` public members) with **0 native SNI binaries**; bundled compile-time analyzer `Morion.SqlClient.SourceGen.dll` is `344 KB` (`352,256 bytes`). Self-contained `win-x64` NativeAOT publish (`TrimMode=full`) outputs a single **14.46 MB** (`15,158,272 bytes`) `.exe` (`Bench.Aot`; `AotSmoke` is `14.50 MB`) including the full .NET 10 runtime.
+> **Release DLL & NativeAOT footprint:** Core `Morion.SqlClient.dll` is **1.68 MB** (`1,761,280 bytes`; `7` namespaces, `109` public types, `1,268` public members) with **0 native SNI binaries**; bundled compile-time analyzer `Morion.SqlClient.SourceGen.dll` is `344 KB` (`352,256 bytes`). Self-contained `win-x64` NativeAOT publish (`TrimMode=full`) outputs a single **14.46 MB** (`15,158,272 bytes`) `.exe` (`Bench.Aot`; `AotSmoke` is `14.50 MB`) including the full .NET 10 runtime.
 
 ---
 

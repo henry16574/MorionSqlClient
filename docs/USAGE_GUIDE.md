@@ -1,4 +1,4 @@
-# Morion.SqlClient (`1.0.0`) Installation, API Differences & Syntax Guide
+# Morion.SqlClient (`1.0.1`) Installation, API Differences & Syntax Guide
 
 **English** | [繁體中文](USAGE_GUIDE.zh-TW.md) | [README](../README.md) | [Documentation Website](https://henry16574.github.io/MorionSqlClient/) | [Interactive Tutorials](https://henry16574.github.io/MorionSqlClient/tutorials.html) | [Interactive Benchmarks](https://henry16574.github.io/MorionSqlClient/benchmarks.html) | [API Reference](https://henry16574.github.io/MorionSqlClient/api.html)
 
@@ -23,7 +23,7 @@ This document covers package installation for `Morion.SqlClient`, feature and AP
 
 ## 1. Installation and `.csproj` Configuration
 
-Reference `Morion.SqlClient` (`1.0.0`) from your local NuGet feed or package output directory. The package bundles `analyzers/dotnet/cs/Morion.SqlClient.SourceGen.dll` and `buildTransitive/Morion.SqlClient.props`, which **automatically configure `InterceptorsNamespaces` (`Morion.SqlClient.Interceptors`)** for referencing projects—no manual experimental or namespace properties are required in `.csproj`.
+Reference `Morion.SqlClient` (`1.0.1`) from your local NuGet feed or package output directory. The package bundles `analyzers/dotnet/cs/Morion.SqlClient.SourceGen.dll` and `buildTransitive/Morion.SqlClient.props`, which **automatically configure `InterceptorsNamespaces` (`Morion.SqlClient.Interceptors`)** for referencing projects—no manual experimental or namespace properties are required in `.csproj`.
 
 ```xml
 <PropertyGroup>
@@ -36,7 +36,7 @@ Reference `Morion.SqlClient` (`1.0.0`) from your local NuGet feed or package out
 </PropertyGroup>
 
 <ItemGroup>
-  <PackageReference Include="Morion.SqlClient" Version="1.0.0" />
+  <PackageReference Include="Morion.SqlClient" Version="1.0.1" />
 </ItemGroup>
 ```
 
@@ -46,7 +46,7 @@ Reference `Morion.SqlClient` (`1.0.0`) from your local NuGet feed or package out
 
 ## 2. Feature Comparison vs `Microsoft.Data.SqlClient`
 
-| Feature Category | Official `Microsoft.Data.SqlClient` (7.x / 8.0) | `Morion.SqlClient` (`1.0.0`) | Notes |
+| Feature Category | Official `Microsoft.Data.SqlClient` (7.x / 8.0) | `Morion.SqlClient` (`1.0.1`) | Notes |
 | --- | --- | --- | --- |
 | **Target Framework & Platform** | .NET Framework / .NET 8–10 (Native/Managed SNI) | `.NET 10` (`net10.0`) pure Managed SNI | Removed legacy `.netfx`/`.unix` code; Windows Registry / Token APIs annotated with `[SupportedOSPlatformGuard]` |
 | **Core ADO.NET** | `SqlConnection` / `SqlCommand` / `SqlBatch` / `SqlDataReader` / `SqlParameter` / `SqlClientFactory` | **Fully retained** | Includes sync/async, stored procedure `OUTPUT` / `ReturnValue`, `PrepareAsync`, `InfoMessage`, and `SqlException` |
