@@ -163,7 +163,12 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     } while (headerBytesRead < TdsEnums.HEADER_LEN);
 
                     // read the packet data size from the header and store it in case it is needed for a subsequent call
-                    _packetBytes = ((headerBytes[TdsEnums.HEADER_LEN_FIELD_OFFSET] << 8) | headerBytes[TdsEnums.HEADER_LEN_FIELD_OFFSET + 1]) - TdsEnums.HEADER_LEN;
+                    int packetLength = (headerBytes[TdsEnums.HEADER_LEN_FIELD_OFFSET] << 8) | headerBytes[TdsEnums.HEADER_LEN_FIELD_OFFSET + 1];
+                    if (packetLength <= TdsEnums.HEADER_LEN)
+                    {
+                        throw new IOException(Strings.SNI_ERROR_2);
+                    }
+                    _packetBytes = packetLength - TdsEnums.HEADER_LEN;
 
                     // read as much from the packet as the caller can accept
                     int packetBytesRead = _stream.Read(buffer.Slice(0, Math.Min(buffer.Length, _packetBytes)));
@@ -250,7 +255,12 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                         } while (headerBytesRead < TdsEnums.HEADER_LEN);
 
                         // read the packet data size from the header and store it in case it is needed for a subsequent call
-                        _packetBytes = ((headerBytes[TdsEnums.HEADER_LEN_FIELD_OFFSET] << 8) | headerBytes[TdsEnums.HEADER_LEN_FIELD_OFFSET + 1]) - TdsEnums.HEADER_LEN;
+                        int packetLength = (headerBytes[TdsEnums.HEADER_LEN_FIELD_OFFSET] << 8) | headerBytes[TdsEnums.HEADER_LEN_FIELD_OFFSET + 1];
+                        if (packetLength <= TdsEnums.HEADER_LEN)
+                        {
+                            throw new IOException(Strings.SNI_ERROR_2);
+                        }
+                        _packetBytes = packetLength - TdsEnums.HEADER_LEN;
                     }
                     finally
                     {

@@ -49,6 +49,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         private uint _status = TdsEnums.SNI_UNINITIALIZED;
         private Guid _connectionId = Guid.NewGuid();
 
+        private int _disposed;
         private const int MaxParallelIpAddresses = 64;
 
         /// <summary>
@@ -56,17 +57,33 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         /// </summary>
         public override void Dispose()
         {
+            if (Interlocked.Exchange(ref _disposed, 1) != 0)
+            {
+                return;
+            }
+
+            // Abort underlying transport/socket before waiting on _handleLock so a sync write
+            // waiting on a stalled async write (holding _handleLock) wakes up instead of deadlocking.
+            Volatile.Read(ref _directTransport)?.Dispose();
+            try
+            {
+                _socket?.Dispose();
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+
             lock (_handleLock)
             {
                 if (_sslOverTdsStream != null)
                 {
-                    _sslOverTdsStream.Dispose();
+                    try { _sslOverTdsStream.Dispose(); } catch (ObjectDisposedException) { }
                     _sslOverTdsStream = null;
                 }
 
                 if (_sslStream != null)
                 {
-                    _sslStream.Dispose();
+                    try { _sslStream.Dispose(); } catch (ObjectDisposedException) { }
                     _sslStream = null;
                 }
 
@@ -78,13 +95,13 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 
                 if (_tlsBaseStream != null)
                 {
-                    _tlsBaseStream.Dispose();
+                    try { _tlsBaseStream.Dispose(); } catch (ObjectDisposedException) { }
                     _tlsBaseStream = null;
                 }
 
                 if (_tcpStream != null)
                 {
-                    _tcpStream.Dispose();
+                    try { _tcpStream.Dispose(); } catch (ObjectDisposedException) { }
                     _tcpStream = null;
                 }
 

@@ -408,6 +408,8 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport : IDisposable
 
         internal void ResumeQueuedWrite()
         {
+            bool writeGateHeld = true;
+            bool cleanedUp = false;
             try
             {
                 if (PumpWrite(out Exception? err))
@@ -415,7 +417,9 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport : IDisposable
                     return;
                 }
 
+                writeGateHeld = false;
                 _transport.OnStreamAsyncWriteFinished();
+                cleanedUp = true;
                 FinishAsyncCleanup();
                 if (err is null)
                 {
@@ -428,8 +432,16 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport : IDisposable
             }
             catch (Exception ex)
             {
-                _transport.OnStreamAsyncWriteFinished();
-                FinishAsyncCleanup();
+                if (writeGateHeld)
+                {
+                    writeGateHeld = false;
+                    _transport.OnStreamAsyncWriteFinished();
+                }
+                if (!cleanedUp)
+                {
+                    cleanedUp = true;
+                    FinishAsyncCleanup();
+                }
                 _core.SetException(ex);
             }
         }

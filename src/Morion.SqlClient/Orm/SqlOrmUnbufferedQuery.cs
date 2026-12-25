@@ -65,6 +65,7 @@ namespace Morion.SqlClient
         private bool _started;
         private bool _completed;
         private bool _readBackDone;
+        private bool _faulted;
         private bool _disposed;
         private T _current = default!;
 
@@ -134,7 +135,11 @@ namespace Morion.SqlClient
                 return new ValueTask<bool>(false);
             }
 
-            _effectiveCt.ThrowIfCancellationRequested();
+            if (_effectiveCt.IsCancellationRequested)
+            {
+                _faulted = true;
+                _effectiveCt.ThrowIfCancellationRequested();
+            }
 
             if (_started)
             {
@@ -165,89 +170,105 @@ namespace Morion.SqlClient
         [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder<>))]
         private async ValueTask<bool> MoveNextStartAsync()
         {
-            _cmd = SqlOrmRuntime.RentCommand(_connection, _sql, _transaction, _commandTimeout, _commandType, _expectSlotBinding);
-            if (_bind is not null)
+            try
             {
-                _bind(_cmd, _param, ref _tvpReaders);
-            }
-
-            if (_connection.State != ConnectionState.Open)
-            {
-                _openedHere = await SqlOrmRuntime.EnsureOpenAsync(_connection, _effectiveCt).ConfigureAwait(false);
-            }
-
-            if (_cmd.TryStartOrmReaderFast(_behavior, _effectiveCt, out SqlDataReader? fastReader, out ValueTask<bool> readVt, out Task? writeTask, out CancellationTokenRegistration reg, out bool completedSync))
-            {
-                if (completedSync)
+                _cmd = SqlOrmRuntime.RentCommand(_connection, _sql, _transaction, _commandTimeout, _commandType, _expectSlotBinding);
+                if (_bind is not null)
                 {
-                    _reader = fastReader!;
+                    _bind(_cmd, _param, ref _tvpReaders);
                 }
-                else if (writeTask is not null)
+
+                if (_connection.State != ConnectionState.Open)
                 {
-                    _reader = await _cmd.CompleteOrmReaderAfterWriteInternalAsync(_connection, fastReader!, writeTask, reg).ConfigureAwait(false);
+                    _openedHere = await SqlOrmRuntime.EnsureOpenAsync(_connection, _effectiveCt).ConfigureAwait(false);
+                }
+
+                if (_cmd.TryStartOrmReaderFast(_behavior, _effectiveCt, out SqlDataReader? fastReader, out ValueTask<bool> readVt, out Task? writeTask, out CancellationTokenRegistration reg, out bool completedSync))
+                {
+                    if (completedSync)
+                    {
+                        _reader = fastReader!;
+                    }
+                    else if (writeTask is not null)
+                    {
+                        _reader = await _cmd.CompleteOrmReaderAfterWriteInternalAsync(_connection, fastReader!, writeTask, reg).ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        bool asyncCountDecremented = false;
+                        try
+                        {
+                            await readVt.ConfigureAwait(false);
+                            _reader = _cmd.CompleteOrmReaderAfterReadCore(_connection, ref asyncCountDecremented);
+                            _cmd.FinishOrmReaderCleanup(_connection, reg);
+                        }
+                        catch
+                        {
+                            _cmd.AbortOrmReaderOnError(_connection, fastReader!, reg, asyncCountDecremented);
+                            throw;
+                        }
+                    }
                 }
                 else
                 {
-                    bool asyncCountDecremented = false;
-                    try
-                    {
-                        await readVt.ConfigureAwait(false);
-                        _reader = _cmd.CompleteOrmReaderAfterReadCore(_connection, ref asyncCountDecremented);
-                        _cmd.FinishOrmReaderCleanup(_connection, reg);
-                    }
-                    catch
-                    {
-                        _cmd.AbortOrmReaderOnError(_connection, fastReader!, reg, asyncCountDecremented);
-                        throw;
-                    }
+                    _reader = await SqlOrmRuntime.ExecuteOrmReaderAsync(_cmd, _behavior, _effectiveCt).ConfigureAwait(false);
                 }
-            }
-            else
-            {
-                _reader = await SqlOrmRuntime.ExecuteOrmReaderAsync(_cmd, _behavior, _effectiveCt).ConfigureAwait(false);
-            }
-            _accessor = new SqlOrmRowAccessor(_reader);
-            _started = true;
+                _accessor = new SqlOrmRowAccessor(_reader);
+                _started = true;
 
-            if (!_reader.TryReadRowSyncFast(out bool hasRow))
-            {
-                hasRow = await _reader.ReadAsync(_effectiveCt).ConfigureAwait(false);
-            }
+                if (!_reader.TryReadRowSyncFast(out bool hasRow))
+                {
+                    hasRow = await _reader.ReadAsync(_effectiveCt).ConfigureAwait(false);
+                }
 
-            if (hasRow)
-            {
-                _ordinals = default(TMat)!.ResolveOrdinals(in _accessor);
-                _current = default(TMat)!.Read(in _accessor, in _ordinals);
-                return true;
-            }
+                if (hasRow)
+                {
+                    _ordinals = default(TMat)!.ResolveOrdinals(in _accessor);
+                    _current = default(TMat)!.Read(in _accessor, in _ordinals);
+                    return true;
+                }
 
-            if (_readBack is not null)
-            {
-                return await FinishReadBackAsync().ConfigureAwait(false);
-            }
+                if (_readBack is not null)
+                {
+                    return await FinishReadBackAsync().ConfigureAwait(false);
+                }
 
-            _completed = true;
-            _current = default!;
-            return false;
+                _completed = true;
+                _current = default!;
+                return false;
+            }
+            catch
+            {
+                _faulted = true;
+                throw;
+            }
         }
 
         [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder<>))]
         private async ValueTask<bool> MoveNextContinueAsync()
         {
-            if (await _reader!.ReadAsync(_effectiveCt).ConfigureAwait(false))
+            try
             {
-                _current = default(TMat)!.Read(in _accessor, in _ordinals);
-                return true;
-            }
+                if (await _reader!.ReadAsync(_effectiveCt).ConfigureAwait(false))
+                {
+                    _current = default(TMat)!.Read(in _accessor, in _ordinals);
+                    return true;
+                }
 
-            if (_readBack is not null)
+                if (_readBack is not null)
+                {
+                    return await FinishReadBackAsync().ConfigureAwait(false);
+                }
+
+                _completed = true;
+                _current = default!;
+                return false;
+            }
+            catch
             {
-                return await FinishReadBackAsync().ConfigureAwait(false);
+                _faulted = true;
+                throw;
             }
-
-            _completed = true;
-            _current = default!;
-            return false;
         }
 
         [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder<>))]
@@ -321,7 +342,7 @@ namespace Morion.SqlClient
                     SqlCommand.ReturnOrmInternalReader(_connection, r);
                 }
 
-                if (!_readBackDone && _readBack is not null && _cmd is not null)
+                if (_started && !_faulted && !_readBackDone && _readBack is not null && _cmd is not null)
                 {
                     _readBackDone = true;
                     _readBack(_cmd, _param);
@@ -402,7 +423,10 @@ namespace Morion.SqlClient
                 return new ValueTask<bool>(false);
             }
 
-            _effectiveCt.ThrowIfCancellationRequested();
+            if (_effectiveCt.IsCancellationRequested)
+            {
+                _effectiveCt.ThrowIfCancellationRequested();
+            }
 
             if (_started)
             {

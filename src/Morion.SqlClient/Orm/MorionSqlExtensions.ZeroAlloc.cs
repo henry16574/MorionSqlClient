@@ -222,7 +222,7 @@ namespace Morion.SqlClient
                         int[]? ordinals = null;
                         while (true)
                         {
-                            if (!reader.TryReadRowSyncFast(out bool hasRow))
+                            if (cancellationToken.IsCancellationRequested || !reader.TryReadRowSyncFast(out bool hasRow))
                             {
                                 hasRow = await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
                             }
@@ -248,7 +248,7 @@ namespace Morion.SqlClient
                     {
                         while (true)
                         {
-                            if (!reader.TryReadRowSyncFast(out bool hasRow))
+                            if (cancellationToken.IsCancellationRequested || !reader.TryReadRowSyncFast(out bool hasRow))
                             {
                                 hasRow = await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
                             }
@@ -336,7 +336,7 @@ namespace Morion.SqlClient
                         int[]? ordinals = null;
                         while (true)
                         {
-                            if (!reader.TryReadRowSyncFast(out bool hasRow))
+                            if (cancellationToken.IsCancellationRequested || !reader.TryReadRowSyncFast(out bool hasRow))
                             {
                                 hasRow = await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
                             }
@@ -357,7 +357,7 @@ namespace Morion.SqlClient
                     {
                         while (true)
                         {
-                            if (!reader.TryReadRowSyncFast(out bool hasRow))
+                            if (cancellationToken.IsCancellationRequested || !reader.TryReadRowSyncFast(out bool hasRow))
                             {
                                 hasRow = await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
                             }
@@ -439,7 +439,7 @@ namespace Morion.SqlClient
                         int[]? ordinals = null;
                         while (true)
                         {
-                            if (!reader.TryReadRowSyncFast(out bool hasRow))
+                            if (cancellationToken.IsCancellationRequested || !reader.TryReadRowSyncFast(out bool hasRow))
                             {
                                 hasRow = await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
                             }
@@ -460,7 +460,7 @@ namespace Morion.SqlClient
                     {
                         while (true)
                         {
-                            if (!reader.TryReadRowSyncFast(out bool hasRow))
+                            if (cancellationToken.IsCancellationRequested || !reader.TryReadRowSyncFast(out bool hasRow))
                             {
                                 hasRow = await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
                             }
@@ -546,7 +546,7 @@ namespace Morion.SqlClient
                         int[]? ordinals = null;
                         while (true)
                         {
-                            if (!reader.TryReadRowSyncFast(out bool hasRow))
+                            if (cancellationToken.IsCancellationRequested || !reader.TryReadRowSyncFast(out bool hasRow))
                             {
                                 hasRow = await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
                             }
@@ -567,7 +567,7 @@ namespace Morion.SqlClient
                     {
                         while (true)
                         {
-                            if (!reader.TryReadRowSyncFast(out bool hasRow))
+                            if (cancellationToken.IsCancellationRequested || !reader.TryReadRowSyncFast(out bool hasRow))
                             {
                                 hasRow = await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
                             }
@@ -653,7 +653,7 @@ namespace Morion.SqlClient
                         int[]? ordinals = null;
                         while (true)
                         {
-                            if (!reader.TryReadRowSyncFast(out bool hasRow))
+                            if (cancellationToken.IsCancellationRequested || !reader.TryReadRowSyncFast(out bool hasRow))
                             {
                                 hasRow = await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
                             }
@@ -673,7 +673,7 @@ namespace Morion.SqlClient
                     {
                         while (true)
                         {
-                            if (!reader.TryReadRowSyncFast(out bool hasRow))
+                            if (cancellationToken.IsCancellationRequested || !reader.TryReadRowSyncFast(out bool hasRow))
                             {
                                 hasRow = await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
                             }

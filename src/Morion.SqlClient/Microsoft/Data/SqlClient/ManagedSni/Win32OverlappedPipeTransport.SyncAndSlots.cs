@@ -91,11 +91,11 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
         }
     }
 
-    private void ReleaseSyncWriteTurn()
+    private void ReleaseSyncWriteTurnLocked(out int refsToRelease, out List<CompletedWriteItem>? syncDone, out PipeAsyncOp? streamOpToStart)
     {
-        int refsToRelease = 0;
-        List<CompletedWriteItem>? syncDone = null;
-        PipeAsyncOp? streamOpToStart = null;
+        refsToRelease = 0;
+        syncDone = null;
+        streamOpToStart = null;
 
         lock (_writeLock)
         {
@@ -106,7 +106,11 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
                 _writeIdleEvent?.Set();
             }
         }
+    }
 
+    private void ReleaseSyncWriteTurn()
+    {
+        ReleaseSyncWriteTurnLocked(out int refsToRelease, out List<CompletedWriteItem>? syncDone, out PipeAsyncOp? streamOpToStart);
         FinishDrainedWrites(refsToRelease, syncDone, streamOpToStart);
     }
 
@@ -185,7 +189,7 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
                     freeSlot.InUse = false;
                     SetDisposedLastError();
                     nextStatus = TdsEnums.SNI_ERROR;
-                    (syncDone ??= new List<CompletedWriteItem>(2)).Add(CompletedWriteItem.ForDirect(next.DirectCallback!, next.Buffer!, nextStatus));
+                    (syncDone ??= new List<CompletedWriteItem>(2)).Add(CompletedWriteItem.ForDirect(next.DirectCallback!, next.Buffer!, nextStatus, SniLoadHandle.LastError));
                 }
                 else if (SubmitWriteLocked(freeSlot, next.Buffer!, 0, next.Length, next.DirectCallback!, out nextStatus))
                 {
@@ -193,7 +197,7 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
                     freeSlot.Buffer = null;
                     freeSlot.Callback = null;
                     refsToRelease++;
-                    (syncDone ??= new List<CompletedWriteItem>(2)).Add(CompletedWriteItem.ForDirect(next.DirectCallback!, next.Buffer!, nextStatus));
+                    (syncDone ??= new List<CompletedWriteItem>(2)).Add(CompletedWriteItem.ForDirect(next.DirectCallback!, next.Buffer!, nextStatus, nextStatus == TdsEnums.SNI_SUCCESS ? null : SniLoadHandle.LastError));
                 }
             }
             else if (next.Kind == PendingWriteKind.Packet)
@@ -203,13 +207,15 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
                 int nextEnd = nextStart + pkt.Length;
                 if (pkt.Length <= 0)
                 {
-                    (syncDone ??= new List<CompletedWriteItem>(2)).Add(CompletedWriteItem.ForPacket(next.PacketCallback!, pkt, IsOpen ? TdsEnums.SNI_SUCCESS : TdsEnums.SNI_ERROR));
+                    uint emptyStatus = IsOpen ? TdsEnums.SNI_SUCCESS : TdsEnums.SNI_ERROR;
+                    if (emptyStatus != TdsEnums.SNI_SUCCESS) SetDisposedLastError();
+                    (syncDone ??= new List<CompletedWriteItem>(2)).Add(CompletedWriteItem.ForPacket(next.PacketCallback!, pkt, emptyStatus, emptyStatus == TdsEnums.SNI_SUCCESS ? null : SniLoadHandle.LastError));
                     continue;
                 }
                 if (!TryAddRef())
                 {
                     SetDisposedLastError();
-                    (syncDone ??= new List<CompletedWriteItem>(2)).Add(CompletedWriteItem.ForPacket(next.PacketCallback!, pkt, TdsEnums.SNI_ERROR));
+                    (syncDone ??= new List<CompletedWriteItem>(2)).Add(CompletedWriteItem.ForPacket(next.PacketCallback!, pkt, TdsEnums.SNI_ERROR, SniLoadHandle.LastError));
                     continue;
                 }
 
@@ -221,7 +227,7 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
                     slot.Packet = null;
                     slot.Callback = null;
                     refsToRelease++;
-                    (syncDone ??= new List<CompletedWriteItem>(2)).Add(CompletedWriteItem.ForPacket(next.PacketCallback!, pkt, nextStatus));
+                    (syncDone ??= new List<CompletedWriteItem>(2)).Add(CompletedWriteItem.ForPacket(next.PacketCallback!, pkt, nextStatus, nextStatus == TdsEnums.SNI_SUCCESS ? null : SniLoadHandle.LastError));
                 }
             }
             else
@@ -380,12 +386,25 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
 
             for (int offset = 0; offset < length;)
             {
+                if (Volatile.Read(ref _disposed) != 0)
+                {
+                    throw new ObjectDisposedException(nameof(Win32PipeStream));
+                }
+
                 NativeOverlapped ov = default;
                 ov.EventHandle = suppressedEvent;
 
                 IoResult res = IssueIoRaw(rawHandle, isRead, ptr + offset, length - offset, &ov, out int xfer, out int err);
                 if (res == IoResult.Pending)
                 {
+                    // Re-check after submission: Dispose may have run CancelIoEx before this IRP was queued.
+                    if (Volatile.Read(ref _disposed) != 0)
+                    {
+                        Kernel32.CancelIoEx(rawHandle, &ov);
+                        _ = Kernel32.GetOverlappedResult(rawHandle, &ov, out _, bWait: true);
+                        throw new ObjectDisposedException(nameof(Win32PipeStream));
+                    }
+
                     uint waitResult = Kernel32.WaitForSingleObject(ev, waitMs);
                     if (waitResult == Kernel32.WAIT_OBJECT_0)
                     {
@@ -452,16 +471,56 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
         }
         finally
         {
-            ReleaseSyncEvent(isRead, ev, tryCacheEv);
-            if (handleRefAdded)
+            int refsToRelease = 0;
+            List<CompletedWriteItem>? syncDone = null;
+            PipeAsyncOp? streamOpToStart = null;
+            try
             {
-                _handle.DangerousRelease();
+                ReleaseSyncEvent(isRead, ev, tryCacheEv);
+                if (handleRefAdded)
+                {
+                    _handle.DangerousRelease();
+                }
+                if (writeTurnAcquired)
+                {
+                    SniError? savedError = SniLoadHandle.LastError;
+                    ReleaseSyncWriteTurnLocked(out refsToRelease, out syncDone, out streamOpToStart);
+                    SniLoadHandle.LastError = savedError;
+                }
             }
-            if (writeTurnAcquired)
+            finally
             {
-                ReleaseSyncWriteTurn();
+                for (int i = 0; i < refsToRelease; i++)
+                {
+                    ReleaseRef();
+                }
+                ReleaseRef();
             }
-            ReleaseRef();
+
+            if (syncDone is not null || streamOpToStart is not null)
+            {
+                ThreadPool.UnsafeQueueUserWorkItem(
+                    static state =>
+                    {
+                        var (done, streamOp) = state;
+                        try
+                        {
+                            if (done is not null)
+                            {
+                                for (int i = 0; i < done.Count; i++)
+                                {
+                                    done[i].Invoke();
+                                }
+                            }
+                        }
+                        finally
+                        {
+                            streamOp?.ResumeQueuedWrite();
+                        }
+                    },
+                    (syncDone, streamOpToStart),
+                    preferLocal: false);
+            }
         }
     }
 
@@ -688,24 +747,30 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
         private readonly SniAsyncCallback? _packetCallback;
         private readonly SniPacket? _packet;
         private readonly uint _status;
+        private readonly SniError? _error;
 
-        private CompletedWriteItem(ISniDirectCallback? directCallback, byte[]? buffer, SniAsyncCallback? packetCallback, SniPacket? packet, uint status)
+        private CompletedWriteItem(ISniDirectCallback? directCallback, byte[]? buffer, SniAsyncCallback? packetCallback, SniPacket? packet, uint status, SniError? error)
         {
             _directCallback = directCallback;
             _buffer = buffer;
             _packetCallback = packetCallback;
             _packet = packet;
             _status = status;
+            _error = error;
         }
 
-        public static CompletedWriteItem ForDirect(ISniDirectCallback callback, byte[] buffer, uint status) =>
-            new(callback, buffer, null, null, status);
+        public static CompletedWriteItem ForDirect(ISniDirectCallback callback, byte[] buffer, uint status, SniError? error = null) =>
+            new(callback, buffer, null, null, status, error);
 
-        public static CompletedWriteItem ForPacket(SniAsyncCallback callback, SniPacket packet, uint status) =>
-            new(null, null, callback, packet, status);
+        public static CompletedWriteItem ForPacket(SniAsyncCallback callback, SniPacket packet, uint status, SniError? error = null) =>
+            new(null, null, callback, packet, status, error);
 
         public void Invoke()
         {
+            if (_status != TdsEnums.SNI_SUCCESS && _error is not null)
+            {
+                SniLoadHandle.LastError = _error;
+            }
             if (_directCallback is not null)
             {
                 _directCallback.OnDirectWriteComplete(_buffer!, _status);

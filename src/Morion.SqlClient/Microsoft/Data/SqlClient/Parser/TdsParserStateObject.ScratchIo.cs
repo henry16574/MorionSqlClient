@@ -61,34 +61,28 @@ namespace Microsoft.Data.SqlClient.Parser
 
             RequestContinue(true);
             (bool canContinue, bool _, bool _) = GetSnapshotStatuses();
+            bool ownsStorage = canContinue && TryTakeOwnedScratchSnapshotStorage(scratch, out _);
+            bool anotherColumnOwnsStorage = canContinue && !ownsStorage && PeekSnapshotStorage() is not null;
+            bool useContinue = canContinue && !anotherColumnOwnsStorage;
 
             int startOffset = 0;
-            if (canContinue)
+            if (ownsStorage)
             {
-                byte[] stored = TryTakeSnapshotStorage() as byte[];
-                if (stored != null)
-                {
-                    if (scratch != null && !ReferenceEquals(scratch, stored))
-                    {
-                        ArrayPool<byte>.Shared.Return(scratch, clearArray: false);
-                    }
-                    scratch = stored;
-                    startOffset = GetSnapshotTotalSize();
-                }
+                startOffset = GetSnapshotTotalSize();
             }
 
             EnsureScratchCapacity(ref scratch, length, preserveBytes: startOffset);
-            TdsOperationStatus result = TryReadByteArray(scratch, length, out _, startOffset, canContinue);
+            TdsOperationStatus result = TryReadByteArray(scratch, length, out _, startOffset, useContinue);
             if (result != TdsOperationStatus.Done)
             {
-                if (result == TdsOperationStatus.NeedMoreData && canContinue)
+                if (result == TdsOperationStatus.NeedMoreData && useContinue)
                 {
-                    SetSnapshotStorage(scratch);
+                    SaveScratchSnapshotStorage(scratch);
                 }
                 return result;
             }
 
-            if (canContinue)
+            if (useContinue)
             {
                 SetSnapshotStorage(null);
                 ClearSnapshotDataSize();
@@ -157,7 +151,10 @@ namespace Microsoft.Data.SqlClient.Parser
             RequestContinue(true);
             (bool canContinue, bool _, bool isContinuing) = GetSnapshotStatuses();
             bool compatibilityMode = LocalAppContextSwitches.UseCompatibilityAsyncBehaviour;
-            bool useContinue = canContinue && !compatibilityMode;
+            bool baseUseContinue = canContinue && !compatibilityMode;
+            bool ownsStorage = _snapshot != null && baseUseContinue && TryTakeOwnedScratchSnapshotStorage(scratch, out _);
+            bool anotherColumnOwnsStorage = _snapshot != null && baseUseContinue && !ownsStorage && PeekSnapshotStorage() is not null;
+            bool useContinue = baseUseContinue && !anotherColumnOwnsStorage;
 
             if (!isContinuing && TryReadPlpIntoScratchSingleChunkFast(useContinue, ref scratch, out totalBytesRead))
             {
@@ -169,14 +166,8 @@ namespace Microsoft.Data.SqlClient.Parser
                 Debug.Assert(_longlenleft == 0);
                 if (useContinue && _snapshot != null)
                 {
-                    byte[] existingBuff = TryTakeSnapshotStorage() as byte[];
-                    if (existingBuff != null)
+                    if (ownsStorage)
                     {
-                        if (scratch != null && !ReferenceEquals(scratch, existingBuff))
-                        {
-                            ArrayPool<byte>.Shared.Return(scratch, clearArray: false);
-                        }
-                        scratch = existingBuff;
                         totalBytesRead = _snapshot.GetPacketDataOffset();
                     }
                     ClearSnapshotDataSize();
@@ -187,19 +178,10 @@ namespace Microsoft.Data.SqlClient.Parser
             }
 
             int offset = 0;
-            if (_snapshot != null && useContinue)
+            if (_snapshot != null && ownsStorage)
             {
-                byte[] stored = TryTakeSnapshotStorage() as byte[];
-                if (stored != null)
-                {
-                    if (scratch != null && !ReferenceEquals(scratch, stored))
-                    {
-                        ArrayPool<byte>.Shared.Return(scratch, clearArray: false);
-                    }
-                    scratch = stored;
-                    offset = _snapshot.GetPacketDataOffset();
-                    totalBytesRead = offset;
-                }
+                offset = _snapshot.GetPacketDataOffset();
+                totalBytesRead = offset;
             }
 
             if (offset == 0 && _longlen != TdsEnums.SQL_PLP_UNKNOWNLEN && _longlen <= (ulong)int.MaxValue)
@@ -214,19 +196,16 @@ namespace Microsoft.Data.SqlClient.Parser
                 {
                     if (_snapshot != null && lenResult == TdsOperationStatus.NeedMoreData && useContinue)
                     {
-                        SetSnapshotStorage(scratch);
+                        SaveScratchSnapshotStorage(scratch);
                     }
                     return lenResult;
                 }
 
                 if (_longlenleft == 0)
                 {
-                    if (_snapshot != null)
+                    if (_snapshot != null && useContinue)
                     {
-                        if (useContinue)
-                        {
-                            ClearSnapshotDataSize();
-                        }
+                        ClearSnapshotDataSize();
                         SetSnapshotStorage(null);
                     }
                     return TdsOperationStatus.Done;
@@ -253,7 +232,7 @@ namespace Microsoft.Data.SqlClient.Parser
                 {
                     if (_snapshot != null && result == TdsOperationStatus.NeedMoreData && useContinue)
                     {
-                        SetSnapshotStorage(scratch);
+                        SaveScratchSnapshotStorage(scratch);
                     }
                     return result;
                 }
@@ -265,7 +244,7 @@ namespace Microsoft.Data.SqlClient.Parser
                     {
                         if (_snapshot != null && result == TdsOperationStatus.NeedMoreData && useContinue)
                         {
-                            SetSnapshotStorage(scratch);
+                            SaveScratchSnapshotStorage(scratch);
                         }
                         return result;
                     }
@@ -278,13 +257,10 @@ namespace Microsoft.Data.SqlClient.Parser
                 }
             }
 
-            if (_snapshot != null)
+            if (_snapshot != null && useContinue)
             {
                 SetSnapshotStorage(null);
-                if (useContinue)
-                {
-                    ClearSnapshotDataSize();
-                }
+                ClearSnapshotDataSize();
             }
 
             return TdsOperationStatus.Done;

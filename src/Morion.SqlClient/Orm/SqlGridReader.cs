@@ -61,6 +61,10 @@ namespace Morion.SqlClient
         public Task<bool> AdvanceToNextResultAsync(CancellationToken cancellationToken = default)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return Task.FromCanceled<bool>(cancellationToken);
+            }
             if (_firstResultPending)
             {
                 _firstResultPending = false;

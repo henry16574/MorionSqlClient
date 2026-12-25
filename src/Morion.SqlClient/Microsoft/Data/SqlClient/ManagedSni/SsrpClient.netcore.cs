@@ -123,7 +123,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             const byte SvrResp = 0x05;
             const byte ProtocolVersion = 0x01;
             const byte RespSize = 0x06;
-            if (responsePacket == null || responsePacket.Length <= 4 || responsePacket[0] != SvrResp ||
+            if (responsePacket == null || responsePacket.Length < 6 || responsePacket[0] != SvrResp ||
                 BitConverter.ToUInt16(responsePacket, 1) != RespSize || responsePacket[3] != ProtocolVersion)
             {
                 throw new SocketException();
@@ -403,7 +403,8 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     {
                         currentTimeOut = ReceiveTimeoutsForCLNT_BCAST_EX;
                         SqlClientEventSource.Log.TrySNITraceEvent(nameof(SsrpClient), EventType.INFO, "Received instnace info from UDP Client.");
-                        if (receiveTask.Result.Buffer.Length < ValidResponseSizeForCLNT_BCAST_EX) //discard invalid response
+                        if (receiveTask.Result.Buffer.Length >= ServerResponseHeaderSizeForCLNT_BCAST_EX &&
+                            receiveTask.Result.Buffer.Length < ValidResponseSizeForCLNT_BCAST_EX) //discard invalid response
                         {
                             response.Append(Encoding.ASCII.GetString(receiveTask.Result.Buffer, ServerResponseHeaderSizeForCLNT_BCAST_EX, receiveTask.Result.Buffer.Length - ServerResponseHeaderSizeForCLNT_BCAST_EX)); //RESP_DATA(VARIABLE) - 3 (RESP_SIZE + SVR_RESP)
                         }

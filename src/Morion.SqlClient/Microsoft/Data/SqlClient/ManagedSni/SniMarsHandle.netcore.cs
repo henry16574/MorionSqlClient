@@ -321,6 +321,12 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     }
                     if (result != TdsEnums.SNI_SUCCESS)
                     {
+                        // Drain remaining queued packets with the failure status so no pending writer hangs.
+                        while (_sendPacketQueue.Count > 0)
+                        {
+                            SniPacket stranded = _sendPacketQueue.Dequeue();
+                            (extraDone ??= new List<(SniPacket, uint)>(2)).Add((stranded, result));
+                        }
                         return result;
                     }
                 }
@@ -466,12 +472,15 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         {
             using (SqlClientSNIEventScope.Create(nameof(SniMarsHandle)))
             {
-                lock (_sessionLock)
+                try
                 {
                     Debug.Assert(_callbackObject != null);
                     ((TdsParserStateObject)_callbackObject).WriteAsyncCallback(PacketHandle.FromManagedPacket(packet), sniErrorCode);
                 }
-                _connection.ReturnPacket(packet);
+                finally
+                {
+                    _connection.ReturnPacket(packet);
+                }
             }
         }
 

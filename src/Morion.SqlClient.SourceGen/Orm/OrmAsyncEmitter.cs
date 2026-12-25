@@ -185,7 +185,7 @@ internal static class OrmAsyncEmitter
         string effParamExpr = readBackDel == "null" ? "null" : paramExpr;
         if (cs.Kind == CallKind.Execute)
         {
-            coldCall = $"CompleteExecuteAsync<object?>({connVar}, __orm_cmd, true, {effParamExpr}, {readBackDel}, {tvpArg}, true, {ctVar})";
+            coldCall = $"CompleteExecuteAsync<object?>({connVar}, __orm_cmd, false, {effParamExpr}, {readBackDel}, {tvpArg}, true, {ctVar})";
             execExpr = $"__orm_cmd.ExecuteNonQueryAsync({ctVar})";
             finishCall = $"FinishExecuteSync<object?>({connVar}, __orm_cmd, __orm_task.Result, false, {effParamExpr}, {readBackDel}, {tvpArg})";
             awaitCall = $"CompleteExecuteAwaitingAsync<object?>({connVar}, __orm_cmd, __orm_task, false, {effParamExpr}, {readBackDel}, {tvpArg})";
@@ -194,14 +194,14 @@ internal static class OrmAsyncEmitter
         {
             string elemFq = cs.ElementTypeDisplay ?? cs.InnerReturnTypeDisplay!;
             string convTail = BuildScalarConverterArg(cs, enumHelpers);
-            coldCall = $"CompleteScalarAsync<{elemFq}, object?>({connVar}, __orm_cmd, true, {effParamExpr}, {readBackDel}, {tvpArg}, true, {ctVar}{convTail})";
+            coldCall = $"CompleteScalarAsync<{elemFq}, object?>({connVar}, __orm_cmd, false, {effParamExpr}, {readBackDel}, {tvpArg}, true, {ctVar}{convTail})";
             execExpr = $"__orm_cmd.ExecuteScalarAsync({ctVar})";
             finishCall = $"FinishScalarSync<{elemFq}, object?>({connVar}, __orm_cmd, __orm_task.Result, false, {effParamExpr}, {readBackDel}, {tvpArg}{convTail})";
             awaitCall = $"CompleteScalarAwaitingAsync<{elemFq}, object?>({connVar}, __orm_cmd, __orm_task, false, {effParamExpr}, {readBackDel}, {tvpArg}{convTail})";
         }
         else if (cs.Kind == CallKind.QueryMultiple)
         {
-            coldCall = $"CompleteQueryMultipleAsync<object?>({connVar}, __orm_cmd, true, {paramExpr}, {readBackDel}, {tvpArg}, true, {ctVar})";
+            coldCall = $"CompleteQueryMultipleAsync<object?>({connVar}, __orm_cmd, false, {paramExpr}, {readBackDel}, {tvpArg}, true, {ctVar})";
             execExpr = $"__orm_cmd.ExecuteReaderAsync({ctVar})";
             finishCall = $"FinishQueryMultipleSync<object?>(__orm_cmd, __orm_task.Result, false, {paramExpr}, {readBackDel}, {tvpArg})";
             awaitCall = $"CompleteQueryMultipleAwaitingReaderAsync<object?>({connVar}, __orm_cmd, __orm_task, false, {paramExpr}, {readBackDel}, {tvpArg})";
@@ -220,25 +220,25 @@ internal static class OrmAsyncEmitter
             string fusedCall;
             if (cs.Kind == CallKind.Query)
             {
-                coldCall = $"CompleteQueryListAsync<{elemFq}, object?, {ordType}, {matName}>({connVar}, __orm_cmd, true, {effParamExpr}, {readBackDel}, {tvpArg}, {behavior}, true, {ctVar})";
+                coldCall = $"CompleteQueryListAsync<{elemFq}, object?, {ordType}, {matName}>({connVar}, __orm_cmd, false, {effParamExpr}, {readBackDel}, {tvpArg}, {behavior}, true, {ctVar})";
                 fusedCall = $"StartQueryListFastAsync<{elemFq}, object?, {ordType}, {matName}>({connVar}, __orm_cmd, {effParamExpr}, {readBackDel}, {tvpArg}, {behavior}, {ctVar})";
             }
             else if (cs.Kind == CallKind.QueryIntoList)
             {
                 string destVar = FindParam(cs.SignatureParams, "destination", "List") ?? "destination";
-                coldCall = $"CompleteQueryIntoListOpenAsync<{elemFq}, object?, {ordType}, {matName}>({connVar}, __orm_cmd, {destVar}, true, {effParamExpr}, {readBackDel}, {tvpArg}, {behavior}, {ctVar})";
+                coldCall = $"CompleteQueryIntoListOpenAsync<{elemFq}, object?, {ordType}, {matName}>({connVar}, __orm_cmd, {destVar}, false, {effParamExpr}, {readBackDel}, {tvpArg}, {behavior}, {ctVar})";
                 fusedCall = $"StartQueryIntoListFastAsync<{elemFq}, object?, {ordType}, {matName}>({connVar}, __orm_cmd, {destVar}, {effParamExpr}, {readBackDel}, {tvpArg}, {behavior}, {ctVar})";
             }
             else if (cs.Kind == CallKind.QueryIntoMemory)
             {
                 string destVar = FindParam(cs.SignatureParams, "destination", "Memory") ?? "destination";
-                coldCall = $"CompleteQueryIntoMemoryOpenAsync<{elemFq}, object?, {ordType}, {matName}>({connVar}, __orm_cmd, {destVar}, true, {effParamExpr}, {readBackDel}, {tvpArg}, {behavior}, {ctVar})";
+                coldCall = $"CompleteQueryIntoMemoryOpenAsync<{elemFq}, object?, {ordType}, {matName}>({connVar}, __orm_cmd, {destVar}, false, {effParamExpr}, {readBackDel}, {tvpArg}, {behavior}, {ctVar})";
                 fusedCall = $"StartQueryIntoMemoryFastAsync<{elemFq}, object?, {ordType}, {matName}>({connVar}, __orm_cmd, {destVar}, {effParamExpr}, {readBackDel}, {tvpArg}, {behavior}, {ctVar})";
             }
             else if (cs.Kind == CallKind.QueryEach)
             {
                 string onRowVar = FindParam(cs.SignatureParams, "onRow", "Action") ?? "onRow";
-                coldCall = $"CompleteQueryEachOpenAsync<{elemFq}, object?, {ordType}, {matName}>({connVar}, __orm_cmd, {onRowVar}, true, {effParamExpr}, {readBackDel}, {tvpArg}, {behavior}, {ctVar})";
+                coldCall = $"CompleteQueryEachOpenAsync<{elemFq}, object?, {ordType}, {matName}>({connVar}, __orm_cmd, {onRowVar}, false, {effParamExpr}, {readBackDel}, {tvpArg}, {behavior}, {ctVar})";
                 fusedCall = $"StartQueryEachFastAsync<{elemFq}, object?, {ordType}, {matName}>({connVar}, __orm_cmd, {onRowVar}, {effParamExpr}, {readBackDel}, {tvpArg}, {behavior}, {ctVar})";
             }
             else if (cs.Kind == CallKind.QueryEachState)
@@ -246,7 +246,7 @@ internal static class OrmAsyncEmitter
                 string stateVar = FindParam(cs.SignatureParams, "state", string.Empty) ?? "state";
                 string onRowVar = FindParam(cs.SignatureParams, "onRow", "Action") ?? "onRow";
                 string stateFq = cs.AuxTypeDisplay!;
-                coldCall = $"CompleteQueryEachStateOpenAsync<{elemFq}, {stateFq}, object?, {ordType}, {matName}>({connVar}, __orm_cmd, {stateVar}, {onRowVar}, true, {effParamExpr}, {readBackDel}, {tvpArg}, {behavior}, {ctVar})";
+                coldCall = $"CompleteQueryEachStateOpenAsync<{elemFq}, {stateFq}, object?, {ordType}, {matName}>({connVar}, __orm_cmd, {stateVar}, {onRowVar}, false, {effParamExpr}, {readBackDel}, {tvpArg}, {behavior}, {ctVar})";
                 fusedCall = $"StartQueryEachStateFastAsync<{elemFq}, {stateFq}, object?, {ordType}, {matName}>({connVar}, __orm_cmd, {stateVar}, {onRowVar}, {effParamExpr}, {readBackDel}, {tvpArg}, {behavior}, {ctVar})";
             }
             else if (cs.Kind == CallKind.QueryAggregate)
@@ -254,19 +254,19 @@ internal static class OrmAsyncEmitter
                 string seedVar = FindParam(cs.SignatureParams, "seed", string.Empty) ?? "seed";
                 string accVar = FindParam(cs.SignatureParams, "accumulator", "Func") ?? "accumulator";
                 string accFq = cs.AuxTypeDisplay!;
-                coldCall = $"CompleteQueryAggregateOpenAsync<{elemFq}, {accFq}, object?, {ordType}, {matName}>({connVar}, __orm_cmd, {seedVar}, {accVar}, true, {effParamExpr}, {readBackDel}, {tvpArg}, {behavior}, {ctVar})";
+                coldCall = $"CompleteQueryAggregateOpenAsync<{elemFq}, {accFq}, object?, {ordType}, {matName}>({connVar}, __orm_cmd, {seedVar}, {accVar}, false, {effParamExpr}, {readBackDel}, {tvpArg}, {behavior}, {ctVar})";
                 fusedCall = $"StartQueryAggregateFastAsync<{elemFq}, {accFq}, object?, {ordType}, {matName}>({connVar}, __orm_cmd, {seedVar}, {accVar}, {effParamExpr}, {readBackDel}, {tvpArg}, {behavior}, {ctVar})";
             }
             else if (cs.Kind is CallKind.QueryFirst or CallKind.QuerySingle)
             {
                 string throwMul = cs.Kind == CallKind.QuerySingle ? "true" : "false";
-                coldCall = $"CompleteQueryOneRequiredAsync<{elemFq}, object?, {ordType}, {matName}>({connVar}, __orm_cmd, true, {effParamExpr}, {readBackDel}, {tvpArg}, {behavior}, {throwMul}, true, {ctVar})";
+                coldCall = $"CompleteQueryOneRequiredAsync<{elemFq}, object?, {ordType}, {matName}>({connVar}, __orm_cmd, false, {effParamExpr}, {readBackDel}, {tvpArg}, {behavior}, {throwMul}, true, {ctVar})";
                 fusedCall = $"StartQueryOneRequiredFastAsync<{elemFq}, object?, {ordType}, {matName}>({connVar}, __orm_cmd, {effParamExpr}, {readBackDel}, {tvpArg}, {behavior}, {throwMul}, {ctVar})";
             }
             else
             {
                 string throwMul = cs.Kind == CallKind.QuerySingleOrDefault ? "true" : "false";
-                coldCall = $"CompleteQueryOneAsync<{elemFq}, object?, {ordType}, {matName}>({connVar}, __orm_cmd, true, {effParamExpr}, {readBackDel}, {tvpArg}, {behavior}, false, {throwMul}, true, {ctVar})";
+                coldCall = $"CompleteQueryOneAsync<{elemFq}, object?, {ordType}, {matName}>({connVar}, __orm_cmd, false, {effParamExpr}, {readBackDel}, {tvpArg}, {behavior}, false, {throwMul}, true, {ctVar})";
                 fusedCall = $"StartQueryOneFastAsync<{elemFq}, object?, {ordType}, {matName}>({connVar}, __orm_cmd, {effParamExpr}, {readBackDel}, {tvpArg}, {behavior}, false, {throwMul}, {ctVar})";
             }
 

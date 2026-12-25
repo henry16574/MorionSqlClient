@@ -1889,9 +1889,14 @@ namespace Microsoft.Data.SqlClient.Server
                                 {
                                     ts = sqlReader.GetTimeSpan(i);
                                 }
+                                else if (reader is Morion.SqlClient.ISqlTypedRowSource typedRowSource)
+                                {
+                                    ts = typedRowSource.GetTimeSpanDirect(i);
+                                }
                                 else
                                 {
-                                    ts = (TimeSpan)reader.GetValue(i);
+                                    object rawTime = reader.GetValue(i);
+                                    ts = rawTime is TimeOnly timeOnly ? timeOnly.ToTimeSpan() : (TimeSpan)rawTime;
                                 }
                                 SetTimeSpan_Checked(setters, i, metaData[i], ts);
                             }

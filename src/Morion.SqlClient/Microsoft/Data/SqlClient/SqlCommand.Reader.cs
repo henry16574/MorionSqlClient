@@ -808,6 +808,17 @@ namespace Microsoft.Data.SqlClient
                 return Task.FromException<SqlDataReader>(ADP.ExceptionWithStackTrace(ADP.ClosedConnectionError()));
             }
 
+            // ValidateAsyncCommand must run outside try/catch so a concurrent call throwing
+            // PendingBeginXXXExists does not overwrite _pendingCancel or put the active _stateObj back.
+            try
+            {
+                ValidateAsyncCommand();
+            }
+            catch (Exception e) when (ADP.IsCatchableOrSecurityExceptionType(e))
+            {
+                return Task.FromException<SqlDataReader>(e);
+            }
+
             CancellationTokenRegistration registration = cancellationToken.CanBeCanceled
                 ? cancellationToken.Register(s_cancelIgnoreFailure, state: this)
                 : default;
@@ -819,7 +830,6 @@ namespace Microsoft.Data.SqlClient
             Task writeTask;
             try
             {
-                ValidateAsyncCommand();
                 RunExecuteReaderCore(
                     commandBehavior,
                     RunBehavior.ReturnImmediately,
@@ -835,6 +845,7 @@ namespace Microsoft.Data.SqlClient
             catch (Exception e) when (ADP.IsCatchableOrSecurityExceptionType(e))
             {
                 SqlStatistics.StopTimer(statistics);
+                WriteEndExecuteEvent(success: false, (e as SqlException)?.Number, isSynchronous: false);
                 registration.Dispose();
                 activeConnection.RemoveWeakReference(this);
                 ReliablePutStateObject();
@@ -849,6 +860,7 @@ namespace Microsoft.Data.SqlClient
                 return CompleteExecuteReaderAfterWriteAsync(activeConnection, writeTask, registration);
             }
 
+            bool asyncCountDecremented = false;
             try
             {
                 CachedAsyncState.SetActiveConnectionAndResult(null, nameof(EndExecuteReader), _activeConnection);
@@ -857,7 +869,7 @@ namespace Microsoft.Data.SqlClient
                 if (readVt.IsCompletedSuccessfully)
                 {
                     readVt.GetAwaiter().GetResult();
-                    SqlDataReader result = FinishExecuteReaderAfterRead(activeConnection);
+                    SqlDataReader result = FinishExecuteReaderAfterRead(activeConnection, ref asyncCountDecremented);
                     registration.Dispose();
                     activeConnection.RemoveWeakReference(this);
                     return Task.FromResult(result);
@@ -869,6 +881,10 @@ namespace Microsoft.Data.SqlClient
             }
             catch (Exception e) when (ADP.IsCatchableExceptionType(e))
             {
+                if (!asyncCountDecremented)
+                {
+                    TryDecrementAsyncCount(activeConnection);
+                }
                 _asyncReadStagePending = false;
                 _cachedAsyncState?.ResetAsyncState();
                 ReliablePutStateObject();
@@ -879,12 +895,19 @@ namespace Microsoft.Data.SqlClient
             }
         }
 
-        private SqlDataReader FinishExecuteReaderAfterRead(SqlConnection activeConnection)
+        private SqlDataReader FinishExecuteReaderAfterRead(SqlConnection activeConnection, ref bool asyncCountDecremented)
         {
             ThrowIfReconnectionHasBeenCanceled();
-            if (_activeConnection?.State is not ConnectionState.Open ||
+            TdsParserStateObject stateObj = _stateObj;
+            if (stateObj is null ||
+                _activeConnection?.State is not ConnectionState.Open ||
                 !CachedAsyncState.IsActiveConnectionValid(_activeConnection))
             {
+                if (!asyncCountDecremented)
+                {
+                    TryDecrementAsyncCount(activeConnection);
+                    asyncCountDecremented = true;
+                }
                 _cachedAsyncState?.ResetAsyncState();
                 ReliablePutStateObject();
                 throw ADP.ClosedConnectionError();
@@ -895,11 +918,12 @@ namespace Microsoft.Data.SqlClient
             int? sqlExceptionNumber = null;
             try
             {
-                lock (_stateObj.SyncLock)
+                lock (stateObj.SyncLock)
                 {
-                    _stateObj._networkPacketTaskSource = null;
-                    _stateObj.ClearReadCompletion();
-                    activeConnection.GetOpenTdsConnection().DecrementAsyncCount();
+                    stateObj._networkPacketTaskSource = null;
+                    stateObj.ClearReadCompletion();
+                    TryDecrementAsyncCount(activeConnection);
+                    asyncCountDecremented = true;
                     CheckThrowSNIException();
 
                     SqlDataReader result = CompleteAsyncExecuteReader(isInternal: false, forDescribeParameterEncryption: false);
@@ -936,15 +960,15 @@ namespace Microsoft.Data.SqlClient
             Task writeTask,
             CancellationTokenRegistration registration)
         {
+            bool asyncCountNeedsDecrement = false;
+            bool endEventWritten = false;
+            int? sqlExceptionNumber = null;
             try
             {
                 await writeTask.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
                 if (writeTask.IsFaulted)
                 {
-                    _asyncReadStagePending = false;
-                    _cachedAsyncState?.ResetAsyncState();
-                    ReliablePutStateObject();
                     ExceptionDispatchInfo.Throw(writeTask.Exception.InnerException);
                 }
 
@@ -962,15 +986,17 @@ namespace Microsoft.Data.SqlClient
                     {
                         lock (_stateObj.SyncLock)
                         {
-                            VerifyEndExecuteState(writeTask, nameof(EndExecuteReader));
+                            _stateObj.ThrowExceptionAndWarning();
                         }
                     }
                     finally
                     {
                         SqlStatistics.StopTimer(statistics);
                     }
+                    throw new TaskCanceledException(writeTask);
                 }
 
+                asyncCountNeedsDecrement = true;
                 CachedAsyncState.SetActiveConnectionAndResult(null, nameof(EndExecuteReader), _activeConnection);
                 _asyncReadStagePending = false;
                 ValueTask<bool> readVt = _stateObj.ReadSniValueTaskAsync();
@@ -983,10 +1009,23 @@ namespace Microsoft.Data.SqlClient
                     readVt.GetAwaiter().GetResult();
                 }
 
-                return FinishExecuteReaderAfterRead(activeConnection);
+                endEventWritten = true;
+                bool decremented = false;
+                try
+                {
+                    return FinishExecuteReaderAfterRead(activeConnection, ref decremented);
+                }
+                finally
+                {
+                    if (decremented)
+                    {
+                        asyncCountNeedsDecrement = false;
+                    }
+                }
             }
             catch (Exception e) when (ADP.IsCatchableExceptionType(e))
             {
+                sqlExceptionNumber = (e as SqlException)?.Number;
                 _asyncReadStagePending = false;
                 _cachedAsyncState?.ResetAsyncState();
                 ReliablePutStateObject();
@@ -994,6 +1033,14 @@ namespace Microsoft.Data.SqlClient
             }
             finally
             {
+                if (asyncCountNeedsDecrement)
+                {
+                    TryDecrementAsyncCount(activeConnection);
+                }
+                if (!endEventWritten)
+                {
+                    WriteEndExecuteEvent(success: false, sqlExceptionNumber, isSynchronous: false);
+                }
                 _asyncReadStagePending = false;
                 registration.Dispose();
                 activeConnection.RemoveWeakReference(this);
@@ -1005,19 +1052,32 @@ namespace Microsoft.Data.SqlClient
             ValueTask<bool> readVt,
             CancellationTokenRegistration registration)
         {
+            bool asyncCountDecremented = false;
+            bool endEventWritten = false;
+            int? sqlExceptionNumber = null;
             try
             {
                 await readVt.ConfigureAwait(false);
-                return FinishExecuteReaderAfterRead(activeConnection);
+                endEventWritten = true;
+                return FinishExecuteReaderAfterRead(activeConnection, ref asyncCountDecremented);
             }
             catch (Exception e) when (ADP.IsCatchableExceptionType(e))
             {
+                sqlExceptionNumber = (e as SqlException)?.Number;
                 _cachedAsyncState?.ResetAsyncState();
                 ReliablePutStateObject();
                 throw;
             }
             finally
             {
+                if (!asyncCountDecremented)
+                {
+                    TryDecrementAsyncCount(activeConnection);
+                }
+                if (!endEventWritten)
+                {
+                    WriteEndExecuteEvent(success: false, sqlExceptionNumber, isSynchronous: false);
+                }
                 registration.Dispose();
                 activeConnection.RemoveWeakReference(this);
             }
@@ -1027,19 +1087,32 @@ namespace Microsoft.Data.SqlClient
             SqlConnection activeConnection,
             ValueTask<bool> readVt)
         {
+            bool asyncCountDecremented = false;
+            bool endEventWritten = false;
+            int? sqlExceptionNumber = null;
             try
             {
                 await readVt.ConfigureAwait(false);
-                return FinishExecuteReaderAfterRead(activeConnection);
+                endEventWritten = true;
+                return FinishExecuteReaderAfterRead(activeConnection, ref asyncCountDecremented);
             }
             catch (Exception e) when (ADP.IsCatchableExceptionType(e))
             {
+                sqlExceptionNumber = (e as SqlException)?.Number;
                 ReturnCachedAsyncState(activeConnection);
                 ReliablePutStateObject();
                 throw;
             }
             finally
             {
+                if (!asyncCountDecremented)
+                {
+                    TryDecrementAsyncCount(activeConnection);
+                }
+                if (!endEventWritten)
+                {
+                    WriteEndExecuteEvent(success: false, sqlExceptionNumber, isSynchronous: false);
+                }
                 activeConnection.RemoveWeakReference(this);
             }
         }

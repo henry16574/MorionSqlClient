@@ -73,9 +73,10 @@ internal static class OrmParameterEmitter
         if (unwrapped is INamedTypeSymbol tupleNamed && tupleNamed.IsTupleType)
         {
             var members = new List<ParamMemberModel>();
-            foreach (IFieldSymbol elem in tupleNamed.TupleElements)
+            for (int i = 0; i < tupleNamed.TupleElements.Length; i++)
             {
-                string accessName = elem.CorrespondingTupleField?.Name ?? elem.Name;
+                IFieldSymbol elem = tupleNamed.TupleElements[i];
+                string accessName = $"Item{i + 1}";
                 if (!TryAnalyzeParamMember(elem, elem.Name, elem.Type, false, false, compilation, location, nonNullDisplay, out ParamMemberModel? pm, out error))
                     return null;
                 members.Add(pm! with { MemberName = accessName });
@@ -87,6 +88,13 @@ internal static class OrmParameterEmitter
         {
             error = new OrmDiagnosticItem("MSQL004", location, display,
                 "scalar type cannot be passed directly as 'param'; wrap it in an anonymous object or named parameter type");
+            return null;
+        }
+
+        if (ImplementsNonGenericEnumerable(unwrapped))
+        {
+            error = new OrmDiagnosticItem("MSQL004", location, display,
+                "collection type cannot be passed directly as 'param'; wrap it in an anonymous object or named parameter type");
             return null;
         }
 
@@ -108,8 +116,9 @@ internal static class OrmParameterEmitter
                 bool writable;
                 if (member is IPropertySymbol prop && !prop.IsIndexer)
                 {
-                    if (SourceGenHelpers.HasAttribute(prop, OrmTypeAnalyzer.SqlColumnIgnoreAttr)) { objMembers.Remove(prop.Name); continue; }
-                    if (prop.GetMethod is null || !compilation.IsSymbolAccessibleWithin(prop.GetMethod, compilation.Assembly)) continue;
+                    if (OrmTypeAnalyzer.HasEffectiveAttribute(prop, OrmTypeAnalyzer.SqlColumnIgnoreAttr)) { objMembers.Remove(prop.Name); continue; }
+                    IMethodSymbol? getter = OrmTypeAnalyzer.GetEffectiveGetter(prop);
+                    if (getter is null || !compilation.IsSymbolAccessibleWithin(getter, compilation.Assembly)) { objMembers.Remove(prop.Name); continue; }
                     IMethodSymbol? setter = OrmTypeAnalyzer.GetEffectiveSetter(prop);
                     writable = !objNamed.IsValueType && setter is { IsInitOnly: false } && compilation.IsSymbolAccessibleWithin(setter, compilation.Assembly);
                     memberType = prop.Type;
@@ -117,7 +126,7 @@ internal static class OrmParameterEmitter
                 else if (member is IFieldSymbol field && !field.IsConst)
                 {
                     if (SourceGenHelpers.HasAttribute(field, OrmTypeAnalyzer.SqlColumnIgnoreAttr)) { objMembers.Remove(field.Name); continue; }
-                    if (!compilation.IsSymbolAccessibleWithin(field, compilation.Assembly)) continue;
+                    if (!compilation.IsSymbolAccessibleWithin(field, compilation.Assembly)) { objMembers.Remove(field.Name); continue; }
                     writable = !objNamed.IsValueType && !field.IsReadOnly;
                     memberType = field.Type;
                 }
@@ -146,7 +155,7 @@ internal static class OrmParameterEmitter
         ParamDirectionKind dir = ParamDirectionKind.Input;
         string? typeName = null;
 
-        AttributeData? pAttr = SourceGenHelpers.FindAttribute(memberSymbol, OrmTypeAnalyzer.SqlParamAttr);
+        AttributeData? pAttr = OrmTypeAnalyzer.FindEffectiveAttribute(memberSymbol, OrmTypeAnalyzer.SqlParamAttr);
         if (pAttr is not null)
         {
             if (pAttr.ConstructorArguments.Length > 0 && pAttr.ConstructorArguments[0].Value is string cn && !string.IsNullOrWhiteSpace(cn))
@@ -219,14 +228,14 @@ internal static class OrmParameterEmitter
                 string nsPrefix = elemNamed.ContainingNamespace is { IsGlobalNamespace: false } cns ? cns.ToDisplayString() + "." : string.Empty;
                 string extFq = $"global::{nsPrefix}{SourceGenHelpers.MakeSafeIdentifier(elemNamed.Name)}SqlRowSourceExtensions";
                 model = new ParamMemberModel(
-                    memberSymbol.Name, cleanName, ParamPropertyKind.Tvp, ScalarKind.ByteArray, typeDisplay, nonNullFq, false, isRef, isNullRef,
+                    memberSymbol.Name, cleanName, ParamPropertyKind.Tvp, ScalarKind.ByteArray, typeDisplay, nonNullFq, isNullVal, isRef, isNullRef,
                     null, null, null, extFq, typeName, null, false, 0, false, 0, false, 0, false, 0, false, ParamDirectionKind.Input, false);
                 return true;
             }
             if (TryGetInListElementFq(elem, out string? inElemFq))
             {
                 model = new ParamMemberModel(
-                    memberSymbol.Name, cleanName, ParamPropertyKind.InList, ScalarKind.Int32, typeDisplay, nonNullFq, false, isRef, isNullRef,
+                    memberSymbol.Name, cleanName, ParamPropertyKind.InList, ScalarKind.Int32, typeDisplay, nonNullFq, isNullVal, isRef, isNullRef,
                     null, null, null, null, null, inElemFq, false, 0, false, 0, false, 0, false, 0, false, ParamDirectionKind.Input, false);
                 return true;
             }
@@ -330,11 +339,16 @@ internal static class OrmParameterEmitter
             switch (m.Kind)
             {
                 case ParamPropertyKind.Tvp:
-                    string readerExpr = m.IsReferenceType ? $"{acc} is null ? null : {m.TvpExtensionClassFq}.ToSqlDataReader({acc})" : $"{m.TvpExtensionClassFq}.ToSqlDataReader({acc})";
+                    string readerExpr = m.IsNullableValueType
+                        ? $"{acc}.HasValue ? {m.TvpExtensionClassFq}.ToSqlDataReader({acc}.Value) : null"
+                        : m.IsReferenceType ? $"{acc} is null ? null : {m.TvpExtensionClassFq}.ToSqlDataReader({acc})" : $"{m.TvpExtensionClassFq}.ToSqlDataReader({acc})";
                     sb.AppendLine($"            global::Morion.SqlClient.SqlOrmRuntime.SetTvpParam(cmd, __orm_slot++, {pNameLit}, {SourceGenHelpers.EscapeStringLiteral(m.TvpTypeName!)}, {readerExpr}, ref tvpReaders);");
                     break;
                 case ParamPropertyKind.InList:
-                    sb.AppendLine($"            global::Morion.SqlClient.SqlOrmRuntime.ExpandInClause(cmd, ref __orm_slot, {pNameLit}, {acc});");
+                    string inExpr = m.IsNullableValueType
+                        ? $"({acc}.HasValue ? (global::System.Collections.Generic.IEnumerable<{m.InElementFq}>){acc}.Value : null)"
+                        : acc;
+                    sb.AppendLine($"            global::Morion.SqlClient.SqlOrmRuntime.ExpandInClause(cmd, ref __orm_slot, {pNameLit}, {inExpr});");
                     break;
                 case ParamPropertyKind.Vector:
                     string vecTail = m.HasExplicitDirection && m.Direction != ParamDirectionKind.Input ? $", (global::System.Data.ParameterDirection){(int)m.Direction}" : "";
@@ -473,6 +487,18 @@ internal static class OrmParameterEmitter
             foreach (KeyValuePair<string, TypedConstant> kv in a.NamedArguments)
                 if (kv.Key is "SqlName" or "Name" && kv.Value.Value is string s && !string.IsNullOrWhiteSpace(s)) return s;
         return udt.Name;
+    }
+
+    private static bool ImplementsNonGenericEnumerable(ITypeSymbol type)
+    {
+        if (type is IArrayTypeSymbol) return true;
+        if (type is INamedTypeSymbol named)
+        {
+            if (OrmTypeAnalyzer.GetMetadataFullName(named) == "System.Collections.IEnumerable") return true;
+            foreach (INamedTypeSymbol iface in named.AllInterfaces)
+                if (OrmTypeAnalyzer.GetMetadataFullName(iface) == "System.Collections.IEnumerable") return true;
+        }
+        return false;
     }
 
     private static bool ImplementsStringObjectDictionary(ITypeSymbol type)

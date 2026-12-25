@@ -255,7 +255,7 @@ namespace Morion.SqlClient
                 bool found;
                 try
                 {
-                    if (!reader.TryReadRowSyncFast(out bool hasRow))
+                    if (ct.IsCancellationRequested || !reader.TryReadRowSyncFast(out bool hasRow))
                     {
                         hasRow = await reader.ReadAsync(ct).ConfigureAwait(false);
                     }
@@ -275,7 +275,7 @@ namespace Morion.SqlClient
 
                         if (throwIfMultiple)
                         {
-                            if (!reader.TryReadRowSyncFast(out bool hasSecond))
+                            if (ct.IsCancellationRequested || !reader.TryReadRowSyncFast(out bool hasSecond))
                             {
                                 hasSecond = await reader.ReadAsync(ct).ConfigureAwait(false);
                             }
@@ -406,7 +406,7 @@ namespace Morion.SqlClient
                     SqlOrmRowAccessor acc = default;
                     while (true)
                     {
-                        if (!reader.TryReadRowSyncFast(out bool hasRow))
+                        if (ct.IsCancellationRequested || !reader.TryReadRowSyncFast(out bool hasRow))
                         {
                             hasRow = await reader.ReadAsync(ct).ConfigureAwait(false);
                         }

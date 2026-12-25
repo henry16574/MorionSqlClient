@@ -172,6 +172,11 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                             dequeued.ReleaseLease();
                         }
                     }
+                    else if (MaxPoolSize != 0 && Count + Volatile.Read(ref _creatingCount) >= MaxPoolSize)
+                    {
+                        // Avoid head-of-line blocking the sole saturated worker on an unrelated live waiter.
+                        _pendingOpens.Enqueue(dequeued);
+                    }
                     else
                     {
                         ProcessDequeuedPendingOpen(dequeued);
@@ -182,21 +187,23 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
 
             if (ErrorOccurred)
             {
-                if (_pendingOpens.TryDequeue(out PendingGetConnection dequeued) && dequeued.TryClaim())
+                Exception activeError = null;
+                try
                 {
-                    try
-                    {
-                        _errorState.ThrowIfActive();
-                    }
-                    catch (Exception ex)
-                    {
-                        dequeued.Completion.TrySetException(ex);
-                        dequeued.ReleaseLease();
-                        return;
-                    }
+                    _errorState.ThrowIfActive();
+                }
+                catch (Exception ex)
+                {
+                    activeError = ex;
+                }
 
-                    // Error period cleared concurrently; fulfill normally.
-                    ProcessClaimedPendingOpen(dequeued);
+                if (activeError is not null && _pendingOpens.TryDequeue(out PendingGetConnection dequeued))
+                {
+                    if (dequeued.TryClaim())
+                    {
+                        dequeued.Completion.TrySetException(activeError);
+                        dequeued.ReleaseLease();
+                    }
                 }
                 return;
             }
@@ -212,6 +219,10 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                             dequeued.Completion.TrySetException(ADP.ExceptionWithStackTrace(ADP.PooledOpenTimeout()));
                             dequeued.ReleaseLease();
                         }
+                    }
+                    else if (MaxPoolSize != 0 && Count + Volatile.Read(ref _creatingCount) >= MaxPoolSize)
+                    {
+                        _pendingOpens.Enqueue(dequeued);
                     }
                     else
                     {

@@ -592,7 +592,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     return;
                 }
 
-                (drainedSync ??= new List<CompletedWrite>(2)).Add(new CompletedWrite(next.Callback, next.Buffer, next.PacketCallback, next.Packet, status));
+                (drainedSync ??= new List<CompletedWrite>(2)).Add(new CompletedWrite(next.Callback, next.Buffer, next.PacketCallback, next.Packet, status, status == TdsEnums.SNI_SUCCESS ? null : SniLoadHandle.LastError));
                 if (!TryDequeueWrite(out next))
                 {
                     return;
@@ -707,10 +707,15 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             byte[]? buffer,
             SniAsyncCallback? packetCallback,
             SniPacket? packet,
-            uint status)
+            uint status,
+            SniError? error)
         {
             public void Invoke()
             {
+                if (status != TdsEnums.SNI_SUCCESS && error is not null)
+                {
+                    SniLoadHandle.LastError = error;
+                }
                 if (directCallback is not null)
                 {
                     directCallback.OnDirectWriteComplete(buffer!, status);

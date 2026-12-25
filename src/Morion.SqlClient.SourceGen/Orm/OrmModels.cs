@@ -57,7 +57,8 @@ internal enum ScalarKind
     SqlVectorFloat,
     SqlVectorHalf,
     Enum,
-    SqlUdt
+    SqlUdt,
+    Object
 }
 
 internal enum ResultShapeKind
@@ -147,7 +148,8 @@ internal sealed record ResultTypeModel(
     EquatableArray<CtorParamModel> CtorParams,
     EquatableArray<ResultMemberModel> InitAndRequiredMembers,
     EquatableArray<ResultMemberModel> SettableMembers,
-    bool IsValueType);
+    bool IsValueType,
+    string? ConstructTypeDisplayFq = null);
 
 internal sealed record ParamMemberModel(
     string MemberName,

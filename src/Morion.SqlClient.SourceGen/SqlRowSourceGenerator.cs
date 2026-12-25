@@ -85,14 +85,14 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
         string safePrefix = SourceGenHelpers.MakeSafeIdentifier(typeSymbol.Name);
         string hint = SourceGenHelpers.GetHintFileName(typeSymbol, "SqlRowSource");
 
-        if (typeSymbol.IsAbstract || typeSymbol.IsGenericType || typeSymbol.IsFileLocal ||
+        if (typeSymbol.IsRefLikeType || typeSymbol.IsAbstract || typeSymbol.IsGenericType || typeSymbol.IsFileLocal ||
             typeSymbol.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Internal) ||
             typeSymbol.ContainingType is not null)
         {
             return new RowSourceModel(hint, ns, access, typeSymbol.Name, fq, safePrefix, tableName, typeSymbol.IsValueType,
                 EquatableArray<ColumnInfo>.Empty,
                 LocationInfo.FromLocation(ctx.TargetNode.GetLocation()),
-                $"Type '{typeSymbol.ToDisplayString()}' marked with [SqlRowSource] must be a non-nested, non-abstract, non-generic, non-file-local public or internal class/struct.");
+                $"Type '{typeSymbol.ToDisplayString()}' marked with [SqlRowSource] must be a non-nested, non-abstract, non-generic, non-ref-struct, non-file-local public or internal class/struct.");
         }
 
         var colMap = new Dictionary<string, ColumnInfo>(StringComparer.Ordinal);
@@ -110,13 +110,17 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
                 if (member is IPropertySymbol prop)
                 {
                     if (prop.IsIndexer) continue;
-                    if (SourceGenHelpers.HasAttribute(prop, SqlColumnIgnoreAttr))
+                    if (HasEffectiveSqlColumnIgnore(prop))
                     {
                         colMap.Remove(prop.Name);
                         continue;
                     }
                     IMethodSymbol? getter = GetEffectiveGetter(prop);
-                    if (getter is not { DeclaredAccessibility: Accessibility.Public }) continue;
+                    if (getter is not { DeclaredAccessibility: Accessibility.Public })
+                    {
+                        colMap.Remove(prop.Name);
+                        continue;
+                    }
                     memberType = prop.Type;
                     propSymbol = prop;
                 }
@@ -128,7 +132,11 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
                         colMap.Remove(field.Name);
                         continue;
                     }
-                    if (field.DeclaredAccessibility != Accessibility.Public) continue;
+                    if (field.DeclaredAccessibility != Accessibility.Public)
+                    {
+                        colMap.Remove(field.Name);
+                        continue;
+                    }
                     memberType = field.Type;
                 }
                 else continue;
@@ -220,6 +228,13 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
         for (IPropertySymbol? cur = prop; cur is not null; cur = cur.OverriddenProperty)
             if (cur.GetMethod is not null) return cur.GetMethod;
         return null;
+    }
+
+    private static bool HasEffectiveSqlColumnIgnore(IPropertySymbol prop)
+    {
+        for (IPropertySymbol? cur = prop; cur is not null; cur = cur.OverriddenProperty)
+            if (SourceGenHelpers.HasAttribute(cur, SqlColumnIgnoreAttr)) return true;
+        return false;
     }
 
     private static AttributeData? FindEffectiveSqlColumnAttr(ISymbol member, IPropertySymbol? prop)
@@ -370,7 +385,7 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
         sb.AppendLine();
         sb.AppendLine($"{ind}    public override bool NextResult() => false;");
         sb.AppendLine($"{ind}    public override global::System.Threading.Tasks.Task<bool> NextResultAsync(global::System.Threading.CancellationToken cancellationToken) => s_falseTask;");
-        sb.AppendLine($"{ind}    public override void Close() {{ if (!_isClosed) {{ _isClosed = true; _enumerator?.Dispose(); }} }}");
+        sb.AppendLine($"{ind}    public override void Close() {{ if (!_isClosed) {{ _isClosed = true; _hasCurrent = false; _current = default!; _enumerator?.Dispose(); }} }}");
         sb.AppendLine($"{ind}    protected override void Dispose(bool disposing) {{ if (disposing) Close(); }}");
         sb.AppendLine();
 
@@ -537,8 +552,8 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
     {
         EmitTypedSwitchGetter(sb, ind, "public override bool GetBoolean(int ordinal)", m, "bool", "bool", "(bool)GetValue(ordinal)");
         EmitTypedSwitchGetter(sb, ind, "public override byte GetByte(int ordinal)", m, "byte", "byte", "(byte)GetValue(ordinal)");
-        sb.AppendLine($"{ind}    public override char GetChar(int ordinal) => (char)GetValue(ordinal);");
-        EmitTypedSwitchGetter(sb, ind, "public override global::System.DateTime GetDateTime(int ordinal)", m, "DateTime", "global::System.DateTime", "(global::System.DateTime)GetValue(ordinal)");
+        EmitTypedSwitchGetter(sb, ind, "public override char GetChar(int ordinal)", m, "char", "char", "(char)GetValue(ordinal)");
+        EmitDateTimeGetter(sb, ind, m);
         EmitTypedSwitchGetter(sb, ind, "public override decimal GetDecimal(int ordinal)", m, "decimal", "decimal", "(decimal)GetValue(ordinal)");
         EmitTypedSwitchGetter(sb, ind, "public override double GetDouble(int ordinal)", m, "double", "double", "(double)GetValue(ordinal)");
         EmitTypedSwitchGetter(sb, ind, "public override float GetFloat(int ordinal)", m, "float", "float", "(float)GetValue(ordinal)");
@@ -626,6 +641,38 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
         EmitTypedSwitchGetter(sb, ind, "global::System.DateTimeOffset global::Morion.SqlClient.ISqlTypedRowSource.GetDateTimeOffsetDirect(int ordinal)", m, "DateTimeOffset", "global::System.DateTimeOffset", "(global::System.DateTimeOffset)GetValue(ordinal)");
         EmitTimeSpanDirectGetter(sb, ind, m);
         EmitTypedSwitchGetter(sb, ind, "byte[] global::Morion.SqlClient.ISqlTypedRowSource.GetBytesDirect(int ordinal)", m, "bytes", "byte[]", "(byte[])GetValue(ordinal)");
+    }
+
+    private static void EmitDateTimeGetter(StringBuilder sb, string ind, RowSourceModel m)
+    {
+        const string signature = "public override global::System.DateTime GetDateTime(int ordinal)";
+        const string fallbackExpr = "GetValue(ordinal) is global::System.DateOnly __do ? __do.ToDateTime(global::System.TimeOnly.MinValue) : (global::System.DateTime)GetValue(ordinal)";
+        var matches = new List<(int Ordinal, ColumnInfo Col)>();
+        for (int i = 0; i < m.Columns.Length; i++)
+        {
+            if (m.Columns[i].TypeKind is "DateTime" or "DateOnly")
+                matches.Add((i, m.Columns[i]));
+        }
+        if (matches.Count == 0)
+        {
+            sb.AppendLine($"{ind}    {signature} => {fallbackExpr};");
+            return;
+        }
+        sb.AppendLine($"{ind}    {signature}");
+        sb.AppendLine($"{ind}    {{");
+        sb.AppendLine($"{ind}        if (!_hasCurrent) throw new global::System.InvalidOperationException(\"No current row.\");");
+        sb.AppendLine($"{ind}        return ordinal switch");
+        sb.AppendLine($"{ind}        {{");
+        foreach (var (ord, c) in matches)
+        {
+            string member = EscapeIdent(c.MemberName);
+            string baseExpr = c.IsNullableValueType ? $"_current.{member}!.Value" : $"_current.{member}";
+            string expr = c.TypeKind == "DateOnly" ? $"{baseExpr}.ToDateTime(global::System.TimeOnly.MinValue)" : baseExpr;
+            sb.AppendLine($"{ind}            {ord} => {expr},");
+        }
+        sb.AppendLine($"{ind}            _ => {fallbackExpr}");
+        sb.AppendLine($"{ind}        }};");
+        sb.AppendLine($"{ind}    }}");
     }
 
     private static void EmitTimeSpanDirectGetter(StringBuilder sb, string ind, RowSourceModel m)

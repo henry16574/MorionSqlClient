@@ -120,13 +120,14 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
             }
         }
 
-        if (typeSymbol.IsAbstract || !IsAccessibleFromGenerated(typeSymbol, compilation))
+        string safeName = $"{SourceGenHelpers.MakeSafeIdentifier(fullMeta)}_{SourceGenHelpers.ComputeStableHashHex(fullMeta)}";
+        if (typeSymbol.IsRefLikeType || typeSymbol.IsAbstract || !IsAccessibleFromGenerated(typeSymbol, compilation))
         {
-            return new UdtCandidate(fq, SourceGenHelpers.MakeSafeIdentifier(fullMeta), sqlName, aqn,
+            return new UdtCandidate(fq, safeName, sqlName, aqn,
                 format, maxByteSize, isFixedLength, isByteOrdered, typeSymbol.IsValueType, false, false, false,
                 EquatableArray<NativeFieldInfo>.Empty,
                 LocationInfo.FromLocation(ctx.TargetNode.GetLocation()),
-                $"UDT '{typeSymbol.ToDisplayString()}' must be a non-abstract, non-generic, non-file-local public or internal class/struct.");
+                $"UDT '{typeSymbol.ToDisplayString()}' must be a non-abstract, non-generic, non-ref-struct, non-file-local public or internal class/struct.");
         }
 
         bool hasNullProp = typeSymbol.GetMembers("Null").OfType<IPropertySymbol>()
@@ -147,6 +148,8 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
                 error = $"UDT '{typeSymbol.ToDisplayString()}' specifies Format.UserDefined but does not implement {BinarySerializeIface}.";
             else if (!hasCtor)
                 error = $"UDT '{typeSymbol.ToDisplayString()}' must have an accessible parameterless constructor for AOT deserialization.";
+            else if (HasUnsatisfiedRequiredMembers(typeSymbol))
+                error = $"Format.UserDefined UDT '{typeSymbol.ToDisplayString()}' declares required members without [SetsRequiredMembers] on its parameterless constructor.";
         }
         else if (format == 1)
         {
@@ -165,6 +168,10 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
             {
                 error = fieldErr;
             }
+            else if (collected.Count == 0)
+            {
+                error = $"Format.Native UDT '{typeSymbol.ToDisplayString()}' has no serializable instance fields.";
+            }
             else
             {
                 nativeFields = EquatableArray<NativeFieldInfo>.FromList(collected);
@@ -180,7 +187,7 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
             ? LocationInfo.FromLocation(ctx.TargetNode.GetLocation())
             : default;
 
-        return new UdtCandidate(fq, SourceGenHelpers.MakeSafeIdentifier(fullMeta), sqlName, aqn,
+        return new UdtCandidate(fq, safeName, sqlName, aqn,
             format, maxByteSize, isFixedLength, isByteOrdered, typeSymbol.IsValueType,
             hasNullProp, hasCtor, implBinary, nativeFields, diagnosticLocation, error);
     }
@@ -234,6 +241,23 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
 
         try
         {
+            if (structType.IsRefLikeType)
+            {
+                error = $"Format.Native UDT '{structType.ToDisplayString()}' cannot use ref struct types.";
+                return false;
+            }
+            if (SourceGenHelpers.HasAttribute(structType, "System.Runtime.CompilerServices.InlineArrayAttribute"))
+            {
+                error = $"Format.Native UDT '{structType.ToDisplayString()}' does not support [InlineArray] struct types.";
+                return false;
+            }
+
+            AttributeData? layoutAttr = SourceGenHelpers.FindAttribute(structType, "System.Runtime.InteropServices.StructLayoutAttribute");
+            bool isExplicitLayout = layoutAttr is not null &&
+                                    layoutAttr.ConstructorArguments.Length > 0 &&
+                                    layoutAttr.ConstructorArguments[0].Value is int layoutKind &&
+                                    layoutKind == (int)System.Runtime.InteropServices.LayoutKind.Explicit;
+
             var instanceFields = new List<(IFieldSymbol Field, int DeclOrder, int? ExplicitOffset)>();
             int declOrder = 0;
             bool hasAnyExplicitOffset = false;
@@ -241,12 +265,22 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
             foreach (IFieldSymbol field in structType.GetMembers().OfType<IFieldSymbol>())
             {
                 if (field.IsStatic || field.IsConst) continue;
+                if (field.IsFixedSizeBuffer)
+                {
+                    error = $"Format.Native UDT '{structType.ToDisplayString()}' field '{field.Name}' uses an unsupported fixed-size buffer.";
+                    return false;
+                }
                 int? explicitOffset = null;
                 AttributeData? offsetAttr = SourceGenHelpers.FindAttribute(field, FieldOffsetAttr);
                 if (offsetAttr is not null && offsetAttr.ConstructorArguments.Length > 0 && offsetAttr.ConstructorArguments[0].Value is int off)
                 {
                     explicitOffset = off;
                     hasAnyExplicitOffset = true;
+                }
+                else if (isExplicitLayout)
+                {
+                    error = $"Format.Native UDT '{structType.ToDisplayString()}' field '{field.Name}' in explicit layout must specify [FieldOffset].";
+                    return false;
                 }
                 instanceFields.Add((field, declOrder++, explicitOffset));
             }
@@ -261,7 +295,8 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
             }
 
             string ownerFq = structType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-            foreach (var (field, _, _) in instanceFields)
+            int? prevEndOffset = null;
+            foreach (var (field, _, explicitOffset) in instanceFields)
             {
                 bool needsAccessor = field.IsReadOnly
                     || field.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Internal)
@@ -273,13 +308,20 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
                 chain.AddRange(prefixSteps);
                 chain.Add(step);
 
+                int fieldSizeBytes;
                 if (TryMapPrimitive(field.Type, out string? rMethod, out string? wCast, out int size))
                 {
                     result.Add(new NativeFieldInfo(EquatableArray<NativeFieldStep>.FromList(chain), rMethod!, wCast!, size));
                     totalBytes += size;
+                    fieldSizeBytes = size;
                 }
                 else if (field.Type is INamedTypeSymbol nested && nested.TypeKind == TypeKind.Struct)
                 {
+                    if (IsDisallowedNativeNestedStruct(nested, out string? nestedReason))
+                    {
+                        error = $"Format.Native UDT '{structType.ToDisplayString()}' field '{field.Name}' {nestedReason}";
+                        return false;
+                    }
                     if (!IsAccessibleFromGenerated(nested, compilation))
                     {
                         error = $"Format.Native UDT '{structType.ToDisplayString()}' field '{field.Name}' uses inaccessible or generic struct type '{nested.ToDisplayString()}'.";
@@ -287,13 +329,29 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
                     }
                     if (!TryCollectNativeFields(nested, compilation, chain, visited, out List<NativeFieldInfo> sub, out int subBytes, out error))
                         return false;
+                    if (sub.Count == 0)
+                    {
+                        error = $"Format.Native UDT '{structType.ToDisplayString()}' field '{field.Name}' struct type '{nested.ToDisplayString()}' has no serializable instance fields.";
+                        return false;
+                    }
                     result.AddRange(sub);
                     totalBytes += subBytes;
+                    fieldSizeBytes = subBytes;
                 }
                 else
                 {
                     error = $"Format.Native UDT '{structType.ToDisplayString()}' field '{field.Name}' has unsupported type '{field.Type.ToDisplayString()}'.";
                     return false;
+                }
+
+                if (isExplicitLayout && explicitOffset.HasValue)
+                {
+                    if (prevEndOffset.HasValue && explicitOffset.Value < prevEndOffset.Value)
+                    {
+                        error = $"Format.Native UDT '{structType.ToDisplayString()}' field '{field.Name}' overlaps a preceding [FieldOffset] field (unions are not supported).";
+                        return false;
+                    }
+                    prevEndOffset = explicitOffset.Value + fieldSizeBytes;
                 }
             }
 
@@ -303,6 +361,69 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
         {
             visited.Remove(structType);
         }
+    }
+
+    private static bool IsDisallowedNativeNestedStruct(INamedTypeSymbol nested, out string? reason)
+    {
+        if (nested.SpecialType != SpecialType.None)
+        {
+            reason = $"uses unsupported built-in struct type '{nested.ToDisplayString()}'.";
+            return true;
+        }
+        if (nested.IsRefLikeType)
+        {
+            reason = $"uses unsupported ref struct type '{nested.ToDisplayString()}'.";
+            return true;
+        }
+        if (SourceGenHelpers.HasAttribute(nested, "System.Runtime.CompilerServices.InlineArrayAttribute"))
+        {
+            reason = $"uses unsupported [InlineArray] struct type '{nested.ToDisplayString()}'.";
+            return true;
+        }
+        string ns = nested.ContainingNamespace is { IsGlobalNamespace: false } cns ? cns.ToDisplayString() : string.Empty;
+        if (ns == "System" || ns.StartsWith("System.", StringComparison.Ordinal) ||
+            ns == "Microsoft.Data.SqlTypes" || ns.StartsWith("Microsoft.Data.SqlTypes.", StringComparison.Ordinal) ||
+            ns == "Microsoft.SqlServer.Server" || ns.StartsWith("Microsoft.SqlServer.Server.", StringComparison.Ordinal))
+        {
+            reason = $"uses unsupported external runtime struct type '{nested.ToDisplayString()}'.";
+            return true;
+        }
+        foreach (IFieldSymbol f in nested.GetMembers().OfType<IFieldSymbol>())
+        {
+            if (!f.IsStatic && !f.IsConst && f.Name == "_dummyPrimitive")
+            {
+                reason = $"uses reference-assembly opaque struct type '{nested.ToDisplayString()}'.";
+                return true;
+            }
+        }
+        reason = null;
+        return false;
+    }
+
+    private static bool HasUnsatisfiedRequiredMembers(INamedTypeSymbol typeSymbol)
+    {
+        bool hasRequired = false;
+        for (INamedTypeSymbol? cur = typeSymbol; cur is not null && cur.SpecialType is not (SpecialType.System_Object or SpecialType.System_ValueType); cur = cur.BaseType)
+        {
+            foreach (ISymbol m in cur.GetMembers())
+            {
+                if (m is IPropertySymbol p && p.IsRequired) { hasRequired = true; break; }
+                if (m is IFieldSymbol f && f.IsRequired) { hasRequired = true; break; }
+            }
+            if (hasRequired) break;
+        }
+        if (!hasRequired) return false;
+
+        foreach (IMethodSymbol ctor in typeSymbol.InstanceConstructors)
+        {
+            if (ctor.Parameters.Length == 0 &&
+                ctor.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal &&
+                SourceGenHelpers.HasAttribute(ctor, "System.Diagnostics.CodeAnalysis.SetsRequiredMembersAttribute"))
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static bool TryMapPrimitive(ITypeSymbol type, out string? readMethod, out string? writeCast, out int size)

@@ -421,20 +421,22 @@ public sealed class SqlOrmInterceptorGenerator : IIncrementalGenerator
 
     private static bool IsSqlAotDisabled(ISymbol? symbol, IMethodSymbol targetMethod)
     {
-        if (HasSqlAotFalse(targetMethod)) return true;
+        if (TryGetSqlAotEnabled(targetMethod) is bool methodVal) return !methodVal;
         for (ISymbol? cur = symbol; cur is not null && cur is not INamespaceSymbol; cur = cur.ContainingSymbol)
-            if (HasSqlAotFalse(cur)) return true;
-        return (symbol?.ContainingModule is { } mod && HasSqlAotFalse(mod)) || (symbol?.ContainingAssembly is { } asm && HasSqlAotFalse(asm));
+            if (TryGetSqlAotEnabled(cur) is bool scopeVal) return !scopeVal;
+        if (symbol?.ContainingModule is { } mod && TryGetSqlAotEnabled(mod) is bool modVal) return !modVal;
+        if (symbol?.ContainingAssembly is { } asm && TryGetSqlAotEnabled(asm) is bool asmVal) return !asmVal;
+        return false;
     }
 
-    private static bool HasSqlAotFalse(ISymbol sym)
+    private static bool? TryGetSqlAotEnabled(ISymbol sym)
     {
         AttributeData? attr = SourceGenHelpers.FindAttribute(sym, OrmTypeAnalyzer.SqlAotAttr);
-        if (attr is null) return false;
-        if (attr.ConstructorArguments.Length > 0 && attr.ConstructorArguments[0].Value is bool b) return !b;
+        if (attr is null) return null;
+        if (attr.ConstructorArguments.Length > 0 && attr.ConstructorArguments[0].Value is bool b) return b;
         foreach (KeyValuePair<string, TypedConstant> kv in attr.NamedArguments)
-            if (kv.Key == "Enabled" && kv.Value.Value is bool nb) return !nb;
-        return false;
+            if (kv.Key == "Enabled" && kv.Value.Value is bool nb) return nb;
+        return true;
     }
 
     private static bool IsInsideExpressionTree(IInvocationOperation invOp)

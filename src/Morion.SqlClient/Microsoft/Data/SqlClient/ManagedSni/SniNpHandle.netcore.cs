@@ -36,6 +36,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         private Stream _stream;
         private NamedPipeClientStream _pipeStream;
         private Win32OverlappedPipeTransport _win32Transport;
+        private int _disposed;
         private SslOverTdsStream _sslOverTdsStream;
         private SslStream _sslStream;
         private SniAsyncCallback _receiveCallback;
@@ -172,9 +173,13 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             {
                 Stream stream = _stream ?? throw new ObjectDisposedException(nameof(SniNpHandle));
                 int maxRead = Math.Min(destination.Length, _bufferSize);
-                if (OperatingSystem.IsWindows() && _win32Transport is not null && ReferenceEquals(stream, _win32Transport.Stream))
+                if (OperatingSystem.IsWindows())
                 {
-                    return _win32Transport.ReceiveAsyncDirect(destination, maxRead, callback, _connectionId, out bytesRead);
+                    Win32OverlappedPipeTransport win32 = Volatile.Read(ref _win32Transport);
+                    if (win32 is not null && ReferenceEquals(stream, win32.Stream))
+                    {
+                        return win32.ReceiveAsyncDirect(destination, maxRead, callback, _connectionId, out bytesRead);
+                    }
                 }
                 return TryReceiveAsyncDirectCore(stream, destination, maxRead, callback, SniProviders.NP_PROV, out bytesRead);
             }
@@ -200,9 +205,13 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     try
                     {
                         Stream stream = _stream ?? throw new ObjectDisposedException(nameof(SniNpHandle));
-                        if (OperatingSystem.IsWindows() && _win32Transport is not null && ReferenceEquals(stream, _win32Transport.Stream))
+                        if (OperatingSystem.IsWindows())
                         {
-                            return _win32Transport.SendDirect(data);
+                            Win32OverlappedPipeTransport win32 = Volatile.Read(ref _win32Transport);
+                            if (win32 is not null && ReferenceEquals(stream, win32.Stream))
+                            {
+                                return win32.SendDirect(data);
+                            }
                         }
                         stream.Write(data);
                         SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.INFO, "Connection Id {0}, Direct data written to stream, length {1}", args0: _connectionId, args1: data.Length);
@@ -236,9 +245,13 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 return TdsEnums.SNI_ERROR;
             }
 
-            if (OperatingSystem.IsWindows() && _win32Transport is not null && ReferenceEquals(stream, _win32Transport.Stream))
+            if (OperatingSystem.IsWindows())
             {
-                return _win32Transport.SendAsyncDirect(buffer, length, callback, _connectionId);
+                Win32OverlappedPipeTransport win32 = Volatile.Read(ref _win32Transport);
+                if (win32 is not null && ReferenceEquals(stream, win32.Stream))
+                {
+                    return win32.SendAsyncDirect(buffer, length, callback, _connectionId);
+                }
             }
 
             return TrySendAsyncDirectCore(stream, buffer, length, callback, SniProviders.NP_PROV);
@@ -279,18 +292,43 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 
         public override void Dispose()
         {
+            if (Interlocked.Exchange(ref _disposed, 1) != 0)
+            {
+                return;
+            }
+
+            // Abort underlying pipe transport before waiting on _handleLock so a sync write
+            // waiting on a stalled async write (holding _handleLock) wakes up instead of deadlocking.
+            if (OperatingSystem.IsWindows())
+            {
+                Volatile.Read(ref _win32Transport)?.Dispose();
+            }
+            try
+            {
+                Volatile.Read(ref _pipeStream)?.Dispose();
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+
             lock (_handleLock)
             {
-                _sslOverTdsStream?.Dispose();
-                _sslOverTdsStream = null;
+                if (_sslOverTdsStream != null)
+                {
+                    try { _sslOverTdsStream.Dispose(); } catch (ObjectDisposedException) { }
+                    _sslOverTdsStream = null;
+                }
                 if (_sslStream != null)
                 {
                     try { _sslStream.Dispose(); }
                     catch (ObjectDisposedException) { } // The SSL stream flushes the pipe it leaves open, which a handshake timeout has already closed.
                     _sslStream = null;
                 }
-                _pipeStream?.Dispose();
-                _pipeStream = null;
+                if (_pipeStream != null)
+                {
+                    try { _pipeStream.Dispose(); } catch (ObjectDisposedException) { }
+                    _pipeStream = null;
+                }
                 if (OperatingSystem.IsWindows()) { _win32Transport?.Dispose(); }
                 _win32Transport = null;
                 _stream = null;
@@ -352,13 +390,17 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 {
                     // Capture once: Dispose can clear the field while a MARS receive is re-armed.
                     Stream stream = _stream ?? throw new ObjectDisposedException(nameof(SniNpHandle));
-                    if (OperatingSystem.IsWindows() && _win32Transport is not null && ReferenceEquals(stream, _win32Transport.Stream) && packet.IsPinnedBuffer)
+                    if (OperatingSystem.IsWindows())
                     {
-                        uint win32Status = _win32Transport.ReceivePacketAsync(packet, _bufferSize, _receiveCallback);
-                        if (win32Status is TdsEnums.SNI_SUCCESS or TdsEnums.SNI_SUCCESS_IO_PENDING) return win32Status;
-                        ReturnPacket(packet);
-                        packet = null;
-                        return win32Status;
+                        Win32OverlappedPipeTransport win32 = Volatile.Read(ref _win32Transport);
+                        if (win32 is not null && ReferenceEquals(stream, win32.Stream) && packet.IsPinnedBuffer)
+                        {
+                            uint win32Status = win32.ReceivePacketAsync(packet, _bufferSize, _receiveCallback);
+                            if (win32Status is TdsEnums.SNI_SUCCESS or TdsEnums.SNI_SUCCESS_IO_PENDING) return win32Status;
+                            ReturnPacket(packet);
+                            packet = null;
+                            return win32Status;
+                        }
                     }
                     if (packet.TryReadFromStreamAsync(stream, SniProviders.NP_PROV, allowSyncCompletion: true, out uint syncStatus))
                     {
@@ -445,8 +487,12 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     SniLoadHandle.LastError = new SniError(SniProviders.NP_PROV, SniCommon.InternalExceptionError, ode);
                     return TdsEnums.SNI_ERROR;
                 }
-                if (OperatingSystem.IsWindows() && _win32Transport is not null && ReferenceEquals(stream, _win32Transport.Stream) && packet.IsPinnedBuffer)
-                    return _win32Transport.SendPacketAsync(packet, _sendCallback);
+                if (OperatingSystem.IsWindows())
+                {
+                    Win32OverlappedPipeTransport win32 = Volatile.Read(ref _win32Transport);
+                    if (win32 is not null && ReferenceEquals(stream, win32.Stream) && packet.IsPinnedBuffer)
+                        return win32.SendPacketAsync(packet, _sendCallback);
+                }
                 return packet.TryWriteToStreamAsync(stream, _sendCallback, SniProviders.NP_PROV, allowSyncCompletion: true);
             }
         }

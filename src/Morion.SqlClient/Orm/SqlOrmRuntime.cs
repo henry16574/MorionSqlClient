@@ -306,8 +306,19 @@ namespace Morion.SqlClient
         public static T ConvertScalar<T>(object? value)
         {
             if (value is null || value is DBNull) return NullScalarValue<T>();
+            if (value is INullable nullable && nullable.IsNull)
+            {
+                if (Nullable.GetUnderlyingType(typeof(T)) is not null)
+                {
+                    return default!;
+                }
+                if (value is T nullTyped)
+                {
+                    return nullTyped;
+                }
+                return NullScalarValue<T>();
+            }
             if (value is T typed) return typed;
-            if (value is INullable nullable && nullable.IsNull) return NullScalarValue<T>();
 
             Type t = typeof(T);
             if (t == typeof(bool)) return SqlOrmLowLevel.Reinterpret<bool, T>(Convert.ToBoolean(value, CultureInfo.InvariantCulture));
@@ -351,7 +362,7 @@ namespace Morion.SqlClient
             if (t == typeof(TimeSpan?)) return SqlOrmLowLevel.Reinterpret<TimeSpan?, T>(value is TimeOnly to ? to.ToTimeSpan() : value is string tss ? TimeSpan.Parse(tss, CultureInfo.InvariantCulture) : (TimeSpan)value);
             if (t == typeof(byte[])) return SqlOrmLowLevel.Reinterpret<byte[], T>(value is SqlBinary sb ? sb.Value : (byte[])value);
             if (t == typeof(SqlJson)) return SqlOrmLowLevel.Reinterpret<SqlJson, T>(value is string js ? new SqlJson(js) : (SqlJson)value);
-            if (t == typeof(SqlXml)) return SqlOrmLowLevel.Reinterpret<SqlXml, T>(value is string xs ? new SqlXml(XmlReader.Create(new StringReader(xs))) : (SqlXml)value);
+            if (t == typeof(SqlXml)) return SqlOrmLowLevel.Reinterpret<SqlXml, T>(value is string xs ? CreateSqlXmlFromFragment(xs) : (SqlXml)value);
             if (t == typeof(SqlVector<float>)) return SqlOrmLowLevel.Reinterpret<SqlVector<float>, T>(value is ReadOnlyMemory<float> m ? new SqlVector<float>(m) : value is float[] fa ? new SqlVector<float>(fa) : value is string vs ? SqlVector<float>.Parse(vs) : (SqlVector<float>)value);
             if (t == typeof(SqlVector<float>?)) return SqlOrmLowLevel.Reinterpret<SqlVector<float>?, T>(value is ReadOnlyMemory<float> m ? new SqlVector<float>(m) : value is float[] fa ? new SqlVector<float>(fa) : value is string vs ? SqlVector<float>.Parse(vs) : (SqlVector<float>)value);
             if (t == typeof(SqlVector<Half>)) return SqlOrmLowLevel.Reinterpret<SqlVector<Half>, T>(value is ReadOnlyMemory<Half> mh ? new SqlVector<Half>(mh) : value is Half[] ha ? new SqlVector<Half>(ha) : (SqlVector<Half>)value);
@@ -498,7 +509,24 @@ namespace Morion.SqlClient
             return t == typeof(Guid) || t == typeof(DateTimeOffset) || t == typeof(DateOnly) ||
                    t == typeof(TimeOnly) || t == typeof(TimeSpan) || t == typeof(byte[]) ||
                    t == typeof(SqlJson) || t == typeof(SqlXml) || t == typeof(object) ||
-                   t == typeof(SqlVector<float>) || t == typeof(SqlVector<Half>);
+                   t == typeof(SqlVector<float>) || t == typeof(SqlVector<Half>) ||
+                   SqlUdtRegistry.TryGet(t, out _);
+        }
+
+        private static SqlXml CreateSqlXmlFromFragment(string xml)
+        {
+            // Match SqlCachedBuffer.ToSqlXml() (UTF-16 LE BOM + UTF-16 LE payload) so SQL Server XML fragments (multiple roots, text-only, empty) succeed.
+            if (xml.Length == 0)
+            {
+                return new SqlXml(new MemoryStream(Array.Empty<byte>(), writable: false));
+            }
+
+            int byteCount = System.Text.Encoding.Unicode.GetByteCount(xml);
+            byte[] bytes = GC.AllocateUninitializedArray<byte>(checked(2 + byteCount));
+            bytes[0] = 0xFF;
+            bytes[1] = 0xFE;
+            System.Text.Encoding.Unicode.GetBytes(xml, bytes.AsSpan(2));
+            return new SqlXml(new MemoryStream(bytes, writable: false));
         }
 
         internal static bool TryReadWithMapperOrScalar<T>([NotNullWhen(true)] out ISqlRowMaterializer<T>? materializer)

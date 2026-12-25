@@ -3649,7 +3649,9 @@ namespace Microsoft.Data.SqlClient.Parser
                 if (!canAccumulate)
                 {
                     // Create completion source (for callback to complete)
-                    _writeCompletionSource = new TaskCompletionSource<object>();
+                    _writeCompletionSource = _parser.MARSOn
+                ? new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously)
+                : new TaskCompletionSource<object>();
                     task = _writeCompletionSource.Task;
 
                     // Ensure that setting _writeCompletionSource completes before checking _delayedWriteAsyncCallbackException
@@ -3793,7 +3795,9 @@ namespace Microsoft.Data.SqlClient.Parser
                 Debug.Assert(_asyncWriteCount >= 0);
                 if (!canAccumulate)
                 {
-                    _writeCompletionSource = new TaskCompletionSource<object>();
+                    _writeCompletionSource = _parser.MARSOn
+                ? new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously)
+                : new TaskCompletionSource<object>();
                     task = _writeCompletionSource.Task;
 
                     Interlocked.MemoryBarrier();
@@ -3947,7 +3951,9 @@ namespace Microsoft.Data.SqlClient.Parser
                 return null;
             }
 
-            _writeCompletionSource = new TaskCompletionSource<object>();
+            _writeCompletionSource = _parser.MARSOn
+                ? new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously)
+                : new TaskCompletionSource<object>();
             Task task = _writeCompletionSource.Task;
 
             // Ensure that _writeCompletionSource is set before checking state
@@ -4176,6 +4182,12 @@ namespace Microsoft.Data.SqlClient.Parser
                 if (_asyncWriteCount == 0)
                 {
                     _writeCompletion.CompleteSuccess();
+                }
+
+                if (_parser.State == TdsParserState.Closed || _parser.State == TdsParserState.Broken)
+                {
+                    _writeCompletion.DisarmIfNotCompleted();
+                    throw ADP.ClosedConnectionError();
                 }
 
                 return vt;
@@ -5916,6 +5928,10 @@ namespace Microsoft.Data.SqlClient.Parser
                 snapshot.Clear();
                 Interlocked.CompareExchange(ref _cachedSnapshot, snapshot, null);
             }
+            if (_scratchContinuationBox != null)
+            {
+                _scratchContinuationBox.Buffer = null;
+            }
             _snapshotStatus = SnapshotStatus.NotActive;
         }
 
@@ -5949,6 +5965,38 @@ namespace Microsoft.Data.SqlClient.Parser
         {
             Debug.Assert(_snapshot != null && _snapshot.ContinueEnabled, "should not access snapshot accessor functions without first checking that the snapshot is available");
             return (_snapshot?._storage as IList<T>)?.Count ?? 0;
+        }
+
+        private sealed class ScratchContinuationBox
+        {
+            internal byte[] Buffer;
+        }
+
+        private ScratchContinuationBox _scratchContinuationBox;
+
+        internal object PeekSnapshotStorage() => _snapshot?._storage;
+
+        internal void SaveScratchSnapshotStorage(byte[] buffer)
+        {
+            ScratchContinuationBox box = _scratchContinuationBox ??= new ScratchContinuationBox();
+            box.Buffer = buffer;
+            SetSnapshotStorage(box);
+        }
+
+        internal bool TryTakeOwnedScratchSnapshotStorage(byte[] scratch, out byte[] stored)
+        {
+            if (_snapshot?._storage is ScratchContinuationBox box &&
+                scratch is not null &&
+                ReferenceEquals(box.Buffer, scratch))
+            {
+                _snapshot._storage = null;
+                stored = box.Buffer;
+                box.Buffer = null;
+                return true;
+            }
+
+            stored = null;
+            return false;
         }
 
         internal object TryTakeSnapshotStorage()

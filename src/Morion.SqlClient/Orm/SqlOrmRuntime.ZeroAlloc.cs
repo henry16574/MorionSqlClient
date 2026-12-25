@@ -224,6 +224,7 @@ namespace Morion.SqlClient
         {
             try
             {
+                closeConn = false;
                 closeConn = await EnsureOpenAsync(connection, ct).ConfigureAwait(false);
                 SqlDataReader reader = await cmd.ExecuteOrmReaderFastAsync(behavior, ct).ConfigureAwait(false);
                 int written = 0;
@@ -258,12 +259,17 @@ namespace Morion.SqlClient
                 bool started = false;
                 TOrd ord = default;
                 SqlOrmRowAccessor acc = default;
-                while (reader.TryReadRowSyncFast(out bool hasRow))
+                while (!ct.IsCancellationRequested && reader.TryReadRowSyncFast(out bool hasRow))
                 {
                     if (!hasRow)
                     {
+                        ValueTask disposeVt = reader.DisposeAsync();
+                        if (!disposeVt.IsCompletedSuccessfully || closeConn)
+                        {
+                            handedOff = true;
+                            return CompleteFinishQueryIntoMemoryCleanupAsync(connection, cmd, reader, disposeVt, written, closeConn, param, readBack, tvpReaders);
+                        }
                         readerDisposed = true;
-                        reader.Dispose();
                         SqlCommand.ReturnOrmInternalReader(connection, reader);
                         readBack?.Invoke(cmd, param);
                         return new ValueTask<int>(written);
@@ -292,6 +298,30 @@ namespace Morion.SqlClient
                 {
                     CleanupQueryResources(connection, cmd, readerDisposed ? null : reader, closeConn, tvpReaders);
                 }
+            }
+        }
+
+        [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder<>))]
+        private static async ValueTask<int> CompleteFinishQueryIntoMemoryCleanupAsync<TParam>(
+            SqlConnection connection, SqlCommand cmd, SqlDataReader reader, ValueTask disposeVt, int written,
+            bool closeConn, TParam param, Action<SqlCommand, TParam>? readBack, List<DbDataReader>? tvpReaders)
+        {
+            try
+            {
+                try
+                {
+                    await disposeVt.ConfigureAwait(false);
+                }
+                finally
+                {
+                    SqlCommand.ReturnOrmInternalReader(connection, reader);
+                }
+                readBack?.Invoke(cmd, param);
+                return written;
+            }
+            finally
+            {
+                await CleanupAsync(connection, cmd, closeConn, tvpReaders).ConfigureAwait(false);
             }
         }
 
@@ -415,7 +445,7 @@ namespace Morion.SqlClient
             SqlOrmRowAccessor acc = started ? new SqlOrmRowAccessor(reader) : default;
             while (true)
             {
-                if (!reader.TryReadRowSyncFast(out bool hasRow))
+                if (ct.IsCancellationRequested || !reader.TryReadRowSyncFast(out bool hasRow))
                 {
                     hasRow = await reader.ReadAsync(ct).ConfigureAwait(false);
                 }
@@ -516,12 +546,17 @@ namespace Morion.SqlClient
                 bool started = false;
                 TOrd ord = default;
                 SqlOrmRowAccessor acc = default;
-                while (reader.TryReadRowSyncFast(out bool hasRow))
+                while (!ct.IsCancellationRequested && reader.TryReadRowSyncFast(out bool hasRow))
                 {
                     if (!hasRow)
                     {
+                        ValueTask disposeVt = reader.DisposeAsync();
+                        if (!disposeVt.IsCompletedSuccessfully || closeConn)
+                        {
+                            handedOff = true;
+                            return CompleteFinishQuerySinkCleanupAsync(connection, cmd, reader, disposeVt, sink.Result, closeConn, param, readBack, tvpReaders);
+                        }
                         readerDisposed = true;
-                        reader.Dispose();
                         SqlCommand.ReturnOrmInternalReader(connection, reader);
                         readBack?.Invoke(cmd, param);
                         return Task.FromResult(sink.Result);
@@ -548,6 +583,29 @@ namespace Morion.SqlClient
             }
         }
 
+        private static async Task<TResult> CompleteFinishQuerySinkCleanupAsync<TResult, TParam>(
+            SqlConnection connection, SqlCommand cmd, SqlDataReader reader, ValueTask disposeVt, TResult result,
+            bool closeConn, TParam param, Action<SqlCommand, TParam>? readBack, List<DbDataReader>? tvpReaders)
+        {
+            try
+            {
+                try
+                {
+                    await disposeVt.ConfigureAwait(false);
+                }
+                finally
+                {
+                    SqlCommand.ReturnOrmInternalReader(connection, reader);
+                }
+                readBack?.Invoke(cmd, param);
+                return result;
+            }
+            finally
+            {
+                await CleanupAsync(connection, cmd, closeConn, tvpReaders).ConfigureAwait(false);
+            }
+        }
+
         private static async Task<TResult> CompleteQuerySinkOpenAsync<T, TResult, TSink, TParam, TOrd, TMat>(
             SqlConnection connection, SqlCommand cmd, TSink sink, bool closeConn, TParam param,
             Action<SqlCommand, TParam>? readBack, List<DbDataReader>? tvpReaders, CommandBehavior behavior, CancellationToken ct)
@@ -557,6 +615,7 @@ namespace Morion.SqlClient
         {
             try
             {
+                closeConn = false;
                 closeConn = await EnsureOpenAsync(connection, ct).ConfigureAwait(false);
                 SqlDataReader reader = await cmd.ExecuteOrmReaderFastAsync(behavior, ct).ConfigureAwait(false);
                 TResult result;
@@ -763,7 +822,7 @@ namespace Morion.SqlClient
             SqlOrmRowAccessor acc = started ? new SqlOrmRowAccessor(reader) : default;
             while (true)
             {
-                if (!reader.TryReadRowSyncFast(out bool hasRow))
+                if (ct.IsCancellationRequested || !reader.TryReadRowSyncFast(out bool hasRow))
                 {
                     hasRow = await reader.ReadAsync(ct).ConfigureAwait(false);
                 }

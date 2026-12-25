@@ -1455,7 +1455,14 @@ namespace Microsoft.Data.SqlClient
             }
             if (HasUnboxedPrimitive)
             {
-                return _primitiveKind == ParameterPrimitiveKind.Decimal ? _primitive.Decimal.Scale : (byte)0;
+                if (_primitiveKind == ParameterPrimitiveKind.Decimal)
+                {
+                    return _primitive.Decimal.Scale;
+                }
+                if (GetMetaTypeOnly().SqlDbType != SqlDbType.Decimal)
+                {
+                    return 0;
+                }
             }
             return ValueScale(CoercedValue);
         }
@@ -1589,7 +1596,14 @@ namespace Microsoft.Data.SqlClient
             }
             if (HasUnboxedPrimitive)
             {
-                return _primitiveKind == ParameterPrimitiveKind.Decimal ? ((SqlDecimal)_primitive.Decimal).Precision : (byte)0;
+                if (_primitiveKind == ParameterPrimitiveKind.Decimal)
+                {
+                    return ((SqlDecimal)_primitive.Decimal).Precision;
+                }
+                if (GetMetaTypeOnly().SqlDbType != SqlDbType.Decimal)
+                {
+                    return 0;
+                }
             }
             return ValuePrecision(CoercedValue);
         }
@@ -1837,6 +1851,10 @@ namespace Microsoft.Data.SqlClient
                 }
                 return _metaType;
             }
+            if (_primitiveKind != ParameterPrimitiveKind.None)
+            {
+                return GetMetaTypeFromPrimitiveKind();
+            }
             if (_value != null && DBNull.Value != _value)
             {
                 // We have a value set by the user then just use that value
@@ -1853,10 +1871,6 @@ namespace Microsoft.Data.SqlClient
                     valueType = typeof(string);
                 }
                 return MetaType.GetMetaTypeFromType(valueType);
-            }
-            else if (_primitiveKind != ParameterPrimitiveKind.None)
-            {
-                return GetMetaTypeFromPrimitiveKind();
             }
             else if (_sqlBufferReturnValue != null)
             {  // value came back from the server

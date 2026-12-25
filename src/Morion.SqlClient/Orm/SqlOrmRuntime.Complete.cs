@@ -31,12 +31,17 @@ namespace Morion.SqlClient
             SqlOrmRowAccessor acc = default;
             try
             {
-                while (reader.TryReadRowSyncFast(out bool hasRow))
+                while (!ct.IsCancellationRequested && reader.TryReadRowSyncFast(out bool hasRow))
                 {
                     if (!hasRow)
                     {
+                        ValueTask disposeVt = reader.DisposeAsync();
+                        if (!disposeVt.IsCompletedSuccessfully || closeConn)
+                        {
+                            handedOff = true;
+                            return CompleteFinishQueryListCleanupAsync(connection, cmd, reader, disposeVt, builder, closeConn, param, readBack, tvpReaders);
+                        }
                         readerDisposed = true;
-                        reader.Dispose();
                         SqlCommand.ReturnOrmInternalReader(connection, reader);
                         readBack?.Invoke(cmd, param);
                         return Task.FromResult(builder.ToListAndDispose());
@@ -58,6 +63,35 @@ namespace Morion.SqlClient
             }
         }
 
+        private static async Task<List<T>> CompleteFinishQueryListCleanupAsync<T, TParam>(
+            SqlConnection connection, SqlCommand cmd, SqlDataReader reader, ValueTask disposeVt, PooledListBuilder<T> builder,
+            bool closeConn, TParam param, Action<SqlCommand, TParam>? readBack, List<DbDataReader>? tvpReaders)
+        {
+            bool listReturned = false;
+            try
+            {
+                try
+                {
+                    await disposeVt.ConfigureAwait(false);
+                }
+                finally
+                {
+                    SqlCommand.ReturnOrmInternalReader(connection, reader);
+                }
+                readBack?.Invoke(cmd, param);
+                listReturned = true;
+                return builder.ToListAndDispose();
+            }
+            finally
+            {
+                if (!listReturned)
+                {
+                    builder.Dispose();
+                }
+                await CleanupAsync(connection, cmd, closeConn, tvpReaders).ConfigureAwait(false);
+            }
+        }
+
         /// <summary>Completes a <c>QueryAsync</c> call when connection open or command execution requires async continuation.</summary>
         public static async Task<List<T>> CompleteQueryListAsync<T, TParam, TOrd, TMat>(
             SqlConnection connection, SqlCommand cmd, bool closeConn, TParam param, Action<SqlCommand, TParam>? readBack,
@@ -66,7 +100,7 @@ namespace Morion.SqlClient
         {
             try
             {
-                if (needOpen) closeConn = await EnsureOpenAsync(connection, ct).ConfigureAwait(false);
+                if (needOpen) { closeConn = false; closeConn = await EnsureOpenAsync(connection, ct).ConfigureAwait(false); }
                 List<T> list;
                 SqlDataReader reader = await cmd.ExecuteOrmReaderFastAsync(behavior, ct).ConfigureAwait(false);
                 try
@@ -138,7 +172,7 @@ namespace Morion.SqlClient
             var acc = new SqlOrmRowAccessor(reader);
             while (true)
             {
-                if (!reader.TryReadRowSyncFast(out bool hasRow)) hasRow = await reader.ReadAsync(ct).ConfigureAwait(false);
+                if (ct.IsCancellationRequested || !reader.TryReadRowSyncFast(out bool hasRow)) hasRow = await reader.ReadAsync(ct).ConfigureAwait(false);
                 if (!hasRow) return list;
                 if (!started) { ord = default(TMat)!.ResolveOrdinals(in acc); started = true; }
                 list.Add(default(TMat)!.Read(in acc, in ord));
@@ -154,7 +188,7 @@ namespace Morion.SqlClient
             bool handedOff = false, readerDisposed = false;
             try
             {
-                if (!reader.TryReadRowSyncFast(out bool hasRow))
+                if (ct.IsCancellationRequested || !reader.TryReadRowSyncFast(out bool hasRow))
                 {
                     handedOff = true;
                     return ContinueQueryOneAsync<T, TParam, TOrd, TMat>(connection, cmd, reader, default, false, closeConn, param, readBack, tvpReaders, throwIfEmpty, throwIfMultiple, ct);
@@ -169,7 +203,7 @@ namespace Morion.SqlClient
                     result = default(TMat)!.Read(in acc, in ord);
                     if (throwIfMultiple)
                     {
-                        if (!reader.TryReadRowSyncFast(out bool hasSecond))
+                        if (ct.IsCancellationRequested || !reader.TryReadRowSyncFast(out bool hasSecond))
                         {
                             handedOff = true;
                             return ContinueQueryOneAsync<T, TParam, TOrd, TMat>(connection, cmd, reader, result, true, closeConn, param, readBack, tvpReaders, throwIfEmpty, true, ct);
@@ -231,7 +265,7 @@ namespace Morion.SqlClient
         {
             try
             {
-                if (needOpen) closeConn = await EnsureOpenAsync(connection, ct).ConfigureAwait(false);
+                if (needOpen) { closeConn = false; closeConn = await EnsureOpenAsync(connection, ct).ConfigureAwait(false); }
                 T? result;
                 SqlDataReader reader = await cmd.ExecuteOrmReaderFastAsync(behavior, ct).ConfigureAwait(false);
                 try
@@ -317,7 +351,7 @@ namespace Morion.SqlClient
         {
             if (!hasFirst)
             {
-                if (!reader.TryReadRowSyncFast(out bool hasRow)) hasRow = await reader.ReadAsync(ct).ConfigureAwait(false);
+                if (ct.IsCancellationRequested || !reader.TryReadRowSyncFast(out bool hasRow)) hasRow = await reader.ReadAsync(ct).ConfigureAwait(false);
                 if (!hasRow) { if (throwIfEmpty) throw new InvalidOperationException("Sequence contains no elements."); return default; }
                 var acc = new SqlOrmRowAccessor(reader);
                 TOrd ord = default(TMat)!.ResolveOrdinals(in acc);
@@ -325,7 +359,7 @@ namespace Morion.SqlClient
             }
             if (throwIfMultiple)
             {
-                if (!reader.TryReadRowSyncFast(out bool hasSecond)) hasSecond = await reader.ReadAsync(ct).ConfigureAwait(false);
+                if (ct.IsCancellationRequested || !reader.TryReadRowSyncFast(out bool hasSecond)) hasSecond = await reader.ReadAsync(ct).ConfigureAwait(false);
                 if (hasSecond) throw new InvalidOperationException("Sequence contains more than one element.");
             }
             return result;
@@ -337,7 +371,7 @@ namespace Morion.SqlClient
 
         /// <summary>Completes an <c>ExecuteAsync</c> call requiring async connection open or non-query execution.</summary>
         public static async Task<int> CompleteExecuteAsync<TParam>(SqlConnection connection, SqlCommand cmd, bool closeConn, TParam param, Action<SqlCommand, TParam>? readBack, List<DbDataReader>? tvpReaders, bool needOpen, CancellationToken ct)
-        { try { if (needOpen) closeConn = await EnsureOpenAsync(connection, ct).ConfigureAwait(false); int affected = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false); readBack?.Invoke(cmd, param); return affected; } finally { await CleanupAsync(connection, cmd, closeConn, tvpReaders).ConfigureAwait(false); } }
+        { try { if (needOpen) { closeConn = false; closeConn = await EnsureOpenAsync(connection, ct).ConfigureAwait(false); } int affected = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false); readBack?.Invoke(cmd, param); return affected; } finally { await CleanupAsync(connection, cmd, closeConn, tvpReaders).ConfigureAwait(false); } }
 
         /// <summary>Completes an <c>ExecuteAsync</c> call awaiting an in-flight <see cref="SqlCommand.ExecuteNonQueryAsync(CancellationToken)"/> task.</summary>
         public static async Task<int> CompleteExecuteAwaitingAsync<TParam>(SqlConnection connection, SqlCommand cmd, Task<int> execTask, bool closeConn, TParam param, Action<SqlCommand, TParam>? readBack, List<DbDataReader>? tvpReaders)
@@ -349,7 +383,7 @@ namespace Morion.SqlClient
 
         /// <summary>Completes an <c>ExecuteScalarAsync</c> call requiring async connection open or scalar execution.</summary>
         public static async Task<T?> CompleteScalarAsync<T, TParam>(SqlConnection connection, SqlCommand cmd, bool closeConn, TParam param, Action<SqlCommand, TParam>? readBack, List<DbDataReader>? tvpReaders, bool needOpen, CancellationToken ct, Func<object?, T>? converter = null)
-        { try { if (needOpen) closeConn = await EnsureOpenAsync(connection, ct).ConfigureAwait(false); object? raw = await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false); readBack?.Invoke(cmd, param); return ConvertRawScalar(raw, converter); } finally { await CleanupAsync(connection, cmd, closeConn, tvpReaders).ConfigureAwait(false); } }
+        { try { if (needOpen) { closeConn = false; closeConn = await EnsureOpenAsync(connection, ct).ConfigureAwait(false); } object? raw = await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false); readBack?.Invoke(cmd, param); return ConvertRawScalar(raw, converter); } finally { await CleanupAsync(connection, cmd, closeConn, tvpReaders).ConfigureAwait(false); } }
 
         /// <summary>Completes an <c>ExecuteScalarAsync</c> call awaiting an in-flight <see cref="SqlCommand.ExecuteScalarAsync(CancellationToken)"/> task.</summary>
         public static async Task<T?> CompleteScalarAwaitingAsync<T, TParam>(SqlConnection connection, SqlCommand cmd, Task<object?> scalarTask, bool closeConn, TParam param, Action<SqlCommand, TParam>? readBack, List<DbDataReader>? tvpReaders, Func<object?, T>? converter = null)
@@ -361,7 +395,7 @@ namespace Morion.SqlClient
 
         /// <summary>Completes a <c>QueryMultipleAsync</c> call requiring async connection open or reader execution.</summary>
         public static async Task<SqlGridReader> CompleteQueryMultipleAsync<TParam>(SqlConnection connection, SqlCommand cmd, bool closeConn, TParam param, Action<SqlCommand, TParam>? readBack, List<DbDataReader>? tvpReaders, bool needOpen, CancellationToken ct)
-        { bool transferred = false; try { if (needOpen) closeConn = await EnsureOpenAsync(connection, ct).ConfigureAwait(false); SqlDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false); transferred = true; return new SqlGridReader(cmd, reader, closeConn, param, WrapGridReadBack(readBack), tvpReaders); } finally { if (!transferred) await CleanupAsync(connection, cmd, closeConn, tvpReaders).ConfigureAwait(false); } }
+        { bool transferred = false; try { if (needOpen) { closeConn = false; closeConn = await EnsureOpenAsync(connection, ct).ConfigureAwait(false); } SqlDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false); transferred = true; return new SqlGridReader(cmd, reader, closeConn, param, WrapGridReadBack(readBack), tvpReaders); } finally { if (!transferred) await CleanupAsync(connection, cmd, closeConn, tvpReaders).ConfigureAwait(false); } }
 
         /// <summary>Completes a <c>QueryMultipleAsync</c> call awaiting an in-flight <see cref="SqlCommand.ExecuteReaderAsync(CancellationToken)"/> task.</summary>
         public static async Task<SqlGridReader> CompleteQueryMultipleAwaitingReaderAsync<TParam>(SqlConnection connection, SqlCommand cmd, Task<SqlDataReader> readerTask, bool closeConn, TParam param, Action<SqlCommand, TParam>? readBack, List<DbDataReader>? tvpReaders)
@@ -376,7 +410,7 @@ namespace Morion.SqlClient
             bool started = false;
             TOrd ord = default;
             SqlOrmRowAccessor acc = default;
-            while (reader.TryReadRowSyncFast(out bool hasRow))
+            while (!ct.IsCancellationRequested && reader.TryReadRowSyncFast(out bool hasRow))
             {
                 if (!hasRow) return Task.FromResult(list);
                 if (!started) { acc = new SqlOrmRowAccessor(reader); ord = default(TMat)!.ResolveOrdinals(in acc); started = true; }
@@ -395,14 +429,14 @@ namespace Morion.SqlClient
             where TOrd : struct where TMat : struct, ISqlOrmFastMaterializer<T, TOrd>
         {
             SqlDataReader reader = grid.GetActiveReader();
-            if (!reader.TryReadRowSyncFast(out bool hasRow)) return ReadOneCoreAsync<T, TOrd, TMat>(reader, default, false, throwIfEmpty, throwIfMultiple, ct);
+            if (ct.IsCancellationRequested || !reader.TryReadRowSyncFast(out bool hasRow)) return ReadOneCoreAsync<T, TOrd, TMat>(reader, default, false, throwIfEmpty, throwIfMultiple, ct);
             if (!hasRow) { if (throwIfEmpty) throw new InvalidOperationException("Sequence contains no elements."); return Task.FromResult<T?>(default); }
             var acc = new SqlOrmRowAccessor(reader);
             TOrd ord = default(TMat)!.ResolveOrdinals(in acc);
             T? result = default(TMat)!.Read(in acc, in ord);
             if (throwIfMultiple)
             {
-                if (!reader.TryReadRowSyncFast(out bool hasSecond)) return ReadOneCoreAsync<T, TOrd, TMat>(reader, result, true, throwIfEmpty, true, ct);
+                if (ct.IsCancellationRequested || !reader.TryReadRowSyncFast(out bool hasSecond)) return ReadOneCoreAsync<T, TOrd, TMat>(reader, result, true, throwIfEmpty, true, ct);
                 if (hasSecond) throw new InvalidOperationException("Sequence contains more than one element.");
             }
             return Task.FromResult<T?>(result);

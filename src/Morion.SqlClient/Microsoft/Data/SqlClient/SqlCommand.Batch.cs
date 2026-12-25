@@ -73,19 +73,25 @@ namespace Microsoft.Data.SqlClient
 
             // @TODO: Hmm, maybe we could have get/put become a IDisposable thing
             GetStateObject();
-            if (cmdType is CommandType.StoredProcedure)
+            try
             {
-                BuildRPC(inSchema: false, batchCommand.Parameters, ref rpc);
-            }
-            else
-            {
-                // All batch sql statements must be executed inside sp_executesql, including those
-                // without parameters
-                BuildExecuteSql(batchCommand.CommandBehavior, batchCommand.Parameters, ref rpc);
-            }
+                if (cmdType is CommandType.StoredProcedure)
+                {
+                    BuildRPC(inSchema: false, batchCommand.Parameters, ref rpc);
+                }
+                else
+                {
+                    // All batch sql statements must be executed inside sp_executesql, including those
+                    // without parameters
+                    BuildExecuteSql(batchCommand.CommandBehavior, batchCommand.Parameters, ref rpc);
+                }
 
-            _RPCList.Add(rpc);
-            ReliablePutStateObject();
+                _RPCList.Add(rpc);
+            }
+            finally
+            {
+                ReliablePutStateObject();
+            }
         }
 
         // Errors can arrive after the final DONEPROC, when the index is past the last command.
@@ -176,6 +182,24 @@ namespace Microsoft.Data.SqlClient
         #endregion
 
         #region Private Methods
+
+        internal bool CanSafelyPoolAfterBatchDispose()
+        {
+            if (_stateObj is not null || _asyncReadStagePending)
+            {
+                return false;
+            }
+            if (_cachedAsyncState is not null && _cachedAsyncState.PendingAsyncOperation)
+            {
+                return false;
+            }
+            if (_activeConnection?.InnerConnection is Connection.SqlConnectionInternal conn &&
+                conn.FindLiveReader(this) is not null)
+            {
+                return false;
+            }
+            return true;
+        }
 
         internal void ClearBatchCommand()
         {

@@ -21,6 +21,9 @@ internal static class SourceGenHelpers
                 case '\n': sb.Append("\\n"); break;
                 case '\t': sb.Append("\\t"); break;
                 case '\0': sb.Append("\\0"); break;
+                case '\u0085': sb.Append("\\u0085"); break;
+                case '\u2028': sb.Append("\\u2028"); break;
+                case '\u2029': sb.Append("\\u2029"); break;
                 default: sb.Append(c); break;
             }
         }
@@ -38,16 +41,29 @@ internal static class SourceGenHelpers
         return sb.Length == 0 || char.IsDigit(sb[0]) ? "_" + sb : sb.ToString();
     }
 
+    internal static string ComputeStableHashHex(string value)
+    {
+        // Deterministic 64-bit FNV-1a truncated to 8 hex chars to prevent identifier / hint-name collisions.
+        ulong hash = 14695981039346656037UL;
+        for (int i = 0; i < value.Length; i++)
+        {
+            hash ^= value[i];
+            hash *= 1099511628211UL;
+        }
+        return ((uint)(hash ^ (hash >> 32))).ToString("X8");
+    }
+
     internal static string GetHintFileName(INamedTypeSymbol typeSymbol, string suffix)
     {
-        string full = typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+        string rawKey = typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        string full = rawKey
             .Replace("global::", string.Empty)
             .Replace('<', '_')
             .Replace('>', '_')
             .Replace('.', '_')
             .Replace(',', '_')
             .Replace(' ', '_');
-        return $"{full}.{suffix}.g.cs";
+        return $"{full}_{ComputeStableHashHex(rawKey)}.{suffix}.g.cs";
     }
 
     internal static bool HasAccessibleParameterlessCtor(INamedTypeSymbol typeSymbol)

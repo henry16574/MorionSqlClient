@@ -18,12 +18,34 @@ internal static class OrmMaterializerFastEmitter
             ResultScalarModel e = kv.Value;
             string helperName = enumHelperNames[kv.Key];
             bool isUlong = e.EnumUnderlyingFq == "ulong";
-            string tryParseConv = isUlong
-                ? $"if (ulong.TryParse(__ts, global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out ulong __unum)) return ({e.NonNullTypeFq})__unum;"
-                : $"if (long.TryParse(__ts, global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out long __num)) return ({e.NonNullTypeFq})__num;";
-            string tryParseTry = isUlong
-                ? $"if (ulong.TryParse(__ts, global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out ulong __unum)) {{ value = ({e.NonNullTypeFq})__unum; return true; }}"
-                : $"if (long.TryParse(__ts, global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out long __num)) {{ value = ({e.NonNullTypeFq})__num; return true; }}";
+            string underType = isUlong ? "ulong" : "long";
+            string numParse = isUlong
+                ? "global::System.UInt64.TryParse(__tok, global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out part)"
+                : "global::System.Int64.TryParse(__tok, global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out part)";
+
+            sb.AppendLine();
+            sb.AppendLine($"{indent}{AggressiveInliningAttr}");
+            sb.AppendLine($"{indent}private static bool TryParseToken_{helperName}(global::System.ReadOnlySpan<char> __tok, out {underType} part)");
+            sb.AppendLine($"{indent}{{");
+            EmitEnumStringSwitchToNumeric(sb, indent + "    ", e, underType, "__tok");
+            sb.AppendLine($"{indent}    return {numParse};");
+            sb.AppendLine($"{indent}}}");
+
+            sb.AppendLine();
+            sb.AppendLine($"{indent}private static bool TryParseFlags_{helperName}(global::System.ReadOnlySpan<char> __ts, out {underType} combined)");
+            sb.AppendLine($"{indent}{{");
+            sb.AppendLine($"{indent}    combined = 0;");
+            sb.AppendLine($"{indent}    if (global::System.MemoryExtensions.IndexOf(__ts, ',') < 0) return false;");
+            sb.AppendLine($"{indent}    while (true)");
+            sb.AppendLine($"{indent}    {{");
+            sb.AppendLine($"{indent}        int comma = global::System.MemoryExtensions.IndexOf(__ts, ',');");
+            sb.AppendLine($"{indent}        global::System.ReadOnlySpan<char> partSpan = global::System.MemoryExtensions.Trim(comma >= 0 ? __ts.Slice(0, comma) : __ts);");
+            sb.AppendLine($"{indent}        if (partSpan.IsEmpty || !TryParseToken_{helperName}(partSpan, out {underType} partVal)) return false;");
+            sb.AppendLine($"{indent}        combined |= partVal;");
+            sb.AppendLine($"{indent}        if (comma < 0) return true;");
+            sb.AppendLine($"{indent}        __ts = __ts.Slice(comma + 1);");
+            sb.AppendLine($"{indent}    }}");
+            sb.AppendLine($"{indent}}}");
 
             if (resultEnumFqs is null || resultEnumFqs.Contains(e.NonNullTypeFq))
             {
@@ -39,8 +61,8 @@ internal static class OrmMaterializerFastEmitter
                 sb.AppendLine($"{indent}        if (__s is not null)");
                 sb.AppendLine($"{indent}        {{");
                 sb.AppendLine($"{indent}            global::System.ReadOnlySpan<char> __ts = global::System.MemoryExtensions.Trim(global::System.MemoryExtensions.AsSpan(__s));");
-                EmitEnumStringSwitch(sb, indent + "            ", e, "__ts", assignAndReturnTrue: true);
-                sb.AppendLine($"{indent}            {tryParseTry}");
+                sb.AppendLine($"{indent}            if (TryParseToken_{helperName}(__ts, out {underType} __single)) {{ value = ({e.NonNullTypeFq})__single; return true; }}");
+                sb.AppendLine($"{indent}            if (TryParseFlags_{helperName}(__ts, out {underType} __flags)) {{ value = ({e.NonNullTypeFq})__flags; return true; }}");
                 sb.AppendLine($"{indent}        }}");
                 sb.AppendLine($"{indent}        throw new global::System.ArgumentException($\"Cannot convert string value '{{__s}}' to enum '{e.NonNullTypeFq}'.\");");
                 sb.AppendLine($"{indent}    }}");
@@ -59,8 +81,8 @@ internal static class OrmMaterializerFastEmitter
                 sb.AppendLine($"{indent}    if (raw is string __s)");
                 sb.AppendLine($"{indent}    {{");
                 sb.AppendLine($"{indent}        global::System.ReadOnlySpan<char> __ts = global::System.MemoryExtensions.Trim(global::System.MemoryExtensions.AsSpan(__s));");
-                EmitEnumStringSwitch(sb, indent + "        ", e, "__ts", assignAndReturnTrue: false);
-                sb.AppendLine($"{indent}        {tryParseConv}");
+                sb.AppendLine($"{indent}        if (TryParseToken_{helperName}(__ts, out {underType} __single)) return ({e.NonNullTypeFq})__single;");
+                sb.AppendLine($"{indent}        if (TryParseFlags_{helperName}(__ts, out {underType} __flags)) return ({e.NonNullTypeFq})__flags;");
                 sb.AppendLine($"{indent}        throw new global::System.ArgumentException($\"Cannot convert string value '{{__s}}' to enum '{e.NonNullTypeFq}'.\");");
                 sb.AppendLine($"{indent}    }}");
                 sb.AppendLine(isUlong
@@ -71,7 +93,7 @@ internal static class OrmMaterializerFastEmitter
         }
     }
 
-    private static void EmitEnumStringSwitch(StringBuilder sb, string ind, ResultScalarModel e, string varName, bool assignAndReturnTrue)
+    private static void EmitEnumStringSwitchToNumeric(StringBuilder sb, string ind, ResultScalarModel e, string underType, string varName)
     {
         if (e.EnumMemberNames.Length == 0) return;
         var byLen = new SortedDictionary<int, List<string>>();
@@ -87,10 +109,7 @@ internal static class OrmMaterializerFastEmitter
             sb.AppendLine($"{ind}    case {kv.Key}:");
             foreach (string name in kv.Value)
             {
-                string retStmt = assignAndReturnTrue
-                    ? $"{{ value = {e.NonNullTypeFq}.{OrmParameterEmitter.EscapeIdent(name)}; return true; }}"
-                    : $"return {e.NonNullTypeFq}.{OrmParameterEmitter.EscapeIdent(name)};";
-                sb.AppendLine($"{ind}        if (global::System.MemoryExtensions.Equals({varName}, global::System.MemoryExtensions.AsSpan({SourceGenHelpers.EscapeStringLiteral(name)}), global::System.StringComparison.OrdinalIgnoreCase)) {retStmt}");
+                sb.AppendLine($"{ind}        if (global::System.MemoryExtensions.Equals({varName}, global::System.MemoryExtensions.AsSpan({SourceGenHelpers.EscapeStringLiteral(name)}), global::System.StringComparison.OrdinalIgnoreCase)) {{ part = ({underType}){e.NonNullTypeFq}.{OrmParameterEmitter.EscapeIdent(name)}; return true; }}");
             }
             sb.AppendLine($"{ind}        break;");
         }
@@ -224,7 +243,7 @@ internal static class OrmMaterializerFastEmitter
         Func<int, string> slotExpr, Dictionary<string, string> enumHelperNames)
     {
         int tempIdx = 0;
-        sb.Append($"{ind}var __obj = new {model.TypeDisplayFq}(");
+        sb.Append($"{ind}var __obj = new {model.ConstructTypeDisplayFq ?? model.TypeDisplayFq}(");
         for (int i = 0; i < model.CtorParams.Length; i++)
         {
             if (i > 0) sb.Append(", ");
@@ -258,6 +277,14 @@ internal static class OrmMaterializerFastEmitter
         StringBuilder sb, string ind, string accVar, string ord, string ident, ResultScalarModel scalar,
         Dictionary<string, string> enumHelperNames, ref int tempIdx)
     {
+        if (scalar.Kind == ScalarKind.Object)
+        {
+            if (scalar.IsNullableAnnotatedRef)
+                sb.AppendLine($"{ind}if ({ord} >= 0) __obj.{ident} = !{accVar}.IsDBNull({ord}) ? {accVar}.GetValue({ord}) : null;");
+            else
+                sb.AppendLine($"{ind}if ({ord} >= 0 && !{accVar}.IsDBNull({ord})) __obj.{ident} = {accVar}.GetValue({ord});");
+            return;
+        }
         if (scalar.Kind == ScalarKind.SqlUdt)
         {
             string udtVal = $"({scalar.NonNullTypeFq}){accVar}.GetValue({ord})";
@@ -283,18 +310,33 @@ internal static class OrmMaterializerFastEmitter
         bool checkOrdNonNeg, Dictionary<string, string> enumHelperNames, ref int tempIdx)
     {
         string ordGuard = checkOrdNonNeg ? $"{ordExpr} >= 0 && " : string.Empty;
+        if (scalar.Kind == ScalarKind.Object)
+        {
+            string valExpr = $"{accVar}.GetValue({ordExpr})";
+            string nullFb = scalar.IsNullableAnnotatedRef ? "null" : "default!";
+            if (explicitFallbackExpr is not null && checkOrdNonNeg && scalar.IsNullableAnnotatedRef)
+                return $"({ordExpr} < 0 ? {explicitFallbackExpr} : (!{accVar}.IsDBNull({ordExpr}) ? {valExpr} : null))";
+            string cond = $"{ordGuard}!{accVar}.IsDBNull({ordExpr})";
+            return $"({cond} ? {valExpr} : {explicitFallbackExpr ?? nullFb})";
+        }
         if (scalar.Kind == ScalarKind.SqlUdt)
         {
-            string cond = $"{ordGuard}!{accVar}.IsDBNull({ordExpr})";
             string valExpr = $"({scalar.NonNullTypeFq}){accVar}.GetValue({ordExpr})";
-            string fb = explicitFallbackExpr ?? (scalar.IsNullableValueType || scalar.IsNullableAnnotatedRef ? $"({scalar.NonNullTypeFq}?)null" : "default!");
+            bool isNullable = scalar.IsNullableValueType || scalar.IsNullableAnnotatedRef;
+            if (explicitFallbackExpr is not null && checkOrdNonNeg && isNullable)
+                return $"({ordExpr} < 0 ? {explicitFallbackExpr} : (!{accVar}.IsDBNull({ordExpr}) ? {valExpr} : ({scalar.NonNullTypeFq}?)null))";
+            string cond = $"{ordGuard}!{accVar}.IsDBNull({ordExpr})";
+            string fb = explicitFallbackExpr ?? (isNullable ? $"({scalar.NonNullTypeFq}?)null" : "default!");
             return $"({cond} ? {valExpr} : {fb})";
         }
 
         string outVar = $"__v{tempIdx++}";
         string tryCall = BuildTryGetCall(scalar, accVar, ordExpr, outVar, enumHelperNames);
+        bool isNullTarget = scalar.IsNullableValueType || scalar.IsNullableAnnotatedRef;
+        if (explicitFallbackExpr is not null && checkOrdNonNeg && isNullTarget)
+            return $"({ordExpr} < 0 ? {explicitFallbackExpr} : ({tryCall} ? {outVar} : ({scalar.NonNullTypeFq}?)null))";
         string fallback = explicitFallbackExpr
-            ?? (scalar.IsNullableValueType || scalar.IsNullableAnnotatedRef ? $"({scalar.NonNullTypeFq}?)null"
+            ?? (isNullTarget ? $"({scalar.NonNullTypeFq}?)null"
             : TryGetSentinelNullExpr(scalar.Kind, out string? sentinel) ? sentinel!
             : "default!");
         return $"(({ordGuard}{tryCall}) ? {outVar} : {fallback})";

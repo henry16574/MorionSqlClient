@@ -153,23 +153,27 @@ namespace Microsoft.Data.SqlClient
             SqlCommand cmd = _batchCommand;
             if (cmd is not null)
             {
-                cmd.ClearBatchCommand();
-                if (_isPooledBatchCommand && cmd.Connection?.InnerConnection is Microsoft.Data.SqlClient.Connection.SqlConnectionInternal internalConn)
+                if (cmd.CanSafelyPoolAfterBatchDispose())
                 {
-                    cmd.ReturnCachedAsyncState(cmd.Connection);
-                    cmd.SetBatchRPCMode(false);
-                    cmd.CommandText = string.Empty;
-                    cmd.CommandTimeout = ADP.DefaultCommandTimeout;
-                    cmd.Transaction = null;
-                    cmd.Connection = null;
-                    internalConn.CachedContexts.ReturnBatchCommand(cmd);
-                }
-                else
-                {
-                    cmd.Dispose();
+                    cmd.ClearBatchCommand();
+                    if (_isPooledBatchCommand && cmd.Connection?.InnerConnection is Microsoft.Data.SqlClient.Connection.SqlConnectionInternal internalConn)
+                    {
+                        cmd.ReturnCachedAsyncState(cmd.Connection);
+                        cmd.SetBatchRPCMode(false);
+                        cmd.CommandText = string.Empty;
+                        cmd.CommandTimeout = ADP.DefaultCommandTimeout;
+                        cmd.Transaction = null;
+                        cmd.Connection = null;
+                        internalConn.CachedContexts.ReturnBatchCommand(cmd);
+                    }
+                    else
+                    {
+                        cmd.Dispose();
+                    }
                 }
                 _batchCommand = null;
             }
+            _providerCommands = null;
             _commands?.Clear();
             _commands = null;
             base.Dispose();

@@ -103,9 +103,15 @@ namespace Microsoft.Data.SqlClient.Parser
         private sealed class TransactionCancelState
         {
             internal readonly TdsParserStateObject StateObj;
-            internal bool Completed;
+            internal readonly Connection.SqlConnectionInternal ConnHandler;
+            internal int Completed;
+            internal int AttentionSent;
 
-            internal TransactionCancelState(TdsParserStateObject stateObj) => StateObj = stateObj;
+            internal TransactionCancelState(TdsParserStateObject stateObj, Connection.SqlConnectionInternal connHandler)
+            {
+                StateObj = stateObj;
+                ConnHandler = connHandler;
+            }
         }
 
         /// <summary>
@@ -175,28 +181,49 @@ namespace Microsoft.Data.SqlClient.Parser
                 stateObj._messageStatus = 0;
                 stateObj.SniContext = SniContext.Snix_Read;
 
-                // Release _parserLock before registering cancellation and awaiting server response so
-                // cancellation callbacks and OnTimeoutCore can acquire _parserLock to send Attention without deadlock.
+                // Use replay snapshot and await the single _networkPacketTaskSource posted by TryReadNetworkPacket.
+                stateObj.SetSnapshot();
+                snapshotSet = true;
+                stateObj._syncOverAsync = false;
+
+                // Release _parserLock before registering cancellation so the callback acquires
+                // _parserLock directly (matching TryRun / FailureCleanup lock order, never SyncLock -> _parserLock).
                 _asyncWrite = hadAsyncWrites;
                 parserLockHeld = false;
                 _connHandler._parserLock.Release();
 
                 if (cancellationToken.CanBeCanceled)
                 {
-                    cancelState = new TransactionCancelState(stateObj);
+                    cancelState = new TransactionCancelState(stateObj, _connHandler);
                     cancelRegistration = cancellationToken.UnsafeRegister(
                         static s =>
                         {
                             var cs = (TransactionCancelState)s;
+                            if (Volatile.Read(ref cs.Completed) != 0)
+                            {
+                                return;
+                            }
+
                             TdsParserStateObject so = cs.StateObj;
+                            Connection.SqlConnectionInternal connHandler = cs.ConnHandler;
                             try
                             {
-                                lock (so.SyncLock)
+                                connHandler._parserLock.Wait(canReleaseFromAnyThread: false);
+                                connHandler.ThreadHasParserLockForClose = true;
+                                try
                                 {
-                                    if (!cs.Completed && so.Parser?.State == TdsParserState.OpenLoggedIn)
+                                    if (Volatile.Read(ref cs.Completed) == 0 &&
+                                        so.HasPendingData &&
+                                        so.Parser?.State == TdsParserState.OpenLoggedIn)
                                     {
-                                        so.SendAttention(mustTakeWriteLock: true, asyncClose: false);
+                                        so.SendAttention(mustTakeWriteLock: false, asyncClose: false);
+                                        Volatile.Write(ref cs.AttentionSent, 1);
                                     }
+                                }
+                                finally
+                                {
+                                    connHandler.ThreadHasParserLockForClose = false;
+                                    connHandler._parserLock.Release();
                                 }
                             }
                             catch (Exception ex) when (ADP.IsCatchableExceptionType(ex))
@@ -206,17 +233,46 @@ namespace Microsoft.Data.SqlClient.Parser
                         cancelState);
                 }
 
-                // Read asynchronously until a complete TDS packet has been assembled (_inBytesRead > 0).
-                while (stateObj._inBytesRead == 0)
+                while (true)
                 {
-                    ValueTask<bool> readVt = stateObj.ReadSniValueTaskAsync();
-                    if (!readVt.IsCompletedSuccessfully)
+                    TdsOperationStatus runStatus;
+                    Task pendingRead;
+                    _connHandler._parserLock.Wait(canReleaseFromAnyThread: false);
+                    parserLockHeld = true;
+                    _connHandler.ThreadHasParserLockForClose = true;
+                    try
                     {
-                        await readVt.ConfigureAwait(false);
+                        runStatus = TryRun(RunBehavior.UntilDone, null, null, null, stateObj, out _);
+                        if (runStatus == TdsOperationStatus.Done)
+                        {
+                            // Mark completed while holding _parserLock so cancellation callback cannot send unsolicited MT_ATTN.
+                            if (cancelState is not null)
+                            {
+                                Volatile.Write(ref cancelState.Completed, 1);
+                            }
+                            stateObj._networkPacketTaskSource = null;
+                            pendingRead = null;
+                        }
+                        else
+                        {
+                            pendingRead = stateObj._networkPacketTaskSource?.Task;
+                        }
                     }
-                    else
+                    finally
                     {
-                        readVt.GetAwaiter().GetResult();
+                        _connHandler.ThreadHasParserLockForClose = false;
+                        parserLockHeld = false;
+                        _connHandler._parserLock.Release();
+                    }
+
+                    if (runStatus == TdsOperationStatus.Done)
+                    {
+                        break;
+                    }
+
+                    if (pendingRead is not null)
+                    {
+                        await pendingRead.ConfigureAwait(false);
                     }
 
                     stateObj.ClearReadCompletion();
@@ -225,82 +281,25 @@ namespace Microsoft.Data.SqlClient.Parser
                     {
                         throw ADP.ClosedConnectionError();
                     }
+
+                    stateObj.PrepareReplaySnapshot();
                 }
 
-                bool parseDone = false;
-                if ((stateObj._messageStatus & TdsEnums.ST_EOM) != 0)
+                stateObj.ResetSnapshot();
+                snapshotSet = false;
+
+                // Only surface OperationCanceledException when an attention packet actually aborted the request;
+                // if SQL Server already acknowledged Begin/Commit/Rollback/Save, throwing here would orphan the transaction.
+                if (cancelState is not null && Volatile.Read(ref cancelState.AttentionSent) != 0)
                 {
-                    // Single complete TDS message already in buffer (common 99.9% path): parse without snapshot overhead.
-                    _connHandler._parserLock.Wait(canReleaseFromAnyThread: false);
-                    parserLockHeld = true;
-                    _connHandler.ThreadHasParserLockForClose = true;
-                    try
+                    bool serverTxCreated = (request == TdsEnums.TransactionManagerRequestType.Begin ||
+                                            request == TdsEnums.TransactionManagerRequestType.Propagate) &&
+                                           _currentTransaction is not null;
+                    if (!serverTxCreated)
                     {
-                        stateObj._syncOverAsync = true;
-                        TdsOperationStatus runStatus = TryRun(RunBehavior.UntilDone, null, null, null, stateObj, out _);
-                        parseDone = runStatus == TdsOperationStatus.Done;
-                    }
-                    finally
-                    {
-                        _connHandler.ThreadHasParserLockForClose = false;
-                        parserLockHeld = false;
-                        _connHandler._parserLock.Release();
+                        cancellationToken.ThrowIfCancellationRequested();
                     }
                 }
-
-                if (!parseDone)
-                {
-                    // Multi-packet response (e.g. long SQL error/info messages): use replay snapshot and await
-                    // the single _networkPacketTaskSource posted by TryReadNetworkPacket instead of posting a second read.
-                    stateObj.SetSnapshot();
-                    snapshotSet = true;
-                    stateObj._syncOverAsync = false;
-
-                    while (true)
-                    {
-                        TdsOperationStatus runStatus;
-                        Task pendingRead;
-                        _connHandler._parserLock.Wait(canReleaseFromAnyThread: false);
-                        parserLockHeld = true;
-                        _connHandler.ThreadHasParserLockForClose = true;
-                        try
-                        {
-                            runStatus = TryRun(RunBehavior.UntilDone, null, null, null, stateObj, out _);
-                            pendingRead = runStatus == TdsOperationStatus.Done
-                                ? null
-                                : stateObj._networkPacketTaskSource?.Task;
-                        }
-                        finally
-                        {
-                            _connHandler.ThreadHasParserLockForClose = false;
-                            parserLockHeld = false;
-                            _connHandler._parserLock.Release();
-                        }
-
-                        if (runStatus == TdsOperationStatus.Done)
-                        {
-                            break;
-                        }
-
-                        if (pendingRead is not null)
-                        {
-                            await pendingRead.ConfigureAwait(false);
-                        }
-
-                        stateObj.CheckThrowSNIException();
-                        if (State is TdsParserState.Broken or TdsParserState.Closed)
-                        {
-                            throw ADP.ClosedConnectionError();
-                        }
-
-                        stateObj.PrepareReplaySnapshot();
-                    }
-
-                    stateObj.ResetSnapshot();
-                    snapshotSet = false;
-                }
-
-                cancellationToken.ThrowIfCancellationRequested();
 
                 if ((request == TdsEnums.TransactionManagerRequestType.Begin || request == TdsEnums.TransactionManagerRequestType.Propagate) &&
                     (transaction == null || transaction.TransactionId != _retainedTransactionId))
@@ -310,18 +309,25 @@ namespace Microsoft.Data.SqlClient.Parser
             }
             catch (Exception e) when (ADP.IsCatchableExceptionType(e))
             {
-                if (snapshotSet)
-                {
-                    stateObj.ResetSnapshot();
-                    snapshotSet = false;
-                }
-
                 if (!parserLockHeld)
                 {
                     _connHandler._parserLock.Wait(canReleaseFromAnyThread: false);
                     parserLockHeld = true;
                 }
                 _connHandler.ThreadHasParserLockForClose = true;
+
+                if (cancelState is not null)
+                {
+                    Volatile.Write(ref cancelState.Completed, 1);
+                }
+
+                stateObj._networkPacketTaskSource = null;
+                if (snapshotSet)
+                {
+                    stateObj.ResetSnapshot();
+                    snapshotSet = false;
+                }
+
                 stateObj._syncOverAsync = true;
                 FailureCleanup(stateObj, e);
                 throw;
@@ -330,12 +336,10 @@ namespace Microsoft.Data.SqlClient.Parser
             {
                 if (cancelState is not null)
                 {
-                    lock (stateObj.SyncLock)
-                    {
-                        cancelState.Completed = true;
-                    }
+                    Volatile.Write(ref cancelState.Completed, 1);
                 }
 
+                stateObj._networkPacketTaskSource = null;
                 if (snapshotSet)
                 {
                     stateObj.ResetSnapshot();

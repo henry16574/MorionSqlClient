@@ -38,8 +38,22 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         private ConfiguredValueTaskAwaitable.ConfiguredValueTaskAwaiter _writeAwaiter;
         private SniAsyncCallback _pendingWriteCallback;
         private SniProviders _asyncProvider;
+        private SniError _queuedError;
+        private static readonly WaitCallback s_invokeReadError = static state =>
+        {
+            var pkt = (SniPacket)state;
+            SniLoadHandle.LastError = pkt._queuedError;
+            pkt._queuedError = null;
+            pkt.InvokeAsyncIOCompletionCallback(TdsEnums.SNI_ERROR);
+        };
         private static readonly WaitCallback s_invokeWriteSuccess = static state => ((SniPacket)state).InvokePendingWriteCallback(TdsEnums.SNI_SUCCESS);
-        private static readonly WaitCallback s_invokeWriteError = static state => ((SniPacket)state).InvokePendingWriteCallback(TdsEnums.SNI_ERROR);
+        private static readonly WaitCallback s_invokeWriteError = static state =>
+        {
+            var pkt = (SniPacket)state;
+            SniLoadHandle.LastError = pkt._queuedError;
+            pkt._queuedError = null;
+            pkt.InvokePendingWriteCallback(TdsEnums.SNI_ERROR);
+        };
         internal readonly int _id;  // in debug mode every packet is assigned a unique id so that the entire lifetime can be tracked when debugging
         internal readonly SniHandle _owner; // used in debug builds to check that packets are being returned to the correct pool
 
@@ -328,6 +342,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             _readAwaiter = default;
             _writeAwaiter = default;
             _pendingWriteCallback = null;
+            _queuedError = null;
             IsOutOfBand = false;
             ClearOnRelease = false;
         }
@@ -365,6 +380,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             _readAwaiter = default;
             _writeAwaiter = default;
             _pendingWriteCallback = null;
+            _queuedError = null;
             IsOutOfBand = false;
             ClearOnRelease = false;
         }
@@ -394,7 +410,8 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniPacket), EventType.INFO, "Connection Id {0}, Packet Id {1} _dataLength {2} read from stream.", args0: _owner?.ConnectionId, args1: _id, args2: _dataLength);
                 if (bytesRead == 0)
                 {
-                    SniLoadHandle.LastError = new SniError(provider, 0, SniCommon.ConnTerminatedError, Strings.SNI_ERROR_2);
+                    SniError err = new SniError(provider, 0, SniCommon.ConnTerminatedError, Strings.SNI_ERROR_2);
+                    SniLoadHandle.LastError = err;
                     SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniPacket), EventType.ERR, "Connection Id {0}, No data read from stream, connection was terminated.", args0: _owner?.ConnectionId);
                     if (allowSyncCompletion)
                     {
@@ -402,7 +419,8 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                         return true;
                     }
 
-                    ThreadPool.UnsafeQueueUserWorkItem(static state => ((SniPacket)state).InvokeAsyncIOCompletionCallback(TdsEnums.SNI_ERROR), this);
+                    _queuedError = err;
+                    ThreadPool.UnsafeQueueUserWorkItem(s_invokeReadError, this);
                     syncStatus = TdsEnums.SNI_SUCCESS_IO_PENDING;
                     return false;
                 }
@@ -416,6 +434,52 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 ThreadPool.UnsafeQueueUserWorkItem(static state => ((SniPacket)state).InvokeAsyncIOCompletionCallback(TdsEnums.SNI_SUCCESS), this);
                 syncStatus = TdsEnums.SNI_SUCCESS_IO_PENDING;
                 return false;
+            }
+
+            if (vt.IsCompleted)
+            {
+                try
+                {
+                    int bytesRead = vt.GetAwaiter().GetResult();
+                    _dataLength = bytesRead;
+                    if (bytesRead == 0)
+                    {
+                        SniError err = new SniError(provider, 0, SniCommon.ConnTerminatedError, Strings.SNI_ERROR_2);
+                        SniLoadHandle.LastError = err;
+                        if (allowSyncCompletion)
+                        {
+                            syncStatus = TdsEnums.SNI_ERROR;
+                            return true;
+                        }
+                        _queuedError = err;
+                        ThreadPool.UnsafeQueueUserWorkItem(s_invokeReadError, this);
+                        syncStatus = TdsEnums.SNI_SUCCESS_IO_PENDING;
+                        return false;
+                    }
+                    if (allowSyncCompletion)
+                    {
+                        syncStatus = TdsEnums.SNI_SUCCESS;
+                        return true;
+                    }
+                    ThreadPool.UnsafeQueueUserWorkItem(static state => ((SniPacket)state).InvokeAsyncIOCompletionCallback(TdsEnums.SNI_SUCCESS), this);
+                    syncStatus = TdsEnums.SNI_SUCCESS_IO_PENDING;
+                    return false;
+                }
+                catch (Exception e)
+                {
+                    SniError err = new SniError(provider, SniCommon.InternalExceptionError, e);
+                    SniLoadHandle.LastError = err;
+                    SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniPacket), EventType.ERR, "Connection Id {0}, Internal Exception occurred while reading data: {1}", args0: _owner?.ConnectionId, args1: e?.Message);
+                    if (allowSyncCompletion)
+                    {
+                        syncStatus = TdsEnums.SNI_ERROR;
+                        return true;
+                    }
+                    _queuedError = err;
+                    ThreadPool.UnsafeQueueUserWorkItem(s_invokeReadError, this);
+                    syncStatus = TdsEnums.SNI_SUCCESS_IO_PENDING;
+                    return false;
+                }
             }
 
             _asyncProvider = provider;
@@ -471,10 +535,11 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         /// </summary>
         public uint TryWriteToStreamAsync(Stream stream, SniAsyncCallback callback, SniProviders provider, bool allowSyncCompletion)
         {
+            ConfiguredValueTaskAwaitable.ConfiguredValueTaskAwaiter awaiter;
             try
             {
                 ValueTask vt = stream.WriteAsync(_data.AsMemory(_headerLength, _dataLength), CancellationToken.None);
-                if (vt.IsCompletedSuccessfully)
+                if (vt.IsCompletedSuccessfully || vt.IsCompleted)
                 {
                     vt.GetAwaiter().GetResult();
 #if DEBUG
@@ -490,15 +555,12 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     return TdsEnums.SNI_SUCCESS_IO_PENDING;
                 }
 
-                _pendingWriteCallback = callback;
-                _asyncProvider = provider;
-                _writeAwaiter = vt.ConfigureAwait(false).GetAwaiter();
-                _writeAwaiter.UnsafeOnCompleted(_onWriteCompleted);
-                return TdsEnums.SNI_SUCCESS_IO_PENDING;
+                awaiter = vt.ConfigureAwait(false).GetAwaiter();
             }
             catch (Exception e)
             {
-                SniLoadHandle.LastError = new SniError(provider, SniCommon.InternalExceptionError, e);
+                SniError err = new SniError(provider, SniCommon.InternalExceptionError, e);
+                SniLoadHandle.LastError = err;
 #if DEBUG
                 SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniPacket), EventType.ERR, "Connection Id {0}, Internal Exception occurred while writing data: {1}", args0: _owner?.ConnectionId, args1: e?.Message);
 #endif
@@ -507,10 +569,19 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     return TdsEnums.SNI_ERROR;
                 }
 
+                _queuedError = err;
                 _pendingWriteCallback = callback;
                 ThreadPool.UnsafeQueueUserWorkItem(s_invokeWriteError, this);
                 return TdsEnums.SNI_SUCCESS_IO_PENDING;
             }
+
+            // Schedule outside try/catch so an exception thrown by a synchronously-completed inline callback
+            // never returns SNI_ERROR and triggers a double ReturnPacket on the caller side.
+            _pendingWriteCallback = callback;
+            _asyncProvider = provider;
+            _writeAwaiter = awaiter;
+            _writeAwaiter.UnsafeOnCompleted(_onWriteCompleted);
+            return TdsEnums.SNI_SUCCESS_IO_PENDING;
         }
 
         private void InvokePendingWriteCallback(uint status)
@@ -527,6 +598,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             SniProviders provider = _asyncProvider;
             _writeAwaiter = default;
             _pendingWriteCallback = null;
+            _queuedError = null;
 
             uint status = TdsEnums.SNI_SUCCESS;
             try

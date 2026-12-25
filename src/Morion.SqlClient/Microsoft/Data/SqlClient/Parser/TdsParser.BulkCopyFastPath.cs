@@ -21,6 +21,12 @@ namespace Microsoft.Data.SqlClient.Parser
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal void WriteBulkCopyNullFast(TdsTypeInfo metadata, TdsParserStateObject stateObj)
         {
+            if (metadata.DbType == SqlDbType.Variant)
+            {
+                WriteInt(TdsEnums.FIXEDNULL, stateObj);
+                return;
+            }
+
             MetaType mt = metadata.MetaType;
             if (mt.IsPlp && (mt.NullableType != TdsEnums.SQLUDT || mt.IsLong))
             {

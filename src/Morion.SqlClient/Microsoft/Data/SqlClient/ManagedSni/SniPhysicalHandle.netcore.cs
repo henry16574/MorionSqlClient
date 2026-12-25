@@ -96,23 +96,17 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 
         protected uint TrySendAsyncDirectCore(Stream stream, byte[] buffer, int length, ISniDirectCallback callback, SniProviders provider)
         {
+            ConfiguredValueTaskAwaitable.ConfiguredValueTaskAwaiter awaiter;
             try
             {
                 ValueTask vt = stream.WriteAsync(buffer.AsMemory(0, length), CancellationToken.None);
-                if (vt.IsCompletedSuccessfully)
+                if (vt.IsCompletedSuccessfully || vt.IsCompleted)
                 {
                     vt.GetAwaiter().GetResult();
                     return TdsEnums.SNI_SUCCESS;
                 }
 
-                if (vt.IsCompleted)
-                {
-                    vt.GetAwaiter().GetResult();
-                    return TdsEnums.SNI_SUCCESS;
-                }
-
-                AcquireWriteAwaiterState().Schedule(vt.ConfigureAwait(false).GetAwaiter(), buffer, callback, provider);
-                return TdsEnums.SNI_SUCCESS_IO_PENDING;
+                awaiter = vt.ConfigureAwait(false).GetAwaiter();
             }
             catch (Exception e)
             {
@@ -122,6 +116,11 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 #endif
                 return TdsEnums.SNI_ERROR;
             }
+
+            // Schedule outside try/catch so an inline continuation exception never returns SNI_ERROR
+            // and causes callers to double-decrement _asyncWriteCount.
+            AcquireWriteAwaiterState().Schedule(awaiter, buffer, callback, provider);
+            return TdsEnums.SNI_SUCCESS_IO_PENDING;
         }
 
         private DirectReadAwaiterState AcquireReadAwaiterState()
