@@ -3,13 +3,14 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> | <strong>繁體中文</strong> | <a href="docs/USAGE_GUIDE.zh-TW.md">安裝、差異與語法教學</a> | <a href="docs/BENCHMARKS_AND_TESTS.zh-TW.md">基準測試與驗證明細</a> | <a href="https://henry16574.github.io/MorionSqlClient/">互動式官方網站</a> | <a href="https://henry16574.github.io/MorionSqlClient/tutorials.html">語法與遷移教學</a> | <a href="https://henry16574.github.io/MorionSqlClient/benchmarks.html">互動式效能基準</a> | <a href="https://henry16574.github.io/MorionSqlClient/api.html">API 參考文件</a> | <a href="UPSTREAM_BASE.txt">上游基準紀錄</a>
+  <a href="README.md">English</a> | <strong>繁體中文</strong> | <a href="https://www.nuget.org/packages/Morion.SqlClient/">NuGet</a> | <a href="docs/USAGE_GUIDE.zh-TW.md">安裝、差異與語法教學</a> | <a href="docs/BENCHMARKS_AND_TESTS.zh-TW.md">基準測試與驗證明細</a> | <a href="https://henry16574.github.io/MorionSqlClient/">互動式官方網站</a> | <a href="https://henry16574.github.io/MorionSqlClient/tutorials.html">語法與遷移教學</a> | <a href="https://henry16574.github.io/MorionSqlClient/benchmarks.html">互動式效能基準</a> | <a href="https://henry16574.github.io/MorionSqlClient/api.html">API 參考文件</a> | <a href="UPSTREAM_BASE.txt">上游基準紀錄</a>
 </p>
 
 <div align="center">
 <table>
   <tr>
-    <td><img alt="版本 1.0.1" src="https://img.shields.io/badge/version-1.0.1-06B6D4?style=flat-square" /></td>
+    <td><a href="https://www.nuget.org/packages/Morion.SqlClient/"><img alt="NuGet 版本" src="https://img.shields.io/nuget/v/Morion.SqlClient?style=flat-square&amp;logo=nuget&amp;logoColor=white&amp;label=NuGet&amp;color=004880" /></a></td>
+    <td><a href="https://www.nuget.org/packages/Morion.SqlClient/"><img alt="NuGet 下載次數" src="https://img.shields.io/nuget/dt/Morion.SqlClient?style=flat-square&amp;logo=nuget&amp;logoColor=white&amp;label=Downloads&amp;color=06B6D4" /></a></td>
     <td><img alt=".NET 10" src="https://img.shields.io/badge/.NET-10.0-512BD4?style=flat-square" /></td>
     <td><img alt="NativeAOT 零警告" src="https://img.shields.io/badge/NativeAOT-零警告-2DD4BF?style=flat-square" /></td>
     <td><img alt="純託管 SNI 零原生庫" src="https://img.shields.io/badge/SNI-純託管%200%20原生庫-0EA5E9?style=flat-square" /></td>
@@ -37,7 +38,7 @@
 
 | 套件名稱 | 目標框架 (TFM) | `unsafe` | DLL 大小 | 核心職責簡述 | 安裝指令 (`v1.0.1`) |
 | :--- | :--- | :--- | ---: | :--- | :--- |
-| **`Morion.SqlClient`** | `net10.0` | `true` | `1.68 MB` | 純託管 SNI ADO.NET SQL Server 驅動程式（`Microsoft.Data.SqlClient`）、內建零反射 Interceptor Micro-ORM（`Morion.SqlClient`）、SQL Server 2025 `JSON`/`VECTOR`（含 SIMD `SqlVector<Half>` 展寬）與 `buildTransitive/Morion.SqlClient.props`（自動配置 `InterceptorsNamespaces`）；僅相依 `Microsoft.Extensions.Logging.Abstractions` | `dotnet add package Morion.SqlClient --version 1.0.1` |
+| **[`Morion.SqlClient`](https://www.nuget.org/packages/Morion.SqlClient/)** | `net10.0` | `true` | `1.68 MB` | 純託管 SNI ADO.NET SQL Server 驅動程式（`Microsoft.Data.SqlClient`）、內建零反射 Interceptor Micro-ORM（`Morion.SqlClient`）、SQL Server 2025 `JSON`/`VECTOR`（含 SIMD `SqlVector<Half>` 展寬）與 `buildTransitive/Morion.SqlClient.props`（自動配置 `InterceptorsNamespaces`）；僅相依 `Microsoft.Extensions.Logging.Abstractions` | `dotnet add package Morion.SqlClient --version 1.0.1` |
 | **`Morion.SqlClient.SourceGen`** *（隨套件內附）* | `netstandard2.0` | `false` | `344 KB` | 編譯期 Roslyn 增量原始碼產生器（`[InterceptsLocation]` Micro-ORM 綁定與材質化、融合 `QueryInto`/`QueryAggregateAsync` 路徑、`[SqlRowSource]` 強型別讀取器、`[SqlUdt]` `[ModuleInitializer]` 註冊、`FrozenDictionary` 連線字串關鍵字與 `MSQL001`–`006` 診斷） | *（隨 `Morion.SqlClient` 內附）* |
 
 > **Release DLL 與 NativeAOT 產物體積：** 核心 `Morion.SqlClient.dll` 僅 **1.68 MB**（`1,761,280 bytes`；`7` 個命名空間、`109` 個公開型別、`1,268` 個公開成員），**0 個原生 SNI 動態庫**；隨套件內附之編譯期分析器 `Morion.SqlClient.SourceGen.dll` 為 `344 KB`（`352,256 bytes`）。`win-x64` 獨立 NativeAOT 發佈（`TrimMode=full`）產出單一 **14.46 MB**（`15,158,272` bytes）`.exe`（`Bench.Aot`；`AotSmoke` 為 `14.50 MB`，已含完整 .NET 10 執行時期）。

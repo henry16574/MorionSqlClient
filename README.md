@@ -3,13 +3,14 @@
 </p>
 
 <p align="center">
-  <strong>English</strong> | <a href="README.zh-TW.md">繁體中文</a> | <a href="docs/USAGE_GUIDE.md">Usage &amp; Migration Guide</a> | <a href="docs/BENCHMARKS_AND_TESTS.md">Benchmarks &amp; Verification</a> | <a href="https://henry16574.github.io/MorionSqlClient/">Documentation Website</a> | <a href="https://henry16574.github.io/MorionSqlClient/tutorials.html">Tutorials &amp; Migration</a> | <a href="https://henry16574.github.io/MorionSqlClient/benchmarks.html">Interactive Benchmarks</a> | <a href="https://henry16574.github.io/MorionSqlClient/api.html">API Reference</a> | <a href="UPSTREAM_BASE.txt">Upstream Provenance</a>
+  <strong>English</strong> | <a href="README.zh-TW.md">繁體中文</a> | <a href="https://www.nuget.org/packages/Morion.SqlClient/">NuGet</a> | <a href="docs/USAGE_GUIDE.md">Usage &amp; Migration Guide</a> | <a href="docs/BENCHMARKS_AND_TESTS.md">Benchmarks &amp; Verification</a> | <a href="https://henry16574.github.io/MorionSqlClient/">Documentation Website</a> | <a href="https://henry16574.github.io/MorionSqlClient/tutorials.html">Tutorials &amp; Migration</a> | <a href="https://henry16574.github.io/MorionSqlClient/benchmarks.html">Interactive Benchmarks</a> | <a href="https://henry16574.github.io/MorionSqlClient/api.html">API Reference</a> | <a href="UPSTREAM_BASE.txt">Upstream Provenance</a>
 </p>
 
 <div align="center">
 <table>
   <tr>
-    <td><img alt="Version 1.0.1" src="https://img.shields.io/badge/version-1.0.1-06B6D4?style=flat-square" /></td>
+    <td><a href="https://www.nuget.org/packages/Morion.SqlClient/"><img alt="NuGet Version" src="https://img.shields.io/nuget/v/Morion.SqlClient?style=flat-square&amp;logo=nuget&amp;logoColor=white&amp;label=NuGet&amp;color=004880" /></a></td>
+    <td><a href="https://www.nuget.org/packages/Morion.SqlClient/"><img alt="NuGet Downloads" src="https://img.shields.io/nuget/dt/Morion.SqlClient?style=flat-square&amp;logo=nuget&amp;logoColor=white&amp;label=Downloads&amp;color=06B6D4" /></a></td>
     <td><img alt=".NET 10" src="https://img.shields.io/badge/.NET-10.0-512BD4?style=flat-square" /></td>
     <td><img alt="NativeAOT Zero Warnings" src="https://img.shields.io/badge/NativeAOT-Zero%20Warnings-2DD4BF?style=flat-square" /></td>
     <td><img alt="Pure Managed SNI" src="https://img.shields.io/badge/SNI-Pure%20Managed-0EA5E9?style=flat-square" /></td>
@@ -37,7 +38,7 @@ The distributable library uses version **`1.0.1`** under the **MIT + NO CLAUDE L
 
 | Package | TFM | `unsafe` | DLL Size | Description | Install (`v1.0.1`) |
 | :--- | :--- | :--- | ---: | :--- | :--- |
-| **`Morion.SqlClient`** | `net10.0` | `true` | `1.68 MB` | Pure-managed SNI ADO.NET SQL Server driver (`Microsoft.Data.SqlClient`), built-in zero-reflection Interceptor Micro-ORM (`Morion.SqlClient`), SQL Server 2025 `JSON`/`VECTOR` (with SIMD `SqlVector<Half>` widening), and `buildTransitive/Morion.SqlClient.props` (`InterceptorsNamespaces` auto-configuration); depends only on `Microsoft.Extensions.Logging.Abstractions` | `dotnet add package Morion.SqlClient --version 1.0.1` |
+| **[`Morion.SqlClient`](https://www.nuget.org/packages/Morion.SqlClient/)** | `net10.0` | `true` | `1.68 MB` | Pure-managed SNI ADO.NET SQL Server driver (`Microsoft.Data.SqlClient`), built-in zero-reflection Interceptor Micro-ORM (`Morion.SqlClient`), SQL Server 2025 `JSON`/`VECTOR` (with SIMD `SqlVector<Half>` widening), and `buildTransitive/Morion.SqlClient.props` (`InterceptorsNamespaces` auto-configuration); depends only on `Microsoft.Extensions.Logging.Abstractions` | `dotnet add package Morion.SqlClient --version 1.0.1` |
 | **`Morion.SqlClient.SourceGen`** *(bundled)* | `netstandard2.0` | `false` | `344 KB` | Compile-time Roslyn incremental source generators (`[InterceptsLocation]` Micro-ORM binders/materializers & `QueryInto`/`QueryAggregateAsync` fused paths, `[SqlRowSource]` typed readers, `[SqlUdt]` `[ModuleInitializer]` registry, `FrozenDictionary` connection string keywords, `MSQL001`–`006` diagnostics) | *(Bundled in `Morion.SqlClient`)* |
 
 > **Release DLL & NativeAOT footprint:** Core `Morion.SqlClient.dll` is **1.68 MB** (`1,761,280 bytes`; `7` namespaces, `109` public types, `1,268` public members) with **0 native SNI binaries**; bundled compile-time analyzer `Morion.SqlClient.SourceGen.dll` is `344 KB` (`352,256 bytes`). Self-contained `win-x64` NativeAOT publish (`TrimMode=full`) outputs a single **14.46 MB** (`15,158,272` bytes) `.exe` (`Bench.Aot`; `AotSmoke` is `14.50 MB`) including the full .NET 10 runtime.
