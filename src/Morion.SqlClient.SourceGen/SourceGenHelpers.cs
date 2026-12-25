@@ -7,6 +7,11 @@ namespace Morion.SqlClient.SourceGen;
 
 internal static class SourceGenHelpers
 {
+    internal static readonly SymbolDisplayFormat NamespaceEscapeKeywordsFormat = new(
+        globalNamespaceStyle: SymbolDisplayGlobalNamespaceStyle.Omitted,
+        typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypesAndNamespaces,
+        miscellaneousOptions: SymbolDisplayMiscellaneousOptions.EscapeKeywordIdentifiers);
+
     internal static string EscapeStringLiteral(string value)
     {
         var sb = new StringBuilder(value.Length + 4);
@@ -66,17 +71,24 @@ internal static class SourceGenHelpers
         return $"{full}_{ComputeStableHashHex(rawKey)}.{suffix}.g.cs";
     }
 
-    internal static bool HasAccessibleParameterlessCtor(INamedTypeSymbol typeSymbol)
+    internal static bool HasAccessibleParameterlessCtor(INamedTypeSymbol typeSymbol, Compilation compilation)
     {
         if (typeSymbol.IsValueType)
         {
+            foreach (IMethodSymbol ctor in typeSymbol.InstanceConstructors)
+            {
+                if (!ctor.IsImplicitlyDeclared && ctor.Parameters.Length == 0)
+                {
+                    return compilation.IsSymbolAccessibleWithin(ctor, compilation.Assembly);
+                }
+            }
             return true;
         }
 
         foreach (IMethodSymbol ctor in typeSymbol.InstanceConstructors)
         {
             if (ctor.Parameters.Length == 0 &&
-                ctor.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal)
+                compilation.IsSymbolAccessibleWithin(ctor, compilation.Assembly))
             {
                 return true;
             }

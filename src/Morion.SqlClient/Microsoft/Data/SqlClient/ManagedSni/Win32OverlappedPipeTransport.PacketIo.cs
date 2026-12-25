@@ -137,12 +137,12 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
                 return TdsEnums.SNI_SUCCESS_IO_PENDING;
             }
 
-            PacketWriteSlot slot = _packetWriteSlot ??= new PacketWriteSlot(this);
             if (!TryAddRef())
             {
                 SetDisposedLastError();
                 return TdsEnums.SNI_ERROR;
             }
+            PacketWriteSlot slot = _packetWriteSlot ??= new PacketWriteSlot(this);
 
             slot.InUse = true;
             if (SubmitPacketWriteLocked(slot, packet, start, start + length, callback, out syncStatus))
@@ -228,6 +228,7 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
         int refsToRelease = 0;
         List<CompletedWriteItem>? syncDone = null;
         PipeAsyncOp? streamOpToStart = null;
+        SniError? primaryError = null;
 
         lock (_writeLock)
         {
@@ -252,6 +253,11 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
                 status = TdsEnums.SNI_ERROR;
             }
 
+            if (status != TdsEnums.SNI_SUCCESS)
+            {
+                primaryError = SniLoadHandle.LastError;
+            }
+
             slot.InUse = false;
             slot.Packet = null;
             slot.Callback = null;
@@ -271,6 +277,10 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
 
         try
         {
+            if (primaryError is not null)
+            {
+                SniLoadHandle.LastError = primaryError;
+            }
             callback(packet, status);
         }
         finally

@@ -356,7 +356,10 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 }
             }
 
-            InvokeCompletedWrites(drainedSync);
+            if (drainedSync is { Count: > 0 })
+            {
+                ThreadPool.UnsafeQueueUserWorkItem(static list => InvokeCompletedWrites(list), drainedSync, preferLocal: false);
+            }
             return status;
         }
 
@@ -407,7 +410,10 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 }
             }
 
-            InvokeCompletedWrites(drainedSync);
+            if (drainedSync is { Count: > 0 })
+            {
+                ThreadPool.UnsafeQueueUserWorkItem(static list => InvokeCompletedWrites(list), drainedSync, preferLocal: false);
+            }
             return status;
         }
 
@@ -540,6 +546,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 
             // Advance the write pump (either arming the next kernel async send or clearing _writeActive)
             // BEFORE invoking user continuations so sync continuations calling SendDirect cannot self-deadlock.
+            SniError? primaryError = status != TdsEnums.SNI_SUCCESS ? SniLoadHandle.LastError : null;
             List<CompletedWrite>? drainedSync = null;
             if (TryDequeueWrite(out QueuedWrite next))
             {
@@ -548,6 +555,10 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 
             try
             {
+                if (primaryError is not null)
+                {
+                    SniLoadHandle.LastError = primaryError;
+                }
                 if (callback is not null)
                 {
                     callback.OnDirectWriteComplete(buffer, status);

@@ -308,6 +308,10 @@ namespace Morion.SqlClient
             if (value is null || value is DBNull) return NullScalarValue<T>();
             if (value is INullable nullable && nullable.IsNull)
             {
+                if (typeof(T) == typeof(SqlVector<float>) && value is SqlVector<Half> nullHalf)
+                {
+                    return SqlOrmLowLevel.Reinterpret<SqlVector<float>, T>(SqlVector<float>.CreateNullFromServer(nullHalf.Length));
+                }
                 if (Nullable.GetUnderlyingType(typeof(T)) is not null)
                 {
                     return default!;
@@ -319,6 +323,16 @@ namespace Morion.SqlClient
                 return NullScalarValue<T>();
             }
             if (value is T typed) return typed;
+
+            if (TryUnwrapSqlType(value, out object? unwrapped, out bool sqlIsNull))
+            {
+                if (sqlIsNull || unwrapped is null)
+                {
+                    return Nullable.GetUnderlyingType(typeof(T)) is not null ? default! : NullScalarValue<T>();
+                }
+                if (unwrapped is T unwrappedTyped) return unwrappedTyped;
+                value = unwrapped;
+            }
 
             Type t = typeof(T);
             if (t == typeof(bool)) return SqlOrmLowLevel.Reinterpret<bool, T>(Convert.ToBoolean(value, CultureInfo.InvariantCulture));
@@ -363,8 +377,8 @@ namespace Morion.SqlClient
             if (t == typeof(byte[])) return SqlOrmLowLevel.Reinterpret<byte[], T>(value is SqlBinary sb ? sb.Value : (byte[])value);
             if (t == typeof(SqlJson)) return SqlOrmLowLevel.Reinterpret<SqlJson, T>(value is string js ? new SqlJson(js) : (SqlJson)value);
             if (t == typeof(SqlXml)) return SqlOrmLowLevel.Reinterpret<SqlXml, T>(value is string xs ? CreateSqlXmlFromFragment(xs) : (SqlXml)value);
-            if (t == typeof(SqlVector<float>)) return SqlOrmLowLevel.Reinterpret<SqlVector<float>, T>(value is ReadOnlyMemory<float> m ? new SqlVector<float>(m) : value is float[] fa ? new SqlVector<float>(fa) : value is string vs ? SqlVector<float>.Parse(vs) : (SqlVector<float>)value);
-            if (t == typeof(SqlVector<float>?)) return SqlOrmLowLevel.Reinterpret<SqlVector<float>?, T>(value is ReadOnlyMemory<float> m ? new SqlVector<float>(m) : value is float[] fa ? new SqlVector<float>(fa) : value is string vs ? SqlVector<float>.Parse(vs) : (SqlVector<float>)value);
+            if (t == typeof(SqlVector<float>)) return SqlOrmLowLevel.Reinterpret<SqlVector<float>, T>(value is SqlVector<Half> vh2f ? WidenHalfVector(vh2f) : value is ReadOnlyMemory<float> m ? new SqlVector<float>(m) : value is float[] fa ? new SqlVector<float>(fa) : value is string vs ? SqlVector<float>.Parse(vs) : (SqlVector<float>)value);
+            if (t == typeof(SqlVector<float>?)) return SqlOrmLowLevel.Reinterpret<SqlVector<float>?, T>(value is SqlVector<Half> vh2fn ? (vh2fn.IsNull ? null : WidenHalfVector(vh2fn)) : value is ReadOnlyMemory<float> m ? new SqlVector<float>(m) : value is float[] fa ? new SqlVector<float>(fa) : value is string vs ? SqlVector<float>.Parse(vs) : (SqlVector<float>)value);
             if (t == typeof(SqlVector<Half>)) return SqlOrmLowLevel.Reinterpret<SqlVector<Half>, T>(value is ReadOnlyMemory<Half> mh ? new SqlVector<Half>(mh) : value is Half[] ha ? new SqlVector<Half>(ha) : (SqlVector<Half>)value);
             if (t == typeof(SqlVector<Half>?)) return SqlOrmLowLevel.Reinterpret<SqlVector<Half>?, T>(value is ReadOnlyMemory<Half> mh ? new SqlVector<Half>(mh) : value is Half[] ha ? new SqlVector<Half>(ha) : (SqlVector<Half>)value);
             Type? underlying = Nullable.GetUnderlyingType(t);
@@ -415,23 +429,135 @@ namespace Morion.SqlClient
             return (T)boxed;
         }
 
+        internal static Task<T> CreateCanceledOrFaultedTask<T>(OperationCanceledException oce, CancellationToken ct)
+        {
+            if (oce.CancellationToken.IsCancellationRequested)
+            {
+                return Task.FromCanceled<T>(oce.CancellationToken);
+            }
+            if (ct.IsCancellationRequested)
+            {
+                return Task.FromCanceled<T>(ct);
+            }
+            return Task.FromException<T>(oce);
+        }
+
+        internal static ValueTask<T> CreateCanceledOrFaultedValueTask<T>(OperationCanceledException oce, CancellationToken ct)
+        {
+            if (oce.CancellationToken.IsCancellationRequested)
+            {
+                return ValueTask.FromCanceled<T>(oce.CancellationToken);
+            }
+            if (ct.IsCancellationRequested)
+            {
+                return ValueTask.FromCanceled<T>(ct);
+            }
+            return ValueTask.FromException<T>(oce);
+        }
+
+        private static bool TryUnwrapSqlType(object value, out object? unwrapped, out bool isNull)
+        {
+            switch (value)
+            {
+                case SqlBoolean v: isNull = v.IsNull; unwrapped = isNull ? null : v.Value; return true;
+                case SqlByte v: isNull = v.IsNull; unwrapped = isNull ? null : v.Value; return true;
+                case SqlInt16 v: isNull = v.IsNull; unwrapped = isNull ? null : v.Value; return true;
+                case SqlInt32 v: isNull = v.IsNull; unwrapped = isNull ? null : v.Value; return true;
+                case SqlInt64 v: isNull = v.IsNull; unwrapped = isNull ? null : v.Value; return true;
+                case SqlSingle v: isNull = v.IsNull; unwrapped = isNull ? null : v.Value; return true;
+                case SqlDouble v: isNull = v.IsNull; unwrapped = isNull ? null : v.Value; return true;
+                case SqlDecimal v: isNull = v.IsNull; unwrapped = isNull ? null : v.Value; return true;
+                case SqlMoney v: isNull = v.IsNull; unwrapped = isNull ? null : v.Value; return true;
+                case SqlDateTime v: isNull = v.IsNull; unwrapped = isNull ? null : v.Value; return true;
+                case SqlGuid v: isNull = v.IsNull; unwrapped = isNull ? null : v.Value; return true;
+                case SqlString v: isNull = v.IsNull; unwrapped = isNull ? null : v.Value; return true;
+                case SqlChars v: isNull = v.IsNull; unwrapped = isNull ? null : v.ToSqlString().Value; return true;
+                case SqlBytes v: isNull = v.IsNull; unwrapped = isNull ? null : v.Value; return true;
+                case SqlBinary v: isNull = v.IsNull; unwrapped = isNull ? null : v.Value; return true;
+                default: isNull = false; unwrapped = null; return false;
+            }
+        }
+
+        private static SqlVector<float> WidenHalfVector(SqlVector<Half> halfVec)
+        {
+            if (halfVec.IsNull)
+            {
+                return SqlVector<float>.CreateNullFromServer(halfVec.Length);
+            }
+            ReadOnlySpan<Half> src = halfVec.Memory.Span;
+            float[] dst = src.Length == 0 ? Array.Empty<float>() : GC.AllocateUninitializedArray<float>(src.Length);
+            for (int i = 0; i < src.Length; i++)
+            {
+                dst[i] = (float)src[i];
+            }
+            return new SqlVector<float>(dst, (byte)MetaType.SqlVectorElementType.Float32, sizeof(float));
+        }
+
         /// <summary>Reads a scalar column of type <typeparamref name="T"/> directly from <paramref name="reader"/>.</summary>
         public static T ReadScalarFromReader<T>(SqlDataReader reader, int ordinal)
         {
             var accessor = new SqlOrmRowAccessor(reader);
             Type t = typeof(T);
-            if (t == typeof(SqlJson)) return accessor.TryGetSqlJson(ordinal, out SqlJson? j) ? SqlOrmLowLevel.Reinterpret<SqlJson, T>(j!) : SqlOrmLowLevel.Reinterpret<SqlJson, T>(SqlJson.Null);
-            if (t == typeof(SqlXml)) return accessor.TryGetSqlXml(ordinal, out SqlXml? x) ? SqlOrmLowLevel.Reinterpret<SqlXml, T>(x!) : SqlOrmLowLevel.Reinterpret<SqlXml, T>(SqlXml.Null);
-            if (t == typeof(SqlVector<float>)) return accessor.TryGetVector(ordinal, out SqlVector<float> vf) ? SqlOrmLowLevel.Reinterpret<SqlVector<float>, T>(vf) : SqlOrmLowLevel.Reinterpret<SqlVector<float>, T>(SqlVector<float>.CreateNull(0));
-            if (t == typeof(SqlVector<float>?)) return accessor.TryGetVector(ordinal, out SqlVector<float> vf) ? SqlOrmLowLevel.Reinterpret<SqlVector<float>?, T>(vf) : default!;
-            if (t == typeof(SqlVector<Half>)) return accessor.TryGetVector(ordinal, out SqlVector<Half> vh) ? SqlOrmLowLevel.Reinterpret<SqlVector<Half>, T>(vh) : SqlOrmLowLevel.Reinterpret<SqlVector<Half>, T>(SqlVector<Half>.CreateNull(0));
-            if (t == typeof(SqlVector<Half>?)) return accessor.TryGetVector(ordinal, out SqlVector<Half> vh) ? SqlOrmLowLevel.Reinterpret<SqlVector<Half>?, T>(vh) : default!;
+            if (t == typeof(SqlJson))
+            {
+                if (!reader.TryGetOrmColumnSqlDbType(ordinal, out SqlDbType colDbType, out _) || colDbType == SqlDbTypeExtensions.Json)
+                    return accessor.TryGetSqlJson(ordinal, out SqlJson? j) ? SqlOrmLowLevel.Reinterpret<SqlJson, T>(j!) : SqlOrmLowLevel.Reinterpret<SqlJson, T>(SqlJson.Null);
+                return accessor.IsDBNull(ordinal) ? NullScalarValue<T>() : ConvertScalar<T>(accessor.GetValue(ordinal));
+            }
+            if (t == typeof(SqlXml))
+            {
+                if (!reader.TryGetOrmColumnSqlDbType(ordinal, out SqlDbType colDbType, out _) || colDbType == SqlDbType.Xml)
+                    return accessor.TryGetSqlXml(ordinal, out SqlXml? x) ? SqlOrmLowLevel.Reinterpret<SqlXml, T>(x!) : SqlOrmLowLevel.Reinterpret<SqlXml, T>(SqlXml.Null);
+                return accessor.IsDBNull(ordinal) ? NullScalarValue<T>() : ConvertScalar<T>(accessor.GetValue(ordinal));
+            }
+            if (t == typeof(SqlVector<float>))
+            {
+                bool hasMeta = reader.TryGetOrmColumnSqlDbType(ordinal, out SqlDbType colDbType, out _);
+                if (!hasMeta || colDbType == SqlDbTypeExtensions.Vector)
+                    return accessor.TryGetVector(ordinal, out SqlVector<float> vf)
+                        ? SqlOrmLowLevel.Reinterpret<SqlVector<float>, T>(vf)
+                        : SqlOrmLowLevel.Reinterpret<SqlVector<float>, T>(hasMeta ? reader.GetSqlVector<float>(reader.ResolveOrmColumnOrdinal(ordinal)) : SqlVector<float>.CreateNull(0));
+                return accessor.IsDBNull(ordinal) ? NullScalarValue<T>() : ConvertScalar<T>(accessor.GetValue(ordinal));
+            }
+            if (t == typeof(SqlVector<float>?))
+            {
+                if (!reader.TryGetOrmColumnSqlDbType(ordinal, out SqlDbType colDbType, out _) || colDbType == SqlDbTypeExtensions.Vector)
+                    return accessor.TryGetVector(ordinal, out SqlVector<float> vf) ? SqlOrmLowLevel.Reinterpret<SqlVector<float>?, T>(vf) : default!;
+                return accessor.IsDBNull(ordinal) ? default! : ConvertScalar<T>(accessor.GetValue(ordinal));
+            }
+            if (t == typeof(SqlVector<Half>))
+            {
+                bool hasMeta = reader.TryGetOrmColumnSqlDbType(ordinal, out SqlDbType colDbType, out _);
+                if (!hasMeta || colDbType == SqlDbTypeExtensions.Vector)
+                    return accessor.TryGetVector(ordinal, out SqlVector<Half> vh)
+                        ? SqlOrmLowLevel.Reinterpret<SqlVector<Half>, T>(vh)
+                        : SqlOrmLowLevel.Reinterpret<SqlVector<Half>, T>(hasMeta ? reader.GetSqlVector<Half>(reader.ResolveOrmColumnOrdinal(ordinal)) : SqlVector<Half>.CreateNull(0));
+                return accessor.IsDBNull(ordinal) ? NullScalarValue<T>() : ConvertScalar<T>(accessor.GetValue(ordinal));
+            }
+            if (t == typeof(SqlVector<Half>?))
+            {
+                if (!reader.TryGetOrmColumnSqlDbType(ordinal, out SqlDbType colDbType, out _) || colDbType == SqlDbTypeExtensions.Vector)
+                    return accessor.TryGetVector(ordinal, out SqlVector<Half> vh) ? SqlOrmLowLevel.Reinterpret<SqlVector<Half>?, T>(vh) : default!;
+                return accessor.IsDBNull(ordinal) ? default! : ConvertScalar<T>(accessor.GetValue(ordinal));
+            }
             if (t == typeof(DateOnly)) return accessor.TryGetDateOnly(ordinal, out DateOnly d) ? SqlOrmLowLevel.Reinterpret<DateOnly, T>(d) : default!;
             if (t == typeof(DateOnly?)) return accessor.TryGetDateOnly(ordinal, out DateOnly d) ? SqlOrmLowLevel.Reinterpret<DateOnly?, T>(d) : default!;
             if (t == typeof(TimeOnly)) return accessor.TryGetTimeOnly(ordinal, out TimeOnly to) ? SqlOrmLowLevel.Reinterpret<TimeOnly, T>(to) : default!;
             if (t == typeof(TimeOnly?)) return accessor.TryGetTimeOnly(ordinal, out TimeOnly to) ? SqlOrmLowLevel.Reinterpret<TimeOnly?, T>(to) : default!;
-            if (t == typeof(char)) return accessor.TryGetChar(ordinal, out char ch) ? SqlOrmLowLevel.Reinterpret<char, T>(ch) : default!;
-            if (t == typeof(char?)) return accessor.TryGetChar(ordinal, out char ch) ? SqlOrmLowLevel.Reinterpret<char?, T>(ch) : default!;
+            if (t == typeof(char))
+            {
+                if (!reader.TryGetOrmColumnSqlDbType(ordinal, out SqlDbType colDbType, out _) ||
+                    colDbType is SqlDbType.Char or SqlDbType.NChar or SqlDbType.VarChar or SqlDbType.NVarChar or SqlDbType.Text or SqlDbType.NText)
+                    return accessor.TryGetChar(ordinal, out char ch) ? SqlOrmLowLevel.Reinterpret<char, T>(ch) : default!;
+                return accessor.IsDBNull(ordinal) ? default! : ConvertScalar<T>(accessor.GetValue(ordinal));
+            }
+            if (t == typeof(char?))
+            {
+                if (!reader.TryGetOrmColumnSqlDbType(ordinal, out SqlDbType colDbType, out _) ||
+                    colDbType is SqlDbType.Char or SqlDbType.NChar or SqlDbType.VarChar or SqlDbType.NVarChar or SqlDbType.Text or SqlDbType.NText)
+                    return accessor.TryGetChar(ordinal, out char ch) ? SqlOrmLowLevel.Reinterpret<char?, T>(ch) : default!;
+                return accessor.IsDBNull(ordinal) ? default! : ConvertScalar<T>(accessor.GetValue(ordinal));
+            }
             if (t == typeof(byte[])) return accessor.TryGetBytes(ordinal, out byte[]? bytes) ? SqlOrmLowLevel.Reinterpret<byte[], T>(bytes!) : default!;
 
             Type? ft = reader.GetFieldType(reader.ResolveOrmColumnOrdinal(ordinal));

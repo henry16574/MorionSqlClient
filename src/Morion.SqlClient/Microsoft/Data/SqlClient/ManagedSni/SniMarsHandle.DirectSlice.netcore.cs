@@ -43,7 +43,11 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 
                     lock (_receiveQueueLock)
                     {
-                        if (_asyncReceives == 0)
+                        if (Volatile.Read(ref _disposed) != 0)
+                        {
+                            // Session disposed before enqueue; drop slice so queued packets cannot leak.
+                        }
+                        else if (_asyncReceives == 0)
                         {
                             SniPacket queued = RentPacket(headerSize: 0, dataSize: sliceLength);
                             queued.AppendSlice(sliceBuffer, sliceOffset, sliceLength);
@@ -59,12 +63,18 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     }
                 }
 
-                CompleteSyncDrainedPackets(firstDone, firstStatus, extraDone);
-                if (deliveredAsync)
+                try
                 {
-                    Debug.Assert(_callbackObject != null);
-                    ((TdsParserStateObject)_callbackObject).ReadAsyncSliceCallback(sliceBuffer, sliceOffset, sliceLength);
-                    SendAckIfNecessary();
+                    CompleteSyncDrainedPackets(firstDone, firstStatus, extraDone);
+                }
+                finally
+                {
+                    if (deliveredAsync)
+                    {
+                        Debug.Assert(_callbackObject != null);
+                        ((TdsParserStateObject)_callbackObject).ReadAsyncSliceCallback(sliceBuffer, sliceOffset, sliceLength);
+                        SendAckIfNecessary();
+                    }
                 }
             }
         }

@@ -67,7 +67,7 @@ namespace Microsoft.Data.SqlClient
                 return false;
             }
 
-            if (mt.IsPlp && size > 0 && dbType is not SqlDbType.Xml and not SqlDbTypeExtensions.Json)
+            if (mt.IsPlp && size >= 0 && dbType is not SqlDbType.Xml and not SqlDbTypeExtensions.Json)
             {
                 return false;
             }

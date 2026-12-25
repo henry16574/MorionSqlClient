@@ -131,6 +131,11 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     return _stream.Read(buffer);
                 }
 
+                if (buffer.IsEmpty)
+                {
+                    return 0;
+                }
+
                 if (_packetBytes > 0)
                 {
                     // there are queued bytes from a previous packet available
@@ -188,6 +193,11 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             if (!_encapsulate)
             {
                 return _stream.ReadAsync(buffer, cancellationToken);
+            }
+
+            if (buffer.IsEmpty)
+            {
+                return ValueTask.FromResult(0);
             }
 
             return ReadEncapsulatedAsync(buffer, cancellationToken);
@@ -335,7 +345,10 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                         remaining.Slice(0, dataLength).CopyTo(data);
 
                         _stream.Write(packetBuffer.AsSpan(0, packetLength));
-                        _stream.Flush();
+                        if (_stream is not PipeStream)
+                        {
+                            _stream.Flush();
+                        }
 
                         remaining = remaining.Slice(dataLength);
                     }
@@ -400,7 +413,10 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                         }
                     }
 
-                    await _stream.FlushAsync().ConfigureAwait(false);
+                    if (_stream is not PipeStream)
+                    {
+                        await _stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+                    }
 
                     remaining = remaining.Slice(dataLength);
                 }

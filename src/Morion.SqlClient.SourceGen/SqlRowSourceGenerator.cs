@@ -80,7 +80,9 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
         }
 
         string fq = typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-        string ns = typeSymbol.ContainingNamespace is { IsGlobalNamespace: false } cns ? cns.ToDisplayString() : string.Empty;
+        string ns = typeSymbol.ContainingNamespace is { IsGlobalNamespace: false } cns
+            ? cns.ToDisplayString(SourceGenHelpers.NamespaceEscapeKeywordsFormat)
+            : string.Empty;
         string access = typeSymbol.DeclaredAccessibility == Accessibility.Public ? "public" : "internal";
         string safePrefix = SourceGenHelpers.MakeSafeIdentifier(typeSymbol.Name);
         string hint = SourceGenHelpers.GetHintFileName(typeSymbol, "SqlRowSource");
@@ -113,12 +115,14 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
                     if (HasEffectiveSqlColumnIgnore(prop))
                     {
                         colMap.Remove(prop.Name);
+                        colOrder.Remove(prop.Name);
                         continue;
                     }
                     IMethodSymbol? getter = GetEffectiveGetter(prop);
                     if (getter is not { DeclaredAccessibility: Accessibility.Public })
                     {
                         colMap.Remove(prop.Name);
+                        colOrder.Remove(prop.Name);
                         continue;
                     }
                     memberType = prop.Type;
@@ -130,11 +134,13 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
                     if (SourceGenHelpers.HasAttribute(field, SqlColumnIgnoreAttr))
                     {
                         colMap.Remove(field.Name);
+                        colOrder.Remove(field.Name);
                         continue;
                     }
                     if (field.DeclaredAccessibility != Accessibility.Public)
                     {
                         colMap.Remove(field.Name);
+                        colOrder.Remove(field.Name);
                         continue;
                     }
                     memberType = field.Type;
@@ -158,7 +164,7 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
                 ITypeSymbol coreType = SourceGenHelpers.UnwrapNullable(memberType, out bool isNullableVal);
                 bool isRef = coreType.IsReferenceType;
                 bool allowNull = isNullableVal || isRef;
-                string nonNullFq = coreType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat).TrimEnd('?');
+                string nonNullFq = FormatTypeOfSafeFq(coreType);
                 var (sqlTypeName, sqlDbTypeExpr, maxLen, prec, scale, typeKind, fieldTypeFq, enumCastPrefix) = MapSqlType(coreType, nonNullFq);
                 bool isBytes = coreType is IArrayTypeSymbol arr && arr.ElementType.SpecialType == SpecialType.System_Byte;
                 bool isStr = coreType.SpecialType == SpecialType.System_String;
@@ -271,12 +277,17 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
         {
             SpecialType.System_Boolean => ("bit", "global::System.Data.SqlDbType.Bit", 1, 0, 0, "bool", nonNullFq, null),
             SpecialType.System_Byte => ("tinyint", "global::System.Data.SqlDbType.TinyInt", 1, 0, 0, "byte", nonNullFq, null),
+            SpecialType.System_SByte => ("smallint", "global::System.Data.SqlDbType.SmallInt", 2, 0, 0, "short", "short", "(short)"),
             SpecialType.System_Int16 => ("smallint", "global::System.Data.SqlDbType.SmallInt", 2, 0, 0, "short", nonNullFq, null),
+            SpecialType.System_UInt16 => ("int", "global::System.Data.SqlDbType.Int", 4, 0, 0, "int", "int", "(int)"),
             SpecialType.System_Int32 => ("int", "global::System.Data.SqlDbType.Int", 4, 0, 0, "int", nonNullFq, null),
+            SpecialType.System_UInt32 => ("bigint", "global::System.Data.SqlDbType.BigInt", 8, 0, 0, "long", "long", "(long)"),
             SpecialType.System_Int64 => ("bigint", "global::System.Data.SqlDbType.BigInt", 8, 0, 0, "long", nonNullFq, null),
+            SpecialType.System_UInt64 => ("decimal", "global::System.Data.SqlDbType.Decimal", 17, 20, 0, "decimal", "decimal", "(decimal)"),
             SpecialType.System_Single => ("real", "global::System.Data.SqlDbType.Real", 4, 0, 0, "float", nonNullFq, null),
             SpecialType.System_Double => ("float", "global::System.Data.SqlDbType.Float", 8, 0, 0, "double", nonNullFq, null),
             SpecialType.System_Decimal => ("decimal", "global::System.Data.SqlDbType.Decimal", 17, 28, 6, "decimal", nonNullFq, null),
+            SpecialType.System_Char => ("nchar", "global::System.Data.SqlDbType.NChar", 1, 0, 0, "char", "string", null),
             SpecialType.System_DateTime => ("datetime2", "global::System.Data.SqlDbType.DateTime2", 8, 0, 7, "DateTime", nonNullFq, null),
             SpecialType.System_String => ("nvarchar", "global::System.Data.SqlDbType.NVarChar", -1, 0, 0, "string", nonNullFq, null),
             _ => type.ToDisplayString() switch
@@ -290,6 +301,57 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
                 _ => ("sql_variant", "global::System.Data.SqlDbType.Variant", 8016, 0, 0, "other", nonNullFq, null)
             }
         };
+    }
+
+    private static string FormatTypeOfSafeFq(ITypeSymbol type)
+    {
+        if (type is IDynamicTypeSymbol || type.TypeKind == TypeKind.Dynamic)
+        {
+            return "object";
+        }
+        if (type is IArrayTypeSymbol arr)
+        {
+            var ranks = new List<string>();
+            ITypeSymbol cur = arr;
+            while (cur is IArrayTypeSymbol a)
+            {
+                ranks.Add(a.Rank == 1 ? "[]" : "[" + new string(',', a.Rank - 1) + "]");
+                cur = a.ElementType;
+            }
+            return FormatTypeOfSafeFq(cur) + string.Concat(ranks);
+        }
+        if (type is INamedTypeSymbol named)
+        {
+            if (named.IsTupleType && named.TupleUnderlyingType is { } underlyingTuple)
+            {
+                named = underlyingTuple;
+            }
+            string prefix;
+            if (named.ContainingType is not null)
+            {
+                prefix = FormatTypeOfSafeFq(named.ContainingType) + ".";
+            }
+            else if (named.ContainingNamespace is { IsGlobalNamespace: false } ns)
+            {
+                prefix = "global::" + ns.ToDisplayString(SourceGenHelpers.NamespaceEscapeKeywordsFormat) + ".";
+            }
+            else
+            {
+                prefix = "global::";
+            }
+            string name = prefix + EscapeIdent(named.Name);
+            if (named.TypeArguments.Length > 0)
+            {
+                var args = new string[named.TypeArguments.Length];
+                for (int i = 0; i < args.Length; i++)
+                {
+                    args[i] = FormatTypeOfSafeFq(named.TypeArguments[i]);
+                }
+                return $"{name}<{string.Join(", ", args)}>";
+            }
+            return name;
+        }
+        return type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat).TrimEnd('?');
     }
 
     private static string EscapeIdent(string name)
@@ -437,6 +499,12 @@ public sealed class SqlRowSourceGenerator : IIncrementalGenerator
                 expr = c.IsNullableValueType
                     ? $"_current.{member}.HasValue ? (object)({c.EnumCastPrefix}_current.{member}.Value) : global::System.DBNull.Value"
                     : $"(object)({c.EnumCastPrefix}_current.{member})";
+            }
+            else if (c.TypeKind == "char")
+            {
+                expr = c.IsNullableValueType
+                    ? $"_current.{member}.HasValue ? (object)_current.{member}.Value.ToString() : global::System.DBNull.Value"
+                    : $"(object)_current.{member}.ToString()";
             }
             else
             {

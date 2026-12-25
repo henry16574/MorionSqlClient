@@ -2299,12 +2299,19 @@ namespace Microsoft.Data.SqlClient.Connection
             // for one sent by this recovery.
             _databaseEnvChangeReceived = false;
 
-            _parser.Run(
-                RunBehavior.UntilDone,
-                cmdHandler: null,
-                dataStream: null,
-                bulkCopyHandler: null,
-                _parser._physicalStateObj);
+            try
+            {
+                _parser.Run(
+                    RunBehavior.UntilDone,
+                    cmdHandler: null,
+                    dataStream: null,
+                    bulkCopyHandler: null,
+                    _parser._physicalStateObj);
+            }
+            finally
+            {
+                _parser.DisposeAuthenticationProvider();
+            }
 
             if (RoutingInfo == null)
             {

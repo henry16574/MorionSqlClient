@@ -345,6 +345,8 @@ namespace Microsoft.Data.SqlClient
 
         #region Public Properties
 
+        internal void ResetCommandTimeoutForPool() => _commandTimeout = null;
+
         /// <include file='../../../../../../doc/snippets/Microsoft.Data.SqlClient/SqlCommand.xml' path='docs/members[@name="SqlCommand"]/CommandTimeout/*'/>
         [ResCategory(nameof(Strings.DataCategory_Data))]
         [ResDescription(nameof(Strings.DbCommand_CommandTimeout))]

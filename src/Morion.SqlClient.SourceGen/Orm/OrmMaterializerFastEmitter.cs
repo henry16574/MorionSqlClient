@@ -281,6 +281,8 @@ internal static class OrmMaterializerFastEmitter
         {
             if (scalar.IsNullableAnnotatedRef)
                 sb.AppendLine($"{ind}if ({ord} >= 0) __obj.{ident} = !{accVar}.IsDBNull({ord}) ? {accVar}.GetValue({ord}) : null;");
+            else if (scalar.IsObliviousRef)
+                sb.AppendLine($"{ind}if ({ord} >= 0) __obj.{ident} = !{accVar}.IsDBNull({ord}) ? {accVar}.GetValue({ord}) : default!;");
             else
                 sb.AppendLine($"{ind}if ({ord} >= 0 && !{accVar}.IsDBNull({ord})) __obj.{ident} = {accVar}.GetValue({ord});");
             return;
@@ -290,6 +292,8 @@ internal static class OrmMaterializerFastEmitter
             string udtVal = $"({scalar.NonNullTypeFq}){accVar}.GetValue({ord})";
             if (scalar.IsNullableValueType || scalar.IsNullableAnnotatedRef)
                 sb.AppendLine($"{ind}if ({ord} >= 0) __obj.{ident} = !{accVar}.IsDBNull({ord}) ? {udtVal} : ({scalar.NonNullTypeFq}?)null;");
+            else if (scalar.IsObliviousRef)
+                sb.AppendLine($"{ind}if ({ord} >= 0) __obj.{ident} = !{accVar}.IsDBNull({ord}) ? {udtVal} : default!;");
             else
                 sb.AppendLine($"{ind}if ({ord} >= 0 && !{accVar}.IsDBNull({ord})) __obj.{ident} = {udtVal};");
             return;
@@ -301,6 +305,8 @@ internal static class OrmMaterializerFastEmitter
             sb.AppendLine($"{ind}if ({ord} >= 0) __obj.{ident} = {tryCall} ? {outVar} : ({scalar.NonNullTypeFq}?)null;");
         else if (TryGetSentinelNullExpr(scalar.Kind, out string? sentinel))
             sb.AppendLine($"{ind}if ({ord} >= 0) __obj.{ident} = {tryCall} ? {outVar} : {sentinel};");
+        else if (scalar.IsObliviousRef)
+            sb.AppendLine($"{ind}if ({ord} >= 0) __obj.{ident} = {tryCall} ? {outVar} : default!;");
         else
             sb.AppendLine($"{ind}if ({ord} >= 0 && {tryCall}) __obj.{ident} = {outVar};");
     }
@@ -313,9 +319,9 @@ internal static class OrmMaterializerFastEmitter
         if (scalar.Kind == ScalarKind.Object)
         {
             string valExpr = $"{accVar}.GetValue({ordExpr})";
+            if (explicitFallbackExpr is not null && checkOrdNonNeg && (scalar.IsNullableAnnotatedRef || scalar.IsObliviousRef))
+                return $"({ordExpr} < 0 ? {explicitFallbackExpr} : (!{accVar}.IsDBNull({ordExpr}) ? {valExpr} : {(scalar.IsNullableAnnotatedRef ? "null" : "default!")}))";
             string nullFb = scalar.IsNullableAnnotatedRef ? "null" : "default!";
-            if (explicitFallbackExpr is not null && checkOrdNonNeg && scalar.IsNullableAnnotatedRef)
-                return $"({ordExpr} < 0 ? {explicitFallbackExpr} : (!{accVar}.IsDBNull({ordExpr}) ? {valExpr} : null))";
             string cond = $"{ordGuard}!{accVar}.IsDBNull({ordExpr})";
             return $"({cond} ? {valExpr} : {explicitFallbackExpr ?? nullFb})";
         }
@@ -323,8 +329,8 @@ internal static class OrmMaterializerFastEmitter
         {
             string valExpr = $"({scalar.NonNullTypeFq}){accVar}.GetValue({ordExpr})";
             bool isNullable = scalar.IsNullableValueType || scalar.IsNullableAnnotatedRef;
-            if (explicitFallbackExpr is not null && checkOrdNonNeg && isNullable)
-                return $"({ordExpr} < 0 ? {explicitFallbackExpr} : (!{accVar}.IsDBNull({ordExpr}) ? {valExpr} : ({scalar.NonNullTypeFq}?)null))";
+            if (explicitFallbackExpr is not null && checkOrdNonNeg && (isNullable || scalar.IsObliviousRef))
+                return $"({ordExpr} < 0 ? {explicitFallbackExpr} : (!{accVar}.IsDBNull({ordExpr}) ? {valExpr} : {(isNullable ? $"({scalar.NonNullTypeFq}?)null" : "default!")}))";
             string cond = $"{ordGuard}!{accVar}.IsDBNull({ordExpr})";
             string fb = explicitFallbackExpr ?? (isNullable ? $"({scalar.NonNullTypeFq}?)null" : "default!");
             return $"({cond} ? {valExpr} : {fb})";
@@ -333,11 +339,15 @@ internal static class OrmMaterializerFastEmitter
         string outVar = $"__v{tempIdx++}";
         string tryCall = BuildTryGetCall(scalar, accVar, ordExpr, outVar, enumHelperNames);
         bool isNullTarget = scalar.IsNullableValueType || scalar.IsNullableAnnotatedRef;
-        if (explicitFallbackExpr is not null && checkOrdNonNeg && isNullTarget)
-            return $"({ordExpr} < 0 ? {explicitFallbackExpr} : ({tryCall} ? {outVar} : ({scalar.NonNullTypeFq}?)null))";
+        bool hasSentinel = TryGetSentinelNullExpr(scalar.Kind, out string? sentinel);
+        if (explicitFallbackExpr is not null && checkOrdNonNeg && (isNullTarget || hasSentinel || scalar.IsObliviousRef))
+        {
+            string dbNullVal = isNullTarget ? $"({scalar.NonNullTypeFq}?)null" : (hasSentinel ? sentinel! : "default!");
+            return $"({ordExpr} < 0 ? {explicitFallbackExpr} : ({tryCall} ? {outVar} : {dbNullVal}))";
+        }
         string fallback = explicitFallbackExpr
             ?? (isNullTarget ? $"({scalar.NonNullTypeFq}?)null"
-            : TryGetSentinelNullExpr(scalar.Kind, out string? sentinel) ? sentinel!
+            : hasSentinel ? sentinel!
             : "default!");
         return $"(({ordGuard}{tryCall}) ? {outVar} : {fallback})";
     }

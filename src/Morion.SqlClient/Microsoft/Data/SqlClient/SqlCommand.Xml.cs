@@ -176,7 +176,7 @@ namespace Microsoft.Data.SqlClient
             return xmlReader;
         }
 
-        private IAsyncResult BeginExecuteXmlReaderAsync(AsyncCallback callback, object stateObject, CancellationToken cancellationToken)
+        private IAsyncResult BeginExecuteXmlReaderAsync(AsyncCallback callback, object stateObject, CancellationToken cancellationToken, bool skipPendingCancelReset = false)
         {
             SqlClientEventSource.Log.TryCorrelationTraceEvent(
                 "SqlCommand.BeginExecuteXmlReaderAsync | API | Correlation | " +
@@ -196,7 +196,8 @@ namespace Microsoft.Data.SqlClient
                 CommandTimeout,
                 isRetry: false,
                 asyncWrite: true,
-                cancellationToken);
+                cancellationToken,
+                skipPendingCancelReset);
         }
 
         private IAsyncResult BeginExecuteXmlReaderInternal(
@@ -206,20 +207,24 @@ namespace Microsoft.Data.SqlClient
             int timeout,
             bool isRetry,
             bool asyncWrite,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            bool skipPendingCancelReset = false)
         {
             TaskCompletionSource<object> globalCompletion = new TaskCompletionSource<object>(stateObject);
             TaskCompletionSource<object> localCompletion = new TaskCompletionSource<object>(stateObject);
 
             if (!isRetry)
             {
-                // Reset _pendingCancel upon entry into any Execute - used to synchronize state
-                // between entry into Execute* API and the thread obtaining the stateObject.
-                _pendingCancel = false;
-
                 // Special case - done outside of try/catches to prevent putting a stateObj back
                 // into pool when we should not.
                 ValidateAsyncCommand();
+
+                if (!skipPendingCancelReset)
+                {
+                    // Reset _pendingCancel after validation so a failing concurrent call cannot clobber
+                    // an active execution's pending cancel state.
+                    _pendingCancel = false;
+                }
             }
 
             SqlStatistics statistics = null;
@@ -454,22 +459,30 @@ namespace Microsoft.Data.SqlClient
                 _activeConnection?.ClientConnectionId,
                 CommandText);
 
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return Task.FromCanceled<XmlReader>(cancellationToken);
+            }
+
+            try
+            {
+                ValidateAsyncCommand();
+            }
+            catch (Exception e) when (ADP.IsCatchableOrSecurityExceptionType(e))
+            {
+                return Task.FromException<XmlReader>(e);
+            }
+
             // Connection can be used as state in RegisterForConnectionCloseNotification continuation
             // to avoid an allocation so use it as the state value if possible but it can be changed if
             // you need it for a more important piece of data that justifies the tuple allocation later
             TaskCompletionSource<XmlReader> source = new TaskCompletionSource<XmlReader>(_activeConnection);
 
-            CancellationTokenRegistration registration = new CancellationTokenRegistration();
-            if (cancellationToken.CanBeCanceled)
-            {
-                if (cancellationToken.IsCancellationRequested)
-                {
-                    source.SetCanceled();
-                    return source.Task;
-                }
+            _pendingCancel = false;
 
-                registration = cancellationToken.Register(callback: s_cancelIgnoreFailure, state: this);
-            }
+            CancellationTokenRegistration registration = cancellationToken.CanBeCanceled
+                ? cancellationToken.Register(callback: s_cancelIgnoreFailure, state: this)
+                : default;
 
             // @TODO: This can be cleaned up to lines if InnerConnection is always SqlInternalConnection
             ExecuteXmlReaderAsyncCallContext context = null;
@@ -495,7 +508,8 @@ namespace Microsoft.Data.SqlClient
                         return ((ExecuteXmlReaderAsyncCallContext)stateObject).Command.BeginExecuteXmlReaderAsync(
                             callback,
                             stateObject,
-                            ((ExecuteXmlReaderAsyncCallContext)stateObject).CancellationToken);
+                            ((ExecuteXmlReaderAsyncCallContext)stateObject).CancellationToken,
+                            skipPendingCancelReset: true);
                     },
                     endMethod: static asyncResult =>
                     {

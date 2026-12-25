@@ -34,6 +34,10 @@ namespace Microsoft.Data.SqlClient
                 }
 
                 PrepareAsyncInvocation(useSnapshot: true);
+                context._inlineDone = false;
+                context._inlineResult = false;
+                context._inlineError = null;
+                context._inlineCanceled = false;
                 context._stateObj = stateObj;
                 stateObj._directReadCompletion = context;
                 stateObj._directReadCompletedSync = false;
@@ -93,6 +97,10 @@ namespace Microsoft.Data.SqlClient
             {
                 lock (lockObj.SyncLock)
                 {
+                    if (!ReferenceEquals(lockObj._directReadCompletion, context))
+                    {
+                        return;
+                    }
                     source = context.Source;
 
                     if (faultedException != null)
@@ -164,6 +172,10 @@ namespace Microsoft.Data.SqlClient
             else
             {
                 source = context.Source;
+                if (source == null)
+                {
+                    return;
+                }
                 done = true;
                 error = faultedException ?? ADP.ExceptionWithStackTrace(ADP.ClosedConnectionError());
             }
@@ -196,6 +208,10 @@ namespace Microsoft.Data.SqlClient
                 }
 
                 PrepareAsyncInvocation(useSnapshot: true);
+                context._inlineDone = false;
+                context._inlineResult = false;
+                context._inlineError = null;
+                context._inlineCanceled = false;
                 context._stateObj = stateObj;
                 stateObj._directReadCompletion = context;
                 stateObj._directReadCompletedSync = false;
@@ -256,6 +272,10 @@ namespace Microsoft.Data.SqlClient
             {
                 lock (lockObj.SyncLock)
                 {
+                    if (!ReferenceEquals(lockObj._directReadCompletion, context))
+                    {
+                        return;
+                    }
                     source = context.Source;
 
                     if (faultedException != null)
@@ -327,6 +347,10 @@ namespace Microsoft.Data.SqlClient
             else
             {
                 source = context.Source;
+                if (source == null)
+                {
+                    return;
+                }
                 done = true;
                 error = faultedException ?? ADP.ExceptionWithStackTrace(ADP.ClosedConnectionError());
             }

@@ -408,41 +408,39 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport : IDisposable
 
         internal void ResumeQueuedWrite()
         {
-            bool writeGateHeld = true;
-            bool cleanedUp = false;
+            Exception? writeErr;
             try
             {
-                if (PumpWrite(out Exception? err))
+                if (PumpWrite(out writeErr))
                 {
                     return;
-                }
-
-                writeGateHeld = false;
-                _transport.OnStreamAsyncWriteFinished();
-                cleanedUp = true;
-                FinishAsyncCleanup();
-                if (err is null)
-                {
-                    _core.SetResult(0);
-                }
-                else
-                {
-                    _core.SetException(err);
                 }
             }
             catch (Exception ex)
             {
-                if (writeGateHeld)
-                {
-                    writeGateHeld = false;
-                    _transport.OnStreamAsyncWriteFinished();
-                }
-                if (!cleanedUp)
-                {
-                    cleanedUp = true;
-                    FinishAsyncCleanup();
-                }
-                _core.SetException(ex);
+                writeErr = ex;
+            }
+
+            try
+            {
+                _transport.OnStreamAsyncWriteFinished();
+            }
+            catch
+            {
+                // Do not let an unrelated drained callback exception clobber this write's completion result.
+            }
+            finally
+            {
+                FinishAsyncCleanup();
+            }
+
+            if (writeErr is null)
+            {
+                _core.SetResult(0);
+            }
+            else
+            {
+                _core.SetException(writeErr);
             }
         }
 
@@ -500,18 +498,48 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport : IDisposable
                 else { _core.SetException(MapAsyncError((int)errorCode, _ct)); }
                 return;
             }
+            Exception? writeErr;
             if (errorCode == 0 && numBytes > 0)
             {
-                _offset += (int)numBytes;
-                if (PumpWrite(out Exception? err)) { return; }
-                _transport.OnStreamAsyncWriteFinished();
-                FinishAsyncCleanup();
-                if (err is null) { _core.SetResult(0); } else { _core.SetException(err); }
-                return;
+                try
+                {
+                    _offset += (int)numBytes;
+                    if (PumpWrite(out writeErr))
+                    {
+                        return;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    writeErr = ex;
+                }
             }
-            _transport.OnStreamAsyncWriteFinished();
-            FinishAsyncCleanup();
-            _core.SetException(MapAsyncError(errorCode == 0 ? Kernel32.ERROR_BROKEN_PIPE : (int)errorCode, _ct));
+            else
+            {
+                writeErr = MapAsyncError(errorCode == 0 ? Kernel32.ERROR_BROKEN_PIPE : (int)errorCode, _ct);
+            }
+
+            try
+            {
+                _transport.OnStreamAsyncWriteFinished();
+            }
+            catch
+            {
+                // Do not let an unrelated drained callback exception clobber this write's completion result.
+            }
+            finally
+            {
+                FinishAsyncCleanup();
+            }
+
+            if (writeErr is null)
+            {
+                _core.SetResult(0);
+            }
+            else
+            {
+                _core.SetException(writeErr);
+            }
         }
 
         private void Cancel()

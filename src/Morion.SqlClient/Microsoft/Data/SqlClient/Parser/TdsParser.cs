@@ -380,7 +380,7 @@ namespace Microsoft.Data.SqlClient.Parser
                 }
             }
 
-            _authenticationProvider = null;
+            DisposeAuthenticationProvider();
 
             // AD Integrated behaves like Windows integrated when connecting to a non-fedAuth server
             if (integratedSecurity || authType == SqlAuthenticationMethod.ActiveDirectoryIntegrated)
@@ -1662,6 +1662,17 @@ namespace Microsoft.Data.SqlClient.Parser
             _defaultEncoding = null;
             _defaultCollation = null;
             _columnMetadataCache.Clear();
+            DisposeAuthenticationProvider();
+        }
+
+        internal void DisposeAuthenticationProvider()
+        {
+            SspiContextProvider provider = _authenticationProvider;
+            _authenticationProvider = null;
+            if (provider is IDisposable disposable && !ReferenceEquals(provider, Connection?._sspiContextProvider))
+            {
+                disposable.Dispose();
+            }
         }
 
         // Fires a single InfoMessageEvent
@@ -8267,6 +8278,11 @@ namespace Microsoft.Data.SqlClient.Parser
             }
             else if (token == TdsEnums.SQLVECTOR)
             {
+                if (stateObj.IsSnapshotContinuing())
+                {
+                    tokenLength = stateObj.GetSnapshotStorageLength<byte>();
+                    return TdsOperationStatus.Done;
+                }
                 ushort value;
                 result = stateObj.TryReadUInt16(out value);
                 if (result != TdsOperationStatus.Done)

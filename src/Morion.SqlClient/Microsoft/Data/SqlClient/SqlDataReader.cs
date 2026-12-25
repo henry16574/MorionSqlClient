@@ -3891,7 +3891,8 @@ namespace Microsoft.Data.SqlClient
                     return result;
                 }
                 Debug.Assert(_sharedState._nextColumnDataToRead == _sharedState._nextColumnHeaderToRead);
-                if (_snapshot != null && _stateObj != null && !_stateObj._syncOverAsync && _stateObj.CanAdvanceSnapshot())
+                if (_snapshot != null && _stateObj != null && !_stateObj._syncOverAsync &&
+                    (!_stateObj.IsSnapshotActive ? (_stateObj._bTmpRead == 0 && _stateObj._partialHeaderBytesRead == 0) : _stateObj.CanAdvanceSnapshot()))
                 {
                     if (_connection?.InnerConnection is SqlConnectionInternal sqlInternalConnection)
                     {
@@ -5146,69 +5147,89 @@ namespace Microsoft.Data.SqlClient
                 }
 
                 // Shortcut - if we have enough data, then run sync
-                try
-                {
-                    if (WillHaveEnoughData(i, headerOnly: true))
-                    {
-#if DEBUG
-                        try
-                        {
-                            _stateObj._shouldHaveEnoughData = true;
-#endif
-                            ReadColumnHeader(i);
-                            return _data[i].IsNull ? ADP.TrueTask : ADP.FalseTask;
-#if DEBUG
-                        }
-                        finally
-                        {
-                            _stateObj._shouldHaveEnoughData = false;
-                        }
-#endif
-                    }
-                }
-                catch (Exception ex) when (ADP.IsCatchableExceptionType(ex))
-                {
-                    return Task.FromException<bool>(ex);
-                }
-
                 using (var registrationHolder = new DisposableTemporaryOnStack<CancellationTokenRegistration>())
                 {
-                    // Setup and check for pending task
+                    // Setup and check for pending task before touching _stateObj / _sharedState
                     Task original = Interlocked.CompareExchange(ref _currentTask, s_syncNextResultPending, null);
                     if (original != null)
                     {
                         return Task.FromException<bool>(ADP.ExceptionWithStackTrace(ADP.AsyncOperationPending()));
                     }
 
-                    // Check if cancellation due to close is requested (this needs to be done after setting _currentTask)
-                    if (_cancelAsyncOnCloseRequested)
+                    bool handoffToAsync = false;
+                    try
                     {
-                        Interlocked.CompareExchange(ref _currentTask, null, s_syncNextResultPending);
-                        return s_canceledBoolTask;
-                    }
+                        // Check if cancellation due to close is requested (this needs to be done after setting _currentTask)
+                        if (_cancelAsyncOnCloseRequested)
+                        {
+                            return s_canceledBoolTask;
+                        }
 
-                    // Setup cancellations
-                    if (cancellationToken.CanBeCanceled)
+                        if (_parser == null || _stateObj == null)
+                        {
+                            return Task.FromException<bool>(ADP.ExceptionWithStackTrace(ADP.ClosedConnectionError()));
+                        }
+
+                        try
+                        {
+                            if (WillHaveEnoughData(i, headerOnly: true))
+                            {
+#if DEBUG
+                                try
+                                {
+                                    _stateObj._shouldHaveEnoughData = true;
+#endif
+                                    SetTimeout(_defaultTimeoutMilliseconds);
+                                    if (TryReadColumnHeader(i) != TdsOperationStatus.Done)
+                                    {
+                                        throw SQL.SynchronousCallMayNotPend();
+                                    }
+                                    return _data[i].IsNull ? ADP.TrueTask : ADP.FalseTask;
+#if DEBUG
+                                }
+                                finally
+                                {
+                                    _stateObj._shouldHaveEnoughData = false;
+                                }
+#endif
+                            }
+                        }
+                        catch (Exception ex) when (ADP.IsCatchableExceptionType(ex))
+                        {
+                            return Task.FromException<bool>(ex);
+                        }
+
+                        // Setup cancellations
+                        if (cancellationToken.CanBeCanceled)
+                        {
+                            registrationHolder.Set(cancellationToken.Register(SqlCommand.s_cancelIgnoreFailure, _command));
+                        }
+
+                        IsDBNullAsyncCallContext context = null;
+                        if (_connection?.InnerConnection is SqlConnectionInternal sqlInternalConnection)
+                        {
+                            context = sqlInternalConnection.CachedContexts.TakeDataReaderIsDbNullContext();
+                        }
+                        if (context is null)
+                        {
+                            context = new IsDBNullAsyncCallContext();
+                        }
+
+                        Debug.Assert(context.Reader == null && context.Source == null && context.Disposable == default, "cached ISDBNullAsync context not properly disposed");
+
+                        context.SetDirect(this, registrationHolder.Take());
+                        context._columnIndex = i;
+
+                        handoffToAsync = true;
+                        return InvokeDirectIsDBNullAsync(context);
+                    }
+                    finally
                     {
-                        registrationHolder.Set(cancellationToken.Register(SqlCommand.s_cancelIgnoreFailure, _command));
+                        if (!handoffToAsync)
+                        {
+                            Interlocked.CompareExchange(ref _currentTask, null, s_syncNextResultPending);
+                        }
                     }
-
-                    IsDBNullAsyncCallContext context = null;
-                    if (_connection?.InnerConnection is SqlConnectionInternal sqlInternalConnection)
-                    {
-                        context = sqlInternalConnection.CachedContexts.TakeDataReaderIsDbNullContext();
-                    }
-                    if (context is null)
-                    {
-                        context = new IsDBNullAsyncCallContext();
-                    }
-
-                    Debug.Assert(context.Reader == null && context.Source == null && context.Disposable == default, "cached ISDBNullAsync context not properly disposed");
-
-                    context.SetDirect(this, registrationHolder.Take());
-                    context._columnIndex = i;
-
-                    return InvokeDirectIsDBNullAsync(context);
                 }
             }
         }
@@ -5274,63 +5295,104 @@ namespace Microsoft.Data.SqlClient
                 return Task.FromCanceled<T>(cancellationToken);
             }
 
-            // Shortcut - if we have enough data, then run sync
+            // Setup and check for pending task before touching _stateObj / _sharedState
+            Task claimOriginal = Interlocked.CompareExchange(ref _currentTask, s_syncNextResultPending, null);
+            if (claimOriginal != null)
+            {
+                return Task.FromException<T>(ADP.ExceptionWithStackTrace(ADP.AsyncOperationPending()));
+            }
+
+            bool handoffToAsync = false;
             try
             {
-                if (WillHaveEnoughData(i))
-                {
-#if DEBUG
-                    try
-                    {
-                        _stateObj._shouldHaveEnoughData = true;
-#endif
-                        return Task.FromResult(GetFieldValueInternal<T>(i, isAsync: true));
-#if DEBUG
-                    }
-                    finally
-                    {
-                        _stateObj._shouldHaveEnoughData = false;
-                    }
-#endif
-                }
-            }
-            catch (Exception ex) when (ADP.IsCatchableExceptionType(ex))
-            {
-                return Task.FromException<T>(ex);
-            }
-
-            using (var registrationHolder = new DisposableTemporaryOnStack<CancellationTokenRegistration>())
-            {
-                // Setup and check for pending task
-                TaskCompletionSource<T> source = new TaskCompletionSource<T>();
-                Task original = Interlocked.CompareExchange(ref _currentTask, source.Task, null);
-                if (original != null)
-                {
-                    source.SetException(ADP.ExceptionWithStackTrace(ADP.AsyncOperationPending()));
-                    return source.Task;
-                }
-
                 // Check if cancellation due to close is requested (this needs to be done after setting _currentTask)
                 if (_cancelAsyncOnCloseRequested)
                 {
-                    source.SetCanceled();
-                    _currentTask = null;
-                    return source.Task;
+                    var canceled = new TaskCompletionSource<T>();
+                    canceled.SetCanceled();
+                    return canceled.Task;
                 }
 
-                // Setup cancellations
-                if (cancellationToken.CanBeCanceled)
+                if (_parser == null || _stateObj == null)
                 {
-                    registrationHolder.Set(cancellationToken.Register(SqlCommand.s_cancelIgnoreFailure, _command));
+                    return Task.FromException<T>(ADP.ExceptionWithStackTrace(ADP.ClosedConnectionError()));
                 }
 
-                // Setup async
-                PrepareAsyncInvocation(useSnapshot: true);
+                // Shortcut - if we have enough data, then run sync
+                try
+                {
+                    if (WillHaveEnoughData(i))
+                    {
+#if DEBUG
+                        try
+                        {
+                            _stateObj._shouldHaveEnoughData = true;
+#endif
+                            bool forStreaming = typeof(T) == typeof(XmlReader) || typeof(T) == typeof(TextReader) || typeof(T) == typeof(Stream);
+                            TdsOperationStatus readRes = TryReadColumn(i, setTimeout: false, forStreaming: forStreaming);
+                            if (readRes != TdsOperationStatus.Done)
+                            {
+                                throw SQL.SynchronousCallMayNotPend();
+                            }
+                            return Task.FromResult(GetFieldValueFromSqlBufferInternal<T>(_data[i], _metaData[i], isAsync: true));
+#if DEBUG
+                        }
+                        finally
+                        {
+                            _stateObj._shouldHaveEnoughData = false;
+                        }
+#endif
+                    }
+                }
+                catch (Exception ex) when (ADP.IsCatchableExceptionType(ex))
+                {
+                    return Task.FromException<T>(ex);
+                }
 
-                GetFieldValueAsyncCallContext<T> context = new GetFieldValueAsyncCallContext<T>(this, source, registrationHolder.Take());
-                context._columnIndex = i;
+                using (var registrationHolder = new DisposableTemporaryOnStack<CancellationTokenRegistration>())
+                {
+                    // Setup cancellations while still holding s_syncNextResultPending sentinel so a throw
+                    // from Register or PrepareAsyncInvocation never strands an uncompleted source.Task.
+                    if (cancellationToken.CanBeCanceled)
+                    {
+                        registrationHolder.Set(cancellationToken.Register(SqlCommand.s_cancelIgnoreFailure, _command));
+                    }
 
-                return InvokeAsyncCall(context);
+                    // Check if cancellation due to close is requested
+                    if (_cancelAsyncOnCloseRequested)
+                    {
+                        var canceled = new TaskCompletionSource<T>();
+                        canceled.SetCanceled();
+                        return canceled.Task;
+                    }
+
+                    TaskCompletionSource<T> source = new TaskCompletionSource<T>();
+                    PrepareAsyncInvocation(useSnapshot: true);
+
+                    GetFieldValueAsyncCallContext<T> context = new GetFieldValueAsyncCallContext<T>(this, source, registrationHolder.Take());
+                    context._columnIndex = i;
+
+                    Interlocked.Exchange(ref _currentTask, source.Task);
+                    handoffToAsync = true;
+
+                    if (_cancelAsyncOnCloseRequested)
+                    {
+                        CleanupAfterAsyncInvocation(ignoreCloseToken: _stateObj != null && _stateObj._syncOverAsync);
+                        Interlocked.CompareExchange(ref _currentTask, null, source.Task);
+                        context.Dispose();
+                        source.SetCanceled();
+                        return source.Task;
+                    }
+
+                    return InvokeAsyncCall(context);
+                }
+            }
+            finally
+            {
+                if (!handoffToAsync)
+                {
+                    Interlocked.CompareExchange(ref _currentTask, null, s_syncNextResultPending);
+                }
             }
         }
 
@@ -5477,6 +5539,10 @@ namespace Microsoft.Data.SqlClient
                 }
 
                 PrepareAsyncInvocation(useSnapshot: true);
+                context._inlineDone = false;
+                context._inlineResult = false;
+                context._inlineError = null;
+                context._inlineCanceled = false;
                 context._stateObj = stateObj;
                 stateObj._directReadCompletion = context;
                 stateObj._directReadCompletedSync = false;
@@ -5596,6 +5662,10 @@ namespace Microsoft.Data.SqlClient
             {
                 lock (lockObj.SyncLock)
                 {
+                    if (!ReferenceEquals(lockObj._directReadCompletion, context))
+                    {
+                        return;
+                    }
                     source = context.Source;
 
                     if (faultedException != null)
@@ -5704,6 +5774,10 @@ namespace Microsoft.Data.SqlClient
             else
             {
                 source = context.Source;
+                if (source == null)
+                {
+                    return;
+                }
                 done = true;
                 error = faultedException ?? ADP.ExceptionWithStackTrace(ADP.ClosedConnectionError());
             }

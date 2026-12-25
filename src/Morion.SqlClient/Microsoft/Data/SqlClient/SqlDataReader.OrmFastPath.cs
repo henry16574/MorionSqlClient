@@ -482,6 +482,28 @@ namespace Microsoft.Data.SqlClient
             uintVal = Convert.ToUInt64(raw, CultureInfo.InvariantCulture); strVal = null; isString = false; return true;
         }
 
+        internal bool TryGetOrmColumnSqlDbType(int ordinal, out SqlDbType sqlDbType, out Type? fieldType)
+        {
+            TdsColumnMetadataToken? metaData = _metaData;
+            if (metaData is null)
+            {
+                sqlDbType = default;
+                fieldType = null;
+                return false;
+            }
+            int ro = ResolveOrmColumnOrdinal(ordinal);
+            if ((uint)ro >= (uint)metaData.Length)
+            {
+                sqlDbType = default;
+                fieldType = null;
+                return false;
+            }
+            MetaType mt = metaData[ro].MetaType;
+            sqlDbType = mt.SqlDbType;
+            fieldType = mt.ClassType;
+            return true;
+        }
+
         /// <summary>
         /// Synchronously advances to the next row when all required TDS row tokens sit in the current buffer.
         /// Returns <see langword="false"/> without consuming row tokens if an async packet read or DONE processing is required.
@@ -489,61 +511,74 @@ namespace Microsoft.Data.SqlClient
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal bool TryReadRowSyncFast(out bool hasRow)
         {
-            TdsParserStateObject? stateObj = _stateObj;
-            TdsColumnMetadataToken? metaData = _metaData;
-            if (!_isClosed && _currentTask == null && _parser != null && !_cancelAsyncOnCloseRequested
-                && !_fastReadPendingRowBuffer && !_haltRead && stateObj != null && stateObj._syncOverAsync && stateObj._partialHeaderBytesRead == 0
-                && _altRowStatus == ALTROWSTATUS.Null && metaData != null && metaData.Length > 0 && _data != null
-                && Statistics == null && !IsCommandBehavior(CommandBehavior.SequentialAccess)
-                && _lastColumnWithDataChunkRead == -1
-                && (_sharedState == null || !_sharedState._dataReady || WillHaveEnoughData(metaData.Length - 1)))
+            if (System.Threading.Interlocked.CompareExchange(ref _currentTask, s_syncNextResultPending, null) != null)
             {
-#if DEBUG
-                try
-                {
-                    stateObj._shouldHaveEnoughData = true;
-#endif
-                    if (_sharedState != null && _sharedState._dataReady)
-                    {
-                        CleanPartialReadReliable();
-                    }
-
-                    if (stateObj.IsRowTokenReady())
-                    {
-                        if (TryReadInternal(setTimeout: true, out hasRow) == TdsOperationStatus.Done)
-                        {
-                            if (!hasRow)
-                            {
-                                return true;
-                            }
-
-                            if (WillHaveEnoughData(metaData.Length - 1))
-                            {
-                                if (TryReadColumn(metaData.Length - 1, setTimeout: false) != TdsOperationStatus.Done)
-                                {
-                                    throw SQL.SynchronousCallMayNotPend();
-                                }
-                                return true;
-                            }
-
-                            // Row token was consumed, but the row spans beyond the current packet;
-                            // hand off to ReadAsync so column buffering runs asynchronously without blocking.
-                            _fastReadPendingRowBuffer = true;
-                            hasRow = false;
-                            return false;
-                        }
-                    }
-#if DEBUG
-                }
-                finally
-                {
-                    stateObj._shouldHaveEnoughData = false;
-                }
-#endif
+                hasRow = false;
+                return false;
             }
 
-            hasRow = false;
-            return false;
+            try
+            {
+                TdsParserStateObject? stateObj = _stateObj;
+                TdsColumnMetadataToken? metaData = _metaData;
+                if (!_isClosed && _parser != null && !_cancelAsyncOnCloseRequested
+                    && !_fastReadPendingRowBuffer && !_haltRead && stateObj != null && stateObj._syncOverAsync && stateObj._partialHeaderBytesRead == 0
+                    && _altRowStatus == ALTROWSTATUS.Null && metaData != null && metaData.Length > 0 && _data != null
+                    && Statistics == null && !IsCommandBehavior(CommandBehavior.SequentialAccess)
+                    && _lastColumnWithDataChunkRead == -1
+                    && (_sharedState == null || !_sharedState._dataReady || WillHaveEnoughData(metaData.Length - 1)))
+                {
+#if DEBUG
+                    try
+                    {
+                        stateObj._shouldHaveEnoughData = true;
+#endif
+                        if (_sharedState != null && _sharedState._dataReady)
+                        {
+                            CleanPartialReadReliable();
+                        }
+
+                        if (stateObj.IsRowTokenReady())
+                        {
+                            if (TryReadInternal(setTimeout: true, out hasRow) == TdsOperationStatus.Done)
+                            {
+                                if (!hasRow)
+                                {
+                                    return true;
+                                }
+
+                                if (WillHaveEnoughData(metaData.Length - 1))
+                                {
+                                    if (TryReadColumn(metaData.Length - 1, setTimeout: false) != TdsOperationStatus.Done)
+                                    {
+                                        throw SQL.SynchronousCallMayNotPend();
+                                    }
+                                    return true;
+                                }
+
+                                // Row token was consumed, but the row spans beyond the current packet;
+                                // hand off to ReadAsync so column buffering runs asynchronously without blocking.
+                                _fastReadPendingRowBuffer = true;
+                                hasRow = false;
+                                return false;
+                            }
+                        }
+#if DEBUG
+                    }
+                    finally
+                    {
+                        stateObj._shouldHaveEnoughData = false;
+                    }
+#endif
+                }
+
+                hasRow = false;
+                return false;
+            }
+            finally
+            {
+                System.Threading.Interlocked.CompareExchange(ref _currentTask, null, s_syncNextResultPending);
+            }
         }
     }
 }

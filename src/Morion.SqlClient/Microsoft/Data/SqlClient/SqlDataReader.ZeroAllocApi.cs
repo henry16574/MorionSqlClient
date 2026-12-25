@@ -53,6 +53,8 @@ namespace Microsoft.Data.SqlClient
             return false;
         }
 
+        private static readonly char[] s_zeroLengthCharProbe = new char[1];
+
         /// <summary>
         /// Copies characters from the specified column into <paramref name="buffer"/> without allocating
         /// an intermediate <see cref="char"/> array when the value is buffered as a string.
@@ -92,8 +94,8 @@ namespace Microsoft.Data.SqlClient
 
             if (buffer.IsEmpty)
             {
-                // Preserve standard ADO.NET closed/no-row/DBNull/type validations without allocating.
-                return (int)GetChars(ordinal, dataOffset, Array.Empty<char>(), 0, 0);
+                // Preserve standard ADO.NET closed/no-row/DBNull/type/PLP validations without allocating.
+                return (int)GetChars(ordinal, dataOffset, s_zeroLengthCharProbe, 0, 0);
             }
 
             char[] temp = System.Buffers.ArrayPool<char>.Shared.Rent(buffer.Length);

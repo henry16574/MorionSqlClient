@@ -267,22 +267,35 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 
         private void NotifyReceiveErrorUnlocked(SniPacket packet, SniMarsHandle[] sessions)
         {
-            for (int i = 0; i < sessions.Length; i++)
+            try
             {
-                if (packet.HasAsyncIOCompletionCallback)
+                for (int i = 0; i < sessions.Length; i++)
                 {
-                    sessions[i].HandleReceiveError(packet);
+                    if (packet.HasAsyncIOCompletionCallback)
+                    {
+                        try
+                        {
+                            sessions[i].HandleReceiveError(packet);
+                        }
+                        catch (Exception ex) when (Microsoft.Data.Common.ADP.IsCatchableExceptionType(ex))
+                        {
+                            SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsConnection), EventType.ERR, "MARS Session Id {0}, HandleReceiveError failed: {1}", args0: ConnectionId, args1: ex.Message);
+                        }
 #if DEBUG
-                    SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsConnection), EventType.ERR, "MARS Session Id {0}, Packet {1} has Completion Callback", args0: ConnectionId, args1: packet?._id);
-                }
-                else
-                {
-                    SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsConnection), EventType.ERR, "MARS Session Id {0}, Packet {1} does not have Completion Callback, error not handled.", args0: ConnectionId, args1: packet?._id);
+                        SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsConnection), EventType.ERR, "MARS Session Id {0}, Packet {1} has Completion Callback", args0: ConnectionId, args1: packet?._id);
+                    }
+                    else
+                    {
+                        SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsConnection), EventType.ERR, "MARS Session Id {0}, Packet {1} does not have Completion Callback, error not handled.", args0: ConnectionId, args1: packet?._id);
 #endif
+                    }
                 }
             }
-            Debug.Assert(!packet.IsInvalid, "packet was returned by MarsConnection child, child sessions should not release the packet");
-            ReturnPacket(packet);
+            finally
+            {
+                Debug.Assert(!packet.IsInvalid, "packet was returned by MarsConnection child, child sessions should not release the packet");
+                ReturnPacket(packet);
+            }
         }
 
         /// <summary>
@@ -477,7 +490,15 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 
                     if (finSession != null)
                     {
-                        finSession.OnFinReceived();
+                        try
+                        {
+                            finSession.OnFinReceived();
+                        }
+                        catch (Exception e) when (Microsoft.Data.Common.ADP.IsCatchableExceptionType(e))
+                        {
+                            SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsConnection), EventType.ERR, "SMUX_FIN | MARS Session Id {0}, Exception occurred: {1}", args0: _lowerHandle?.ConnectionId, args1: e?.Message);
+                            SniCommon.ReportSNIError(SniProviders.SMUX_PROV, SniCommon.InternalExceptionError, e);
+                        }
                     }
 
                     if (flags == (byte)SniSmuxFlags.SMUX_DATA)

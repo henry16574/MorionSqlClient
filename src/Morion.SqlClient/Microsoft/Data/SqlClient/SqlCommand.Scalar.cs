@@ -90,21 +90,33 @@ namespace Microsoft.Data.SqlClient
 
         internal async Task<object> ExecuteScalarBatchAsync(CancellationToken cancellationToken)
         {
-            using SqlDataReader reader = await ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-            object result = null;
-            do
+            SqlDataReader reader = await ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            try
             {
-                if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false) && reader.FieldCount > 0)
+                object result = null;
+                do
                 {
-                    // no async untyped value getter, this will work ok as long as the value is in
-                    // the current packet
-                    result = reader.GetValue(0);
-                }
-            } while (_batchRPCMode &&
-                     !cancellationToken.IsCancellationRequested &&
-                     await reader.NextResultAsync(cancellationToken).ConfigureAwait(false));
+                    if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false) && reader.FieldCount > 0)
+                    {
+                        // no async untyped value getter, this will work ok as long as the value is in
+                        // the current packet
+                        result = reader.GetValue(0);
+                    }
 
-            return result;
+                    if (!_batchRPCMode)
+                    {
+                        break;
+                    }
+
+                    cancellationToken.ThrowIfCancellationRequested();
+                } while (await reader.NextResultAsync(cancellationToken).ConfigureAwait(false));
+
+                return result;
+            }
+            finally
+            {
+                await reader.DisposeAsync().ConfigureAwait(false);
+            }
         }
 
         #endregion
@@ -180,20 +192,27 @@ namespace Microsoft.Data.SqlClient
 
         private async Task<object> ExecuteScalarAsyncInternalCoreAsync(CancellationToken cancellationToken)
         {
-            using SqlDataReader reader = await ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-            object result = null;
-            if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false) && reader.FieldCount > 0)
+            SqlDataReader reader = await ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            try
             {
-                result = reader.GetValue(0);
-            }
+                object result = null;
+                if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false) && reader.FieldCount > 0)
+                {
+                    result = reader.GetValue(0);
+                }
 
-            // Drain remaining results to ensure all error tokens are processed
-            // before returning the result (fix for GH issue #3736).
-            while (await reader.NextResultAsync(cancellationToken).ConfigureAwait(false))
+                // Drain remaining results to ensure all error tokens are processed
+                // before returning the result (fix for GH issue #3736).
+                while (await reader.NextResultAsync(cancellationToken).ConfigureAwait(false))
+                {
+                }
+
+                return result;
+            }
+            finally
             {
+                await reader.DisposeAsync().ConfigureAwait(false);
             }
-
-            return result;
         }
 
         #endregion

@@ -86,7 +86,7 @@ namespace Morion.SqlClient
             }
             else
             {
-                bw = new ReusableBinaryWriter(stream);
+                bw = ReusableBinaryWriter.Create(stream);
             }
             return bw;
         }
@@ -221,6 +221,7 @@ namespace Morion.SqlClient
         private sealed class TrackingUtf8Encoding : UTF8Encoding
         {
             internal Decoder? LastDecoder { get; private set; }
+            internal Encoder? LastEncoder { get; private set; }
 
             internal TrackingUtf8Encoding()
                 : base(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: false)
@@ -232,6 +233,13 @@ namespace Morion.SqlClient
                 Decoder decoder = base.GetDecoder();
                 LastDecoder = decoder;
                 return decoder;
+            }
+
+            public override Encoder GetEncoder()
+            {
+                Encoder encoder = base.GetEncoder();
+                LastEncoder = encoder;
+                return encoder;
             }
         }
 
@@ -259,16 +267,21 @@ namespace Morion.SqlClient
 
         private sealed class ReusableBinaryWriter : BinaryWriter
         {
+            private readonly Encoder? _encoder;
             internal bool IsPoisoned { get; private set; }
             internal bool IsFlushed { get; private set; }
 
-            internal ReusableBinaryWriter(Stream output)
-                : base(output, Encoding.UTF8, leaveOpen: true)
+            private ReusableBinaryWriter(Stream output, TrackingUtf8Encoding encoding)
+                : base(output, encoding, leaveOpen: true)
             {
+                _encoder = encoding.LastEncoder;
             }
+
+            internal static ReusableBinaryWriter Create(Stream output) => new(output, new TrackingUtf8Encoding());
 
             internal void Reset(Stream output)
             {
+                _encoder?.Reset();
                 OutStream = output;
                 IsFlushed = false;
             }
@@ -277,6 +290,7 @@ namespace Morion.SqlClient
 
             internal void Release()
             {
+                _encoder?.Reset();
                 OutStream = Stream.Null;
                 IsFlushed = false;
             }

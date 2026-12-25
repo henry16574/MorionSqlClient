@@ -5931,6 +5931,7 @@ namespace Microsoft.Data.SqlClient.Parser
             if (_scratchContinuationBox != null)
             {
                 _scratchContinuationBox.Buffer = null;
+                _scratchContinuationBox.Length = 0;
             }
             _snapshotStatus = SnapshotStatus.NotActive;
         }
@@ -5964,22 +5965,28 @@ namespace Microsoft.Data.SqlClient.Parser
         internal int GetSnapshotStorageLength<T>()
         {
             Debug.Assert(_snapshot != null && _snapshot.ContinueEnabled, "should not access snapshot accessor functions without first checking that the snapshot is available");
+            if (_snapshot?._storage is ScratchContinuationBox box)
+            {
+                return box.Length;
+            }
             return (_snapshot?._storage as IList<T>)?.Count ?? 0;
         }
 
         private sealed class ScratchContinuationBox
         {
             internal byte[] Buffer;
+            internal int Length;
         }
 
         private ScratchContinuationBox _scratchContinuationBox;
 
         internal object PeekSnapshotStorage() => _snapshot?._storage;
 
-        internal void SaveScratchSnapshotStorage(byte[] buffer)
+        internal void SaveScratchSnapshotStorage(byte[] buffer, int length = 0)
         {
             ScratchContinuationBox box = _scratchContinuationBox ??= new ScratchContinuationBox();
             box.Buffer = buffer;
+            box.Length = length;
             SetSnapshotStorage(box);
         }
 
@@ -5992,6 +5999,7 @@ namespace Microsoft.Data.SqlClient.Parser
                 _snapshot._storage = null;
                 stored = box.Buffer;
                 box.Buffer = null;
+                box.Length = 0;
                 return true;
             }
 

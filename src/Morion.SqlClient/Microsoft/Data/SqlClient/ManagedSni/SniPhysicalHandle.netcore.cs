@@ -54,22 +54,23 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 
         protected uint TryReceiveAsyncDirectCore(Stream stream, byte[] destination, int maxRead, ISniDirectCallback callback, SniProviders provider, out int bytesRead)
         {
-            ValueTask<int> vt = stream.ReadAsync(destination.AsMemory(0, maxRead), CancellationToken.None);
-            if (vt.IsCompletedSuccessfully)
+            ConfiguredValueTaskAwaitable<int>.ConfiguredValueTaskAwaiter awaiter;
+            try
             {
-                bytesRead = vt.Result;
-                if (bytesRead == 0)
+                ValueTask<int> vt = stream.ReadAsync(destination.AsMemory(0, maxRead), CancellationToken.None);
+                if (vt.IsCompletedSuccessfully)
                 {
-                    SniLoadHandle.LastError = new SniError(provider, 0, SniCommon.ConnTerminatedError, Strings.SNI_ERROR_2);
-                    SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniPhysicalHandle), EventType.ERR, "Connection Id {0}, No data read from stream, connection was terminated.", args0: ConnectionId);
-                    return TdsEnums.SNI_ERROR;
+                    bytesRead = vt.Result;
+                    if (bytesRead == 0)
+                    {
+                        SniLoadHandle.LastError = new SniError(provider, 0, SniCommon.ConnTerminatedError, Strings.SNI_ERROR_2);
+                        SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniPhysicalHandle), EventType.ERR, "Connection Id {0}, No data read from stream, connection was terminated.", args0: ConnectionId);
+                        return TdsEnums.SNI_ERROR;
+                    }
+                    return TdsEnums.SNI_SUCCESS;
                 }
-                return TdsEnums.SNI_SUCCESS;
-            }
 
-            if (vt.IsCompleted)
-            {
-                try
+                if (vt.IsCompleted)
                 {
                     bytesRead = vt.GetAwaiter().GetResult();
                     if (bytesRead == 0)
@@ -80,17 +81,21 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     }
                     return TdsEnums.SNI_SUCCESS;
                 }
-                catch (Exception e)
-                {
-                    bytesRead = 0;
-                    SniLoadHandle.LastError = new SniError(provider, SniCommon.InternalExceptionError, e);
-                    SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniPhysicalHandle), EventType.ERR, "Connection Id {0}, Internal Exception occurred while reading data: {1}", args0: ConnectionId, args1: e?.Message);
-                    return TdsEnums.SNI_ERROR;
-                }
+
+                awaiter = vt.ConfigureAwait(false).GetAwaiter();
+            }
+            catch (Exception e)
+            {
+                bytesRead = 0;
+                SniLoadHandle.LastError = new SniError(provider, SniCommon.InternalExceptionError, e);
+                SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniPhysicalHandle), EventType.ERR, "Connection Id {0}, Internal Exception occurred while reading data: {1}", args0: ConnectionId, args1: e?.Message);
+                return TdsEnums.SNI_ERROR;
             }
 
+            // Schedule outside try/catch so an inline continuation exception never returns SNI_ERROR
+            // and causes callers to double-decrement _pendingCallbacks.
             bytesRead = 0;
-            AcquireReadAwaiterState().Schedule(vt.ConfigureAwait(false).GetAwaiter(), destination, callback, provider);
+            AcquireReadAwaiterState().Schedule(awaiter, destination, callback, provider);
             return TdsEnums.SNI_SUCCESS_IO_PENDING;
         }
 

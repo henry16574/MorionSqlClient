@@ -39,7 +39,7 @@ internal static class OrmParameterEmitter
                 "opaque 'object' or 'dynamic' parameter is not supported at compile time; use a strongly-typed object, anonymous type, ValueTuple, SqlDynamicParameters, or IDictionary<string, object?>");
             return null;
         }
-        if (!OrmTypeAnalyzer.IsAccessibleFromInterceptors(type, compilation, out string accessReason))
+        if (!OrmTypeAnalyzer.IsAccessibleFromInterceptors(type, compilation, out string accessReason, allowAnonymousRoot: true))
         {
             error = new OrmDiagnosticItem("MSQL004", location, display, accessReason);
             return null;
@@ -116,17 +116,17 @@ internal static class OrmParameterEmitter
                 bool writable;
                 if (member is IPropertySymbol prop && !prop.IsIndexer)
                 {
-                    if (OrmTypeAnalyzer.HasEffectiveAttribute(prop, OrmTypeAnalyzer.SqlColumnIgnoreAttr)) { objMembers.Remove(prop.Name); continue; }
+                    if (OrmTypeAnalyzer.HasEffectiveAttribute(prop, OrmTypeAnalyzer.SqlColumnIgnoreAttr)) { objMembers.Remove(prop.Name); order.Remove(prop.Name); continue; }
                     IMethodSymbol? getter = OrmTypeAnalyzer.GetEffectiveGetter(prop);
-                    if (getter is null || !compilation.IsSymbolAccessibleWithin(getter, compilation.Assembly)) { objMembers.Remove(prop.Name); continue; }
+                    if (getter is null || !compilation.IsSymbolAccessibleWithin(getter, compilation.Assembly)) { objMembers.Remove(prop.Name); order.Remove(prop.Name); continue; }
                     IMethodSymbol? setter = OrmTypeAnalyzer.GetEffectiveSetter(prop);
                     writable = !objNamed.IsValueType && setter is { IsInitOnly: false } && compilation.IsSymbolAccessibleWithin(setter, compilation.Assembly);
                     memberType = prop.Type;
                 }
                 else if (member is IFieldSymbol field && !field.IsConst)
                 {
-                    if (SourceGenHelpers.HasAttribute(field, OrmTypeAnalyzer.SqlColumnIgnoreAttr)) { objMembers.Remove(field.Name); continue; }
-                    if (!compilation.IsSymbolAccessibleWithin(field, compilation.Assembly)) { objMembers.Remove(field.Name); continue; }
+                    if (SourceGenHelpers.HasAttribute(field, OrmTypeAnalyzer.SqlColumnIgnoreAttr)) { objMembers.Remove(field.Name); order.Remove(field.Name); continue; }
+                    if (!compilation.IsSymbolAccessibleWithin(field, compilation.Assembly)) { objMembers.Remove(field.Name); order.Remove(field.Name); continue; }
                     writable = !objNamed.IsValueType && !field.IsReadOnly;
                     memberType = field.Type;
                 }
@@ -183,6 +183,11 @@ internal static class OrmParameterEmitter
         }
 
         string typeDisplay = memberType.ToDisplayString(OrmTypeAnalyzer.FqNullableFormat);
+        if (!OrmTypeAnalyzer.IsAccessibleFromInterceptors(memberType, compilation, out string memberAccessReason))
+        {
+            error = new OrmDiagnosticItem("MSQL004", location, ownerDisplay, memberAccessReason);
+            return false;
+        }
         ITypeSymbol core = SourceGenHelpers.UnwrapNullable(memberType, out bool isNullVal);
         string nonNullFq = core.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(OrmTypeAnalyzer.FqNullableFormat);
         bool isRef = !memberType.IsValueType;
@@ -225,7 +230,9 @@ internal static class OrmParameterEmitter
                         $"TVP element type '{elemNamed.ToDisplayString()}' is not a valid accessible [SqlRowSource] type");
                     return false;
                 }
-                string nsPrefix = elemNamed.ContainingNamespace is { IsGlobalNamespace: false } cns ? cns.ToDisplayString() + "." : string.Empty;
+                string nsPrefix = elemNamed.ContainingNamespace is { IsGlobalNamespace: false } cns
+                    ? cns.ToDisplayString(SourceGenHelpers.NamespaceEscapeKeywordsFormat) + "."
+                    : string.Empty;
                 string extFq = $"global::{nsPrefix}{SourceGenHelpers.MakeSafeIdentifier(elemNamed.Name)}SqlRowSourceExtensions";
                 model = new ParamMemberModel(
                     memberSymbol.Name, cleanName, ParamPropertyKind.Tvp, ScalarKind.ByteArray, typeDisplay, nonNullFq, isNullVal, isRef, isNullRef,

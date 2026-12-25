@@ -39,6 +39,7 @@ namespace Microsoft.Data.SqlClient
         public void Dispose()
         {
             _negotiateAuth?.Dispose();
+            _negotiateAuth = null;
         }
 
         private NegotiateAuthentication GetNegotiateAuthenticationForParams(SspiAuthenticationParameters authParams)

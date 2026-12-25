@@ -656,6 +656,7 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
         int refsToRelease = 0;
         List<CompletedWriteItem>? syncDone = null;
         PipeAsyncOp? streamOpToStart = null;
+        SniError? primaryError = null;
 
         lock (_writeLock)
         {
@@ -680,6 +681,11 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
                 status = TdsEnums.SNI_ERROR;
             }
 
+            if (status != TdsEnums.SNI_SUCCESS)
+            {
+                primaryError = SniLoadHandle.LastError;
+            }
+
             slot.InUse = false;
             slot.Buffer = null;
             slot.Callback = null;
@@ -699,6 +705,10 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
 
         try
         {
+            if (primaryError is not null)
+            {
+                SniLoadHandle.LastError = primaryError;
+            }
             callback.OnDirectWriteComplete(buffer, status);
         }
         finally

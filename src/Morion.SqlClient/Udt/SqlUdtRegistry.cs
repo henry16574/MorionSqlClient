@@ -47,9 +47,10 @@ namespace Morion.SqlClient
             GetSizeInBytes = getSizeInBytes ?? throw new ArgumentNullException(nameof(getSizeInBytes));
             SerializeToBytes = serializeToBytes;
             DeserializeFromBytes = deserializeFromBytes;
-            NormalizedSqlName = SqlUdtRegistry.NormalizeSqlNameForIndex(SqlName);
-            NormalizedSqlSchema = SqlUdtRegistry.ExtractSqlSchema(NormalizedSqlName);
-            NormalizedSqlShortName = SqlUdtRegistry.ExtractSqlShortName(NormalizedSqlName);
+            SqlUdtRegistry.ParseSqlNameParts(SqlName, out string normalizedSqlName, out string? normalizedSqlSchema, out string normalizedSqlShortName);
+            NormalizedSqlName = normalizedSqlName;
+            NormalizedSqlSchema = normalizedSqlSchema;
+            NormalizedSqlShortName = normalizedSqlShortName;
         }
 
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields)]
@@ -325,57 +326,54 @@ namespace Morion.SqlClient
             return unambiguous.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
         }
 
-        internal static string NormalizeSqlNameForIndex(string sqlName)
+        private static readonly SearchValues<char> s_specialSqlNameChars = SearchValues.Create(".[],");
+
+        internal static void ParseSqlNameParts(string sqlName, out string normalizedName, out string? schema, out string shortName)
         {
+            normalizedName = string.Empty;
+            schema = null;
+            shortName = string.Empty;
             if (string.IsNullOrWhiteSpace(sqlName))
             {
-                return string.Empty;
+                return;
             }
 
             ReadOnlySpan<char> trimmed = sqlName.AsSpan().Trim();
             if (!TrySplitSqlMultipart(trimmed, out ReadOnlySpan<char> rawSchema, out ReadOnlySpan<char> rawType, out bool hasSchema))
             {
-                return string.Empty;
+                return;
             }
 
             if (!hasSchema)
             {
-                return UnquotePartToString(rawType);
+                shortName = UnquotePartToString(rawType);
+                normalizedName = shortName.AsSpan().IndexOfAny(s_specialSqlNameChars) >= 0
+                    ? FormatBracketQuoted(shortName.AsSpan())
+                    : shortName;
+                return;
             }
 
-            string schema = UnquotePartToString(rawSchema);
-            string typeName = UnquotePartToString(rawType);
-            return FormatCanonicalTwoPart(schema.AsSpan(), typeName.AsSpan());
+            schema = UnquotePartToString(rawSchema);
+            shortName = UnquotePartToString(rawType);
+            normalizedName = FormatCanonicalTwoPart(schema.AsSpan(), shortName.AsSpan());
+        }
+
+        internal static string NormalizeSqlNameForIndex(string sqlName)
+        {
+            ParseSqlNameParts(sqlName, out string normalizedName, out _, out _);
+            return normalizedName;
         }
 
         internal static string? ExtractSqlSchema(string normalizedSqlName)
         {
-            if (string.IsNullOrEmpty(normalizedSqlName))
-            {
-                return null;
-            }
-
-            if (TrySplitSqlMultipart(normalizedSqlName.AsSpan(), out ReadOnlySpan<char> rawSchema, out _, out bool hasSchema) && hasSchema)
-            {
-                return UnquotePartToString(rawSchema);
-            }
-
-            return null;
+            ParseSqlNameParts(normalizedSqlName, out _, out string? schema, out _);
+            return schema;
         }
 
         internal static string ExtractSqlShortName(string normalizedSqlName)
         {
-            if (string.IsNullOrEmpty(normalizedSqlName))
-            {
-                return string.Empty;
-            }
-
-            if (TrySplitSqlMultipart(normalizedSqlName.AsSpan(), out _, out ReadOnlySpan<char> rawType, out _))
-            {
-                return UnquotePartToString(rawType);
-            }
-
-            return normalizedSqlName;
+            ParseSqlNameParts(normalizedSqlName, out _, out _, out string shortName);
+            return shortName;
         }
 
         private static bool TrySplitSqlMultipart(
@@ -479,6 +477,25 @@ namespace Morion.SqlClient
             return w;
         }
 
+        private static string FormatBracketQuoted(ReadOnlySpan<char> unquoted)
+        {
+            int maxLen = unquoted.Length * 2 + 2;
+            char[]? rented = null;
+            Span<char> buf = maxLen <= 512 ? stackalloc char[512] : (rented = ArrayPool<char>.Shared.Rent(maxLen));
+            try
+            {
+                int w = WriteBracketEscaped(unquoted, buf);
+                return buf.Slice(0, w).ToString();
+            }
+            finally
+            {
+                if (rented is not null)
+                {
+                    ArrayPool<char>.Shared.Return(rented, clearArray: false);
+                }
+            }
+        }
+
         private static string FormatCanonicalTwoPart(ReadOnlySpan<char> schema, ReadOnlySpan<char> typeName)
         {
             int maxLen = (schema.Length + typeName.Length) * 2 + 5;
@@ -512,6 +529,41 @@ namespace Morion.SqlClient
             {
                 registration = pair.Untyped;
                 return true;
+            }
+
+            registration = null;
+            return false;
+        }
+
+        internal static bool TryGetBySchemaAndName(
+            string? schemaName,
+            string? typeName,
+            out SqlUdtRegistration? registration)
+        {
+            if (!string.IsNullOrEmpty(typeName))
+            {
+                if (!string.IsNullOrEmpty(schemaName))
+                {
+                    string canonical = FormatCanonicalTwoPart(schemaName.AsSpan(), typeName.AsSpan());
+                    if (TryGetByName(canonical, out registration))
+                    {
+                        return true;
+                    }
+                }
+
+                string single = typeName.AsSpan().IndexOfAny(s_specialSqlNameChars) >= 0
+                    ? FormatBracketQuoted(typeName.AsSpan())
+                    : typeName;
+                if (TryGetByName(single, out SqlUdtRegistration? candidate))
+                {
+                    // When a schema was explicitly provided, only fall back to schema-less registrations
+                    // so cross-schema lookups never match a UDT registered under a different schema.
+                    if (string.IsNullOrEmpty(schemaName) || candidate!.NormalizedSqlSchema is null)
+                    {
+                        registration = candidate;
+                        return true;
+                    }
+                }
             }
 
             registration = null;
@@ -686,6 +738,11 @@ namespace Morion.SqlClient
                         registration = candidate;
                         return true;
                     }
+                }
+
+                if (!isAssemblyQualified && fullOrSqlName.IndexOf('[') < 0 && sqlShortLookup.TryGetValue(fullOrSqlName, out registration))
+                {
+                    return true;
                 }
 
                 registration = null;

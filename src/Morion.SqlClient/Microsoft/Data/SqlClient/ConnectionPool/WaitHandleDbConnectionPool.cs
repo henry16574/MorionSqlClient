@@ -857,13 +857,18 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
             return true;
         }
 
-        private bool TryPopHealthyFromGeneralPool(out DbConnectionInternal obj)
+        private bool TryPopHealthyFromGeneralPool(out DbConnectionInternal obj, bool callerCountedInWaitCount = false)
         {
+            bool destroyedAny = false;
             while (true)
             {
                 obj = GetFromGeneralPool();
                 if (obj == null)
                 {
+                    if (destroyedAny && Volatile.Read(ref _waitCount) > (callerCountedInWaitCount ? 1 : 0))
+                    {
+                        QueuePoolCreateRequest();
+                    }
                     return false;
                 }
 
@@ -874,6 +879,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                     string reason = isIdleExpired ? "idle-expired" : (!isAlive ? "found dead" : "access token expired");
                     SqlClientEventSource.Log.TryPoolerTraceEvent("<prov.DbConnectionPool.TryPopHealthyFromGeneralPool|RES|CPOOL> {0}, Connection {1}, {2} and removed.", Id, obj.ObjectID, reason);
                     DestroyObject(obj);
+                    destroyedAny = true;
                     continue;
                 }
 
@@ -1157,11 +1163,15 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                         kernelWaitRegistered = true;
 
                         // Dekker re-check after advertising waiter visibility to PutNewObject.
-                        if (TryPopHealthyFromGeneralPool(out obj))
+                        if (TryPopHealthyFromGeneralPool(out obj, callerCountedInWaitCount: true))
                         {
                             Interlocked.Decrement(ref _kernelPoolWaiters);
                             kernelWaitRegistered = false;
                             break;
+                        }
+                        if (!allowCreate && MaxPoolSize != 0 && (Count + Volatile.Read(ref _creatingCount)) < MaxPoolSize)
+                        {
+                            allowCreate = true;
                         }
 
                         int remainingMs;
@@ -1246,6 +1256,18 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                                             return false;
                                         }
                                     }
+                                    else
+                                    {
+                                        allowCreate = true;
+                                        if (Volatile.Read(ref _waitCount) > 1)
+                                        {
+                                            QueuePoolCreateRequest();
+                                        }
+                                    }
+                                }
+                                else if (obj == null && !allowCreate && (Count + Volatile.Read(ref _creatingCount)) < MaxPoolSize)
+                                {
+                                    allowCreate = true;
                                 }
                                 break;
 
@@ -1283,6 +1305,11 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                     {
                         DestroyObject(obj);
                         obj = null;
+                        allowCreate = true;
+                        if (Volatile.Read(ref _waitCount) > 1)
+                        {
+                            QueuePoolCreateRequest();
+                        }
                     }
                 } while (obj == null);
             }

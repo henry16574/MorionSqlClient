@@ -143,22 +143,30 @@ namespace Morion.SqlClient
 
             if (_started)
             {
-                if (_reader!.TryReadRowSyncFast(out bool hasRow))
+                try
                 {
-                    if (hasRow)
+                    if (_reader!.TryReadRowSyncFast(out bool hasRow))
                     {
-                        _current = default(TMat)!.Read(in _accessor, in _ordinals);
-                        return new ValueTask<bool>(true);
-                    }
+                        if (hasRow)
+                        {
+                            _current = default(TMat)!.Read(in _accessor, in _ordinals);
+                            return new ValueTask<bool>(true);
+                        }
 
-                    if (_readBack is not null)
-                    {
-                        return FinishReadBackAsync();
-                    }
+                        if (_readBack is not null)
+                        {
+                            return FinishReadBackAsync();
+                        }
 
-                    _completed = true;
-                    _current = default!;
-                    return new ValueTask<bool>(false);
+                        _completed = true;
+                        _current = default!;
+                        return new ValueTask<bool>(false);
+                    }
+                }
+                catch
+                {
+                    _faulted = true;
+                    throw;
                 }
 
                 return MoveNextContinueAsync();
@@ -216,7 +224,7 @@ namespace Morion.SqlClient
                 _accessor = new SqlOrmRowAccessor(_reader);
                 _started = true;
 
-                if (!_reader.TryReadRowSyncFast(out bool hasRow))
+                if (_effectiveCt.IsCancellationRequested || !_reader.TryReadRowSyncFast(out bool hasRow))
                 {
                     hasRow = await _reader.ReadAsync(_effectiveCt).ConfigureAwait(false);
                 }
@@ -274,23 +282,31 @@ namespace Morion.SqlClient
         [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder<>))]
         private async ValueTask<bool> FinishReadBackAsync()
         {
-            _completed = true;
-            _current = default!;
-            if (_reader is not null)
+            try
             {
-                SqlDataReader r = _reader;
-                _reader = null;
-                await r.DisposeAsync().ConfigureAwait(false);
-                SqlCommand.ReturnOrmInternalReader(_connection, r);
-            }
+                _completed = true;
+                _current = default!;
+                if (_reader is not null)
+                {
+                    SqlDataReader r = _reader;
+                    _reader = null;
+                    await r.DisposeAsync().ConfigureAwait(false);
+                    SqlCommand.ReturnOrmInternalReader(_connection, r);
+                }
 
-            if (!_readBackDone && _readBack is not null && _cmd is not null)
+                if (!_readBackDone && _readBack is not null && _cmd is not null)
+                {
+                    _readBackDone = true;
+                    _readBack(_cmd, _param);
+                }
+
+                return false;
+            }
+            catch
             {
-                _readBackDone = true;
-                _readBack(_cmd, _param);
+                _faulted = true;
+                throw;
             }
-
-            return false;
         }
 
         /// <inheritdoc />
@@ -463,7 +479,7 @@ namespace Morion.SqlClient
             _accessor = new SqlOrmRowAccessor(_reader);
             _started = true;
 
-            if (!_reader.TryReadRowSyncFast(out bool hasRow))
+            if (_effectiveCt.IsCancellationRequested || !_reader.TryReadRowSyncFast(out bool hasRow))
             {
                 hasRow = await _reader.ReadAsync(_effectiveCt).ConfigureAwait(false);
             }

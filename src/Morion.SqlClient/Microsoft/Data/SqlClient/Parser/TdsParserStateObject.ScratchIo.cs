@@ -77,7 +77,7 @@ namespace Microsoft.Data.SqlClient.Parser
             {
                 if (result == TdsOperationStatus.NeedMoreData && useContinue)
                 {
-                    SaveScratchSnapshotStorage(scratch);
+                    SaveScratchSnapshotStorage(scratch, length);
                 }
                 return result;
             }

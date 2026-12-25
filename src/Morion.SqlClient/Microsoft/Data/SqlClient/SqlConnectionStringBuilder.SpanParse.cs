@@ -92,9 +92,19 @@ namespace Microsoft.Data.SqlClient
             }
             set
             {
-                string? previousConnectionString = _specifiedKeywordsMask != 0
-                    ? (_cachedConnectionString ?? BuildConnectionString())
-                    : null;
+                ulong previousMask = _specifiedKeywordsMask;
+                string? previousConnectionString = null;
+                if (previousMask != 0 && !string.IsNullOrEmpty(value))
+                {
+                    try
+                    {
+                        previousConnectionString = _cachedConnectionString ?? BuildConnectionString();
+                    }
+                    catch
+                    {
+                        previousConnectionString = null;
+                    }
+                }
                 try
                 {
                     ResetSpecifiedKeywords();
@@ -121,12 +131,40 @@ namespace Microsoft.Data.SqlClient
 #endif
                     if (!string.IsNullOrEmpty(previousConnectionString))
                     {
-                        _sourceCs = previousConnectionString;
-                        ParseConnectionStringSpan(previousConnectionString.AsSpan());
-                        _cachedConnectionString = previousConnectionString;
+                        try
+                        {
+                            _sourceCs = previousConnectionString;
+                            ParseConnectionStringSpan(previousConnectionString.AsSpan());
+                            if (_specifiedKeywordsMask == previousMask)
+                            {
+                                _cachedConnectionString = previousConnectionString;
 #if NET
-                        BaseConnectionString(this) = previousConnectionString;
+                                BaseConnectionString(this) = previousConnectionString;
 #endif
+                            }
+                            else
+                            {
+                                // Re-apply empty string for keys whose unquoted empty form cleared their bit
+                                // (e.g., ApplicationName="", TypeSystemVersion="", TransactionBinding="").
+                                ulong droppedMask = previousMask & ~_specifiedKeywordsMask;
+                                while (droppedMask != 0)
+                                {
+                                    int bit = BitOperations.TrailingZeroCount(droppedMask);
+                                    droppedMask &= droppedMask - 1;
+                                    ApplyParsedKeyword((Keywords)bit, ReadOnlySpan<char>.Empty, valueInScratch: false, valueStart: 0, valueLength: 0);
+                                }
+                                _cachedConnectionString = null;
+                            }
+                        }
+                        catch
+                        {
+                            ResetSpecifiedKeywords();
+                            _sourceCs = null;
+                            _cachedConnectionString = null;
+#if NET
+                            BaseConnectionString(this) = null;
+#endif
+                        }
                     }
                     throw;
                 }
@@ -500,9 +538,26 @@ namespace Microsoft.Data.SqlClient
                 return;
             }
 
-            // Mirror DbConnectionStringBuilder.AppendKeyValuePair quoting semantics.
-            bool needsQuote = value[0] == ' ' || value[0] == '\t' || value[value.Length - 1] == ' ' || value[value.Length - 1] == '\t'
-                || value.Contains(';') || value.Contains('=') || value.Contains('\'') || value.Contains('"');
+            if (value.Contains('\0'))
+            {
+                throw ADP.ConnectionStringSyntax(0);
+            }
+
+            // Mirror DbConnectionStringBuilder.AppendKeyValuePair quoting semantics, also quoting
+            // leading/trailing Unicode whitespace and embedded control characters so round-trips stay exact.
+            bool needsQuote = char.IsWhiteSpace(value[0]) || char.IsWhiteSpace(value[value.Length - 1]);
+            if (!needsQuote)
+            {
+                for (int i = 0; i < value.Length; i++)
+                {
+                    char c = value[i];
+                    if (c is ';' or '=' or '\'' or '"' || char.IsControl(c))
+                    {
+                        needsQuote = true;
+                        break;
+                    }
+                }
+            }
             if (!needsQuote)
             {
                 sb.Append(value);

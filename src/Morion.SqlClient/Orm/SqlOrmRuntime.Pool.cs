@@ -279,6 +279,12 @@ namespace Morion.SqlClient
                 {
                     effectiveSize = b.Length > 8000 ? -1 : 8000;
                 }
+                else if (dir == ParameterDirection.Input && coerced == DBNull.Value)
+                {
+                    effectiveSize = dbType == SqlDbType.NVarChar
+                        ? 4000
+                        : (dbType is SqlDbType.VarChar or SqlDbType.VarBinary ? 8000 : -1);
+                }
                 else if (dir != ParameterDirection.Input && NeedsExplicitOutputSize(dbType))
                 {
                     effectiveSize = -1;

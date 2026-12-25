@@ -37,7 +37,7 @@ internal static class OrmTypeAnalyzer
         return false;
     }
 
-    internal static bool IsAccessibleFromInterceptors(ITypeSymbol type, Compilation compilation, out string reason)
+    internal static bool IsAccessibleFromInterceptors(ITypeSymbol type, Compilation compilation, out string reason, bool allowAnonymousRoot = false)
     {
         if (type is IArrayTypeSymbol arr) return IsAccessibleFromInterceptors(arr.ElementType, compilation, out reason);
         if (type is not INamedTypeSymbol named) { reason = $"type '{type.ToDisplayString()}' is not supported"; return false; }
@@ -48,10 +48,30 @@ internal static class OrmTypeAnalyzer
             reason = string.Empty;
             return true;
         }
+        if (named.IsAnonymousType)
+        {
+            if (!allowAnonymousRoot)
+            {
+                reason = $"anonymous type '{named.ToDisplayString()}' cannot be referenced in generated interceptor signatures or result types";
+                return false;
+            }
+            foreach (IPropertySymbol prop in named.GetMembers().OfType<IPropertySymbol>())
+            {
+                if (prop.IsStatic || prop.IsIndexer) continue;
+                if (!IsAccessibleFromInterceptors(prop.Type, compilation, out reason)) return false;
+            }
+            reason = string.Empty;
+            return true;
+        }
         for (INamedTypeSymbol? cur = named; cur is not null; cur = cur.ContainingType)
         {
             if (cur.IsFileLocal) { reason = $"file-local type '{cur.Name}' is inaccessible from generated interceptors"; return false; }
-            if (!cur.IsAnonymousType && !compilation.IsSymbolAccessibleWithin(cur, compilation.Assembly))
+            if (cur.IsAnonymousType)
+            {
+                reason = $"anonymous type '{cur.ToDisplayString()}' cannot be referenced in generated interceptor signatures";
+                return false;
+            }
+            if (!compilation.IsSymbolAccessibleWithin(cur, compilation.Assembly))
             {
                 reason = $"type '{cur.ToDisplayString()}' is not accessible from assembly '{compilation.AssemblyName}'";
                 return false;
@@ -67,11 +87,12 @@ internal static class OrmTypeAnalyzer
     {
         ITypeSymbol core = SourceGenHelpers.UnwrapNullable(type, out bool isNullableVal);
         bool isNullableRef = !type.IsValueType && type.NullableAnnotation == NullableAnnotation.Annotated;
+        bool isObliviousRef = !type.IsValueType && type.NullableAnnotation == NullableAnnotation.None;
         string nonNullFq = core.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(FqNullableFormat);
 
         if (allowObject && core.SpecialType == SpecialType.System_Object)
         {
-            scalar = new ResultScalarModel(ScalarKind.Object, "object", false, isNullableRef, null, EquatableArray<string>.Empty);
+            scalar = new ResultScalarModel(ScalarKind.Object, "object", false, isNullableRef, null, EquatableArray<string>.Empty, isObliviousRef);
             return true;
         }
 
@@ -88,12 +109,12 @@ internal static class OrmTypeAnalyzer
         };
         if (kind.HasValue)
         {
-            scalar = new ResultScalarModel(kind.Value, nonNullFq, isNullableVal, isNullableRef, null, EquatableArray<string>.Empty);
+            scalar = new ResultScalarModel(kind.Value, nonNullFq, isNullableVal, isNullableRef, null, EquatableArray<string>.Empty, isObliviousRef);
             return true;
         }
         if (core is IArrayTypeSymbol arr && arr.Rank == 1 && arr.ElementType.SpecialType == SpecialType.System_Byte)
         {
-            scalar = new ResultScalarModel(ScalarKind.ByteArray, "byte[]", false, isNullableRef, null, EquatableArray<string>.Empty);
+            scalar = new ResultScalarModel(ScalarKind.ByteArray, "byte[]", false, isNullableRef, null, EquatableArray<string>.Empty, isObliviousRef);
             return true;
         }
         if (core is INamedTypeSymbol named)
@@ -117,7 +138,7 @@ internal static class OrmTypeAnalyzer
             };
             if (wellKnown.HasValue)
             {
-                scalar = new ResultScalarModel(wellKnown.Value, nonNullFq, isNullableVal, isNullableRef, null, EquatableArray<string>.Empty);
+                scalar = new ResultScalarModel(wellKnown.Value, nonNullFq, isNullableVal, isNullableRef, null, EquatableArray<string>.Empty, isObliviousRef);
                 return true;
             }
             if (fullMeta == "Microsoft.Data.SqlTypes.SqlVector" && named.TypeArguments.Length == 1)
@@ -136,7 +157,7 @@ internal static class OrmTypeAnalyzer
             }
             if (SourceGenHelpers.HasAttribute(named, SqlUdtAttr) || SourceGenHelpers.HasAttribute(named, SqlUserDefinedTypeAttr))
             {
-                scalar = new ResultScalarModel(ScalarKind.SqlUdt, nonNullFq, isNullableVal, isNullableRef, null, EquatableArray<string>.Empty);
+                scalar = new ResultScalarModel(ScalarKind.SqlUdt, nonNullFq, isNullableVal, isNullableRef, null, EquatableArray<string>.Empty, isObliviousRef);
                 return true;
             }
         }
@@ -230,6 +251,7 @@ internal static class OrmTypeAnalyzer
                     if (HasEffectiveAttribute(prop, SqlColumnIgnoreAttr))
                     {
                         writableMap.Remove(prop.Name);
+                        writableOrder.Remove(prop.Name);
                         readOnlyMembers?.Remove(prop.Name);
                         if (prop.IsRequired)
                         {
@@ -242,6 +264,7 @@ internal static class OrmTypeAnalyzer
                     if (setter is null || !compilation.IsSymbolAccessibleWithin(setter, compilation.Assembly))
                     {
                         writableMap.Remove(prop.Name);
+                        writableOrder.Remove(prop.Name);
                         if (prop.GetMethod is not null && compilation.IsSymbolAccessibleWithin(prop.GetMethod, compilation.Assembly) && TryAnalyzeScalar(prop.Type, out _))
                         {
                             readOnlyMembers ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -260,6 +283,7 @@ internal static class OrmTypeAnalyzer
                     if (SourceGenHelpers.HasAttribute(field, SqlColumnIgnoreAttr))
                     {
                         writableMap.Remove(field.Name);
+                        writableOrder.Remove(field.Name);
                         readOnlyMembers?.Remove(field.Name);
                         if (field.IsRequired)
                         {
@@ -271,12 +295,14 @@ internal static class OrmTypeAnalyzer
                     if (!compilation.IsSymbolAccessibleWithin(field, compilation.Assembly))
                     {
                         writableMap.Remove(field.Name);
+                        writableOrder.Remove(field.Name);
                         readOnlyMembers?.Remove(field.Name);
                         continue;
                     }
                     if (field.IsReadOnly)
                     {
                         writableMap.Remove(field.Name);
+                        writableOrder.Remove(field.Name);
                         if (TryAnalyzeScalar(field.Type, out _))
                         {
                             readOnlyMembers ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -296,6 +322,7 @@ internal static class OrmTypeAnalyzer
                 if (!TryAnalyzeScalar(memberType, out ResultScalarModel? scalar))
                 {
                     writableMap.Remove(member.Name);
+                    writableOrder.Remove(member.Name);
                     readOnlyMembers?.Remove(member.Name);
                     if (hasColAttr || isRequired)
                     {
@@ -418,6 +445,54 @@ internal static class OrmTypeAnalyzer
         }
 
         bool canUseImplicitStructCtor = named.IsValueType && !hasInaccessibleExplicitParameterless;
+        if (canUseImplicitStructCtor && parameterized.Count > 0)
+        {
+            IMethodSymbol? chosenPrimary = null;
+            List<CtorParamModel>? chosenParams = null;
+            foreach (IMethodSymbol cand in parameterized)
+            {
+                bool isPrimaryOrPositional = IsPrimaryOrPositionalStructCtor(named, cand);
+                bool hasDefaults = cand.Parameters.Any(static p => p.HasExplicitDefaultValue);
+                if (!isPrimaryOrPositional && !hasDefaults)
+                {
+                    continue;
+                }
+                if (!TryExtractCtorParams(cand, propLookup, out List<CtorParamModel> extracted, out _))
+                {
+                    continue;
+                }
+                bool allMatched = true;
+                for (int i = 0; i < extracted.Count; i++)
+                {
+                    if (!extracted[i].IsIgnored && !propLookup.ContainsKey(extracted[i].ParamName))
+                    {
+                        allMatched = false;
+                        break;
+                    }
+                }
+                if (!allMatched)
+                {
+                    continue;
+                }
+                if (isPrimaryOrPositional)
+                {
+                    chosenPrimary = cand;
+                    chosenParams = extracted;
+                    break;
+                }
+                if (chosenPrimary is null)
+                {
+                    chosenPrimary = cand;
+                    chosenParams = extracted;
+                }
+            }
+            if (chosenPrimary is not null && chosenParams is not null)
+            {
+                ctorParams = chosenParams;
+                setsRequiredMembers = SourceGenHelpers.HasAttribute(chosenPrimary, SetsRequiredMembersAttr);
+                return true;
+            }
+        }
         if (canUseImplicitStructCtor && hasWritableMembers && (readOnlyMembers is null || readOnlyMembers.Count == 0))
             return true;
 
@@ -501,6 +576,52 @@ internal static class OrmTypeAnalyzer
         for (IPropertySymbol? cur = prop; cur is not null; cur = cur.OverriddenProperty)
             if (cur.SetMethod is not null) return cur.SetMethod;
         return null;
+    }
+
+    private static bool IsPrimaryOrPositionalStructCtor(INamedTypeSymbol named, IMethodSymbol ctor)
+    {
+        foreach (SyntaxReference ctorRef in ctor.DeclaringSyntaxReferences)
+        {
+            if (ctorRef.GetSyntax() is Microsoft.CodeAnalysis.CSharp.Syntax.ConstructorDeclarationSyntax)
+            {
+                return false;
+            }
+        }
+        foreach (SyntaxReference syntaxRef in named.DeclaringSyntaxReferences)
+        {
+            SyntaxNode node = syntaxRef.GetSyntax();
+            Microsoft.CodeAnalysis.CSharp.Syntax.ParameterListSyntax? paramList = node switch
+            {
+                Microsoft.CodeAnalysis.CSharp.Syntax.StructDeclarationSyntax s => s.ParameterList,
+                Microsoft.CodeAnalysis.CSharp.Syntax.RecordDeclarationSyntax r => r.ParameterList,
+                _ => null
+            };
+            if (paramList is { Parameters.Count: > 0 } && paramList.Parameters.Count == ctor.Parameters.Length)
+            {
+                bool namesMatch = true;
+                for (int i = 0; i < paramList.Parameters.Count; i++)
+                {
+                    if (!string.Equals(paramList.Parameters[i].Identifier.ValueText, ctor.Parameters[i].Name, StringComparison.Ordinal))
+                    {
+                        namesMatch = false;
+                        break;
+                    }
+                }
+                if (namesMatch) return true;
+            }
+        }
+        if (named.DeclaringSyntaxReferences.Length == 0 && named.IsRecord && ctor.Parameters.Length > 0)
+        {
+            foreach (IParameterSymbol p in ctor.Parameters)
+            {
+                if (!named.GetMembers(p.Name).OfType<IPropertySymbol>().Any(static pr => !pr.IsStatic))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+        return false;
     }
 
     internal static bool HasEffectiveAttribute(ISymbol symbol, string metadataName)
@@ -589,7 +710,9 @@ internal static class OrmTypeAnalyzer
         if (val is null)
         {
             if (isNullableVal) return $"({coreType.ToDisplayString(FqNullableFormat)}?)null";
-            return p.Type.IsValueType ? "default" : (p.Type.NullableAnnotation == NullableAnnotation.Annotated ? $"({p.Type.ToDisplayString(FqNullableFormat)})null" : "default!");
+            return p.Type.IsValueType
+                ? $"default({p.Type.ToDisplayString(FqNullableFormat)})"
+                : (p.Type.NullableAnnotation == NullableAnnotation.Annotated ? $"({p.Type.ToDisplayString(FqNullableFormat)})null" : "default!");
         }
         if (coreType.TypeKind == TypeKind.Enum)
         {

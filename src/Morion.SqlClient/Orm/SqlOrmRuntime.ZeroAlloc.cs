@@ -175,7 +175,7 @@ namespace Morion.SqlClient
             catch (OperationCanceledException oce)
             {
                 CleanupQueryResources(connection, cmd, null, closeConn: false, tvpReaders);
-                return ValueTask.FromCanceled<int>(oce.CancellationToken.IsCancellationRequested ? oce.CancellationToken : ct);
+                return CreateCanceledOrFaultedValueTask<int>(oce, ct);
             }
             catch (Exception ex)
             {
@@ -193,7 +193,7 @@ namespace Morion.SqlClient
                 catch (OperationCanceledException oce)
                 {
                     CleanupQueryResources(connection, cmd, null, closeConn: false, tvpReaders);
-                    return ValueTask.FromCanceled<int>(oce.CancellationToken.IsCancellationRequested ? oce.CancellationToken : ct);
+                    return CreateCanceledOrFaultedValueTask<int>(oce, ct);
                 }
                 catch (Exception ex)
                 {
@@ -489,7 +489,7 @@ namespace Morion.SqlClient
             catch (OperationCanceledException oce)
             {
                 CleanupQueryResources(connection, cmd, null, closeConn: false, tvpReaders);
-                return Task.FromCanceled<TResult>(oce.CancellationToken.IsCancellationRequested ? oce.CancellationToken : ct);
+                return CreateCanceledOrFaultedTask<TResult>(oce, ct);
             }
             catch (Exception ex)
             {
@@ -507,7 +507,7 @@ namespace Morion.SqlClient
                 catch (OperationCanceledException oce)
                 {
                     CleanupQueryResources(connection, cmd, null, closeConn: false, tvpReaders);
-                    return Task.FromCanceled<TResult>(oce.CancellationToken.IsCancellationRequested ? oce.CancellationToken : ct);
+                    return CreateCanceledOrFaultedTask<TResult>(oce, ct);
                 }
                 catch (Exception ex)
                 {

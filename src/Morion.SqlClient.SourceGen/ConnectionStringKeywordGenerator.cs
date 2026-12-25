@@ -13,7 +13,7 @@ public sealed class ConnectionStringKeywordGenerator : IIncrementalGenerator
 {
     private const string MarkerAttr = "Microsoft.Data.Common.ConnectionString.SqlConnectionKeywordMapAttribute";
 
-    private sealed record KeywordEntry(string EnumName, string KeywordFieldName, string CanonicalLiteral, EquatableArray<string> SynonymFieldNames);
+    private sealed record KeywordEntry(string EnumName, string KeywordFieldName, string CanonicalLiteral, EquatableArray<string> SynonymFieldNames, bool EmitBuilder = true);
 
     private static readonly Dictionary<string, string> s_aliasToKeywordField = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -81,6 +81,7 @@ public sealed class ConnectionStringKeywordGenerator : IIncrementalGenerator
             list.Add(syn.Name);
         }
 
+        var seenKeywords = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var result = new List<KeywordEntry>();
         foreach (IFieldSymbol enumMember in keywordsEnum.GetMembers().OfType<IFieldSymbol>())
         {
@@ -91,7 +92,21 @@ public sealed class ConnectionStringKeywordGenerator : IIncrementalGenerator
             EquatableArray<string> synArr = syns is not null
                 ? EquatableArray<string>.FromImmutableArray(syns.OrderBy(s => s, StringComparer.Ordinal).ToImmutableArray())
                 : EquatableArray<string>.Empty;
-            result.Add(new KeywordEntry(enumMember.Name, kwField.Name, literal, synArr));
+            seenKeywords.Add(kwField.Name);
+            result.Add(new KeywordEntry(enumMember.Name, kwField.Name, literal, synArr, EmitBuilder: true));
+        }
+
+        // Include NETFRAMEWORK-only unsupported keywords in SqlConnectionOptions so it throws
+        // NotSupportedException instead of ArgumentException ("Keyword not supported") on net10.0.
+        foreach (string extraKw in new[] { "ConnectionReset", "NetworkLibrary" })
+        {
+            if (seenKeywords.Contains(extraKw) || !keywordFields.TryGetValue(extraKw, out IFieldSymbol? kwField)) continue;
+            string literal = (string)kwField.ConstantValue!;
+            synonymsByKeyword.TryGetValue(kwField.Name, out List<string>? syns);
+            EquatableArray<string> synArr = syns is not null
+                ? EquatableArray<string>.FromImmutableArray(syns.OrderBy(s => s, StringComparer.Ordinal).ToImmutableArray())
+                : EquatableArray<string>.Empty;
+            result.Add(new KeywordEntry(extraKw, kwField.Name, literal, synArr, EmitBuilder: false));
         }
 
         return EquatableArray<KeywordEntry>.FromList(result);
@@ -115,6 +130,7 @@ public sealed class ConnectionStringKeywordGenerator : IIncrementalGenerator
         sb.AppendLine("            string[] validKeywords = new string[KeywordsCount];");
         foreach (KeywordEntry e in entries)
         {
+            if (!e.EmitBuilder) continue;
             sb.AppendLine($"            validKeywords[(int)Keywords.{e.EnumName}] = DbConnectionStringKeywords.{e.KeywordFieldName};");
         }
         sb.AppendLine("            return validKeywords;");
@@ -126,6 +142,7 @@ public sealed class ConnectionStringKeywordGenerator : IIncrementalGenerator
         sb.AppendLine("            {");
         foreach (KeywordEntry e in entries)
         {
+            if (!e.EmitBuilder) continue;
             sb.AppendLine($"                {{ DbConnectionStringKeywords.{e.KeywordFieldName}, Keywords.{e.EnumName} }},");
             foreach (string syn in e.SynonymFieldNames)
             {

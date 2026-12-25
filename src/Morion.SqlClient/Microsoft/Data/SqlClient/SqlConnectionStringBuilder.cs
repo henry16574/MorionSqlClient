@@ -462,7 +462,14 @@ namespace Microsoft.Data.SqlClient
         private void SetAuthenticationValue(SqlAuthenticationMethod value)
         {
             Debug.Assert(DbConnectionStringUtilities.IsValidAuthenticationTypeValue(value), "Invalid value for AuthenticationType");
-            MarkKeywordSpecified(Keywords.Authentication);
+            if (value == SqlAuthenticationMethod.NotSpecified)
+            {
+                ClearKeywordSpecified(Keywords.Authentication);
+            }
+            else
+            {
+                MarkKeywordSpecified(Keywords.Authentication);
+            }
         }
 
         private void SetPoolBlockingPeriodValue(PoolBlockingPeriod value)

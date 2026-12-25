@@ -246,21 +246,27 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         internal override uint ReceiveAsyncDirect(byte[] destination, ISniDirectCallback callback, out int bytesRead)
         {
             bytesRead = 0;
-            try
+            Stream stream = _stream;
+            if (stream is null)
             {
-                Stream stream = _stream ?? throw new ObjectDisposedException(nameof(SniTcpHandle));
-                int maxRead = Math.Min(destination.Length, _bufferSize);
-                SocketDirectTransport direct = _directTransport;
-                if (direct != null && ReferenceEquals(stream, _tcpStream))
+                return ReportTcpSNIError(new ObjectDisposedException(nameof(SniTcpHandle)));
+            }
+            int maxRead = Math.Min(destination.Length, _bufferSize);
+            SocketDirectTransport direct = _directTransport;
+            if (direct != null && ReferenceEquals(stream, _tcpStream))
+            {
+                try
                 {
                     return direct.ReceiveAsyncDirect(destination, maxRead, callback, out bytesRead);
                 }
-                return TryReceiveAsyncDirectCore(stream, destination, maxRead, callback, SniProviders.TCP_PROV, out bytesRead);
+                catch (Exception e) when (e is ObjectDisposedException || e is SocketException || e is IOException)
+                {
+                    return ReportTcpSNIError(e);
+                }
             }
-            catch (Exception e) when (e is ObjectDisposedException || e is SocketException || e is IOException)
-            {
-                return ReportTcpSNIError(e);
-            }
+            // Outside try/catch: TryReceiveAsyncDirectCore catches stream/awaiter exceptions and
+            // invokes UnsafeOnCompleted outside try/catch so inline callback throws never double-decrement.
+            return TryReceiveAsyncDirectCore(stream, destination, maxRead, callback, SniProviders.TCP_PROV, out bytesRead);
         }
 
         internal override uint SendDirect(ReadOnlySpan<byte> data)
@@ -896,34 +902,32 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         /// <returns>SNI error code</returns>
         public override uint ReceiveAsync(ref SniPacket packet)
         {
-            SniPacket errorPacket;
             packet = RentPacket(headerSize: 0, dataSize: _bufferSize);
             packet.SetAsyncIOCompletionCallback(_receiveCallback);
-            try
+            // Capture once: Dispose can clear the field while a MARS receive is re-armed.
+            Stream stream = _stream;
+            if (stream is null)
             {
-                // Capture once: Dispose can clear the field while a MARS receive is re-armed.
-                Stream stream = _stream ?? throw new ObjectDisposedException(nameof(SniTcpHandle));
-                if (packet.TryReadFromStreamAsync(stream, SniProviders.TCP_PROV, allowSyncCompletion: true, out uint syncStatus))
-                {
-                    if (syncStatus == TdsEnums.SNI_SUCCESS)
-                    {
-                        SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniTcpHandle), EventType.INFO, "Connection Id {0}, Data received from stream synchronously", args0: _connectionId);
-                        return TdsEnums.SNI_SUCCESS;
-                    }
-
-                    ReturnPacket(packet);
-                    packet = null;
-                    return syncStatus;
-                }
-                SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniTcpHandle), EventType.INFO, "Connection Id {0}, Data received from stream asynchronously", args0: _connectionId);
-                return TdsEnums.SNI_SUCCESS_IO_PENDING;
-            }
-            catch (Exception e) when (e is ObjectDisposedException || e is SocketException || e is IOException)
-            {
-                errorPacket = packet;
+                SniPacket errorPacket = packet;
                 packet = null;
-                return ReportErrorAndReleasePacket(errorPacket, e);
+                return ReportErrorAndReleasePacket(errorPacket, new ObjectDisposedException(nameof(SniTcpHandle)));
             }
+            // Outside try/catch: TryReadFromStreamAsync catches all stream/awaiter errors and
+            // invokes UnsafeOnCompleted outside try/catch to avoid double ReturnPacket / DecrementPendingCallbacks.
+            if (packet.TryReadFromStreamAsync(stream, SniProviders.TCP_PROV, allowSyncCompletion: true, out uint syncStatus))
+            {
+                if (syncStatus == TdsEnums.SNI_SUCCESS)
+                {
+                    SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniTcpHandle), EventType.INFO, "Connection Id {0}, Data received from stream synchronously", args0: _connectionId);
+                    return TdsEnums.SNI_SUCCESS;
+                }
+
+                ReturnPacket(packet);
+                packet = null;
+                return syncStatus;
+            }
+            SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniTcpHandle), EventType.INFO, "Connection Id {0}, Data received from stream asynchronously", args0: _connectionId);
+            return TdsEnums.SNI_SUCCESS_IO_PENDING;
         }
 
         /// <summary>

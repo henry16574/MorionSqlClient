@@ -169,30 +169,38 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         internal override uint ReceiveAsyncDirect(byte[] destination, ISniDirectCallback callback, out int bytesRead)
         {
             bytesRead = 0;
-            try
+            Stream stream = _stream;
+            if (stream is null)
             {
-                Stream stream = _stream ?? throw new ObjectDisposedException(nameof(SniNpHandle));
-                int maxRead = Math.Min(destination.Length, _bufferSize);
-                if (OperatingSystem.IsWindows())
-                {
-                    Win32OverlappedPipeTransport win32 = Volatile.Read(ref _win32Transport);
-                    if (win32 is not null && ReferenceEquals(stream, win32.Stream))
-                    {
-                        return win32.ReceiveAsyncDirect(destination, maxRead, callback, _connectionId, out bytesRead);
-                    }
-                }
-                return TryReceiveAsyncDirectCore(stream, destination, maxRead, callback, SniProviders.NP_PROV, out bytesRead);
-            }
-            catch (ObjectDisposedException ode)
-            {
+                ObjectDisposedException ode = new ObjectDisposedException(nameof(SniNpHandle));
                 SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, ObjectDisposedException occurred: {1}.", args0: _connectionId, args1: ode?.Message);
                 return SniCommon.ReportSNIError(SniProviders.NP_PROV, SniCommon.InternalExceptionError, ode);
             }
-            catch (IOException ioe)
+            int maxRead = Math.Min(destination.Length, _bufferSize);
+            if (OperatingSystem.IsWindows())
             {
-                SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, IOException occurred: {1}.", args0: _connectionId, args1: ioe?.Message);
-                return SniCommon.ReportSNIError(SniProviders.NP_PROV, SniCommon.InternalExceptionError, ioe);
+                Win32OverlappedPipeTransport win32 = Volatile.Read(ref _win32Transport);
+                if (win32 is not null && ReferenceEquals(stream, win32.Stream))
+                {
+                    try
+                    {
+                        return win32.ReceiveAsyncDirect(destination, maxRead, callback, _connectionId, out bytesRead);
+                    }
+                    catch (ObjectDisposedException ode)
+                    {
+                        SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, ObjectDisposedException occurred: {1}.", args0: _connectionId, args1: ode?.Message);
+                        return SniCommon.ReportSNIError(SniProviders.NP_PROV, SniCommon.InternalExceptionError, ode);
+                    }
+                    catch (IOException ioe)
+                    {
+                        SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, IOException occurred: {1}.", args0: _connectionId, args1: ioe?.Message);
+                        return SniCommon.ReportSNIError(SniProviders.NP_PROV, SniCommon.InternalExceptionError, ioe);
+                    }
+                }
             }
+            // Outside try/catch: TryReceiveAsyncDirectCore catches stream/awaiter errors and
+            // schedules UnsafeOnCompleted outside try/catch.
+            return TryReceiveAsyncDirectCore(stream, destination, maxRead, callback, SniProviders.NP_PROV, out bytesRead);
         }
 
         internal override uint SendDirect(ReadOnlySpan<byte> data)
@@ -383,17 +391,24 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         {
             using (SqlClientSNIEventScope.Create(nameof(SniNpHandle)))
             {
-                SniPacket errorPacket;
                 packet = RentPacket(headerSize: 0, dataSize: _bufferSize);
                 packet.SetAsyncIOCompletionCallback(_receiveCallback);
-                try
+                // Capture once: Dispose can clear the field while a MARS receive is re-armed.
+                Stream stream = _stream;
+                if (stream is null)
                 {
-                    // Capture once: Dispose can clear the field while a MARS receive is re-armed.
-                    Stream stream = _stream ?? throw new ObjectDisposedException(nameof(SniNpHandle));
-                    if (OperatingSystem.IsWindows())
+                    SniPacket errorPacket = packet;
+                    packet = null;
+                    ObjectDisposedException ode = new ObjectDisposedException(nameof(SniNpHandle));
+                    SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, ObjectDisposedException occurred: {1}.", args0: _connectionId, args1: ode?.Message);
+                    return ReportErrorAndReleasePacket(errorPacket, ode);
+                }
+                if (OperatingSystem.IsWindows())
+                {
+                    Win32OverlappedPipeTransport win32 = Volatile.Read(ref _win32Transport);
+                    if (win32 is not null && ReferenceEquals(stream, win32.Stream) && packet.IsPinnedBuffer)
                     {
-                        Win32OverlappedPipeTransport win32 = Volatile.Read(ref _win32Transport);
-                        if (win32 is not null && ReferenceEquals(stream, win32.Stream) && packet.IsPinnedBuffer)
+                        try
                         {
                             uint win32Status = win32.ReceivePacketAsync(packet, _bufferSize, _receiveCallback);
                             if (win32Status is TdsEnums.SNI_SUCCESS or TdsEnums.SNI_SUCCESS_IO_PENDING) return win32Status;
@@ -401,30 +416,32 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                             packet = null;
                             return win32Status;
                         }
+                        catch (ObjectDisposedException ode)
+                        {
+                            SniPacket errorPacket = packet;
+                            packet = null;
+                            SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, ObjectDisposedException occurred: {1}.", args0: _connectionId, args1: ode?.Message);
+                            return ReportErrorAndReleasePacket(errorPacket, ode);
+                        }
+                        catch (IOException ioe)
+                        {
+                            SniPacket errorPacket = packet;
+                            packet = null;
+                            SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, IOException occurred: {1}.", args0: _connectionId, args1: ioe?.Message);
+                            return ReportErrorAndReleasePacket(errorPacket, ioe);
+                        }
                     }
-                    if (packet.TryReadFromStreamAsync(stream, SniProviders.NP_PROV, allowSyncCompletion: true, out uint syncStatus))
-                    {
-                        if (syncStatus == TdsEnums.SNI_SUCCESS) return TdsEnums.SNI_SUCCESS;
-                        ReturnPacket(packet);
-                        packet = null;
-                        return syncStatus;
-                    }
-                    return TdsEnums.SNI_SUCCESS_IO_PENDING;
                 }
-                catch (ObjectDisposedException ode)
+                // Outside try/catch: TryReadFromStreamAsync catches all stream/awaiter errors and
+                // invokes UnsafeOnCompleted outside try/catch to avoid double ReturnPacket / DecrementPendingCallbacks.
+                if (packet.TryReadFromStreamAsync(stream, SniProviders.NP_PROV, allowSyncCompletion: true, out uint syncStatus))
                 {
-                    errorPacket = packet;
+                    if (syncStatus == TdsEnums.SNI_SUCCESS) return TdsEnums.SNI_SUCCESS;
+                    ReturnPacket(packet);
                     packet = null;
-                    SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, ObjectDisposedException occurred: {1}.", args0: _connectionId, args1: ode?.Message);
-                    return ReportErrorAndReleasePacket(errorPacket, ode);
+                    return syncStatus;
                 }
-                catch (IOException ioe)
-                {
-                    errorPacket = packet;
-                    packet = null;
-                    SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, IOException occurred: {1}.", args0: _connectionId, args1: ioe?.Message);
-                    return ReportErrorAndReleasePacket(errorPacket, ioe);
-                }
+                return TdsEnums.SNI_SUCCESS_IO_PENDING;
             }
         }
 

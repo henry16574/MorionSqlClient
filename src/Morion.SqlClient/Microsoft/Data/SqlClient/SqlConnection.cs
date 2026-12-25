@@ -2777,14 +2777,7 @@ namespace Microsoft.Data.SqlClient
                 {
                     metaData.UdtTypeInfo.Type = reg.ClrType;
                 }
-                else if (!string.IsNullOrEmpty(metaData.UdtTypeInfo?.SchemaName) &&
-                         !string.IsNullOrEmpty(metaData.UdtTypeInfo?.TypeName) &&
-                         SqlUdtRegistry.TryGetByName($"{metaData.UdtTypeInfo.SchemaName}.{metaData.UdtTypeInfo.TypeName}", out reg))
-                {
-                    metaData.UdtTypeInfo.Type = reg.ClrType;
-                }
-                else if (!string.IsNullOrEmpty(metaData.UdtTypeInfo?.TypeName) &&
-                         SqlUdtRegistry.TryGetByName(metaData.UdtTypeInfo.TypeName, out reg))
+                else if (SqlUdtRegistry.TryGetBySchemaAndName(metaData.UdtTypeInfo?.SchemaName, metaData.UdtTypeInfo?.TypeName, out reg))
                 {
                     metaData.UdtTypeInfo.Type = reg.ClrType;
                 }

@@ -46,6 +46,7 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
         string AssemblyQualifiedName,
         int Format,
         int MaxByteSize,
+        bool HasExplicitMaxByteSize,
         bool IsFixedLength,
         bool IsByteOrdered,
         bool IsValueType,
@@ -120,19 +121,23 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
             }
         }
 
+        bool hasExplicitMaxByteSize = maxByteSize > 0;
         string safeName = $"{SourceGenHelpers.MakeSafeIdentifier(fullMeta)}_{SourceGenHelpers.ComputeStableHashHex(fullMeta)}";
         if (typeSymbol.IsRefLikeType || typeSymbol.IsAbstract || !IsAccessibleFromGenerated(typeSymbol, compilation))
         {
             return new UdtCandidate(fq, safeName, sqlName, aqn,
-                format, maxByteSize, isFixedLength, isByteOrdered, typeSymbol.IsValueType, false, false, false,
+                format, maxByteSize, hasExplicitMaxByteSize, isFixedLength, isByteOrdered, typeSymbol.IsValueType, false, false, false,
                 EquatableArray<NativeFieldInfo>.Empty,
                 LocationInfo.FromLocation(ctx.TargetNode.GetLocation()),
                 $"UDT '{typeSymbol.ToDisplayString()}' must be a non-abstract, non-generic, non-ref-struct, non-file-local public or internal class/struct.");
         }
 
         bool hasNullProp = typeSymbol.GetMembers("Null").OfType<IPropertySymbol>()
-            .Any(p => p.IsStatic && p.GetMethod is not null && compilation.IsSymbolAccessibleWithin(p.GetMethod, compilation.Assembly));
-        bool hasCtor = SourceGenHelpers.HasAccessibleParameterlessCtor(typeSymbol);
+            .Any(p => !p.IsIndexer && p.IsStatic && p.GetMethod is not null &&
+                      compilation.IsSymbolAccessibleWithin(p.GetMethod, compilation.Assembly) &&
+                      SymbolEqualityComparer.Default.Equals(p.Type, typeSymbol) &&
+                      p.Type.NullableAnnotation != NullableAnnotation.Annotated);
+        bool hasCtor = SourceGenHelpers.HasAccessibleParameterlessCtor(typeSymbol, compilation);
         bool implBinary = typeSymbol.AllInterfaces.Any(i => i.ToDisplayString() == BinarySerializeIface);
 
         var nativeFields = EquatableArray<NativeFieldInfo>.Empty;
@@ -148,7 +153,7 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
                 error = $"UDT '{typeSymbol.ToDisplayString()}' specifies Format.UserDefined but does not implement {BinarySerializeIface}.";
             else if (!hasCtor)
                 error = $"UDT '{typeSymbol.ToDisplayString()}' must have an accessible parameterless constructor for AOT deserialization.";
-            else if (HasUnsatisfiedRequiredMembers(typeSymbol))
+            else if (HasUnsatisfiedRequiredMembers(typeSymbol, compilation))
                 error = $"Format.UserDefined UDT '{typeSymbol.ToDisplayString()}' declares required members without [SetsRequiredMembers] on its parameterless constructor.";
         }
         else if (format == 1)
@@ -188,7 +193,7 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
             : default;
 
         return new UdtCandidate(fq, safeName, sqlName, aqn,
-            format, maxByteSize, isFixedLength, isByteOrdered, typeSymbol.IsValueType,
+            format, maxByteSize, hasExplicitMaxByteSize, isFixedLength, isByteOrdered, typeSymbol.IsValueType,
             hasNullProp, hasCtor, implBinary, nativeFields, diagnosticLocation, error);
     }
 
@@ -400,7 +405,7 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
         return false;
     }
 
-    private static bool HasUnsatisfiedRequiredMembers(INamedTypeSymbol typeSymbol)
+    private static bool HasUnsatisfiedRequiredMembers(INamedTypeSymbol typeSymbol, Compilation compilation)
     {
         bool hasRequired = false;
         for (INamedTypeSymbol? cur = typeSymbol; cur is not null && cur.SpecialType is not (SpecialType.System_Object or SpecialType.System_ValueType); cur = cur.BaseType)
@@ -417,7 +422,7 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
         foreach (IMethodSymbol ctor in typeSymbol.InstanceConstructors)
         {
             if (ctor.Parameters.Length == 0 &&
-                ctor.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal &&
+                compilation.IsSymbolAccessibleWithin(ctor, compilation.Assembly) &&
                 SourceGenHelpers.HasAttribute(ctor, "System.Diagnostics.CodeAnalysis.SetsRequiredMembersAttribute"))
             {
                 return false;
@@ -486,10 +491,14 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
             string aqnLit = SourceGenHelpers.EscapeStringLiteral(udt.AssemblyQualifiedName);
             string getNullTypedExpr = udt.HasNullProperty
                 ? $"static () => {udt.FullyQualifiedType}.Null"
-                : $"static () => new {udt.FullyQualifiedType}()";
+                : udt.Format == 1
+                    ? $"static () => default({udt.FullyQualifiedType})"
+                    : $"static () => new {udt.FullyQualifiedType}()";
             string getNullExpr = udt.HasNullProperty
                 ? $"static () => (object){udt.FullyQualifiedType}.Null"
-                : $"static () => (object)new {udt.FullyQualifiedType}()";
+                : udt.Format == 1
+                    ? $"static () => (object)default({udt.FullyQualifiedType})"
+                    : $"static () => (object)new {udt.FullyQualifiedType}()";
 
             sb.AppendLine($"            global::Morion.SqlClient.SqlUdtRegistry.Register<{udt.FullyQualifiedType}>(");
             sb.AppendLine($"                new global::Morion.SqlClient.SqlUdtRegistration<{udt.FullyQualifiedType}>(");
@@ -681,7 +690,7 @@ public sealed class SqlUdtGenerator : IIncrementalGenerator
             sb.AppendLine("            finally { global::Morion.SqlClient.SqlUdtReusableCodecs.ReturnWriteStream(ms); }");
             sb.AppendLine("        }");
             sb.AppendLine($"        private static int GetSizeTyped_{udt.SafeName}(in {udt.FullyQualifiedType} value)");
-            if (udt.IsFixedLength && udt.MaxByteSize > 0)
+            if (udt.IsFixedLength && udt.HasExplicitMaxByteSize)
                 sb.AppendLine($"            => {udt.MaxByteSize};");
             else
                 sb.AppendLine($"        {{ var cs = global::Morion.SqlClient.SqlUdtReusableCodecs.RentCountingStream(); try {{ SerializeTyped_{udt.SafeName}(cs, in value); return checked((int)cs.Length); }} finally {{ global::Morion.SqlClient.SqlUdtReusableCodecs.ReturnCountingStream(cs); }} }}");

@@ -161,7 +161,7 @@ namespace Microsoft.Data.SqlClient
                         cmd.ReturnCachedAsyncState(cmd.Connection);
                         cmd.SetBatchRPCMode(false);
                         cmd.CommandText = string.Empty;
-                        cmd.CommandTimeout = ADP.DefaultCommandTimeout;
+                        cmd.ResetCommandTimeoutForPool();
                         cmd.Transaction = null;
                         cmd.Connection = null;
                         internalConn.CachedContexts.ReturnBatchCommand(cmd);

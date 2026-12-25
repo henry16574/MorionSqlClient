@@ -819,11 +819,11 @@ namespace Microsoft.Data.SqlClient
                 return Task.FromException<SqlDataReader>(e);
             }
 
+            _pendingCancel = false;
             CancellationTokenRegistration registration = cancellationToken.CanBeCanceled
                 ? cancellationToken.Register(s_cancelIgnoreFailure, state: this)
                 : default;
 
-            _pendingCancel = false;
             SqlStatistics statistics = SqlStatistics.StartTimer(Statistics);
             WriteBeginExecuteEvent();
 

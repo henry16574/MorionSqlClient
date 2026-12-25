@@ -402,43 +402,44 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         /// </summary>
         public bool TryReadFromStreamAsync(Stream stream, SniProviders provider, bool allowSyncCompletion, out uint syncStatus)
         {
-            ValueTask<int> vt = stream.ReadAsync(_data.AsMemory(0, _dataCapacity), CancellationToken.None);
-            if (vt.IsCompletedSuccessfully)
+            ConfiguredValueTaskAwaitable<int>.ConfiguredValueTaskAwaiter awaiter;
+            try
             {
-                int bytesRead = vt.Result;
-                _dataLength = bytesRead;
-                SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniPacket), EventType.INFO, "Connection Id {0}, Packet Id {1} _dataLength {2} read from stream.", args0: _owner?.ConnectionId, args1: _id, args2: _dataLength);
-                if (bytesRead == 0)
+                ValueTask<int> vt = stream.ReadAsync(_data.AsMemory(0, _dataCapacity), CancellationToken.None);
+                if (vt.IsCompletedSuccessfully)
                 {
-                    SniError err = new SniError(provider, 0, SniCommon.ConnTerminatedError, Strings.SNI_ERROR_2);
-                    SniLoadHandle.LastError = err;
-                    SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniPacket), EventType.ERR, "Connection Id {0}, No data read from stream, connection was terminated.", args0: _owner?.ConnectionId);
+                    int bytesRead = vt.Result;
+                    _dataLength = bytesRead;
+                    SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniPacket), EventType.INFO, "Connection Id {0}, Packet Id {1} _dataLength {2} read from stream.", args0: _owner?.ConnectionId, args1: _id, args2: _dataLength);
+                    if (bytesRead == 0)
+                    {
+                        SniError err = new SniError(provider, 0, SniCommon.ConnTerminatedError, Strings.SNI_ERROR_2);
+                        SniLoadHandle.LastError = err;
+                        SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniPacket), EventType.ERR, "Connection Id {0}, No data read from stream, connection was terminated.", args0: _owner?.ConnectionId);
+                        if (allowSyncCompletion)
+                        {
+                            syncStatus = TdsEnums.SNI_ERROR;
+                            return true;
+                        }
+
+                        _queuedError = err;
+                        ThreadPool.UnsafeQueueUserWorkItem(s_invokeReadError, this);
+                        syncStatus = TdsEnums.SNI_SUCCESS_IO_PENDING;
+                        return false;
+                    }
+
                     if (allowSyncCompletion)
                     {
-                        syncStatus = TdsEnums.SNI_ERROR;
+                        syncStatus = TdsEnums.SNI_SUCCESS;
                         return true;
                     }
 
-                    _queuedError = err;
-                    ThreadPool.UnsafeQueueUserWorkItem(s_invokeReadError, this);
+                    ThreadPool.UnsafeQueueUserWorkItem(static state => ((SniPacket)state).InvokeAsyncIOCompletionCallback(TdsEnums.SNI_SUCCESS), this);
                     syncStatus = TdsEnums.SNI_SUCCESS_IO_PENDING;
                     return false;
                 }
 
-                if (allowSyncCompletion)
-                {
-                    syncStatus = TdsEnums.SNI_SUCCESS;
-                    return true;
-                }
-
-                ThreadPool.UnsafeQueueUserWorkItem(static state => ((SniPacket)state).InvokeAsyncIOCompletionCallback(TdsEnums.SNI_SUCCESS), this);
-                syncStatus = TdsEnums.SNI_SUCCESS_IO_PENDING;
-                return false;
-            }
-
-            if (vt.IsCompleted)
-            {
-                try
+                if (vt.IsCompleted)
                 {
                     int bytesRead = vt.GetAwaiter().GetResult();
                     _dataLength = bytesRead;
@@ -465,25 +466,29 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     syncStatus = TdsEnums.SNI_SUCCESS_IO_PENDING;
                     return false;
                 }
-                catch (Exception e)
+
+                awaiter = vt.ConfigureAwait(false).GetAwaiter();
+            }
+            catch (Exception e)
+            {
+                SniError err = new SniError(provider, SniCommon.InternalExceptionError, e);
+                SniLoadHandle.LastError = err;
+                SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniPacket), EventType.ERR, "Connection Id {0}, Internal Exception occurred while reading data: {1}", args0: _owner?.ConnectionId, args1: e?.Message);
+                if (allowSyncCompletion)
                 {
-                    SniError err = new SniError(provider, SniCommon.InternalExceptionError, e);
-                    SniLoadHandle.LastError = err;
-                    SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniPacket), EventType.ERR, "Connection Id {0}, Internal Exception occurred while reading data: {1}", args0: _owner?.ConnectionId, args1: e?.Message);
-                    if (allowSyncCompletion)
-                    {
-                        syncStatus = TdsEnums.SNI_ERROR;
-                        return true;
-                    }
-                    _queuedError = err;
-                    ThreadPool.UnsafeQueueUserWorkItem(s_invokeReadError, this);
-                    syncStatus = TdsEnums.SNI_SUCCESS_IO_PENDING;
-                    return false;
+                    syncStatus = TdsEnums.SNI_ERROR;
+                    return true;
                 }
+                _queuedError = err;
+                ThreadPool.UnsafeQueueUserWorkItem(s_invokeReadError, this);
+                syncStatus = TdsEnums.SNI_SUCCESS_IO_PENDING;
+                return false;
             }
 
+            // Schedule outside try/catch so an inline continuation exception never returns SNI_ERROR
+            // and causes callers to double-return the packet or double-decrement _pendingCallbacks.
             _asyncProvider = provider;
-            _readAwaiter = vt.ConfigureAwait(false).GetAwaiter();
+            _readAwaiter = awaiter;
             _readAwaiter.UnsafeOnCompleted(_onReadCompleted);
             syncStatus = TdsEnums.SNI_SUCCESS_IO_PENDING;
             return false;

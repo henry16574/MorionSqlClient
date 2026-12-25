@@ -99,7 +99,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             }
         }
 
-        private void FailQueuedSendPackets(List<SniPacket> failedSendPackets)
+        private void FailQueuedSendPackets(List<SniPacket> failedSendPackets, SniError error = null)
         {
             if (failedSendPackets is null)
             {
@@ -107,7 +107,18 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             }
             for (int i = 0; i < failedSendPackets.Count; i++)
             {
-                HandleSendComplete(failedSendPackets[i], TdsEnums.SNI_ERROR);
+                try
+                {
+                    if (error is not null)
+                    {
+                        SniLoadHandle.LastError = error;
+                    }
+                    HandleSendComplete(failedSendPackets[i], TdsEnums.SNI_ERROR);
+                }
+                catch (Exception ex) when (Microsoft.Data.Common.ADP.IsCatchableExceptionType(ex))
+                {
+                    SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsHandle), EventType.ERR, "MARS Session Id {0}, FailQueuedSendPackets callback failed: {1}", args0: ConnectionId, args1: ex.Message);
+                }
             }
         }
 
@@ -125,30 +136,78 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         internal void OnFinReceived()
         {
             DrainReceivedPackets();
-            if (Volatile.Read(ref _disposed) != 0)
+            SniError finError = new SniError(SniProviders.SMUX_PROV, 0, SniCommon.ConnTerminatedError, Strings.SNI_ERROR_2);
+            SniError effectiveError;
+            int asyncReceivesToNotify = 0;
+            ManualResetEventSlim packetEv = null;
+            lock (_receiveQueueLock)
             {
-                ManualResetEventSlim packetEv;
-                lock (_receiveQueueLock)
+                effectiveError = _connectionError ?? finError;
+                Volatile.Write(ref _connectionError, effectiveError);
+                if (Volatile.Read(ref _disposed) != 0)
                 {
                     packetEv = _packetEvent;
                     _packetEvent = null;
                 }
-                if (packetEv is not null)
+                else
                 {
-                    try { packetEv.Set(); } catch (ObjectDisposedException) { }
-                    try { packetEv.Dispose(); } catch (ObjectDisposedException) { }
+                    try { _packetEvent?.Set(); } catch (ObjectDisposedException) { }
+                    asyncReceivesToNotify = _asyncReceives;
+                    _asyncReceives = 0;
                 }
+            }
+            if (packetEv is not null)
+            {
+                try { packetEv.Set(); } catch (ObjectDisposedException) { }
+                try { packetEv.Dispose(); } catch (ObjectDisposedException) { }
+            }
 
-                ManualResetEventSlim ackEv;
-                lock (_sessionLock)
+            ManualResetEventSlim ackEv = null;
+            List<SniPacket> failedSendPackets = null;
+            lock (_sessionLock)
+            {
+                if (Volatile.Read(ref _disposed) != 0)
                 {
                     ackEv = _ackEvent;
                     _ackEvent = null;
                 }
-                if (ackEv is not null)
+                else
                 {
-                    try { ackEv.Set(); } catch (ObjectDisposedException) { }
-                    try { ackEv.Dispose(); } catch (ObjectDisposedException) { }
+                    try { _ackEvent?.Set(); } catch (ObjectDisposedException) { }
+                }
+                DrainSendQueueLocked(ref failedSendPackets);
+            }
+            if (ackEv is not null)
+            {
+                try { ackEv.Set(); } catch (ObjectDisposedException) { }
+                try { ackEv.Dispose(); } catch (ObjectDisposedException) { }
+            }
+
+            try
+            {
+                FailQueuedSendPackets(failedSendPackets, effectiveError);
+            }
+            finally
+            {
+                if (asyncReceivesToNotify > 0 && _callbackObject is TdsParserStateObject stateObj)
+                {
+                    for (int i = 0; i < asyncReceivesToNotify; i++)
+                    {
+                        SniPacket errPacket = RentPacket(headerSize: 0, dataSize: 0);
+                        try
+                        {
+                            SniLoadHandle.LastError = effectiveError;
+                            stateObj.ReadAsyncCallback(PacketHandle.FromManagedPacket(errPacket), 1);
+                        }
+                        catch (Exception ex) when (Microsoft.Data.Common.ADP.IsCatchableExceptionType(ex))
+                        {
+                            SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsHandle), EventType.ERR, "MARS Session Id {0}, OnFinReceived ReadAsyncCallback failed: {1}", args0: ConnectionId, args1: ex.Message);
+                        }
+                        finally
+                        {
+                            ReturnPacket(errPacket);
+                        }
+                    }
                 }
             }
         }
@@ -321,12 +380,15 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     }
                     if (result != TdsEnums.SNI_SUCCESS)
                     {
-                        // Drain remaining queued packets with the failure status so no pending writer hangs.
+                        SniError err = SniLoadHandle.LastError ?? new SniError(SniProviders.SMUX_PROV, 0, SniCommon.ConnTerminatedError, Strings.SNI_ERROR_2);
+                        Volatile.Write(ref _connectionError, _connectionError ?? err);
+                        // Drain remaining queued packets with the failure status and wake blocked sync senders.
                         while (_sendPacketQueue.Count > 0)
                         {
                             SniPacket stranded = _sendPacketQueue.Dequeue();
                             (extraDone ??= new List<(SniPacket, uint)>(2)).Add((stranded, result));
                         }
+                        try { _ackEvent?.Set(); } catch (ObjectDisposedException) { }
                         return result;
                     }
                 }
@@ -516,6 +578,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 uint firstStatus = TdsEnums.SNI_SUCCESS;
                 List<(SniPacket Packet, uint Status)> extraDone = null;
                 bool deliveredAsync = false;
+                bool disposedInsideLock = false;
 
                 lock (_sessionLock)
                 {
@@ -527,7 +590,11 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 
                     lock (_receiveQueueLock)
                     {
-                        if (_asyncReceives == 0)
+                        if (Volatile.Read(ref _disposed) != 0)
+                        {
+                            disposedInsideLock = true;
+                        }
+                        else if (_asyncReceives == 0)
                         {
                             _receivedPacketQueue.Enqueue(packet);
                             _packetEvent?.Set();
@@ -541,13 +608,32 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     }
                 }
 
-                CompleteSyncDrainedPackets(firstDone, firstStatus, extraDone);
-                if (deliveredAsync)
+                if (disposedInsideLock)
                 {
-                    Debug.Assert(_callbackObject != null);
-                    ((TdsParserStateObject)_callbackObject).ReadAsyncCallback(PacketHandle.FromManagedPacket(packet), 0);
                     _connection.ReturnPacket(packet);
-                    SendAckIfNecessary();
+                    CompleteSyncDrainedPackets(firstDone, firstStatus, extraDone);
+                    return;
+                }
+
+                try
+                {
+                    CompleteSyncDrainedPackets(firstDone, firstStatus, extraDone);
+                }
+                finally
+                {
+                    if (deliveredAsync)
+                    {
+                        try
+                        {
+                            Debug.Assert(_callbackObject != null);
+                            ((TdsParserStateObject)_callbackObject).ReadAsyncCallback(PacketHandle.FromManagedPacket(packet), 0);
+                        }
+                        finally
+                        {
+                            _connection.ReturnPacket(packet);
+                        }
+                        SendAckIfNecessary();
+                    }
                 }
             }
         }

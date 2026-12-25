@@ -118,7 +118,8 @@ internal sealed record ResultScalarModel(
     bool IsNullableValueType,
     bool IsNullableAnnotatedRef,
     string? EnumUnderlyingFq,
-    EquatableArray<string> EnumMemberNames);
+    EquatableArray<string> EnumMemberNames,
+    bool IsObliviousRef = false);
 
 internal sealed record ResultMemberModel(
     string MemberName,
