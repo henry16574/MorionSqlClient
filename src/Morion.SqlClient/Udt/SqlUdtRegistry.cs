@@ -326,7 +326,7 @@ namespace Morion.SqlClient
             return unambiguous.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
         }
 
-        private static readonly SearchValues<char> s_specialSqlNameChars = SearchValues.Create(".[],");
+        private static readonly SearchValues<char> s_specialSqlNameChars = SearchValues.Create(".[],\"");
 
         internal static void ParseSqlNameParts(string sqlName, out string normalizedName, out string? schema, out string shortName)
         {
@@ -394,15 +394,19 @@ namespace Morion.SqlClient
 
             int lastDot = -1;
             int prevDot = -1;
-            bool inBrackets = false;
+            char quoteEnd = '\0';
             for (int i = 0; i < trimmed.Length; i++)
             {
                 char c = trimmed[i];
-                if (!inBrackets)
+                if (quoteEnd == '\0')
                 {
                     if (c == '[')
                     {
-                        inBrackets = true;
+                        quoteEnd = ']';
+                    }
+                    else if (c == '"')
+                    {
+                        quoteEnd = '"';
                     }
                     else if (c == '.')
                     {
@@ -410,15 +414,15 @@ namespace Morion.SqlClient
                         lastDot = i;
                     }
                 }
-                else if (c == ']')
+                else if (c == quoteEnd)
                 {
-                    if (i + 1 < trimmed.Length && trimmed[i + 1] == ']')
+                    if (i + 1 < trimmed.Length && trimmed[i + 1] == quoteEnd)
                     {
                         i++;
                     }
                     else
                     {
-                        inBrackets = false;
+                        quoteEnd = '\0';
                     }
                 }
             }
@@ -439,7 +443,7 @@ namespace Morion.SqlClient
         private static string UnquotePartToString(ReadOnlySpan<char> part)
         {
             ReadOnlySpan<char> trimmed = part.Trim();
-            if (trimmed.IndexOf('[') < 0)
+            if (trimmed.IndexOfAny('[', '"') < 0)
             {
                 return trimmed.ToString();
             }
@@ -627,30 +631,34 @@ namespace Morion.SqlClient
 
         private static int IndexOfCommaOutsideBrackets(ReadOnlySpan<char> input)
         {
-            bool inBrackets = false;
+            char quoteEnd = '\0';
             for (int i = 0; i < input.Length; i++)
             {
                 char c = input[i];
-                if (!inBrackets)
+                if (quoteEnd == '\0')
                 {
                     if (c == '[')
                     {
-                        inBrackets = true;
+                        quoteEnd = ']';
+                    }
+                    else if (c == '"')
+                    {
+                        quoteEnd = '"';
                     }
                     else if (c == ',')
                     {
                         return i;
                     }
                 }
-                else if (c == ']')
+                else if (c == quoteEnd)
                 {
-                    if (i + 1 < input.Length && input[i + 1] == ']')
+                    if (i + 1 < input.Length && input[i + 1] == quoteEnd)
                     {
                         i++;
                     }
                     else
                     {
-                        inBrackets = false;
+                        quoteEnd = '\0';
                     }
                 }
             }
@@ -741,7 +749,7 @@ namespace Morion.SqlClient
                 }
 
                 if (!isAssemblyQualified &&
-                    fullOrSqlName.IndexOf('[') < 0 &&
+                    fullOrSqlName.IndexOfAny('[', '"') < 0 &&
                     sqlShortLookup.TryGetValue(fullOrSqlName, out SqlUdtRegistration? dottedCandidate) &&
                     dottedCandidate.NormalizedSqlSchema is null)
                 {
@@ -763,31 +771,36 @@ namespace Morion.SqlClient
         private static int UnquoteSqlBrackets(ReadOnlySpan<char> input, Span<char> destination)
         {
             int written = 0;
-            bool inBrackets = false;
+            char quoteEnd = '\0';
             for (int i = 0; i < input.Length; i++)
             {
                 char c = input[i];
-                if (!inBrackets)
+                if (quoteEnd == '\0')
                 {
                     if (c == '[')
                     {
-                        inBrackets = true;
+                        quoteEnd = ']';
+                        continue;
+                    }
+                    if (c == '"')
+                    {
+                        quoteEnd = '"';
                         continue;
                     }
                     destination[written++] = c;
                 }
                 else
                 {
-                    if (c == ']')
+                    if (c == quoteEnd)
                     {
-                        if (i + 1 < input.Length && input[i + 1] == ']')
+                        if (i + 1 < input.Length && input[i + 1] == quoteEnd)
                         {
-                            destination[written++] = ']';
+                            destination[written++] = quoteEnd;
                             i++;
                         }
                         else
                         {
-                            inBrackets = false;
+                            quoteEnd = '\0';
                         }
                         continue;
                     }

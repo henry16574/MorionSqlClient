@@ -114,6 +114,18 @@ namespace Microsoft.Data.SqlClient.Parser
             }
         }
 
+        private bool HasServerTransactionRequestCompleted(
+            TdsEnums.TransactionManagerRequestType request,
+            string transactionName,
+            SqlInternalTransaction activeTxBefore) =>
+            ((request is TdsEnums.TransactionManagerRequestType.Begin or TdsEnums.TransactionManagerRequestType.Propagate) &&
+                _currentTransaction is not null) ||
+            (request == TdsEnums.TransactionManagerRequestType.Commit &&
+                activeTxBefore is { IsCommitted: true }) ||
+            (request == TdsEnums.TransactionManagerRequestType.Rollback &&
+                string.IsNullOrEmpty(transactionName) &&
+                activeTxBefore is { IsAborted: true });
+
         private static bool IsAttentionCancellationOnly(SqlException ex)
         {
             SqlErrorCollection errors = ex.Errors;
@@ -181,7 +193,8 @@ namespace Microsoft.Data.SqlClient.Parser
             bool pendingTransactionOwned = transaction is not null &&
                 (request is TdsEnums.TransactionManagerRequestType.Begin or TdsEnums.TransactionManagerRequestType.Propagate);
             bool snapshotSet = false;
-            bool serverTxCreated = false;
+            bool serverTxCompleted = false;
+            SqlInternalTransaction activeTxBefore = null;
             TransactionCancelState cancelState = null;
             CancellationTokenRegistration cancelRegistration = default;
             try
@@ -198,6 +211,7 @@ namespace Microsoft.Data.SqlClient.Parser
                     _connHandler.CheckEnlistedTransactionBinding();
                 }
 
+                activeTxBefore = _currentTransaction;
                 stateObj._outputMessageType = TdsEnums.MT_TRANS;
                 stateObj.SetTimeoutSeconds(timeout);
                 stateObj.SniContext = SniContext.Snix_Execute;
@@ -316,9 +330,7 @@ namespace Microsoft.Data.SqlClient.Parser
                             pendingTransactionOwned = false;
                             stateObj._syncOverAsync = hadSyncOverAsync;
                             syncOverAsyncDirty = false;
-                            serverTxCreated = (request == TdsEnums.TransactionManagerRequestType.Begin ||
-                                               request == TdsEnums.TransactionManagerRequestType.Propagate) &&
-                                              _currentTransaction is not null;
+                            serverTxCompleted = HasServerTransactionRequestCompleted(request, transactionName, activeTxBefore);
                             if ((request == TdsEnums.TransactionManagerRequestType.Begin || request == TdsEnums.TransactionManagerRequestType.Propagate) &&
                                 (transaction == null || transaction.TransactionId != _retainedTransactionId))
                             {
@@ -351,8 +363,8 @@ namespace Microsoft.Data.SqlClient.Parser
                 }
 
                 // Only surface OperationCanceledException when an attention packet actually aborted the request;
-                // if SQL Server already acknowledged Begin/Commit/Rollback/Save, throwing here would orphan the transaction.
-                if (cancelState is not null && Volatile.Read(ref cancelState.AttentionSent) != 0 && !serverTxCreated)
+                // if SQL Server already acknowledged Begin/Commit/Rollback/Save, throwing here would orphan or misreport the transaction.
+                if (cancelState is not null && Volatile.Read(ref cancelState.AttentionSent) != 0 && !serverTxCompleted)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                 }
@@ -390,19 +402,18 @@ namespace Microsoft.Data.SqlClient.Parser
                 }
                 pendingTransactionOwned = false;
 
-                serverTxCreated = (request is TdsEnums.TransactionManagerRequestType.Begin or TdsEnums.TransactionManagerRequestType.Propagate) &&
-                                  _currentTransaction is not null;
+                serverTxCompleted = HasServerTransactionRequestCompleted(request, transactionName, activeTxBefore);
 
-                if (serverTxCreated && State == TdsParserState.OpenLoggedIn)
+                if (serverTxCompleted && State == TdsParserState.OpenLoggedIn)
                 {
-                    if (transaction == null || transaction.TransactionId != _retainedTransactionId)
+                    if ((request is TdsEnums.TransactionManagerRequestType.Begin or TdsEnums.TransactionManagerRequestType.Propagate) &&
+                        (transaction == null || transaction.TransactionId != _retainedTransactionId))
                     {
                         _retainedTransactionId = SqlInternalTransaction.NullTransactionId;
                     }
 
-                    // SQL Server already acknowledged Begin/Propagate (ENV_BEGINTRAN) and activated _currentTransaction
-                    // before processing DONE_ATTN. Return cleanly so BeginSqlTransactionAsync hands back the live
-                    // SqlTransaction handle instead of orphaning _currentTransaction on the connection.
+                    // SQL Server already acknowledged Begin/Propagate/Commit/Rollback before processing DONE_ATTN.
+                    // Return cleanly so the caller observes the completed server transaction state instead of a false cancellation.
                     stateObj._syncOverAsync = hadSyncOverAsync;
                     syncOverAsyncDirty = false;
                     return;

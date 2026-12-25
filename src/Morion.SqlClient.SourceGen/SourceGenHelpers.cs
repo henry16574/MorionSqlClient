@@ -109,6 +109,37 @@ internal static class SourceGenHelpers
         return false;
     }
 
+    internal static bool HasAccessibleStaticNullMember(INamedTypeSymbol typeSymbol, Compilation compilation)
+    {
+        ITypeSymbol target = typeSymbol.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
+        foreach (ISymbol member in typeSymbol.GetMembers("Null"))
+        {
+            if (!member.IsStatic)
+            {
+                continue;
+            }
+
+            if (member is IPropertySymbol { IsIndexer: false, GetMethod: { } getter } prop &&
+                prop.Type.NullableAnnotation != NullableAnnotation.Annotated &&
+                compilation.IsSymbolAccessibleWithin(prop, compilation.Assembly) &&
+                compilation.IsSymbolAccessibleWithin(getter, compilation.Assembly) &&
+                SymbolEqualityComparer.Default.Equals(prop.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated), target))
+            {
+                return true;
+            }
+
+            if (member is IFieldSymbol field &&
+                field.Type.NullableAnnotation != NullableAnnotation.Annotated &&
+                compilation.IsSymbolAccessibleWithin(field, compilation.Assembly) &&
+                SymbolEqualityComparer.Default.Equals(field.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated), target))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     internal static ITypeSymbol UnwrapNullable(ITypeSymbol typeSymbol, out bool isNullableValueType)
     {
         if (typeSymbol is INamedTypeSymbol named &&
@@ -151,15 +182,19 @@ internal static class SourceGenHelpers
         INamedTypeSymbol structType,
         Compilation compilation,
         out TypeAttributes layoutKind,
-        out Dictionary<string, int>? fieldOffsets)
+        out Dictionary<string, int>? fieldOffsets,
+        out int packingSize,
+        out int classSize)
     {
         layoutKind = default;
         fieldOffsets = null;
+        packingSize = 0;
+        classSize = 0;
 
         MetadataReference? metaRef = compilation.GetMetadataReference(structType.ContainingAssembly);
         if (metaRef is PortableExecutableReference peRef)
         {
-            return TryReadMetadataFromReference(peRef, structType, out layoutKind, out fieldOffsets);
+            return TryReadMetadataFromReference(peRef, structType, out layoutKind, out fieldOffsets, out packingSize, out classSize);
         }
 
         if (metaRef is null && SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, compilation.Assembly))
@@ -168,7 +203,7 @@ internal static class SourceGenHelpers
             {
                 if (r is PortableExecutableReference modRef &&
                     modRef.Properties.Kind == MetadataImageKind.Module &&
-                    TryReadMetadataFromReference(modRef, structType, out layoutKind, out fieldOffsets))
+                    TryReadMetadataFromReference(modRef, structType, out layoutKind, out fieldOffsets, out packingSize, out classSize))
                 {
                     return true;
                 }
@@ -182,10 +217,14 @@ internal static class SourceGenHelpers
         PortableExecutableReference peRef,
         INamedTypeSymbol structType,
         out TypeAttributes layoutKind,
-        out Dictionary<string, int>? fieldOffsets)
+        out Dictionary<string, int>? fieldOffsets,
+        out int packingSize,
+        out int classSize)
     {
         layoutKind = default;
         fieldOffsets = null;
+        packingSize = 0;
+        classSize = 0;
 
         try
         {
@@ -194,7 +233,7 @@ internal static class SourceGenHelpers
             {
                 foreach (ModuleMetadata module in asmMetadata.GetModules())
                 {
-                    if (TryReadMetadataFromModule(module, structType, out layoutKind, out fieldOffsets))
+                    if (TryReadMetadataFromModule(module, structType, out layoutKind, out fieldOffsets, out packingSize, out classSize))
                     {
                         return true;
                     }
@@ -202,7 +241,7 @@ internal static class SourceGenHelpers
             }
             else if (metadata is ModuleMetadata modMetadata)
             {
-                return TryReadMetadataFromModule(modMetadata, structType, out layoutKind, out fieldOffsets);
+                return TryReadMetadataFromModule(modMetadata, structType, out layoutKind, out fieldOffsets, out packingSize, out classSize);
             }
         }
         catch (Exception)
@@ -217,10 +256,14 @@ internal static class SourceGenHelpers
         ModuleMetadata module,
         INamedTypeSymbol structType,
         out TypeAttributes layoutKind,
-        out Dictionary<string, int>? fieldOffsets)
+        out Dictionary<string, int>? fieldOffsets,
+        out int packingSize,
+        out int classSize)
     {
         layoutKind = default;
         fieldOffsets = null;
+        packingSize = 0;
+        classSize = 0;
 
         MetadataReader reader = module.GetMetadataReader();
         if (!TryFindMetadataTypeDefinition(reader, structType, out TypeDefinition targetTd))
@@ -229,6 +272,9 @@ internal static class SourceGenHelpers
         }
 
         layoutKind = targetTd.Attributes & TypeAttributes.LayoutMask;
+        TypeLayout layout = targetTd.GetLayout();
+        packingSize = layout.PackingSize;
+        classSize = layout.Size;
         if (layoutKind == TypeAttributes.ExplicitLayout)
         {
             var offsets = new Dictionary<string, int>(StringComparer.Ordinal);

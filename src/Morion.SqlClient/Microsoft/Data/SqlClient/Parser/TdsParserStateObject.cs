@@ -219,6 +219,21 @@ namespace Microsoft.Data.SqlClient.Parser
         internal byte[] _bTmp = new byte[sizeof(long)];
         internal int _bTmpRead;                   // Counter for number of temporary bytes read
         internal Decoder _plpdecoder;             // Decoder object to process plp character data
+        internal int _plpPendingChar = -1;        // Carry char when decoding 4-byte UTF-8 PLP scalar into 1-char space
+        internal byte[] _plpLeftOverBytes;        // Unconsumed PLP bytes after bounded Decoder.Convert
+        internal int _plpLeftOverOffset;
+        internal int _plpLeftOverCount;
+        internal char[] _plpCharScratch;
+
+        internal bool HasPlpPendingCharsOrBytes => _plpPendingChar >= 0 || _plpLeftOverCount > 0;
+
+        internal void ResetPlpDecoderState()
+        {
+            _plpdecoder = null;
+            _plpPendingChar = -1;
+            _plpLeftOverOffset = 0;
+            _plpLeftOverCount = 0;
+        }
         internal bool _accumulateInfoEvents;               // TRUE - accumulate info messages during TdsParser.Run, FALSE - fire them
         internal List<SqlError> _pendingInfoEvents;
         internal byte[] _bLongBytes;                 // scratch buffer to serialize Long values (8 bytes).
@@ -265,13 +280,14 @@ namespace Microsoft.Data.SqlClient.Parser
         private bool _timeoutDisposed;
         internal bool _syncOverAsync = true;
         internal bool IsSnapshotActive => _snapshotStatus != SnapshotStatus.NotActive;
-        internal bool CanAdvanceSnapshot() =>
+        internal bool CanAdvanceSnapshot(bool allowSamePacket = false) =>
             _snapshot != null &&
-            _snapshotStatus != SnapshotStatus.NotActive &&
-            _snapshot.CanAdvanceToCurrentPacket &&
             _bTmpRead == 0 &&
             _partialHeaderBytesRead == 0 &&
-            _inBytesRead >= TdsEnums.HEADER_LEN;
+            _inBytesRead >= TdsEnums.HEADER_LEN &&
+            (_snapshotStatus == SnapshotStatus.NotActive
+                ? (allowSamePacket && _snapshot.HasNoStorage)
+                : _snapshot.CanAdvanceToCurrentPacketCore(allowSamePacket));
         private SnapshotStatus _snapshotStatus;
         private StateSnapshot _snapshot;
         private StateSnapshot _cachedSnapshot;
@@ -930,6 +946,7 @@ namespace Microsoft.Data.SqlClient.Parser
                 // Reset cancel state.
                 _cancelled = false;
                 _cancellationOwner.Target = null;
+                ResetPlpDecoderState();
 
                 if (_attentionSent)
                 {
@@ -6678,11 +6695,13 @@ namespace Microsoft.Data.SqlClient.Parser
 
 #endif
             public bool ContinueEnabled => _continueRequested && !LocalAppContextSwitches.UseCompatibilityAsyncBehaviour;
-            internal bool CanAdvanceToCurrentPacket =>
+            internal bool HasNoStorage => _storage == null;
+            internal bool CanAdvanceToCurrentPacket => CanAdvanceToCurrentPacketCore(allowSamePacket: false);
+            internal bool CanAdvanceToCurrentPacketCore(bool allowSamePacket) =>
                 _firstPacket != null &&
                 _current != null &&
                 ReferenceEquals(_current, _lastPacket) &&
-                !ReferenceEquals(_firstPacket, _lastPacket) &&
+                (allowSamePacket || !ReferenceEquals(_firstPacket, _lastPacket)) &&
                 _storage == null;
 
             internal void CloneNullBitmapInfo()

@@ -45,6 +45,7 @@ namespace Morion.SqlClient
             }
             else
             {
+                command.DetachNonPooledParametersOnDrop();
                 command.Dispose();
             }
         }

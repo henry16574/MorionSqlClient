@@ -124,3 +124,13 @@ public sealed class OrmScalarSummary
 }
 
 public sealed record OrmAiDocDto(SqlJson DocJson, SqlVector<float> Emb);
+
+[SqlMap]
+public sealed class OrmGeoPlaceDto
+{
+    public int Id { get; set; }
+    public GeoPoint Loc { get; set; } = new GeoPoint(9, 9);
+    public GeoPoint? OptionalLoc { get; set; } = new GeoPoint(5, 5);
+}
+
+public sealed record OrmGeoPlaceRecord(int Id, GeoPoint Loc, GeoPoint? OptionalLoc);

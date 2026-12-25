@@ -2692,6 +2692,7 @@ namespace Microsoft.Data.SqlClient.Parser
                             else if (error.Class >= TdsEnums.FATAL_ERROR_CLASS)
                             {
                                 stateObj.AddError(error);
+                                runBehavior &= ~RunBehavior.ReturnImmediately;
                             }
                             break;
                         }
@@ -3197,10 +3198,13 @@ namespace Microsoft.Data.SqlClient.Parser
             // received.
             while ((stateObj.HasPendingData &&
                     (RunBehavior.ReturnImmediately != (RunBehavior.ReturnImmediately & runBehavior))) ||
-                (!stateObj.HasPendingData && stateObj._attentionSent && !stateObj.HasReceivedAttention));
+                (!stateObj.HasPendingData && stateObj._attentionSent && !stateObj.HasReceivedAttention &&
+                    ((RunBehavior.Clean | RunBehavior.ReturnImmediately) != ((RunBehavior.Clean | RunBehavior.ReturnImmediately) & runBehavior))));
 
 #if DEBUG
-            if ((stateObj.HasPendingData) && (!dataReady))
+            if ((stateObj.HasPendingData) && (!dataReady) &&
+                (((RunBehavior.Clean | RunBehavior.ReturnImmediately) != ((RunBehavior.Clean | RunBehavior.ReturnImmediately) & runBehavior)) ||
+                 (stateObj._inBytesPacket > 0 && stateObj._inBytesUsed < stateObj._inBytesRead)))
             {
                 byte token;
                 result = stateObj.TryPeekByte(out token);
@@ -4884,8 +4888,8 @@ namespace Microsoft.Data.SqlClient.Parser
                         }
                     }
 
-                    short slen;
-                    result = stateObj.TryReadInt16(out slen);
+                    ushort slen;
+                    result = stateObj.TryReadUInt16(out slen);
                     if (result != TdsOperationStatus.Done)
                     {
                         return result;
@@ -5384,13 +5388,13 @@ namespace Microsoft.Data.SqlClient.Parser
                             }
                         }
 
-                        short shortLen;
-                        result = stateObj.TryReadInt16(out shortLen);
+                        ushort shortLen;
+                        result = stateObj.TryReadUInt16(out shortLen);
                         if (result != TdsOperationStatus.Done)
                         {
                             return result;
                         }
-                        if (byteLen != 0)
+                        if (shortLen != 0)
                         {
                             result = stateObj.TryReadString(shortLen, out col.XmlTypeInfo.Name);
                             if (result != TdsOperationStatus.Done)
@@ -6484,9 +6488,16 @@ namespace Microsoft.Data.SqlClient.Parser
                     }
 
                     // Store raw byte[] directly in SqlBuffer to avoid SqlBinary boxing and secondary copy on read.
-                    int elementCount = BinaryPrimitives.ReadUInt16LittleEndian(b.AsSpan(2));
-                    byte elementType = b[4];
-                    value.SetToVector(b, elementCount, elementType);
+                    if (b.Length >= TdsEnums.VECTOR_HEADER_SIZE)
+                    {
+                        int elementCount = BinaryPrimitives.ReadUInt16LittleEndian(b.AsSpan(2));
+                        byte elementType = b[TdsEnums.VECTOR_ELEMENT_TYPE_OFFSET];
+                        value.SetToVector(b, elementCount, elementType);
+                    }
+                    else
+                    {
+                        value.SetToVector(b, 0, 0);
+                    }
                     break;
 
                 case TdsEnums.SQLCHAR:
@@ -7030,7 +7041,23 @@ namespace Microsoft.Data.SqlClient.Parser
                             }
                         }
 
-                        Encoding encoding = Encoding.GetEncoding(GetCodePage(collation, stateObj));
+                        Encoding encoding;
+                        if (type is TdsEnums.SQLNCHAR or TdsEnums.SQLNVARCHAR)
+                        {
+                            encoding = Encoding.Unicode;
+                        }
+                        else if (collation.IsUTF8)
+                        {
+                            encoding = s_utf8EncodingWithoutBom;
+                        }
+                        else
+                        {
+                            int codePage = GetCodePage(collation, stateObj);
+                            encoding = (codePage == _defaultCodePage && _defaultEncoding != null)
+                                ? _defaultEncoding
+                                : Encoding.GetEncoding(codePage);
+                        }
+
                         result = TryReadSqlStringValue(value, type, lenData, encoding, false, stateObj);
                         if (result != TdsOperationStatus.Done)
                         {
@@ -7291,12 +7318,7 @@ namespace Microsoft.Data.SqlClient.Parser
             }
 
             MetaType metatype = MetaType.GetMetaTypeFromValue(value);
-            int length = 0;
-
-            if (metatype.IsAnsiType)
-            {
-                length = GetEncodingCharLength((string)value, length, 0, _defaultEncoding);
-            }
+            int length;
 
             switch (metatype.TDSType)
             {
@@ -7348,6 +7370,10 @@ namespace Microsoft.Data.SqlClient.Parser
                         byte[] b = (byte[])value;
 
                         length = b.Length;
+                        if (length > TdsEnums.TYPE_SIZE_LIMIT)
+                        {
+                            throw SQL.BulkLoadInvalidVariantValue();
+                        }
                         WriteSqlVariantHeader(4 + length, metatype.TDSType, metatype.PropBytes, stateObj);
                         WriteShort(length, stateObj); // propbytes: varlen
                         return stateObj.WriteByteArray(b, length, 0, canAccumulate);
@@ -7356,13 +7382,40 @@ namespace Microsoft.Data.SqlClient.Parser
                 case TdsEnums.SQLBIGVARCHAR:
                     {
                         string s = (string)value;
+                        Encoding encoding = _defaultEncoding;
+                        if (encoding == null)
+                        {
+                            ThrowUnsupportedCollationEncountered(stateObj);
+                            encoding = _defaultEncoding;
+                        }
 
-                        length = s.Length;
-                        WriteSqlVariantHeader(9 + length, metatype.TDSType, metatype.PropBytes, stateObj);
+                        int byteLength = encoding.GetByteCount(s);
+                        if (byteLength > TdsEnums.TYPE_SIZE_LIMIT)
+                        {
+                            throw SQL.BulkLoadInvalidVariantValue();
+                        }
+
+                        WriteSqlVariantHeader(9 + byteLength, metatype.TDSType, metatype.PropBytes, stateObj);
                         WriteUnsignedInt(_defaultCollation._info, stateObj); // propbytes: collation.Info
                         stateObj.WriteByte(_defaultCollation._sortId); // propbytes: collation.SortId
-                        WriteShort(length, stateObj);
-                        return WriteEncodingChar(s, _defaultEncoding, stateObj, canAccumulate);
+                        WriteShort(byteLength, stateObj);
+                        if (byteLength <= (stateObj._outBuff.Length - stateObj._outBytesUsed))
+                        {
+                            int bytesWritten = encoding.GetBytes(s.AsSpan(), stateObj._outBuff.AsSpan(stateObj._outBytesUsed, byteLength));
+                            stateObj._outBytesUsed += bytesWritten;
+                            return null;
+                        }
+
+                        byte[] rented = ArrayPool<byte>.Shared.Rent(byteLength);
+                        try
+                        {
+                            int bytesWritten = encoding.GetBytes(s.AsSpan(), rented.AsSpan(0, byteLength));
+                            return stateObj.WriteByteSpan(rented.AsSpan(0, bytesWritten), canAccumulate);
+                        }
+                        finally
+                        {
+                            ArrayPool<byte>.Shared.Return(rented);
+                        }
                     }
 
                 case TdsEnums.SQLUNIQUEID:
@@ -7634,6 +7687,10 @@ namespace Microsoft.Data.SqlClient.Parser
 
         private byte[] SerializeTime(TimeSpan value, byte scale, int length)
         {
+            if (scale > TdsEnums.DEFAULT_VARTIME_SCALE)
+            {
+                throw SQL.TimeScaleValueOutOfRange(scale);
+            }
             if (0 > value.Ticks || value.Ticks >= TimeSpan.TicksPerDay)
             {
                 throw SQL.TimeOverflow(value.ToString());
@@ -7650,6 +7707,10 @@ namespace Microsoft.Data.SqlClient.Parser
 
         internal void WriteTime(TimeSpan value, byte scale, int length, TdsParserStateObject stateObj)
         {
+            if (scale > TdsEnums.DEFAULT_VARTIME_SCALE)
+            {
+                throw SQL.TimeScaleValueOutOfRange(scale);
+            }
             if (0 > value.Ticks || value.Ticks >= TimeSpan.TicksPerDay)
             {
                 throw SQL.TimeOverflow(value.ToString());
@@ -7660,6 +7721,10 @@ namespace Microsoft.Data.SqlClient.Parser
 
         private byte[] SerializeDateTime2(DateTime value, byte scale, int length)
         {
+            if (scale > TdsEnums.DEFAULT_VARTIME_SCALE)
+            {
+                throw SQL.TimeScaleValueOutOfRange(scale);
+            }
             long time = value.TimeOfDay.Ticks / TdsEnums.TICKS_FROM_SCALE[scale]; // DateTime.TimeOfDay always returns a valid TimeSpan for Time
 
             // We normalize to maximum precision to allow conversion across different precisions.
@@ -7682,6 +7747,10 @@ namespace Microsoft.Data.SqlClient.Parser
 
         internal void WriteDateTime2(DateTime value, byte scale, int length, TdsParserStateObject stateObj)
         {
+            if (scale > TdsEnums.DEFAULT_VARTIME_SCALE)
+            {
+                throw SQL.TimeScaleValueOutOfRange(scale);
+            }
             long time = value.TimeOfDay.Ticks / TdsEnums.TICKS_FROM_SCALE[scale]; // DateTime.TimeOfDay always returns a valid TimeSpan for Time
             WritePartialLong(time, length - 3, stateObj);
             WriteDate(value, stateObj);
@@ -7689,6 +7758,10 @@ namespace Microsoft.Data.SqlClient.Parser
 
         private byte[] SerializeDateTimeOffset(DateTimeOffset value, byte scale, int length)
         {
+            if (scale > TdsEnums.DEFAULT_VARTIME_SCALE)
+            {
+                throw SQL.TimeScaleValueOutOfRange(scale);
+            }
             byte[] bytesPart;
             int current = 0;
 
@@ -7711,6 +7784,10 @@ namespace Microsoft.Data.SqlClient.Parser
 
         internal void WriteDateTimeOffset(DateTimeOffset value, byte scale, int length, TdsParserStateObject stateObj)
         {
+            if (scale > TdsEnums.DEFAULT_VARTIME_SCALE)
+            {
+                throw SQL.TimeScaleValueOutOfRange(scale);
+            }
             WriteDateTime2(value.UtcDateTime, scale, length - 2, stateObj);
             short offset = (short)value.Offset.TotalMinutes;
             stateObj.WriteByte((byte)(offset & 0xff));
@@ -8103,15 +8180,49 @@ namespace Microsoft.Data.SqlClient.Parser
             Encoding.Unicode.GetBytes(source, sourceOffset, charLength, dest, destOffset);
         }
 
-        private Task WriteUtf8PlpString(string text, TdsParserStateObject stateObj, bool canAccumulate)
+        private static ReadOnlySpan<char> ExtractJsonCharSpan(object value, int offset, int maxCharCount)
         {
-            ReadOnlySpan<char> chars = text.AsSpan();
-            int byteCount = Encoding.UTF8.GetByteCount(chars);
-            WriteInt(byteCount, stateObj);
-            if (byteCount == 0)
+            if (offset < 0)
             {
+                throw ADP.InvalidOffsetValue(offset);
+            }
+            if (maxCharCount <= 0)
+            {
+                return ReadOnlySpan<char>.Empty;
+            }
+
+            ReadOnlySpan<char> fullSpan = value switch
+            {
+                string s => s.AsSpan(),
+                SqlString sqlStr => sqlStr.Value.AsSpan(),
+                SqlChars sqlChars => (sqlChars.Buffer ?? sqlChars.Value).AsSpan(0, checked((int)sqlChars.Length)),
+                char[] charArr => charArr.AsSpan(),
+                Microsoft.Data.SqlTypes.SqlJson sqlJson => sqlJson.Value.AsSpan(),
+                _ => value.ToString().AsSpan()
+            };
+
+            if (offset >= fullSpan.Length)
+            {
+                return ReadOnlySpan<char>.Empty;
+            }
+
+            int charCount = Math.Min(maxCharCount, fullSpan.Length - offset);
+            return fullSpan.Slice(offset, charCount);
+        }
+
+        private Task WriteUtf8PlpChars(ReadOnlySpan<char> chars, TdsParserStateObject stateObj, bool canAccumulate, bool willWriteTerminator)
+        {
+            if (chars.IsEmpty)
+            {
+                if (!willWriteTerminator)
+                {
+                    WriteInt(0, stateObj);
+                }
                 return null;
             }
+
+            int byteCount = Encoding.UTF8.GetByteCount(chars);
+            WriteInt(byteCount, stateObj);
 
             if (byteCount <= (stateObj._outBuff.Length - stateObj._outBytesUsed))
             {
@@ -10995,9 +11106,23 @@ namespace Microsoft.Data.SqlClient.Parser
                             ccb = ((isSqlType) ? ((SqlString)value).Value.Length : ((string)value).Length) * 2;
                             break;
                         case TdsEnums.SQLJSON:
-                            string strval = (isSqlType) ? ((SqlString)value).Value : (string)value;
-                            ccb = isSqlType ? strval.Length : strval.Length * 2;
-                            ccbStringBytes = Encoding.UTF8.GetByteCount(strval);
+                            if (value is SqlChars sqlCharsJson)
+                            {
+                                ReadOnlySpan<char> jsonChars = (sqlCharsJson.Buffer ?? sqlCharsJson.Value).AsSpan(0, checked((int)sqlCharsJson.Length));
+                                ccb = jsonChars.Length * 2;
+                                ccbStringBytes = Encoding.UTF8.GetByteCount(jsonChars);
+                            }
+                            else
+                            {
+                                string strval = value switch
+                                {
+                                    SqlString sqlStr => sqlStr.Value,
+                                    Microsoft.Data.SqlTypes.SqlJson sqlJson => sqlJson.Value,
+                                    _ => (string)value
+                                };
+                                ccb = strval.Length * 2;
+                                ccbStringBytes = Encoding.UTF8.GetByteCount(strval);
+                            }
                             break;
                         default:
                             ccb = metadata.length;
@@ -11460,8 +11585,12 @@ namespace Microsoft.Data.SqlClient.Parser
                     {
                         if (type.NullableType == TdsEnums.SQLJSON)
                         {
-                            // TODO : Performance and BOM check. For more details see https://github.com/dotnet/SqlClient/issues/2852
-                            return WriteUtf8PlpString(value.ToString(), stateObj, canAccumulate: false);
+                            int jsonCharCount = actualLength >> 1;
+                            return WriteUtf8PlpChars(
+                                ExtractJsonCharSpan(value, offset, jsonCharCount),
+                                stateObj,
+                                canAccumulate: false,
+                                willWriteTerminator: actualLength > 0);
                         }
                         else if (IsBOMNeeded(type, value))
                         {
@@ -11857,126 +11986,135 @@ namespace Microsoft.Data.SqlClient.Parser
         {
             Debug.Assert(encoding == null || !needBom);
             char[] inBuff = ArrayPool<char>.Shared.Rent(constTextBufferSize);
-
-            encoding = encoding ?? TextDataFeed.DefaultEncoding;
-
-            using (ConstrainedTextWriter writer = new ConstrainedTextWriter(new StreamWriter(new TdsOutputStream(this, stateObj, null), encoding), size))
+            try
             {
-                if (needBom)
-                {
-                    if (_asyncWrite)
-                    {
-                        await writer.WriteAsync((char)TdsEnums.XMLUNICODEBOM).ConfigureAwait(false);
-                    }
-                    else
-                    {
-                        writer.Write((char)TdsEnums.XMLUNICODEBOM);
-                    }
-                }
+                encoding = encoding ?? TextDataFeed.DefaultEncoding;
 
-                int nWritten = 0;
-                do
+                using (ConstrainedTextWriter writer = new ConstrainedTextWriter(new StreamWriter(new TdsOutputStream(this, stateObj, null), encoding), size))
                 {
-                    int nRead = 0;
-
-                    if (_asyncWrite)
+                    if (needBom)
                     {
-                        if (useReadBlock)
+                        if (_asyncWrite)
                         {
-                            nRead = await feed._source.ReadBlockAsync(inBuff, 0, constTextBufferSize).ConfigureAwait(false);
+                            await writer.WriteAsync((char)TdsEnums.XMLUNICODEBOM).ConfigureAwait(false);
                         }
                         else
                         {
-                            nRead = await feed._source.ReadAsync(inBuff, 0, constTextBufferSize).ConfigureAwait(false);
+                            writer.Write((char)TdsEnums.XMLUNICODEBOM);
                         }
                     }
-                    else
+
+                    int nWritten = 0;
+                    do
                     {
-                        if (useReadBlock)
+                        int nRead = 0;
+
+                        if (_asyncWrite)
                         {
-                            nRead = feed._source.ReadBlock(inBuff, 0, constTextBufferSize);
+                            if (useReadBlock)
+                            {
+                                nRead = await feed._source.ReadBlockAsync(inBuff, 0, constTextBufferSize).ConfigureAwait(false);
+                            }
+                            else
+                            {
+                                nRead = await feed._source.ReadAsync(inBuff, 0, constTextBufferSize).ConfigureAwait(false);
+                            }
                         }
                         else
                         {
-                            nRead = feed._source.Read(inBuff, 0, constTextBufferSize);
+                            if (useReadBlock)
+                            {
+                                nRead = feed._source.ReadBlock(inBuff, 0, constTextBufferSize);
+                            }
+                            else
+                            {
+                                nRead = feed._source.Read(inBuff, 0, constTextBufferSize);
+                            }
                         }
-                    }
 
-                    if (nRead == 0)
-                    {
-                        break;
-                    }
+                        if (nRead == 0)
+                        {
+                            break;
+                        }
+
+                        if (_asyncWrite)
+                        {
+                            await writer.WriteAsync(inBuff, 0, nRead).ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            writer.Write(inBuff, 0, nRead);
+                        }
+
+                        nWritten += nRead;
+                    } while (!writer.IsComplete);
 
                     if (_asyncWrite)
                     {
-                        await writer.WriteAsync(inBuff, 0, nRead).ConfigureAwait(false);
+                        await writer.FlushAsync().ConfigureAwait(false);
                     }
                     else
                     {
-                        writer.Write(inBuff, 0, nRead);
+                        writer.Flush();
                     }
-
-                    nWritten += nRead;
-                } while (!writer.IsComplete);
-
-                if (_asyncWrite)
-                {
-                    await writer.FlushAsync().ConfigureAwait(false);
-                }
-                else
-                {
-                    writer.Flush();
                 }
             }
-            ArrayPool<char>.Shared.Return(inBuff, clearArray: true);
+            finally
+            {
+                ArrayPool<char>.Shared.Return(inBuff, clearArray: true);
+            }
         }
 
         private async Task WriteStreamFeed(StreamDataFeed feed, TdsParserStateObject stateObj, int len)
         {
             byte[] buff = ArrayPool<byte>.Shared.Rent(constBinBufferSize);
-
-            using (TdsOutputStream output = new TdsOutputStream(this, stateObj, null))
+            try
             {
-                int nWritten = 0;
-                do
+                using (TdsOutputStream output = new TdsOutputStream(this, stateObj, null))
                 {
-                    int nRead = 0;
-                    int readSize = constBinBufferSize;
-                    if (len > 0 && nWritten + readSize > len)
+                    int nWritten = 0;
+                    do
                     {
-                        readSize = len - nWritten;
-                    }
+                        int nRead = 0;
+                        int readSize = constBinBufferSize;
+                        if (len > 0 && nWritten + readSize > len)
+                        {
+                            readSize = len - nWritten;
+                        }
 
-                    Debug.Assert(readSize >= 0);
+                        Debug.Assert(readSize >= 0);
 
-                    if (_asyncWrite)
-                    {
-                        nRead = await feed._source.ReadAsync(buff, 0, readSize).ConfigureAwait(false);
-                    }
-                    else
-                    {
-                        nRead = feed._source.Read(buff, 0, readSize);
-                    }
+                        if (_asyncWrite)
+                        {
+                            nRead = await feed._source.ReadAsync(buff, 0, readSize).ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            nRead = feed._source.Read(buff, 0, readSize);
+                        }
 
-                    if (nRead == 0)
-                    {
-                        return;
-                    }
+                        if (nRead == 0)
+                        {
+                            break;
+                        }
 
-                    if (_asyncWrite)
-                    {
-                        await output.WriteAsync(buff, 0, nRead).ConfigureAwait(false);
-                    }
-                    else
-                    {
-                        output.Write(buff, 0, nRead);
-                    }
+                        if (_asyncWrite)
+                        {
+                            await output.WriteAsync(buff, 0, nRead).ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            output.Write(buff, 0, nRead);
+                        }
 
-                    nWritten += nRead;
-                } while (len <= 0 || nWritten < len);
+                        nWritten += nRead;
+                    } while (len <= 0 || nWritten < len);
+                }
             }
-
-            ArrayPool<byte>.Shared.Return(buff, clearArray: true);
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(buff, clearArray: true);
+            }
         }
 
         private Task NullIfCompletedWriteTask(Task task)
@@ -12160,8 +12298,31 @@ namespace Microsoft.Data.SqlClient.Parser
                             {
                                 if (type.NullableType == TdsEnums.SQLJSON)
                                 {
-                                    // TODO : Performance and BOM check. Saurabh
-                                    return WriteUtf8PlpString((string)value, stateObj, canAccumulate: false);
+                                    if (value is byte[] jsonBytes)
+                                    {
+                                        if (offset < 0)
+                                        {
+                                            throw ADP.InvalidOffsetValue(offset);
+                                        }
+                                        int byteAvail = offset >= jsonBytes.Length ? 0 : Math.Min(actualLength, jsonBytes.Length - offset);
+                                        if (byteAvail == 0)
+                                        {
+                                            if (actualLength <= 0)
+                                            {
+                                                WriteInt(0, stateObj);
+                                            }
+                                            return null;
+                                        }
+                                        WriteInt(byteAvail, stateObj);
+                                        return stateObj.WriteByteArray(jsonBytes, byteAvail, offset, canAccumulate: false);
+                                    }
+
+                                    int jsonCharCount = actualLength >> 1;
+                                    return WriteUtf8PlpChars(
+                                        ExtractJsonCharSpan(value, offset, jsonCharCount),
+                                        stateObj,
+                                        canAccumulate: false,
+                                        willWriteTerminator: actualLength > 0);
                                 }
                                 else if (IsBOMNeeded(type, value))
                                 {
@@ -12242,6 +12403,10 @@ namespace Microsoft.Data.SqlClient.Parser
                     break;
 
                 case TdsEnums.SQLDATETIMEOFFSET:
+                    if (scale > TdsEnums.DEFAULT_VARTIME_SCALE)
+                    {
+                        throw SQL.TimeScaleValueOutOfRange(scale);
+                    }
                     WriteDateTimeOffset((DateTimeOffset)value, scale, actualLength, stateObj);
                     break;
 
@@ -12706,30 +12871,47 @@ namespace Microsoft.Data.SqlClient.Parser
 
         internal int ReadPlpAnsiChars(ref char[] buff, int offst, int len, TdsTypeInfo metadata, TdsParserStateObject stateObj)
         {
-            int charsRead = 0;
-            int charsLeft = 0;
-            int bytesRead = 0;
-            int totalcharsRead = 0;
+            Debug.Assert(((ulong)stateObj._longlen != TdsEnums.SQL_PLP_NULL),
+                    "Out of sync plp read request");
+            Debug.Assert((buff == null && offst == 0) || (buff.Length >= offst + len), "Invalid length sent to ReadPlpAnsiChars()!");
 
-            if (stateObj._longlen == 0)
+            if (len <= 0)
+            {
+                return 0;
+            }
+
+            if (stateObj._longlen == 0 && !stateObj.HasPlpPendingCharsOrBytes)
             {
                 Debug.Assert(stateObj._longlenleft == 0);
                 return 0;       // No data
             }
 
-            Debug.Assert(((ulong)stateObj._longlen != TdsEnums.SQL_PLP_NULL),
-                    "Out of sync plp read request");
+            int charsLeft = len;
+            int totalcharsRead = 0;
 
-            Debug.Assert((buff == null && offst == 0) || (buff.Length >= offst + len), "Invalid length sent to ReadPlpAnsiChars()!");
-            charsLeft = len;
+            if (stateObj._plpPendingChar >= 0)
+            {
+                buff[offst++] = (char)stateObj._plpPendingChar;
+                stateObj._plpPendingChar = -1;
+                charsLeft--;
+                totalcharsRead++;
+                if (charsLeft == 0)
+                {
+                    if (stateObj._longlen == 0 && !stateObj.HasPlpPendingCharsOrBytes)
+                    {
+                        stateObj.ResetPlpDecoderState();
+                    }
+                    return totalcharsRead;
+                }
+            }
 
-            if (stateObj._longlenleft == 0)
+            if (stateObj._longlen > 0 && stateObj._longlenleft == 0 && stateObj._plpLeftOverCount == 0)
             {
                 stateObj.ReadPlpLength(false);
                 if (stateObj._longlenleft == 0)
-                {// Data read complete
-                    stateObj._plpdecoder = null;
-                    return 0;
+                { // Data read complete
+                    stateObj.ResetPlpDecoderState();
+                    return totalcharsRead;
                 }
             }
 
@@ -12751,31 +12933,136 @@ namespace Microsoft.Data.SqlClient.Parser
 
             while (charsLeft > 0)
             {
-                bytesRead = (int)Math.Min(stateObj._longlenleft, (ulong)charsLeft);
-                if ((stateObj._bTmp == null) || (stateObj._bTmp.Length < bytesRead))
+                byte[] srcBuf;
+                int srcOffset;
+                int srcCount;
+                bool fromLeftOver;
+
+                if (stateObj._plpLeftOverCount > 0)
                 {
-                    // Grow the array
-                    stateObj._bTmp = new byte[bytesRead];
+                    srcBuf = stateObj._plpLeftOverBytes;
+                    srcOffset = stateObj._plpLeftOverOffset;
+                    srcCount = stateObj._plpLeftOverCount;
+                    fromLeftOver = true;
+                }
+                else
+                {
+                    if (stateObj._longlen == 0)
+                    {
+                        stateObj.ResetPlpDecoderState();
+                        break;
+                    }
+
+                    if (stateObj._longlenleft == 0)
+                    {
+                        stateObj.ReadPlpLength(false);
+                        if (stateObj._longlenleft == 0)
+                        {
+                            DecodePlpBytesStep(Array.Empty<byte>(), 0, 0, flush: true, buff, ref offst, ref charsLeft, ref totalcharsRead, stateObj);
+                            if (!stateObj.HasPlpPendingCharsOrBytes)
+                            {
+                                stateObj.ResetPlpDecoderState();
+                            }
+                            break;
+                        }
+                    }
+
+                    int bytesToRead = (int)Math.Min(stateObj._longlenleft, (ulong)charsLeft);
+                    if ((stateObj._bTmp == null) || (stateObj._bTmp.Length < bytesToRead))
+                    {
+                        // Grow the array
+                        stateObj._bTmp = new byte[bytesToRead];
+                    }
+
+                    srcCount = stateObj.ReadPlpBytesChunk(stateObj._bTmp, 0, bytesToRead);
+                    srcBuf = stateObj._bTmp;
+                    srcOffset = 0;
+                    fromLeftOver = false;
+
+                    if (stateObj._longlenleft == 0)
+                    { // Read the next chunk or cleanup state if hit the end
+                        stateObj.ReadPlpLength(false);
+                    }
                 }
 
-                bytesRead = stateObj.ReadPlpBytesChunk(stateObj._bTmp, 0, bytesRead);
+                bool atPlpEof = !fromLeftOver && stateObj._longlenleft == 0;
+                int bytesUsed = DecodePlpBytesStep(srcBuf, srcOffset, srcCount, flush: false, buff, ref offst, ref charsLeft, ref totalcharsRead, stateObj);
 
-                charsRead = stateObj._plpdecoder.GetChars(stateObj._bTmp, 0, bytesRead, buff, offst);
-                charsLeft -= charsRead;
-                offst += charsRead;
-                totalcharsRead += charsRead;
-                if (stateObj._longlenleft == 0)  // Read the next chunk or cleanup state if hit the end
+                int remainingBytes = srcCount - bytesUsed;
+                if (fromLeftOver)
                 {
-                    stateObj.ReadPlpLength(false);
+                    if (remainingBytes > 0)
+                    {
+                        stateObj._plpLeftOverOffset = srcOffset + bytesUsed;
+                        stateObj._plpLeftOverCount = remainingBytes;
+                    }
+                    else
+                    {
+                        stateObj._plpLeftOverOffset = 0;
+                        stateObj._plpLeftOverCount = 0;
+                    }
+                }
+                else if (remainingBytes > 0)
+                {
+                    if (stateObj._plpLeftOverBytes == null || stateObj._plpLeftOverBytes.Length < remainingBytes)
+                    {
+                        stateObj._plpLeftOverBytes = new byte[Math.Max(8, remainingBytes)];
+                    }
+                    Buffer.BlockCopy(srcBuf, srcOffset + bytesUsed, stateObj._plpLeftOverBytes, 0, remainingBytes);
+                    stateObj._plpLeftOverOffset = 0;
+                    stateObj._plpLeftOverCount = remainingBytes;
                 }
 
-                if (stateObj._longlenleft == 0)
+                if (atPlpEof && stateObj._plpLeftOverCount == 0 && charsLeft > 0)
+                {
+                    DecodePlpBytesStep(Array.Empty<byte>(), 0, 0, flush: true, buff, ref offst, ref charsLeft, ref totalcharsRead, stateObj);
+                }
+
+                if (stateObj._longlenleft == 0 && !stateObj.HasPlpPendingCharsOrBytes)
                 { // Data read complete
-                    stateObj._plpdecoder = null;
+                    stateObj.ResetPlpDecoderState();
                     break;
                 }
             }
-            return (totalcharsRead);
+            return totalcharsRead;
+        }
+
+        private static int DecodePlpBytesStep(
+            byte[] srcBuf,
+            int srcOffset,
+            int srcCount,
+            bool flush,
+            char[] buff,
+            ref int offst,
+            ref int charsLeft,
+            ref int totalcharsRead,
+            TdsParserStateObject stateObj)
+        {
+            int bytesUsed;
+            int charsRead;
+            if (charsLeft == 1)
+            {
+                char[] scratch = (stateObj._plpCharScratch ??= new char[2]);
+                stateObj._plpdecoder.Convert(srcBuf, srcOffset, srcCount, scratch, 0, 2, flush, out bytesUsed, out charsRead, out _);
+                if (charsRead > 0)
+                {
+                    buff[offst++] = scratch[0];
+                    charsLeft--;
+                    totalcharsRead++;
+                    if (charsRead == 2)
+                    {
+                        stateObj._plpPendingChar = scratch[1];
+                    }
+                }
+            }
+            else
+            {
+                stateObj._plpdecoder.Convert(srcBuf, srcOffset, srcCount, buff, offst, charsLeft, flush, out bytesUsed, out charsRead, out _);
+                offst += charsRead;
+                charsLeft -= charsRead;
+                totalcharsRead += charsRead;
+            }
+            return bytesUsed;
         }
 
         // ensure value is not null and does not have an NBC bit set for it before using this method

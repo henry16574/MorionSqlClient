@@ -41,7 +41,7 @@ namespace Microsoft.Data.SqlClient
         [CLSCompliant(false)]
         public bool TryGetStringSpan(int ordinal, out ReadOnlySpan<char> value)
         {
-            if (TryPrepareOrmColumn(ordinal, out SqlBuffer? buf) &&
+            if (TryPreparePhysicalColumn(ordinal, out SqlBuffer? buf) &&
                 !buf.IsNull &&
                 buf.VariantInternalStorageType == SqlBuffer.StorageType.String)
             {
@@ -67,7 +67,7 @@ namespace Microsoft.Data.SqlClient
                 throw ADP.NegativeParameter(nameof(dataOffset));
             }
 
-            if (TryPrepareOrmColumn(ordinal, out SqlBuffer? buf) &&
+            if (TryPreparePhysicalColumn(ordinal, out SqlBuffer? buf) &&
                 buf.VariantInternalStorageType == SqlBuffer.StorageType.String)
             {
                 if (buf.IsNull)
@@ -118,7 +118,16 @@ namespace Microsoft.Data.SqlClient
         [CLSCompliant(false)]
         public bool TryCopyVector<T>(int ordinal, Span<T> destination, out int elementsWritten) where T : unmanaged
         {
-            if (TryPrepareOrmColumn(ordinal, out SqlBuffer? ormBuf))
+            if (typeof(T) != typeof(float)
+#if NET
+                && typeof(T) != typeof(Half)
+#endif
+                )
+            {
+                throw SQL.VectorTypeNotSupported(typeof(T).FullName ?? typeof(T).Name);
+            }
+
+            if (TryPreparePhysicalColumn(ordinal, out SqlBuffer? ormBuf))
             {
                 return ormBuf.TryCopyVectorDirect(destination, out elementsWritten);
             }

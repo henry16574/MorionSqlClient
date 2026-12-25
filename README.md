@@ -37,10 +37,10 @@ The distributable library uses version **`1.0.0`** under the **MIT + NO CLAUDE L
 
 | Package | TFM | `unsafe` | DLL Size | Description | Install (`v1.0.0`) |
 | :--- | :--- | :--- | ---: | :--- | :--- |
-| **`Morion.SqlClient`** | `net10.0` | `true` | `1.59 MB` | Pure-managed SNI ADO.NET SQL Server driver (`Microsoft.Data.SqlClient`), built-in zero-reflection Interceptor Micro-ORM (`Morion.SqlClient`), SQL Server 2025 `JSON`/`VECTOR` (with SIMD `SqlVector<Half>` widening), and `buildTransitive/Morion.SqlClient.props` (`InterceptorsNamespaces` auto-configuration); depends only on `Microsoft.Extensions.Logging.Abstractions` | `dotnet add package Morion.SqlClient --version 1.0.0` |
-| **`Morion.SqlClient.SourceGen`** *(bundled)* | `netstandard2.0` | `false` | `262 KB` | Compile-time Roslyn incremental source generators (`[InterceptsLocation]` Micro-ORM binders/materializers & `QueryInto`/`QueryAggregateAsync` fused paths, `[SqlRowSource]` typed readers, `[SqlUdt]` `[ModuleInitializer]` registry, `FrozenDictionary` connection string keywords, `MSQL001`–`006` diagnostics) | *(Bundled in `Morion.SqlClient`)* |
+| **`Morion.SqlClient`** | `net10.0` | `true` | `1.68 MB` | Pure-managed SNI ADO.NET SQL Server driver (`Microsoft.Data.SqlClient`), built-in zero-reflection Interceptor Micro-ORM (`Morion.SqlClient`), SQL Server 2025 `JSON`/`VECTOR` (with SIMD `SqlVector<Half>` widening), and `buildTransitive/Morion.SqlClient.props` (`InterceptorsNamespaces` auto-configuration); depends only on `Microsoft.Extensions.Logging.Abstractions` | `dotnet add package Morion.SqlClient --version 1.0.0` |
+| **`Morion.SqlClient.SourceGen`** *(bundled)* | `netstandard2.0` | `false` | `344 KB` | Compile-time Roslyn incremental source generators (`[InterceptsLocation]` Micro-ORM binders/materializers & `QueryInto`/`QueryAggregateAsync` fused paths, `[SqlRowSource]` typed readers, `[SqlUdt]` `[ModuleInitializer]` registry, `FrozenDictionary` connection string keywords, `MSQL001`–`006` diagnostics) | *(Bundled in `Morion.SqlClient`)* |
 
-> **Release DLL & NativeAOT footprint:** Core `Morion.SqlClient.dll` is **1.59 MB** (`1,667,584 bytes`; `7` namespaces, `109` public types, `1,261` public members) with **0 native SNI binaries**; bundled compile-time analyzer `Morion.SqlClient.SourceGen.dll` is `262 KB` (`268,288 bytes`). Self-contained `win-x64` NativeAOT publish (`TrimMode=full`) outputs a single **14.23 MB** (`14,925,824` bytes) `.exe` (`Bench.Aot`; `AotSmoke` is `14.05 MB`) including the full .NET 10 runtime.
+> **Release DLL & NativeAOT footprint:** Core `Morion.SqlClient.dll` is **1.68 MB** (`1,761,280 bytes`; `7` namespaces, `109` public types, `1,261` public members) with **0 native SNI binaries**; bundled compile-time analyzer `Morion.SqlClient.SourceGen.dll` is `344 KB` (`352,256 bytes`). Self-contained `win-x64` NativeAOT publish (`TrimMode=full`) outputs a single **14.46 MB** (`15,158,272` bytes) `.exe` (`Bench.Aot`; `AotSmoke` is `14.50 MB`) including the full .NET 10 runtime.
 
 ---
 
@@ -63,9 +63,9 @@ See [Usage & Migration Guide](docs/USAGE_GUIDE.md), [Benchmarks & Verification](
 | Environment / Suite | Status |
 | :--- | :--- |
 | **Windows (`win-x64` Release Build)** | Verified — 0 warnings across all 8 solution projects (`IsAotCompatible=true`, Trim/AOT/SingleFile analyzers, `TreatWarningsAsErrors=true`). |
-| **NativeAOT Live Smoke (`Morion.SqlClient.AotSmoke`)** | Verified — `16 / 16` passed (`Exit 0`) as a single `win-x64` `PublishAot=true` + `TrimMode=full` `.exe` (`14.05 MB`, `0` IL warnings; Serilog `4.3.0` emitted `3,841` SqlClient events). |
-| **Unit, SourceGen & Live Integration (`Morion.SqlClient.OrmTests`)** | Verified — `498 / 498` passed (`0` failed, `0` skipped; covers ORM materialization, Roslyn `CSharpGeneratorDriver` & incremental cache verification across all 5 generators, `MSQL003`–`006`, zero-GC/pooling & `QueryInto(Span/Memory)` hot paths, fused async `OUTPUT`/`ReturnValue` read-back, overflow & cancellation recovery, re-entrant UDT codecs & bracketed SQL name lookup, `SqlVector<Half>` 65,536-pattern SIMD bit-exactness, TLS encryption info, Always Encrypted rejection, cross-platform checks, transport layer, and concurrency stress). |
-| **Double-Blind Oracle Parity (`Morion.SqlClient.OracleTests`)** | Verified — `19 / 19` passed (`0` failed; in-process `extern alias` comparison against official `Microsoft.Data.SqlClient 7.1.2`). |
+| **NativeAOT Live Smoke (`Morion.SqlClient.AotSmoke`)** | Verified — `16 / 16` passed (`Exit 0`) as a single `win-x64` `PublishAot=true` + `TrimMode=full` `.exe` (`14.50 MB`, `0` IL warnings; Serilog `4.3.0` emitted `3,833` SqlClient events). |
+| **Unit, SourceGen & Live Integration (`Morion.SqlClient.OrmTests`)** | Verified — `946 / 946` passed (`0` failed, `0` skipped; covers ORM materialization, Roslyn `CSharpGeneratorDriver` & incremental cache verification across all 5 generators, `MSQL003`–`006`, zero-GC/pooling & `QueryInto(Span/Memory)` hot paths, fused async `OUTPUT`/`ReturnValue` read-back, overflow & cancellation recovery, zero-alloc buffered `DisposeAsync` fast path, re-entrant UDT codecs & bracketed SQL name lookup, `SqlVector<Half>` 65,536-pattern SIMD bit-exactness, TLS encryption info, Always Encrypted rejection, cross-platform checks, transport layer, Pass 1–5 regression suites, and concurrency stress). |
+| **Double-Blind Oracle Parity (`Morion.SqlClient.OracleTests`)** | Verified — `29 / 29` passed (`0` failed; in-process `extern alias` comparison against official `Microsoft.Data.SqlClient 7.1.2`). |
 | **Dual-Driver End-to-End Parity (`Morion.SqlClient.FullFeatureDemo`)** | Verified — `12 / 12` suites, `82 / 82` `[MATCH]`, `0` `[DIFF]` (Serilog `5,010` events). |
 | **Linux (`linux-x64`, WSL Ubuntu 24.04, `.NET 10.0.405`, OpenSSL 3.0.13, `clang` 18.1.3)** | Full NativeAOT + live SQL Server 2022 Express & 2025 LocalDB (`17.0.4025.3`) verified over TCP+TLS bridge — Full 8-project build `0` warnings; **NativeAOT ELF publish (`PublishAot=true`, `TrimMode=full`) `0` IL warnings**: `AotSmoke` (`15,395,864` bytes / `14.68 MiB`, `0` native SNI `.so`, `16 / 16` live scenarios passed in `978 ms`, `3,451` Serilog driver events) and `Bench.Aot` (`15,579,768` bytes / `14.86 MiB`); `OrmTests`: `427` passed, `1` skipped (`NonTlsLocalDbConnectionString` TLS-on-TCP gate), `0` failed (post-fix non-live regression: `289` passed, `140` skipped, `0` failed, `429` total); `OracleTests`: `19 / 19` passed (non-live: `11` passed, `8` skipped, `0` failed); `FullFeatureDemo` (Linux JIT vs Official `7.1.2`): `12 / 12` suites, `82 / 82` `[MATCH]`, `0` `[DIFF]` (`4,539` Serilog events). macOS remains unverified. |
 | **Android (`net10.0-android`, API 36, `android-x64` & `android-arm64`)** | Verified via `./scripts/test-android.sh` & KVM Android 16 (API 36) `x86_64` emulator — **AOT + full trim (`RunAOTCompilation=true`, `TrimMode=full`) `0` warnings, `0` native SNI `.so`**: `android-x64` APK `7,472,883` bytes (`7.13 MiB`) and `android-arm64` APK `7,198,631` bytes (`6.86 MiB`, `libaot-Morion.SqlClient.dll.so` = `385,072` bytes). Live `Morion.SqlClient.AndroidSmoke`: **`18 / 18` scenarios passed** in `5,016 ms` (`6,917 ms` incl. cold start) against SQL Server 2022 Express & 2025 LocalDB (`17.0.4025.3`), incl. Android `SslStream.JavaProxy` TLS (`Mode=Full`, `Protocol=Tls12`, `Cipher=49200`), untrusted cert rejection, Always Encrypted rejection, pooling, MARS, BulkCopy, TVP, `SqlXml`, SQL 2025 `JSON`/`VECTOR`, UDT, Serilog (`3,565` events), and Micro-ORM Interceptors. (Fixed `SniCommon.CaptureNegotiatedTlsParameters` to defer `NegotiatedCipherSuite`/`SslProtocol` capture until handshake completion on Android.) |
@@ -206,34 +206,34 @@ Explore all suites interactively in **[Interactive Benchmarks](https://henry1657
 
 | Workload | NativeAOT Median | Official Median | Speedup | NativeAOT Alloc | Official Alloc | Alloc Delta |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Cold Start `Open` + `SELECT 1` (27 runs) | **70.08 ms** | 296.27 ms | **4.23x** | **22.17 MB** *(WS)* | 47.11 MB *(WS)* | **-52.9%** |
-| `ConnStrBuilder.Parse` (20,000x) | **10.34 ms** | 69.02 ms | **6.67x** | **5,625.4 KB** | 80,937.9 KB | **-93.0%** |
-| Pooled `Open` + `SELECT 1` (500x) | **37.86 ms** | 66.26 ms | **1.75x** | **325.7 KB** | 2,192.8 KB | **-85.1%** |
-| Parameterized PointLookup (500x) | **16.96 ms** | 37.58 ms | **2.22x** | **237.8 KB** | 1,589.0 KB | **-85.0%** |
-| `SqlDataReader` Stream (100k rows) | **30.27 ms** | 116.66 ms | **3.85x** | **8,260.3 KB** | 14,843.0 KB | **-44.4%** |
-| `SqlBatch` 10-Cmds (1,000 cmds) | **5.34 ms** | 13.32 ms | **2.50x** | **353.1 KB** | 1,756.0 KB | **-79.9%** |
-| `SqlBulkCopy` 20k rows | **34.65 / 33.77 ms** | 61.55 / 49.18 ms | **1.78x / 1.46x** | **26.2 / 26.3 KB** | 14,420.7 / 16,406.4 KB | **-99.8% / -99.8%** |
-| TVP `SqlDataRecord` (10k rows) | **17.22 ms** | 21.82 ms | **1.27x** | **34.5 KB** | 885.3 KB | **-96.1%** |
-| SQL 2025 `JSON` + `VECTOR(3)` (200x) | **15.50 ms** *(JIT 15.14)* | 31.34 ms | **2.02x** *(JIT 2.07x)* | **115.6 KB** | 604.6 KB | **-80.9%** |
-| SourceGen UDT Roundtrip (100k, `14.74M ops/s`) | **6.78 ms** | N/A | — | **1.5 KB** | N/A | — |
-| ORM PointLookup / Stream | **23.03 / 31.00 ms** | 38.98 / 72.91 ms | **1.69x / 2.35x** | **179.2 / 14,459.0 KB** | 1,757.3 / 21,093.3 KB | **-89.8% / -31.5%** |
-| Peak Working Set (`B1`–`B10b`) | **44.84 MB** | 105.65 MB | — | **44.84 MB** | 105.65 MB | **-57.6%** |
+| Cold Start `Open` + `SELECT 1` (27 runs) | **68.06 ms** | 278.45 ms | **4.09x** | **22.41 MB** *(WS)* | 47.23 MB *(WS)* | **-52.6%** |
+| `ConnStrBuilder.Parse` (20,000x) | **9.68 ms** | 68.60 ms | **7.08x** | **5,625.4 KB** | 80,937.9 KB | **-93.0%** |
+| Pooled `Open` + `SELECT 1` (500x) | **42.12 ms** | 64.57 ms | **1.53x** | **325.7 KB** | 2,192.8 KB | **-85.1%** |
+| Parameterized PointLookup (500x) | **25.90 ms** | 40.04 ms | **1.55x** | **241.7 KB** | 1,589.0 KB | **-84.8%** |
+| `SqlDataReader` Stream (100k rows) | **33.00 ms** | 132.15 ms | **4.00x** | **8,257.7 KB** | 14,843.0 KB | **-44.4%** |
+| `SqlBatch` 10-Cmds (1,000 cmds) | **6.79 ms** | 11.36 ms | **1.67x** | **353.8 KB** | 1,756.0 KB | **-79.9%** |
+| `SqlBulkCopy` 20k rows | **34.52 / 34.28 ms** | 62.75 / 47.40 ms | **1.82x / 1.38x** | **26.9 / 27.0 KB** | 14,419.2 / 16,425.0 KB | **-99.8% / -99.8%** |
+| TVP `SqlDataRecord` (10k rows) | **17.02 ms** | 21.92 ms | **1.29x** | **36.2 KB** | 885.3 KB | **-95.9%** |
+| SQL 2025 `JSON` + `VECTOR(3)` (200x) | **19.82 ms** *(JIT 28.96)* | 32.39 ms | **1.63x** *(JIT 1.12x)* | **117.1 KB** | 604.6 KB | **-80.6%** |
+| SourceGen UDT Roundtrip (100k, `14.04M ops/s`) | **7.12 ms** | N/A | — | **1.5 KB** | N/A | — |
+| ORM PointLookup / Stream | **19.16 / 33.65 ms** | 40.79 / 59.36 ms | **2.13x / 1.76x** | **198.7 / 14,504.9 KB** | 1,757.3 / 21,093.3 KB | **-88.7% / -31.2%** |
+| Peak Working Set (`B1`–`B10b`) | **44.94 MB** | 105.67 MB | — | **44.94 MB** | 105.67 MB | **-57.5%** |
 
 ### Real-World Scenario Summary (`W1a`–`W9` & Mono8 50k, 3×3 Latin-Square Median)
 
 | Real-World Scenario | NativeAOT | Official | Speedup | NativeAOT Alloc | Official Alloc | Alloc Delta | Tail Latency & Memory |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
-| `W1a` Pool Saturation (`32×25`, `Max=16`) | **4.07 ms** | 8.30 ms | **2.04x** | **1,347.9 KB** | 4,235.8 KB | **-68.2%** | P99 **296 µs** vs 952 µs (**3.22x**), P99.9 **329 µs** vs 1,358 µs |
-| `W1b` Pool Cold Burst (`64×25`, `Max=64`) | **20.41 ms** | 37.75 ms | **1.85x** | **6,773.3 KB** | 8,573.3 KB | **-21.0%** | P99 **4,715 µs** vs 29,616 µs (**6.28x**) |
-| `W2` TCP+TLS Mandatory (`16×25`) | **5.31 ms** | 15.37 ms | **2.89x** | **643.8 KB** | 2,557.5 KB | **-74.8%** | P99 **478 µs** vs 6,319 µs (**13.2x**), P99.9 **584 µs** vs 9,316 µs |
-| `W3` 32-Worker Async Tx (`480 tx`, 80/20) | **12.78 ms** | 17.77 ms | **1.39x** | **1,325.5 KB** | 2,914.6 KB | **-54.5%** | P99 **1,604 µs** vs 10,196 µs (**6.36x**) |
-| `W4` `SqlBatch` (`50 cmds × 20`) | **74.65 ms** | 91.67 ms | **1.23x** | **879.8 KB** | 1,599.8 KB | **-45.0%** | P50 **3,561 µs** vs 4,522 µs |
-| `W5` Master-Detail `QueryMultipleAsync` (200x) | **22.31 ms** | 28.88 ms | **1.29x** | **275.0 KB** | 1,090.3 KB | **-74.8%** | P50 **110 µs** vs 128 µs |
-| `W6` Dynamic `IN @Ids` `10/100/200` (150q) | **96.89 ms** | 104.51 ms | **1.08x** | **2,664.1 KB** | 7,075.1 KB | **-62.3%** | P50 **481 µs** vs 569 µs |
-| `W7` MARS `4×Reader + Scalar` (80 ops) | **15.81 ms** *(JIT 15.71)* | 17.36 ms | **1.10x** *(JIT 1.11x)* | **7,525.4 KB** | 13,966.4 KB | **-46.1%** | P99 **1,249 µs** vs 1,252 µs, Peak WS **48.78 MB** vs 83.89 MB |
-| `W8` SQL 2025 2KB JSON + `VECTOR(1536)` (100x) | **53.93 ms** | 63.39 ms | **1.18x** | **128.3 KB** | 33,482.8 KB | **-99.6%** | P50 **486 µs** vs 588 µs, Peak WS **51.00 MB** vs 110.77 MB |
-| `W9` `readonly record struct` 100k Agg (20x) | **17.57 ms** | 57.23 ms | **3.26x** | **6.1 KB** | 1,257.0 KB | **-99.5%** | P99 **1,249 µs** vs 4,089 µs, Peak WS **51.00 MB** vs 110.93 MB (**-54.0%**) |
-| `M1`/`M2`/`M3` 50k Mono8 Tiles (`3,125 MiB`) | **3.76 / 30.80 / 1.26 s** *(JIT 3.92 / 25.48 / 1.26)* | 3.88 / 26.09 / 1.24 s | **1.03x / 0.85x / 0.99x** | **0.3 / 0.0 / 0.8 MB** | 142.0 / 6.1 / 4.3 MB | **-99.8% / -100% / -81.4%** | Peak WS **24.11 MB** vs 105.46 MB (**-77.1%**) |
+| `W1a` Pool Saturation (`32×25`, `Max=16`) | **4.66 ms** | 10.27 ms | **2.21x** | **1,351.4 KB** | 4,228.3 KB | **-68.0%** | P99 **319 µs** vs 892 µs (**2.80x**), P99.9 **389 µs** vs 1,602 µs |
+| `W1b` Pool Cold Burst (`64×25`, `Max=64`) | **21.85 ms** | 38.51 ms | **1.76x** | **6,740.8 KB** | 8,575.2 KB | **-21.4%** | P99 **5,150 µs** vs 30,105 µs (**5.85x**) |
+| `W2` TCP+TLS Mandatory (`16×25`) | **5.66 ms** | 14.28 ms | **2.52x** | **647.5 KB** | 2,557.1 KB | **-74.7%** | P99 **488 µs** vs 6,002 µs (**12.30x**), P99.9 **619 µs** vs 8,676 µs |
+| `W3` 32-Worker Async Tx (`480 tx`, 80/20) | **13.69 ms** | 29.69 ms | **2.17x** | **1,427.6 KB** | 2,874.2 KB | **-50.3%** | P99 **2,068 µs** vs 13,378 µs (**6.47x**) |
+| `W4` `SqlBatch` (`50 cmds × 20`) | **69.31 ms** | 90.75 ms | **1.31x** | **880.0 KB** | 1,596.8 KB | **-44.9%** | P50 **3,520 µs** vs 4,624 µs |
+| `W5` Master-Detail `QueryMultipleAsync` (200x) | **23.52 ms** | 30.37 ms | **1.29x** | **276.6 KB** | 1,090.3 KB | **-74.6%** | P50 **115 µs** vs 139 µs |
+| `W6` Dynamic `IN @Ids` `10/100/200` (150q) | **97.17 ms** | 105.47 ms | **1.09x** | **2,657.1 KB** | 7,075.1 KB | **-62.4%** | P50 **485 µs** vs 547 µs |
+| `W7` MARS `4×Reader + Scalar` (80 ops) | **15.80 ms** *(JIT 16.36)* | 15.24 ms | **0.96x** *(JIT 0.93x)* | **7,520.9 KB** | 13,974.3 KB | **-46.2%** | P99 **1,187 µs** vs 1,112 µs, Peak WS **49.81 MB** vs 85.36 MB |
+| `W8` SQL 2025 2KB JSON + `VECTOR(1536)` (100x) | **52.32 ms** | 79.12 ms | **1.51x** | **132.3 KB** | 33,489.2 KB | **-99.6%** | P50 **486 µs** vs 742 µs, Peak WS **52.28 MB** vs 111.15 MB |
+| `W9` `readonly record struct` 100k Agg (20x) | **19.15 ms** | 61.79 ms | **3.23x** | **11.9 KB** | 1,257.0 KB | **-99.1%** | P99 **1,356 µs** vs 3,949 µs, Peak WS **52.28 MB** vs 111.15 MB (**-53.0%**) |
+| `M1`/`M2`/`M3` 50k Mono8 Tiles (`3,125 MiB`) | **4.15 / 30.02 / 1.23 s** *(JIT 4.06 / 28.12 / 1.31)* | 4.27 / 27.72 / 1.25 s | **1.03x / 0.92x / 1.02x** | **0.4 / 0.0 / 0.8 MB** | 139.7 / 6.1 / 4.3 MB | **-99.7% / -100% / -81.4%** | Peak WS **25.13 MB** vs 106.79 MB (**-76.5%**) |
 
 > For full `P50` / `P95` / `P99` / `P99.9` percentiles, steady-state zero-forced-GC telemetry, ThreadPool counts, and raw benchmark logs, see [Benchmarks & Verification](docs/BENCHMARKS_AND_TESTS.md).
 
@@ -249,7 +249,7 @@ dotnet build .\MorionSqlClient.sln -c Release --nologo
 dotnet publish .\samples\Morion.SqlClient.AotSmoke\Morion.SqlClient.AotSmoke.csproj -c Release -r win-x64
 .\samples\Morion.SqlClient.AotSmoke\bin\Release\net10.0\win-x64\publish\Morion.SqlClient.AotSmoke.exe
 
-# Run Micro-ORM / SourceGen / live integration tests (498 tests) and Oracle parity tests (19 tests)
+# Run Micro-ORM / SourceGen / live integration tests (946 tests) and Oracle parity tests (29 tests)
 dotnet test .\tests\Morion.SqlClient.OrmTests\Morion.SqlClient.OrmTests.csproj -c Release --nologo
 dotnet test .\tests\Morion.SqlClient.OracleTests\Morion.SqlClient.OracleTests.csproj -c Release --nologo
 

@@ -51,11 +51,7 @@ namespace Microsoft.Data.SqlClient
             SqlClientEventSource.Log.StateDumpEvent("<SspiContextProvider> Initializing provider {0} with SPN={1} and alternate={2}", GetType().FullName, primaryServerSpn, secondaryServerSpn);
 
             _primaryAuthParams = CreateAuthParams(options, primaryServerSpn);
-
-            if (secondaryServerSpn is { })
-            {
-                _secondaryAuthParams = CreateAuthParams(options, secondaryServerSpn);
-            }
+            _secondaryAuthParams = secondaryServerSpn is { } ? CreateAuthParams(options, secondaryServerSpn) : null;
 
             Initialize();
 

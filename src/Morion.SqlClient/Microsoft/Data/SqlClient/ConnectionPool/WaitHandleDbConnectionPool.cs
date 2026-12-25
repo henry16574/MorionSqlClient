@@ -171,6 +171,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
         internal readonly ref struct SemaphoreHolder
         {
             private readonly Semaphore _semaphore;
+            private readonly WaitHandleDbConnectionPool _pool;
 
             /// <summary>
             /// Whether the semaphore was successfully obtained within the timeout.
@@ -182,9 +183,11 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
             /// </summary>
             /// <param name="semaphore"></param>
             /// <param name="timeout"></param>
-            internal SemaphoreHolder(Semaphore semaphore, int timeout)
+            /// <param name="pool"></param>
+            internal SemaphoreHolder(Semaphore semaphore, int timeout, WaitHandleDbConnectionPool pool = null)
             {
                 _semaphore = semaphore;
+                _pool = pool;
                 Obtained = _semaphore.WaitOne(timeout);
             }
 
@@ -196,6 +199,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                 if (Obtained)
                 {
                     _semaphore.Release(1);
+                    _pool?.OnCreationSemaphoreReleased();
                 }
             }
         }
@@ -283,6 +287,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
 
         private readonly ConcurrentQueue<PendingGetConnection> _pendingOpens = new ConcurrentQueue<PendingGetConnection>();
         private int _pendingOpenWorkers;
+        private int _busyPendingWorkers;
         private int _parkedPendingWorkers;
         private long _watchedDueTime = Timeout.Infinite;
         private int _creatingCount;
@@ -669,6 +674,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                     if (!_pendingOpens.IsEmpty)
                     {
                         _waitHandles.PendingOpenWakeup.Set();
+                        TryEnsurePendingOpenWorker();
                     }
                     if (!ErrorOccurred && Volatile.Read(ref _kernelPoolWaiters) > 0)
                     {
@@ -822,6 +828,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                     if (!_pendingOpens.IsEmpty)
                     {
                         _waitHandles.PendingOpenWakeup.Set();
+                        TryEnsurePendingOpenWorker();
                     }
                     if (Volatile.Read(ref _kernelPoolWaiters) > 0)
                     {
@@ -949,9 +956,16 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
 
         private bool TryHandoffToPendingOpen(DbConnectionInternal obj)
         {
-            if (IsIdleExpired(obj) || !obj.IsConnectionAlive() || obj.IsAccessTokenExpired)
+            bool isIdleExpired = IsIdleExpired(obj);
+            bool isAlive = !isIdleExpired && obj.IsConnectionAlive();
+            if (isIdleExpired || !isAlive || obj.IsAccessTokenExpired)
             {
-                return false;
+                DestroyObject(obj);
+                if (IsRunning)
+                {
+                    QueuePoolCreateRequest();
+                }
+                return true;
             }
 
             while (_pendingOpens.TryDequeue(out PendingGetConnection next))
@@ -1036,6 +1050,12 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                         QueuePoolCreateRequest();
                     }
                     return true;
+                }
+
+                if (!LocalAppContextSwitches.UseLegacyIdleTimeoutBehavior &&
+                    PoolGroupOptions.IdleTimeout != TimeSpan.Zero)
+                {
+                    obj.SetReturnedTime();
                 }
             }
 
@@ -1271,7 +1291,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                                     if (onlyOneCheckConnection)
                                     {
                                         int createWaitMs = isInfinite ? Timeout.Infinite : (int)Math.Max(0, deadlineMs - Environment.TickCount64);
-                                        using SemaphoreHolder semaphoreHolder = new(_waitHandles.CreationSemaphore, createWaitMs);
+                                        using SemaphoreHolder semaphoreHolder = new(_waitHandles.CreationSemaphore, createWaitMs, this);
                                         if (semaphoreHolder.Obtained)
                                         {
                                             SqlClientEventSource.Log.TryPoolerTraceEvent("<prov.DbConnectionPool.GetConnection|RES|CPOOL> {0}, Creating new connection.", Id);
@@ -1329,6 +1349,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                         if (CREATION_HANDLE == waitResult)
                         {
                             _waitHandles.CreationSemaphore.Release(1);
+                            OnCreationSemaphoreReleased();
                         }
                     }
 
@@ -1510,7 +1531,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                             try
                             {
                                 // Obtain creation mutex so we're the only one creating objects
-                                using SemaphoreHolder semaphoreHolder = new(_waitHandles.CreationSemaphore, CreationTimeout);
+                                using SemaphoreHolder semaphoreHolder = new(_waitHandles.CreationSemaphore, CreationTimeout, this);
 
                                 if (semaphoreHolder.Obtained)
                                 {
@@ -1551,6 +1572,12 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                                                     lock (_objectListLock)
                                                     {
                                                         _creatingCount--;
+                                                    }
+                                                    Interlocked.MemoryBarrier();
+                                                    if (!_pendingOpens.IsEmpty)
+                                                    {
+                                                        _waitHandles.PendingOpenWakeup.Set();
+                                                        TryEnsurePendingOpenWorker();
                                                     }
                                                 }
                                             }
@@ -1604,16 +1631,17 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
             // behavior is in effect to avoid the per-return DateTime.UtcNow on the hot return path;
             // IsIdleExpired short-circuits on the same conditions so the value would be unread in
             // those cases.
-            if (!_pendingOpens.IsEmpty && TryHandoffToPendingOpen(obj))
-            {
-                return;
-            }
-
             if (!LocalAppContextSwitches.UseLegacyIdleTimeoutBehavior &&
                 PoolGroupOptions.IdleTimeout != TimeSpan.Zero)
             {
                 obj.SetReturnedTime();
             }
+
+            if (!_pendingOpens.IsEmpty && TryHandoffToPendingOpen(obj))
+            {
+                return;
+            }
+
             _stackNew.Push(obj);
             Interlocked.MemoryBarrier();
             if (Volatile.Read(ref _kernelPoolWaiters) > 0)
@@ -1854,6 +1882,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                     if (!_pendingOpens.IsEmpty)
                     {
                         _waitHandles.PendingOpenWakeup.Set();
+                        TryEnsurePendingOpenWorker();
                     }
                     if (!ErrorOccurred && Volatile.Read(ref _kernelPoolWaiters) > 0)
                     {

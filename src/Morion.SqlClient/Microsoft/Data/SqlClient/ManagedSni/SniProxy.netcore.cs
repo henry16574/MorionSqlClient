@@ -643,10 +643,19 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                         string[] tokensByBackSlash = _dataSourceAfterTrimmingProtocol.Split(BackSlashCharacter);
                         if (tokensByBackSlash.Length == 2)
                         {
+                            string pipeHost = tokensByBackSlash[0].Trim();
+                            string pipeInstance = tokensByBackSlash[1].Trim();
+                            if (string.IsNullOrEmpty(pipeHost) || string.IsNullOrEmpty(pipeInstance))
+                            {
+                                ReportSNIError(SniProviders.NP_PROV);
+                                return false;
+                            }
+
                             // NamedPipeClientStream object will create the network path using PipeHostName and PipeName
                             // and can be seen in its _normalizedPipePath variable in the format \\servername\pipe\MSSQL$<instancename>\sql\query
-                            ServerName = tokensByBackSlash[0];
-                            PipeName = $"{InstancePrefix}{tokensByBackSlash[1]}{PathSeparator}{DefaultPipeName}";
+                            ServerName = pipeHost;
+                            InstanceName = pipeInstance;
+                            PipeName = $"{InstancePrefix}{pipeInstance}{PathSeparator}{DefaultPipeName}";
                         }
                         else
                         {
@@ -663,14 +672,15 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     // An IPv6 literal must be transcribed before it can appear in a UNC pipe path,
                     // and ServerName must drop any brackets because it feeds DNS resolution and SPN
                     // construction. See GetUncCompatibleHostName and NormalizeHostName for details.
-                    PipeHostName = GetUncCompatibleHostName(ServerName);
-                    if (PipeHostName is null)
+                    string uncPipeHost = GetUncCompatibleHostName(ServerName);
+                    if (uncPipeHost is null)
                     {
                         SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniProxy), EventType.ERR, "Invalid host name '{0}' for Named Pipes.", ServerName);
                         ReportSNIError(SniProviders.NP_PROV);
                         return false;
                     }
 
+                    PipeHostName = NormalizePipeHostName(uncPipeHost);
                     ServerName = NormalizeHostName(ServerName);
 
                     InferLocalServerName();
@@ -690,7 +700,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                         return false;
                     }
 
-                    string host = tokensByBackSlash[2];
+                    string host = tokensByBackSlash[2].Trim();
 
                     if (string.IsNullOrEmpty(host))
                     {
@@ -699,15 +709,22 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     }
 
                     //Check if the "pipe" keyword is the first part of path
-                    if (!PipeToken.Equals(tokensByBackSlash[3]))
+                    if (!PipeToken.Equals(tokensByBackSlash[3].Trim()))
                     {
                         ReportSNIError(SniProviders.NP_PROV);
                         return false;
                     }
 
-                    if (tokensByBackSlash[4].StartsWith(NamedPipeInstanceNameHeader, StringComparison.Ordinal))
+                    string firstPipeSegment = tokensByBackSlash[4].Trim();
+                    if (firstPipeSegment.StartsWith(NamedPipeInstanceNameHeader, StringComparison.Ordinal))
                     {
-                        InstanceName = tokensByBackSlash[4].Substring(NamedPipeInstanceNameHeader.Length);
+                        string parsedInstance = firstPipeSegment.Substring(NamedPipeInstanceNameHeader.Length).Trim();
+                        if (string.IsNullOrEmpty(parsedInstance))
+                        {
+                            ReportSNIError(SniProviders.NP_PROV);
+                            return false;
+                        }
+                        InstanceName = parsedInstance;
                     }
 
                     StringBuilder pipeNameBuilder = new StringBuilder();
@@ -739,9 +756,9 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     // ServerName drops any brackets because it feeds DNS resolution and SPN
                     // construction, neither of which accepts the bracketed spelling.
                     ServerName = IsLocalHost(host) ? Environment.MachineName : NormalizeHostName(host);
-                    // Pipe hostname is the hostname after leading \\ which should be passed down as is to open Named Pipe.
-                    // For Named Pipes the ServerName makes sense for SPN creation only.
-                    PipeHostName = uncHost;
+                    // Pipe hostname is the hostname after leading \\ which should be passed down to open Named Pipe,
+                    // except "(local)" which must be normalized to "." for OS pipe APIs.
+                    PipeHostName = NormalizePipeHostName(uncHost);
                 }
                 catch (UriFormatException)
                 {
@@ -766,7 +783,12 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         }
 
         private static bool IsLocalHost(string serverName) =>
-            ".".Equals(serverName) || "(local)".Equals(serverName) || "localhost".Equals(serverName);
+            ".".Equals(serverName, StringComparison.Ordinal) ||
+            string.Equals(serverName, "(local)", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(serverName, "localhost", StringComparison.OrdinalIgnoreCase);
+
+        private static string NormalizePipeHostName(string hostName) =>
+            string.Equals(hostName, "(local)", StringComparison.OrdinalIgnoreCase) ? "." : hostName;
 
         /// <summary>
         /// Attempts to interpret a host name as an IPv6 literal, accepting the bracketed form

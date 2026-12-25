@@ -18,21 +18,37 @@ namespace Microsoft.Data.SqlClient
     {
         private NegotiateAuthentication? _negotiateAuth;
 
+        private protected override void Initialize() => Dispose();
+
         protected override bool GenerateContext(ReadOnlySpan<byte> incomingBlob, IBufferWriter<byte> outgoingBlobWriter, SspiAuthenticationParameters authParams)
         {
-            var negotiateAuth = GetNegotiateAuthenticationForParams(authParams);
-            var sendBuff = negotiateAuth.GetOutgoingBlob(incomingBlob, out var statusCode)!;
+            var negotiateAuth = GetNegotiateAuthenticationForParams(authParams, forceNew: incomingBlob.IsEmpty);
+            byte[]? sendBuff;
+            NegotiateAuthenticationStatusCode statusCode;
+            try
+            {
+                sendBuff = negotiateAuth.GetOutgoingBlob(incomingBlob, out statusCode);
+            }
+            catch
+            {
+                Dispose();
+                throw;
+            }
 
             // Log session id, status code and the actual SPN used in the negotiation
             SqlClientEventSource.Log.TryTraceEvent("{0}.{1} | Info | Session Id {2}, StatusCode={3}, SPN={4}", nameof(NegotiateSspiContextProvider),
                 nameof(GenerateContext), _physicalStateObj.SessionId, statusCode, negotiateAuth.TargetName);
 
-            if (statusCode == NegotiateAuthenticationStatusCode.Completed || statusCode == NegotiateAuthenticationStatusCode.ContinueNeeded)
+            if (statusCode is NegotiateAuthenticationStatusCode.Completed or NegotiateAuthenticationStatusCode.ContinueNeeded)
             {
-                outgoingBlobWriter.Write(sendBuff);
+                if (sendBuff is not null)
+                {
+                    outgoingBlobWriter.Write(sendBuff);
+                }
                 return true;
             }
 
+            Dispose();
             return false;
         }
 
@@ -42,17 +58,18 @@ namespace Microsoft.Data.SqlClient
             _negotiateAuth = null;
         }
 
-        private NegotiateAuthentication GetNegotiateAuthenticationForParams(SspiAuthenticationParameters authParams)
+        private NegotiateAuthentication GetNegotiateAuthenticationForParams(SspiAuthenticationParameters authParams, bool forceNew)
         {
             if (_negotiateAuth is { })
             {
-                if (string.Equals(_negotiateAuth.TargetName, authParams.Resource, StringComparison.Ordinal))
+                if (!forceNew && string.Equals(_negotiateAuth.TargetName, authParams.Resource, StringComparison.Ordinal))
                 {
                     return _negotiateAuth;
                 }
 
                 // Dispose of it since we're not going to use it now
                 _negotiateAuth.Dispose();
+                _negotiateAuth = null;
             }
 
             return _negotiateAuth = new(new NegotiateAuthenticationClientOptions { Package = "Negotiate", TargetName = authParams.Resource });

@@ -231,6 +231,10 @@ namespace Microsoft.Data.SqlClient
 
             if (!isRetry)
             {
+                // Special case - done outside of try/catches to prevent putting a stateObj
+                // back into pool when we should not.
+                ValidateAsyncCommand();
+
                 // Reset _pendingCancel upon entry into any Execute - used to synchronize state
                 // between entry into Execute* API and the thread obtaining the stateObject.
                 _pendingCancel = false;
@@ -243,10 +247,6 @@ namespace Microsoft.Data.SqlClient
                 {
                     statistics = SqlStatistics.StartTimer(Statistics);
                     WriteBeginExecuteEvent();
-
-                    // Special case - done outside of try/catches to prevent putting a stateObj
-                    // back into pool when we should not.
-                    ValidateAsyncCommand();
                 }
 
                 Task writeTask = null;
@@ -342,6 +342,14 @@ namespace Microsoft.Data.SqlClient
             catch (Exception e) when (ADP.IsCatchableExceptionType(e))
             {
                 _asyncReadStagePending = false;
+                if (_cachedAsyncState is { PendingAsyncOperation: true })
+                {
+                    TryDecrementPendingAsyncCount();
+                }
+                else
+                {
+                    TryDecrementAsyncCount(_activeConnection);
+                }
                 // Similarly, if an exception occurs put the stateObj back into the pool.
                 // and reset async cache information to allow a second async execute
                 _cachedAsyncState?.ResetAsyncState();
@@ -580,6 +588,7 @@ namespace Microsoft.Data.SqlClient
             Exception asyncException = ((Task)asyncResult).Exception;
             if (asyncException is not null)
             {
+                TryDecrementPendingAsyncCount();
                 _cachedAsyncState?.ResetAsyncState();
                 ReliablePutStateObject();
 
@@ -590,6 +599,8 @@ namespace Microsoft.Data.SqlClient
 
             if (((Task)asyncResult).IsCanceled && _stateObj is null)
             {
+                TryDecrementPendingAsyncCount();
+                _cachedAsyncState?.ResetAsyncState();
                 throw new TaskCanceledException((Task)asyncResult);
             }
 

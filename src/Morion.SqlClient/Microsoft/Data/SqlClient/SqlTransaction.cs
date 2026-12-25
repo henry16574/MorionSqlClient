@@ -69,14 +69,14 @@ namespace Microsoft.Data.SqlClient
 
         internal SqlInternalTransaction InternalTransaction { get; private set; }
 
-        internal bool IsZombied => InternalTransaction == null || InternalTransaction.IsCompleted;
+        internal bool IsZombied => InternalTransaction == null || InternalTransaction.IsCompleted || InternalTransaction.IsZombied;
 
         internal int ObjectId { get; } = Interlocked.Increment(ref s_objectTypeCount);
 
         /// <include file='../../../../../../doc/snippets/Microsoft.Data.SqlClient/SqlTransaction.xml' path='docs/members[@name="SqlTransaction"]/DbConnection/*' />
         protected override DbConnection DbConnection => Connection;
 
-        private bool IsPartialZombie => InternalTransaction?.IsCompleted == true;
+        private bool IsPartialZombie => InternalTransaction != null && (InternalTransaction.IsCompleted || InternalTransaction.IsZombied);
 
         private SqlStatistics Statistics => _connection?.StatisticsEnabled == true ? _connection.Statistics : null;
 

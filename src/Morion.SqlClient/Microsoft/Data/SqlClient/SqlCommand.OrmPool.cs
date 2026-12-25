@@ -368,6 +368,32 @@ namespace Microsoft.Data.SqlClient
             parameters.NotifyOrmStructureChanged();
         }
 
+        internal void DetachNonPooledParametersOnDrop()
+        {
+            if (System.Threading.Volatile.Read(ref _inOrmPool) != 0)
+            {
+                return;
+            }
+
+            SqlParameterCollection? parameters = _parameters;
+            if (parameters is null || parameters.Count == 0)
+            {
+                return;
+            }
+
+            int count = parameters.Count;
+            for (int i = count - 1; i >= 0; i--)
+            {
+                parameters.InternalGet(i).ResetParent();
+            }
+
+            if (_stateObj is null && (_cachedAsyncState is null || !_cachedAsyncState.PendingAsyncOperation))
+            {
+                parameters.ClearOrmFast();
+                parameters.NotifyOrmStructureChanged();
+            }
+        }
+
         private void ValidateAndSetOrmCommandType(CommandType value)
         {
             switch (value)

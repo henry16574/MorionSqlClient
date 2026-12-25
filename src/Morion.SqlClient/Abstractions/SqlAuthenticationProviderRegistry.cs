@@ -54,6 +54,10 @@ internal sealed class SqlAuthenticationProviderRegistry
             lock (_sync)
             {
                 _providers.TryGetValue(authenticationMethod, out previous);
+                if (ReferenceEquals(previous, provider))
+                {
+                    return true;
+                }
             }
 
             if (previous is not null)
@@ -67,9 +71,9 @@ internal sealed class SqlAuthenticationProviderRegistry
                         continue;
                     }
                 }
-
-                provider.BeforeLoad(authenticationMethod);
             }
+
+            provider.BeforeLoad(authenticationMethod);
 
             lock (_sync)
             {

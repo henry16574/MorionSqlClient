@@ -281,7 +281,12 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
     internal uint ReceiveDirect(Span<byte> destination, int maxRead, int timeoutInMilliseconds, out int bytesRead)
     {
         bytesRead = 0;
-        if (timeoutInMilliseconds == 0)
+        if (!IsOpen)
+        {
+            return ReturnDisposedError();
+        }
+
+        if (timeoutInMilliseconds == 0 || timeoutInMilliseconds < Timeout.Infinite)
         {
             SniLoadHandle.LastError = new SniError(SniProviders.NP_PROV, 0, SniCommon.ConnTimeoutError, Strings.SNI_ERROR_11);
             return TdsEnums.SNI_WAIT_TIMEOUT;
@@ -366,6 +371,13 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
             throw new ObjectDisposedException(nameof(Win32PipeStream));
         }
 
+        if (timeoutMs == 0 || timeoutMs < Timeout.Infinite)
+        {
+            ReleaseRef();
+            timedOut = true;
+            return 0;
+        }
+
         bool handleRefAdded = false;
         bool writeTurnAcquired = false;
         nint ev = 0;
@@ -382,13 +394,37 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
             ev = AcquireSyncEvent(isRead, out tryCacheEv);
             // Low bit set on EventHandle suppresses IOCP notification per Win32 documentation.
             nint suppressedEvent = (nint)((nuint)ev | 1u);
-            uint waitMs = timeoutMs < 0 ? Kernel32.INFINITE : (uint)timeoutMs;
+            long deadlineMs = timeoutMs == Timeout.Infinite ? InfiniteSyncReadDeadline : 0;
 
             for (int offset = 0; offset < length;)
             {
                 if (Volatile.Read(ref _disposed) != 0)
                 {
                     throw new ObjectDisposedException(nameof(Win32PipeStream));
+                }
+
+                uint waitMs;
+                if (timeoutMs == Timeout.Infinite)
+                {
+                    waitMs = Kernel32.INFINITE;
+                }
+                else if (offset == 0)
+                {
+                    waitMs = (uint)timeoutMs;
+                    if (!isRead)
+                    {
+                        deadlineMs = Environment.TickCount64 + timeoutMs;
+                    }
+                }
+                else
+                {
+                    long remaining = deadlineMs - Environment.TickCount64;
+                    if (remaining <= 0)
+                    {
+                        timedOut = true;
+                        return 0;
+                    }
+                    waitMs = remaining > int.MaxValue ? (uint)int.MaxValue : (uint)remaining;
                 }
 
                 NativeOverlapped ov = default;

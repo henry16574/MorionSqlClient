@@ -7,6 +7,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -71,13 +72,20 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 string serverMessage = Encoding.ASCII.GetString(responsePacket, 3, responsePacket.Length - 3);
 
                 string[] elements = serverMessage.Split(SemicolonSeparator);
-                int tcpIndex = Array.IndexOf(elements, "tcp");
-                if (tcpIndex < 0 || tcpIndex == elements.Length - 1)
+                for (int i = 0; i + 1 < elements.Length && elements[i].Length > 0; i += 2)
                 {
-                    throw new SocketException();
+                    if (string.Equals(elements[i], "tcp", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (ushort.TryParse(elements[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out ushort port) && port > 0)
+                        {
+                            return port;
+                        }
+
+                        throw new SocketException();
+                    }
                 }
 
-                return ushort.Parse(elements[tcpIndex + 1]);
+                throw new SocketException();
             }
         }
 
@@ -130,6 +138,10 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             }
 
             int dacPort = BitConverter.ToUInt16(responsePacket, 4);
+            if (dacPort == 0)
+            {
+                throw new SocketException();
+            }
             return dacPort;
         }
 

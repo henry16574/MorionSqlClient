@@ -342,6 +342,16 @@ namespace Microsoft.Data.SqlClient
                 ?? new WeakReference<SqlTransaction>(transaction);
         }
 
+        internal void DetachParentIfMatching(SqlTransaction expectedParent)
+        {
+            WeakReference<SqlTransaction> parentRef = _parent;
+            if (parentRef != null && parentRef.TryGetTarget(out SqlTransaction currentParent) && ReferenceEquals(currentParent, expectedParent))
+            {
+                _parent = null;
+                _innerConnection?.CachedContexts?.ReturnTransactionParentRef(parentRef);
+            }
+        }
+
         internal void Rollback()
         {
             using (SqlClientEventScope.Create("SqlInternalTransaction.Rollback | API | Object Id {0}", ObjectID))
@@ -359,7 +369,8 @@ namespace Microsoft.Data.SqlClient
                 if (_disposing && IsBrokenOrClosed(innerConnection))
                 {
                     // Nothing can be sent on a broken or closed connection, and the server ends the
-                    // transaction with the session. The connection's own close zombies this transaction.
+                    // transaction with the session. Complete local zombification immediately.
+                    Zombie();
                     return;
                 }
 
@@ -379,6 +390,7 @@ namespace Microsoft.Data.SqlClient
                 catch (Exception e) when (_disposing && ADP.IsCatchableExceptionType(e) && IsBrokenOrClosed(innerConnection))
                 {
                     // The connection broke after the check above, so the same reasoning applies.
+                    Zombie();
                     return;
                 }
 
@@ -441,6 +453,11 @@ namespace Microsoft.Data.SqlClient
         {
             using (SqlClientEventScope.Create("SqlInternalTransaction.Save | API | Object Id {0}, Save Point Name {1}", ObjectID, savePointName))
             {
+                if (_innerConnection.IsLockedForBulkCopy)
+                {
+                    throw SQL.ConnectionLockedForBcpEvent();
+                }
+
                 _innerConnection.ValidateConnectionForExecute(null);
 
                 // ROLLBACK takes either a save point name or a transaction name.  It will rollback the
@@ -484,6 +501,11 @@ namespace Microsoft.Data.SqlClient
             // transactions both in and outside of the API, and since nested begins are not actual
             // transactions we need to distinguish between #1 and #2.See SQL BU DT 291159
             // for further details.
+
+            if (!IsCompleted)
+            {
+                _transactionState = TransactionState.Unknown;
+            }
 
             ZombieParent();
 

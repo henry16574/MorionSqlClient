@@ -837,6 +837,11 @@ namespace Microsoft.Data.SqlClient.Connection
                 throw ADP.EmptyDatabaseName();
             }
 
+            if (IsLockedForBulkCopy)
+            {
+                throw SQL.ConnectionLockedForBcpEvent();
+            }
+
             ValidateConnectionForExecute(null);
 
             // MDAC 73598 - add brackets around database
@@ -878,6 +883,11 @@ namespace Microsoft.Data.SqlClient.Connection
                 statistics = SqlStatistics.StartTimer(Connection.Statistics);
 
 
+                if (IsLockedForBulkCopy)
+                {
+                    throw SQL.ConnectionLockedForBcpEvent();
+                }
+
                 ValidateConnectionForExecute(null);
 
                 if (HasLocalTransactionFromAPI)
@@ -891,10 +901,26 @@ namespace Microsoft.Data.SqlClient.Connection
                     iso = IsolationLevel.ReadCommitted;
                 }
 
-                SqlTransaction transaction = new(this, Connection, iso, AvailableInternalTransaction);
-                transaction.InternalTransaction.RestoreBrokenConnection = shouldReconnect;
-                ExecuteTransaction(TransactionRequest.Begin, transactionName, iso, transaction.InternalTransaction, false);
-                transaction.InternalTransaction.RestoreBrokenConnection = false;
+                SqlInternalTransaction existingInternalTx = AvailableInternalTransaction;
+                SqlTransaction transaction = new(this, Connection, iso, existingInternalTx);
+                SqlInternalTransaction internalTransaction = transaction.InternalTransaction;
+                internalTransaction.RestoreBrokenConnection = shouldReconnect;
+                try
+                {
+                    ExecuteTransaction(TransactionRequest.Begin, transactionName, iso, internalTransaction, false);
+                }
+                catch
+                {
+                    if (existingInternalTx is not null && ReferenceEquals(CurrentTransaction, existingInternalTx))
+                    {
+                        existingInternalTx.DetachParentIfMatching(transaction);
+                    }
+                    throw;
+                }
+                finally
+                {
+                    internalTransaction.RestoreBrokenConnection = false;
+                }
                 return transaction;
             }
             // @TODO: CER Exception Handling was removed here (see GH#3581)
@@ -1036,14 +1062,9 @@ namespace Microsoft.Data.SqlClient.Connection
                 throw SQL.ConnectionDoomed();
             }
 
-            if (transactionRequest is TransactionRequest.Commit or
-                                      TransactionRequest.Rollback or
-                                      TransactionRequest.IfRollback)
+            if (IsLockedForBulkCopy)
             {
-                if (!Parser.MARSOn && Parser._physicalStateObj.BcpLock)
-                {
-                    throw SQL.ConnectionLockedForBcpEvent();
-                }
+                throw SQL.ConnectionLockedForBcpEvent();
             }
 
             string transactionName = name ?? string.Empty;
@@ -3804,14 +3825,19 @@ namespace Microsoft.Data.SqlClient.Connection
                 // preserved when resetting the connection state. Otherwise, future uses of the
                 // connection from the pool will execute outside the transaction, in auto-commit
                 // mode. See ShouldPreserveTransactionOnReset for the full rationale.
-                _parser.PrepareResetConnection(ShouldPreserveTransactionOnReset(
+                bool preserveTransaction = ShouldPreserveTransactionOnReset(
                     isPooled: Pool is not null,
                     isTransactionRoot: IsTransactionRoot,
-                    hasEnlistedTransaction: EnlistedTransaction is not null));
+                    hasEnlistedTransaction: EnlistedTransaction is not null);
+                _parser.PrepareResetConnection(preserveTransaction);
 
                 // Reset dictionary values, since calling reset will not send us env_changes.
                 CurrentDatabase = _originalDatabase;
                 _currentLanguage = _originalLanguage;
+                if (!preserveTransaction)
+                {
+                    _currentSessionData?.Reset();
+                }
             }
         }
 

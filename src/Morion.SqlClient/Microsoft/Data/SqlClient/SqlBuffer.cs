@@ -1100,6 +1100,15 @@ namespace Microsoft.Data.SqlClient
 
         internal SqlVector<T> GetSqlVector<T>() where T : unmanaged
         {
+            if (typeof(T) != typeof(float)
+#if NET
+                && typeof(T) != typeof(Half)
+#endif
+                )
+            {
+                throw SQL.VectorTypeNotSupported(typeof(T).FullName ?? typeof(T).Name);
+            }
+
             if (_type is StorageType.Vector)
             {
                 // The payload's base type may differ from T: a float16 column can be read as
@@ -1158,6 +1167,15 @@ namespace Microsoft.Data.SqlClient
 
         internal bool TryCopyVectorDirect<T>(Span<T> destination, out int elementsWritten) where T : unmanaged
         {
+            if (typeof(T) != typeof(float)
+#if NET
+                && typeof(T) != typeof(Half)
+#endif
+                )
+            {
+                throw SQL.VectorTypeNotSupported(typeof(T).FullName ?? typeof(T).Name);
+            }
+
             if (_type is not StorageType.Vector)
             {
                 SqlVector<T> fallback = (SqlVector<T>)SqlValue;

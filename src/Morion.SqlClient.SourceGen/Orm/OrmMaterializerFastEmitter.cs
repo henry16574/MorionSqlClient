@@ -61,14 +61,14 @@ internal static class OrmMaterializerFastEmitter
                 sb.AppendLine($"{indent}        if (__s is not null)");
                 sb.AppendLine($"{indent}        {{");
                 sb.AppendLine($"{indent}            global::System.ReadOnlySpan<char> __ts = global::System.MemoryExtensions.Trim(global::System.MemoryExtensions.AsSpan(__s));");
-                sb.AppendLine($"{indent}            if (TryParseToken_{helperName}(__ts, out {underType} __single)) {{ value = ({e.NonNullTypeFq})__single; return true; }}");
-                sb.AppendLine($"{indent}            if (TryParseFlags_{helperName}(__ts, out {underType} __flags)) {{ value = ({e.NonNullTypeFq})__flags; return true; }}");
+                sb.AppendLine($"{indent}            if (TryParseToken_{helperName}(__ts, out {underType} __single)) {{ value = unchecked(({e.NonNullTypeFq})__single); return true; }}");
+                sb.AppendLine($"{indent}            if (TryParseFlags_{helperName}(__ts, out {underType} __flags)) {{ value = unchecked(({e.NonNullTypeFq})__flags); return true; }}");
                 sb.AppendLine($"{indent}        }}");
                 sb.AppendLine($"{indent}        throw new global::System.ArgumentException($\"Cannot convert string value '{{__s}}' to enum '{e.NonNullTypeFq}'.\");");
                 sb.AppendLine($"{indent}    }}");
                 sb.AppendLine(isUlong
-                    ? $"{indent}    value = ({e.NonNullTypeFq})__ul; return true;"
-                    : $"{indent}    value = ({e.NonNullTypeFq})__l; return true;");
+                    ? $"{indent}    value = unchecked(({e.NonNullTypeFq})__ul); return true;"
+                    : $"{indent}    value = unchecked(({e.NonNullTypeFq})__l); return true;");
                 sb.AppendLine($"{indent}}}");
             }
 
@@ -81,13 +81,44 @@ internal static class OrmMaterializerFastEmitter
                 sb.AppendLine($"{indent}    if (raw is string __s)");
                 sb.AppendLine($"{indent}    {{");
                 sb.AppendLine($"{indent}        global::System.ReadOnlySpan<char> __ts = global::System.MemoryExtensions.Trim(global::System.MemoryExtensions.AsSpan(__s));");
-                sb.AppendLine($"{indent}        if (TryParseToken_{helperName}(__ts, out {underType} __single)) return ({e.NonNullTypeFq})__single;");
-                sb.AppendLine($"{indent}        if (TryParseFlags_{helperName}(__ts, out {underType} __flags)) return ({e.NonNullTypeFq})__flags;");
+                sb.AppendLine($"{indent}        if (TryParseToken_{helperName}(__ts, out {underType} __single)) return unchecked(({e.NonNullTypeFq})__single);");
+                sb.AppendLine($"{indent}        if (TryParseFlags_{helperName}(__ts, out {underType} __flags)) return unchecked(({e.NonNullTypeFq})__flags);");
                 sb.AppendLine($"{indent}        throw new global::System.ArgumentException($\"Cannot convert string value '{{__s}}' to enum '{e.NonNullTypeFq}'.\");");
                 sb.AppendLine($"{indent}    }}");
-                sb.AppendLine(isUlong
-                    ? $"{indent}    return ({e.NonNullTypeFq})global::System.Convert.ToUInt64(raw, global::System.Globalization.CultureInfo.InvariantCulture);"
-                    : $"{indent}    return ({e.NonNullTypeFq})global::System.Convert.ToInt64(raw, global::System.Globalization.CultureInfo.InvariantCulture);");
+                if (isUlong)
+                {
+                    sb.AppendLine($"{indent}    return raw switch");
+                    sb.AppendLine($"{indent}    {{");
+                    sb.AppendLine($"{indent}        ulong __u64 => unchecked(({e.NonNullTypeFq})__u64),");
+                    sb.AppendLine($"{indent}        long __i64 => unchecked(({e.NonNullTypeFq})(ulong)__i64),");
+                    sb.AppendLine($"{indent}        uint __u32 => unchecked(({e.NonNullTypeFq})(ulong)__u32),");
+                    sb.AppendLine($"{indent}        int __i32 => unchecked(({e.NonNullTypeFq})(ulong)__i32),");
+                    sb.AppendLine($"{indent}        ushort __u16 => unchecked(({e.NonNullTypeFq})(ulong)__u16),");
+                    sb.AppendLine($"{indent}        short __i16 => unchecked(({e.NonNullTypeFq})(ulong)__i16),");
+                    sb.AppendLine($"{indent}        byte __u8 => unchecked(({e.NonNullTypeFq})(ulong)__u8),");
+                    sb.AppendLine($"{indent}        sbyte __i8 => unchecked(({e.NonNullTypeFq})(ulong)__i8),");
+                    sb.AppendLine($"{indent}        decimal __dec => __dec < 0m ? unchecked(({e.NonNullTypeFq})(ulong)(long)__dec) : unchecked(({e.NonNullTypeFq})(ulong)__dec),");
+                    sb.AppendLine($"{indent}        bool __b => unchecked(({e.NonNullTypeFq})(__b ? 1UL : 0UL)),");
+                    sb.AppendLine($"{indent}        _ => unchecked(({e.NonNullTypeFq})global::System.Convert.ToUInt64(raw, global::System.Globalization.CultureInfo.InvariantCulture))");
+                    sb.AppendLine($"{indent}    }};");
+                }
+                else
+                {
+                    sb.AppendLine($"{indent}    return raw switch");
+                    sb.AppendLine($"{indent}    {{");
+                    sb.AppendLine($"{indent}        int __i32 => unchecked(({e.NonNullTypeFq})__i32),");
+                    sb.AppendLine($"{indent}        long __i64 => unchecked(({e.NonNullTypeFq})__i64),");
+                    sb.AppendLine($"{indent}        short __i16 => unchecked(({e.NonNullTypeFq})__i16),");
+                    sb.AppendLine($"{indent}        byte __u8 => unchecked(({e.NonNullTypeFq})__u8),");
+                    sb.AppendLine($"{indent}        sbyte __i8 => unchecked(({e.NonNullTypeFq})__i8),");
+                    sb.AppendLine($"{indent}        uint __u32 => unchecked(({e.NonNullTypeFq})__u32),");
+                    sb.AppendLine($"{indent}        ushort __u16 => unchecked(({e.NonNullTypeFq})__u16),");
+                    sb.AppendLine($"{indent}        ulong __u64 => unchecked(({e.NonNullTypeFq})__u64),");
+                    sb.AppendLine($"{indent}        decimal __dec => __dec > long.MaxValue ? unchecked(({e.NonNullTypeFq})(ulong)__dec) : unchecked(({e.NonNullTypeFq})(long)__dec),");
+                    sb.AppendLine($"{indent}        bool __b => unchecked(({e.NonNullTypeFq})(__b ? 1 : 0)),");
+                    sb.AppendLine($"{indent}        _ => unchecked(({e.NonNullTypeFq})global::System.Convert.ToInt64(raw, global::System.Globalization.CultureInfo.InvariantCulture))");
+                    sb.AppendLine($"{indent}    }};");
+                }
                 sb.AppendLine($"{indent}}}");
             }
         }
@@ -109,7 +140,7 @@ internal static class OrmMaterializerFastEmitter
             sb.AppendLine($"{ind}    case {kv.Key}:");
             foreach (string name in kv.Value)
             {
-                sb.AppendLine($"{ind}        if (global::System.MemoryExtensions.Equals({varName}, global::System.MemoryExtensions.AsSpan({SourceGenHelpers.EscapeStringLiteral(name)}), global::System.StringComparison.OrdinalIgnoreCase)) {{ part = ({underType}){e.NonNullTypeFq}.{OrmParameterEmitter.EscapeIdent(name)}; return true; }}");
+                sb.AppendLine($"{ind}        if (global::System.MemoryExtensions.Equals({varName}, global::System.MemoryExtensions.AsSpan({SourceGenHelpers.EscapeStringLiteral(name)}), global::System.StringComparison.OrdinalIgnoreCase)) {{ part = unchecked(({underType}){e.NonNullTypeFq}.{OrmParameterEmitter.EscapeIdent(name)}); return true; }}");
             }
             sb.AppendLine($"{ind}        break;");
         }
@@ -200,7 +231,7 @@ internal static class OrmMaterializerFastEmitter
         sb.AppendLine($"{ind}int fc = accessor.FieldCount;");
         sb.Append($"{ind}if (fc >= {cols.Count}");
         for (int i = 0; i < cols.Count; i++)
-            sb.Append($" && string.Equals(accessor.GetName({i}), {SourceGenHelpers.EscapeStringLiteral(cols[i])}, global::System.StringComparison.OrdinalIgnoreCase)");
+            sb.Append($" && string.Equals(accessor.GetName({i}), {SourceGenHelpers.EscapeStringLiteral(cols[i])}, global::System.StringComparison.Ordinal)");
         sb.AppendLine(")");
         sb.AppendLine($"{ind}{{");
         sb.Append($"{ind}    ");
@@ -209,6 +240,13 @@ internal static class OrmMaterializerFastEmitter
         sb.AppendLine($"{ind}}}");
         sb.AppendLine($"{ind}else");
         sb.AppendLine($"{ind}{{");
+        sb.Append($"{ind}    bool ");
+        for (int i = 0; i < cols.Count; i++)
+        {
+            if (i > 0) sb.Append(", ");
+            sb.Append($"__e{i} = false");
+        }
+        sb.AppendLine(";");
 
         var byLen = new SortedDictionary<int, List<(int Slot, string Name)>>();
         for (int i = 0; i < cols.Count; i++)
@@ -227,9 +265,9 @@ internal static class OrmMaterializerFastEmitter
             for (int j = 0; j < kv.Value.Count; j++)
             {
                 var (slot, colName) = kv.Value[j];
-                string prefix = j == 0 ? "if" : "else if";
+                string lit = SourceGenHelpers.EscapeStringLiteral(colName);
                 string sExpr = slotExpr(slot);
-                sb.AppendLine($"{ind}                {prefix} (string.Equals(name, {SourceGenHelpers.EscapeStringLiteral(colName)}, global::System.StringComparison.OrdinalIgnoreCase)) {{ if ({sExpr} < 0) {sExpr} = i; }}");
+                sb.AppendLine($"{ind}                if (!__e{slot} && string.Equals(name, {lit}, global::System.StringComparison.OrdinalIgnoreCase)) {{ if (string.Equals(name, {lit}, global::System.StringComparison.Ordinal)) {{ {sExpr} = i; __e{slot} = true; }} else if ({sExpr} < 0) {sExpr} = i; }}");
             }
             sb.AppendLine($"{ind}                break;");
         }
@@ -291,11 +329,14 @@ internal static class OrmMaterializerFastEmitter
         {
             string udtVal = $"({scalar.NonNullTypeFq}){accVar}.GetValue({ord})";
             if (scalar.IsNullableValueType || scalar.IsNullableAnnotatedRef)
+            {
                 sb.AppendLine($"{ind}if ({ord} >= 0) __obj.{ident} = !{accVar}.IsDBNull({ord}) ? {udtVal} : ({scalar.NonNullTypeFq}?)null;");
-            else if (scalar.IsObliviousRef)
-                sb.AppendLine($"{ind}if ({ord} >= 0) __obj.{ident} = !{accVar}.IsDBNull({ord}) ? {udtVal} : default!;");
+            }
             else
-                sb.AppendLine($"{ind}if ({ord} >= 0 && !{accVar}.IsDBNull({ord})) __obj.{ident} = {udtVal};");
+            {
+                string udtNull = BuildUdtDbNullExpr(scalar.NonNullTypeFq, scalar.UdtNullFallback, $"__ur{tempIdx++}");
+                sb.AppendLine($"{ind}if ({ord} >= 0) __obj.{ident} = !{accVar}.IsDBNull({ord}) ? {udtVal} : {udtNull};");
+            }
             return;
         }
 
@@ -329,10 +370,13 @@ internal static class OrmMaterializerFastEmitter
         {
             string valExpr = $"({scalar.NonNullTypeFq}){accVar}.GetValue({ordExpr})";
             bool isNullable = scalar.IsNullableValueType || scalar.IsNullableAnnotatedRef;
-            if (explicitFallbackExpr is not null && checkOrdNonNeg && (isNullable || scalar.IsObliviousRef))
-                return $"({ordExpr} < 0 ? {explicitFallbackExpr} : (!{accVar}.IsDBNull({ordExpr}) ? {valExpr} : {(isNullable ? $"({scalar.NonNullTypeFq}?)null" : "default!")}))";
+            string dbNullExpr = isNullable
+                ? $"({scalar.NonNullTypeFq}?)null"
+                : BuildUdtDbNullExpr(scalar.NonNullTypeFq, scalar.UdtNullFallback, $"__ur{tempIdx++}");
+            if (explicitFallbackExpr is not null && checkOrdNonNeg)
+                return $"({ordExpr} < 0 ? {explicitFallbackExpr} : (!{accVar}.IsDBNull({ordExpr}) ? {valExpr} : {dbNullExpr}))";
             string cond = $"{ordGuard}!{accVar}.IsDBNull({ordExpr})";
-            string fb = explicitFallbackExpr ?? (isNullable ? $"({scalar.NonNullTypeFq}?)null" : "default!");
+            string fb = explicitFallbackExpr ?? dbNullExpr;
             return $"({cond} ? {valExpr} : {fb})";
         }
 
@@ -351,6 +395,14 @@ internal static class OrmMaterializerFastEmitter
             : "default!");
         return $"(({ordGuard}{tryCall}) ? {outVar} : {fallback})";
     }
+
+    internal static string BuildUdtDbNullExpr(string nonNullTypeFq, UdtNullFallbackKind fallbackKind, string regVarName) => fallbackKind switch
+    {
+        UdtNullFallbackKind.StaticNullMember => $"{nonNullTypeFq}.Null",
+        UdtNullFallbackKind.RegistryValueType => $"(global::Morion.SqlClient.SqlUdtRegistry.TryGetTyped<{nonNullTypeFq}>(out var {regVarName}) && {regVarName} is not null ? {regVarName}.GetNullValue() : default)",
+        UdtNullFallbackKind.RegistryReferenceINullable => $"(global::Morion.SqlClient.SqlUdtRegistry.TryGetTyped<{nonNullTypeFq}>(out var {regVarName}) && {regVarName} is not null && {regVarName}.GetNullValue() is {{ }} {regVarName}_v && ((global::System.Data.SqlTypes.INullable){regVarName}_v).IsNull ? {regVarName}_v : default!)",
+        _ => "default!"
+    };
 
     private static bool TryGetSentinelNullExpr(ScalarKind kind, out string? expr)
     {

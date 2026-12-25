@@ -211,10 +211,14 @@ namespace Microsoft.Data.SqlClient
                 throw;
             }
 
-            if (writeTask is not null && !writeTask.IsCompletedSuccessfully)
+            if (writeTask is not null)
             {
-                _asyncReadStagePending = true;
-                return true;
+                if (!writeTask.IsCompletedSuccessfully)
+                {
+                    _asyncReadStagePending = true;
+                    return true;
+                }
+                writeTask = null;
             }
 
             bool asyncCountDecremented = false;

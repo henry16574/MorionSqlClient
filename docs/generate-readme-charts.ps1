@@ -28,36 +28,36 @@ function Escape-Xml {
     return $Text.Replace('&', '&amp;').Replace('<', '&lt;').Replace('>', '&gt;').Replace('"', '&quot;')
 }
 
-# Verified Latin-Square Median measurements (Morion.SqlClient NativeAOT vs Microsoft.Data.SqlClient 7.1.2)
+# Verified Latin-Square Median measurements (Morion.SqlClient NativeAOT vs Microsoft.Data.SqlClient 7.1.2, 2026-12-25)
 $speedItems = @(
-    @{ en = 'ConnStr Parse (20k)';         zh = '連線字串解析 (20k)';      speedup = 6.67; detail = '10.34 ms vs 69.02 ms' }
-    @{ en = 'Cold Start (27 runs)';        zh = '冷啟動 Open+SELECT 1';    speedup = 4.23; detail = '70.08 ms vs 296.27 ms' }
-    @{ en = 'Reader Stream (100k)';        zh = 'DataReader 100k 串流';    speedup = 3.85; detail = '30.27 ms vs 116.66 ms' }
-    @{ en = 'W9 Struct 100k Agg';          zh = 'W9 值型別 100k 聚合';     speedup = 3.26; detail = '17.57 ms vs 57.23 ms' }
-    @{ en = 'W2 TCP+TLS (16×25)';          zh = 'W2 TCP+TLS 併發';         speedup = 2.89; detail = '5.31 ms vs 15.37 ms' }
-    @{ en = 'SqlBatch (1,000 cmds)';       zh = 'SqlBatch 千指令批次';     speedup = 2.50; detail = '5.34 ms vs 13.32 ms' }
-    @{ en = 'ORM 100k Stream';             zh = 'ORM 100k 串流映射';       speedup = 2.35; detail = '31.00 ms vs 72.91 ms' }
-    @{ en = 'PointLookup (500x)';          zh = '參數化點查詢 (500x)';     speedup = 2.22; detail = '16.96 ms vs 37.58 ms' }
-    @{ en = 'W1a Pool Sat (32×25)';        zh = 'W1a 連線池飽和';          speedup = 2.04; detail = '4.07 ms vs 8.30 ms' }
-    @{ en = 'SQL 2025 JSON+VEC';           zh = 'SQL 2025 JSON+向量';      speedup = 2.02; detail = '15.50 ms vs 31.34 ms' }
-    @{ en = 'W1b Pool Cold Burst';         zh = 'W1b 連線池冷突發';        speedup = 1.85; detail = '20.41 ms vs 37.75 ms' }
-    @{ en = 'SqlBulkCopy (20k)';           zh = 'SqlBulkCopy 20k 寫入';    speedup = 1.78; detail = '34.65 ms vs 61.55 ms' }
-    @{ en = 'Pooled SELECT 1 (500x)';      zh = '池化 SELECT 1 (500x)';    speedup = 1.75; detail = '37.86 ms vs 66.26 ms' }
+    @{ en = 'ConnStr Parse (20k)';         zh = '連線字串解析 (20k)';      speedup = 7.08; detail = '9.68 ms vs 68.60 ms' }
+    @{ en = 'Cold Start (27 runs)';        zh = '冷啟動 Open+SELECT 1';    speedup = 4.09; detail = '68.06 ms vs 278.45 ms' }
+    @{ en = 'Reader Stream (100k)';        zh = 'DataReader 100k 串流';    speedup = 4.00; detail = '33.00 ms vs 132.15 ms' }
+    @{ en = 'W9 Struct 100k Agg';          zh = 'W9 值型別 100k 聚合';     speedup = 3.23; detail = '19.15 ms vs 61.79 ms' }
+    @{ en = 'W2 TCP+TLS (16×25)';          zh = 'W2 TCP+TLS 併發';         speedup = 2.52; detail = '5.66 ms vs 14.28 ms' }
+    @{ en = 'W1a Pool Sat (32×25)';        zh = 'W1a 連線池飽和';          speedup = 2.21; detail = '4.66 ms vs 10.27 ms' }
+    @{ en = 'W3 Async Tx (32×15)';         zh = 'W3 32 併發交易';          speedup = 2.17; detail = '13.69 ms vs 29.69 ms' }
+    @{ en = 'ORM PointLookup (500x)';      zh = 'ORM 點查詢 (500x)';       speedup = 2.13; detail = '19.16 ms vs 40.79 ms' }
+    @{ en = 'SqlBulkCopy (20k)';           zh = 'SqlBulkCopy 20k 寫入';    speedup = 1.82; detail = '34.52 ms vs 62.75 ms' }
+    @{ en = 'ORM 100k Stream';             zh = 'ORM 100k 串流映射';       speedup = 1.76; detail = '33.65 ms vs 59.36 ms' }
+    @{ en = 'W1b Pool Cold Burst';         zh = 'W1b 連線池冷突發';        speedup = 1.76; detail = '21.85 ms vs 38.51 ms' }
+    @{ en = 'SqlBatch (1,000 cmds)';       zh = 'SqlBatch 千指令批次';     speedup = 1.67; detail = '6.79 ms vs 11.36 ms' }
+    @{ en = 'SQL 2025 JSON+VEC';           zh = 'SQL 2025 JSON+向量';      speedup = 1.63; detail = '19.82 ms vs 32.39 ms' }
 )
 
 $memItems = @(
     @{ en = 'M2 Mono8 Stream (50k)';       zh = 'M2 Mono8 50k 串流配置';   savedPct = 100.0; detail = '0.0 MB vs 6.1 MB' }
-    @{ en = 'SqlBulkCopy 20k Alloc';       zh = 'SqlBulkCopy 20k 配置';    savedPct = 99.8;  detail = '26.2 KB vs 14.4 MB' }
-    @{ en = 'W8 JSON+VECTOR(1536)';        zh = 'W8 JSON+1536 維向量';     savedPct = 99.6;  detail = '128.3 KB vs 33.5 MB' }
-    @{ en = 'W9 Struct 100k Agg';          zh = 'W9 值型別 100k 聚合';     savedPct = 99.5;  detail = '6.1 KB vs 1,257 KB' }
-    @{ en = 'TVP 10k Rows Alloc';          zh = 'TVP 10k 資料列配置';      savedPct = 96.1;  detail = '34.5 KB vs 885.3 KB' }
+    @{ en = 'SqlBulkCopy 20k Alloc';       zh = 'SqlBulkCopy 20k 配置';    savedPct = 99.8;  detail = '26.9 KB vs 14.4 MB' }
+    @{ en = 'W8 JSON+VECTOR(1536)';        zh = 'W8 JSON+1536 維向量';     savedPct = 99.6;  detail = '132.3 KB vs 33.5 MB' }
+    @{ en = 'W9 Struct 100k Agg';          zh = 'W9 值型別 100k 聚合';     savedPct = 99.1;  detail = '11.9 KB vs 1,257 KB' }
+    @{ en = 'TVP 10k Rows Alloc';          zh = 'TVP 10k 資料列配置';      savedPct = 95.9;  detail = '36.2 KB vs 885.3 KB' }
     @{ en = 'ConnStr Parse (20k)';         zh = '連線字串解析 (20k)';      savedPct = 93.0;  detail = '5.6 MB vs 80.9 MB' }
-    @{ en = 'ORM PointLookup (500x)';      zh = 'ORM 點查詢配置';          savedPct = 89.8;  detail = '179 KB vs 1,757 KB' }
+    @{ en = 'ORM PointLookup (500x)';      zh = 'ORM 點查詢配置';          savedPct = 88.7;  detail = '199 KB vs 1,757 KB' }
     @{ en = 'Pooled SELECT 1 (500x)';      zh = '池化 SELECT 1 配置';      savedPct = 85.1;  detail = '326 KB vs 2,193 KB' }
-    @{ en = 'SQL 2025 JSON+VEC';           zh = 'SQL 2025 JSON+向量';      savedPct = 80.9;  detail = '116 KB vs 605 KB' }
-    @{ en = 'Peak WS (Mono8 50k)';         zh = '峰值記憶體 (Mono8 50k)';  savedPct = 77.1;  detail = '24.1 MB vs 105.5 MB' }
-    @{ en = 'Peak WS (B1–B10b)';           zh = '峰值記憶體 (B1–B10b)';    savedPct = 57.6;  detail = '44.8 MB vs 105.7 MB' }
-    @{ en = 'Cold Start Working Set';      zh = '冷啟動工作集記憶體';       savedPct = 52.9;  detail = '22.2 MB vs 47.1 MB' }
+    @{ en = 'SQL 2025 JSON+VEC';           zh = 'SQL 2025 JSON+向量';      savedPct = 80.6;  detail = '117 KB vs 605 KB' }
+    @{ en = 'Peak WS (Mono8 50k)';         zh = '峰值記憶體 (Mono8 50k)';  savedPct = 76.5;  detail = '25.1 MB vs 106.8 MB' }
+    @{ en = 'Peak WS (B1–B10b)';           zh = '峰值記憶體 (B1–B10b)';    savedPct = 57.5;  detail = '44.9 MB vs 105.7 MB' }
+    @{ en = 'Cold Start Working Set';      zh = '冷啟動工作集記憶體';       savedPct = 52.6;  detail = '22.4 MB vs 47.2 MB' }
 )
 
 function Build-ChartSvg {
@@ -146,12 +146,12 @@ function Build-ChartSvg {
 
     $barLeft = 224.0
     $barMaxW = 500.0
-    $maxSp = 7.0
+    $maxSp = 8.0
     $p1Top = 122.0
     $p1Pitch = 22.0
     $p1Bot = $p1Top + ($speedItems.Count * $p1Pitch) + 4.0
 
-    foreach ($xt in @(0, 1, 2, 3, 4, 5, 6, 7)) {
+    foreach ($xt in @(0, 1, 2, 3, 4, 5, 6, 7, 8)) {
         $xx = $barLeft + ($xt / $maxSp) * $barMaxW
         $xxStr = [string]::Format($inv, "{0:0.0}", $xx)
         if ($xt -eq 1) {

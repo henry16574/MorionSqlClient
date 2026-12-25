@@ -391,7 +391,26 @@ internal static class SmokeScenariosPart2
         Require(single.Id == 3 && single.Code == "CODE-0003" && single.Flag,
             "Scenario 15: QuerySingleAsync<OrmSmokeItem> mismatch");
 
-        Console.WriteLine("[PASS 15] Micro-ORM SourceGen Interceptors (ExecuteScalar, Query, IN-list, GridReader, Unbuffered, DynamicParams, Single/FirstOrDefault)");
+        GeoPoint nullUdtScalar = await conn.QueryFirstAsync<GeoPoint>("SELECT NULL;").ConfigureAwait(false);
+        Require(nullUdtScalar.IsNull, "Scenario 15: QueryFirstAsync<GeoPoint> SELECT NULL expected GeoPoint.Null");
+
+        GeoPoint syncNullUdt = conn.ExecuteScalar<GeoPoint>("SELECT NULL;");
+        Require(syncNullUdt.IsNull, "Scenario 15: ExecuteScalar<GeoPoint> SELECT NULL expected GeoPoint.Null");
+
+        GeoPoint asyncNullUdt = await conn.ExecuteScalarAsync<GeoPoint>("SELECT NULL;").ConfigureAwait(false);
+        Require(asyncNullUdt.IsNull, "Scenario 15: ExecuteScalarAsync<GeoPoint> SELECT NULL expected GeoPoint.Null");
+
+        OrmGeoPlaceDto nullPlaceDto = await conn.QueryFirstAsync<OrmGeoPlaceDto>(
+            "SELECT 1 AS Id, NULL AS Loc, NULL AS OptionalLoc;").ConfigureAwait(false);
+        Require(nullPlaceDto.Id == 1 && nullPlaceDto.Loc.IsNull && !nullPlaceDto.OptionalLoc.HasValue,
+            "Scenario 15: QueryFirstAsync<OrmGeoPlaceDto> NULL UDT hydration mismatch");
+
+        OrmGeoPlaceRecord nullPlaceRec = await conn.QueryFirstAsync<OrmGeoPlaceRecord>(
+            "SELECT 2 AS Id, NULL AS Loc, NULL AS OptionalLoc;").ConfigureAwait(false);
+        Require(nullPlaceRec.Id == 2 && nullPlaceRec.Loc.IsNull && !nullPlaceRec.OptionalLoc.HasValue,
+            "Scenario 15: QueryFirstAsync<OrmGeoPlaceRecord> NULL UDT hydration mismatch");
+
+        Console.WriteLine("[PASS 15] Micro-ORM SourceGen Interceptors (ExecuteScalar, Query, IN-list, GridReader, Unbuffered, DynamicParams, Single/FirstOrDefault, UDT NULL)");
     }
 
     private static async Task RunScenario16OrmSql2025JsonVectorAsync(string localDbCs)

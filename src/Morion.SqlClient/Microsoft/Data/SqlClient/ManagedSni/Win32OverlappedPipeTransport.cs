@@ -46,6 +46,8 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport : IDisposable
     private PipeAsyncOp? _asyncReadOp;
     private PipeAsyncOp?[]? _asyncWriteOps;
     private const int AsyncWriteOpPoolSize = 4;
+    private const long InfiniteSyncReadDeadline = long.MaxValue;
+    private long _syncReadDeadlineMs = InfiniteSyncReadDeadline;
 
     private Win32OverlappedPipeTransport(SafeFileHandle handle, ThreadPoolBoundHandle boundHandle)
     {
@@ -58,6 +60,48 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport : IDisposable
 
     internal Stream Stream => _stream;
     internal bool IsOpen => Volatile.Read(ref _disposed) == 0 && !_handle.IsClosed && !_handle.IsInvalid;
+
+    internal void SetSyncReadTimeout(int timeoutInMilliseconds)
+    {
+        if (timeoutInMilliseconds == Timeout.Infinite)
+        {
+            Volatile.Write(ref _syncReadDeadlineMs, InfiniteSyncReadDeadline);
+        }
+        else if (timeoutInMilliseconds <= 0)
+        {
+            Volatile.Write(ref _syncReadDeadlineMs, long.MinValue);
+        }
+        else
+        {
+            long now = Environment.TickCount64;
+            long deadline = now > InfiniteSyncReadDeadline - timeoutInMilliseconds
+                ? InfiniteSyncReadDeadline - 1
+                : now + timeoutInMilliseconds;
+            Volatile.Write(ref _syncReadDeadlineMs, deadline);
+        }
+    }
+
+    internal void ResetSyncReadTimeout() =>
+        Volatile.Write(ref _syncReadDeadlineMs, InfiniteSyncReadDeadline);
+
+    private int GetRemainingSyncReadTimeoutMs()
+    {
+        long deadline = Volatile.Read(ref _syncReadDeadlineMs);
+        if (deadline == InfiniteSyncReadDeadline)
+        {
+            return Timeout.Infinite;
+        }
+        if (deadline == long.MinValue)
+        {
+            return 0;
+        }
+        long remaining = deadline - Environment.TickCount64;
+        if (remaining <= 0)
+        {
+            return 0;
+        }
+        return remaining > int.MaxValue ? int.MaxValue : (int)remaining;
+    }
 
     internal static bool TryConnect(string serverName, string pipeName, TimeoutTimer timeout, Guid connectionId, out Win32OverlappedPipeTransport? transport, out Exception? connectException)
     {
@@ -583,7 +627,24 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport : IDisposable
         public override void Flush() { }
         public override Task FlushAsync(CancellationToken ct) => ct.IsCancellationRequested ? Task.FromCanceled(ct) : Task.CompletedTask;
         public override int Read(byte[] buffer, int offset, int count) { ValidateBufferArguments(buffer, offset, count); return Read(buffer.AsSpan(offset, count)); }
-        public override int Read(Span<byte> buffer) { if (buffer.IsEmpty) return 0; fixed (byte* p = buffer) return _transport.SyncIo(true, p, buffer.Length, Timeout.Infinite, out _); }
+        public override int Read(Span<byte> buffer)
+        {
+            if (buffer.IsEmpty)
+            {
+                return 0;
+            }
+            int timeoutMs = _transport.GetRemainingSyncReadTimeoutMs();
+            int bytesRead;
+            fixed (byte* p = buffer)
+            {
+                bytesRead = _transport.SyncIo(true, p, buffer.Length, timeoutMs, out bool timedOut);
+                if (timedOut)
+                {
+                    throw new TimeoutException(Strings.SNI_ERROR_11);
+                }
+            }
+            return bytesRead;
+        }
         public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default)
         {
             if (ct.IsCancellationRequested) return ValueTask.FromCanceled<int>(ct);

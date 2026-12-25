@@ -23,6 +23,9 @@ namespace Microsoft.Data.SqlClient
         private byte[] _leftOverBytes;  // Bytes leftover from the last Read() operation - this can be null if there were no bytes leftover
         private int _leftOverByteBufferUsed; //Number of bytes used from _leftOverBytes buffer - will be zero in case of null buffer
         private int _peekedChar;        // The last character that we peeked at (or -1 if we haven't peeked at anything)
+        private int _pendingChar;       // Carry slot when decoding a 4-byte UTF-8 supplementary scalar into 1-char output space (or -1 if none)
+        private readonly char[] _singleCharBuffer = new char[1];
+        private char[] _decodeScratch;
         private Task _currentTask;      // The current async task
         private readonly CancellationTokenSource _disposalTokenSource;    // Used to indicate that a cancellation is requested due to disposal
 
@@ -38,6 +41,7 @@ namespace Microsoft.Data.SqlClient
             _decoder = encoding.GetDecoder();
             _leftOverBytes = null;
             _peekedChar = -1;
+            _pendingChar = -1;
             _currentTask = null;
             _disposalTokenSource = new CancellationTokenSource();
         }
@@ -83,14 +87,18 @@ namespace Microsoft.Data.SqlClient
                 readChar = _peekedChar;
                 _peekedChar = -1;
             }
+            else if (HasPendingChar)
+            {
+                readChar = _pendingChar;
+                _pendingChar = -1;
+            }
             // If there is data available try to read a char
             else
             {
-                char[] tempBuffer = new char[1];
-                int charsRead = InternalRead(tempBuffer, 0, 1);
+                int charsRead = InternalRead(_singleCharBuffer, 0, 1);
                 if (charsRead == 1)
                 {
-                    readChar = tempBuffer[0];
+                    readChar = _singleCharBuffer[0];
                 }
             }
 
@@ -123,8 +131,20 @@ namespace Microsoft.Data.SqlClient
                 _peekedChar = -1;
             }
 
-            // If we need more data and there is data available, read
-            charsRead += InternalRead(buffer, index + charsRead, charsNeeded);
+            if ((charsNeeded > 0) && (HasPendingChar))
+            {
+                Debug.Assert((_pendingChar >= char.MinValue) && (_pendingChar <= char.MaxValue), $"Bad pending character: {_pendingChar}");
+                buffer[index + charsRead] = (char)_pendingChar;
+                charsRead++;
+                charsNeeded--;
+                _pendingChar = -1;
+            }
+
+            // If we need more data (or count == 0 to advance reader to this column), read
+            if (charsNeeded > 0 || charsRead == 0)
+            {
+                charsRead += InternalRead(buffer, index + charsRead, charsNeeded);
+            }
 
             return charsRead;
         }
@@ -168,6 +188,34 @@ namespace Microsoft.Data.SqlClient
                                 charsNeeded--;
                                 _peekedChar = -1;
                             }
+                        }
+
+                        if ((HasPendingChar) && (charsNeeded > 0))
+                        {
+                            int pendingChar = _pendingChar;
+                            if (pendingChar >= char.MinValue)
+                            {
+                                Debug.Assert((pendingChar >= char.MinValue) && (pendingChar <= char.MaxValue), $"Bad pending character: {pendingChar}");
+                                buffer[adjustedIndex] = (char)pendingChar;
+                                adjustedIndex++;
+                                charsRead++;
+                                charsNeeded--;
+                                _pendingChar = -1;
+                            }
+                        }
+
+                        if (charsNeeded == 0 && charsRead > 0)
+                        {
+                            _currentTask = null;
+                            if (IsClosed)
+                            {
+                                completion.SetCanceled();
+                            }
+                            else
+                            {
+                                completion.SetResult(charsRead);
+                            }
+                            return completion.Task;
                         }
 
                         byte[] byteBuffer = null;
@@ -325,6 +373,7 @@ namespace Microsoft.Data.SqlClient
 
                 byte[] leftOver = Interlocked.Exchange(ref _leftOverBytes, null);
                 _leftOverByteBufferUsed = 0;
+                _pendingChar = -1;
                 ReturnPooledBuffer(leftOver);
             }
 
@@ -349,6 +398,7 @@ namespace Microsoft.Data.SqlClient
             _disposalTokenSource.Cancel();
             _reader = null;
             _peekedChar = -1;
+            _pendingChar = -1;
 
             // Wait for pending task
             Task currentTask = _currentTask;
@@ -472,10 +522,44 @@ namespace Microsoft.Data.SqlClient
             Debug.Assert(outBuffer != null, "Null output buffer");
             Debug.Assert((outBufferOffset >= 0) && (outBufferCount > 0) && (outBufferOffset + outBufferCount <= outBuffer.Length), $"Bad outBufferCount: {outBufferCount} or outBufferOffset: {outBufferOffset}");
 
-            _decoder.Convert(inBuffer, 0, inBufferCount, outBuffer, outBufferOffset, outBufferCount, false, out int bytesUsed, out int charsRead, out bool completed);
+            int bytesUsed;
+            int charsRead;
+            bool completed;
 
-            // completed may be false and there is no spare bytes if the Decoder has stored bytes to use later
-            if ((!completed) && (bytesUsed < inBufferCount))
+            if (outBufferCount == 1)
+            {
+                Debug.Assert(!HasPendingChar, "Should have drained _pendingChar before decoding new bytes");
+                char[] scratch = (_decodeScratch ??= new char[2]);
+                _decoder.Convert(inBuffer, 0, inBufferCount, scratch, 0, 2, false, out bytesUsed, out int scratchChars, out completed);
+                if (scratchChars == 0 && bytesUsed == inBufferCount && _reader != null && _reader.ColumnDataBytesRemaining() == 0)
+                {
+                    _decoder.Convert(Array.Empty<byte>(), 0, 0, scratch, 0, 2, true, out _, out scratchChars, out completed);
+                }
+                if (scratchChars > 0)
+                {
+                    outBuffer[outBufferOffset] = scratch[0];
+                    charsRead = 1;
+                    if (scratchChars == 2)
+                    {
+                        _pendingChar = scratch[1];
+                    }
+                }
+                else
+                {
+                    charsRead = 0;
+                }
+            }
+            else
+            {
+                _decoder.Convert(inBuffer, 0, inBufferCount, outBuffer, outBufferOffset, outBufferCount, false, out bytesUsed, out charsRead, out completed);
+                if (charsRead == 0 && bytesUsed == inBufferCount && _reader != null && _reader.ColumnDataBytesRemaining() == 0)
+                {
+                    _decoder.Convert(Array.Empty<byte>(), 0, 0, outBuffer, outBufferOffset, outBufferCount, true, out _, out charsRead, out completed);
+                }
+            }
+
+            // Preserve any unconsumed input bytes for the next Read/ReadAsync call.
+            if (bytesUsed < inBufferCount)
             {
                 _leftOverByteBufferUsed = inBufferCount - bytesUsed;
                 _leftOverBytes = ArrayPool<byte>.Shared.Rent(_leftOverByteBufferUsed);
@@ -484,7 +568,6 @@ namespace Microsoft.Data.SqlClient
             }
             else
             {
-                // If Convert() sets completed to true, then it must have used all of the bytes we gave it
                 Debug.Assert(bytesUsed >= inBufferCount, "Converted completed, but not all bytes were used");
                 if (_leftOverBytes != null)
                 {
@@ -514,6 +597,14 @@ namespace Microsoft.Data.SqlClient
         private bool HasPeekedChar
         {
             get { return (_peekedChar >= char.MinValue); }
+        }
+
+        /// <summary>
+        /// True if there is a decoded carry character waiting to be emitted
+        /// </summary>
+        private bool HasPendingChar
+        {
+            get { return (_pendingChar >= char.MinValue); }
         }
 
         /// <summary>

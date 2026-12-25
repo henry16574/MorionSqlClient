@@ -554,5 +554,32 @@ public sealed class ArchitectureComplianceAndZeroAllocTests
         Assert.AreEqual(145L, total);
     }
 
+    /// <summary>驗證單列查詢在尾端 DONE 已緩衝於本地接收緩衝時，DisposeAsync 同步完成且零配置。</summary>
+    [TestMethod]
+    public async Task Given_SingleRowWithBufferedDone_When_ReaderDisposeAsyncCalled_Then_CompletesSyncWithZeroAlloc()
+    {
+        // Arrange
+        await using var conn = new SqlConnection(OrmTestFixture.LocalDbConnectionString);
+        await conn.OpenAsync();
+        await using var cmd = new SqlCommand("SELECT TOP (1) 42 AS Id;", conn);
+        for (int i = 0; i < 3; i++)
+        {
+            SqlDataReader warm = await cmd.ExecuteReaderAsync(CommandBehavior.SingleRow);
+            Assert.IsTrue(await warm.ReadAsync());
+            await warm.DisposeAsync();
+        }
+        SqlDataReader reader = await cmd.ExecuteReaderAsync(CommandBehavior.SingleRow);
+        Assert.IsTrue(await reader.ReadAsync());
+
+        // Act
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        ValueTask disposeVt = reader.DisposeAsync();
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        // Assert
+        Assert.IsTrue(disposeVt.IsCompletedSuccessfully);
+        Assert.AreEqual(0L, allocated);
+    }
+
     #endregion
 }

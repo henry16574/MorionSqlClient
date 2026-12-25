@@ -218,7 +218,7 @@ namespace Morion.SqlClient
                     ValueTask disposeVt = reader.DisposeAsync();
                     if (!disposeVt.IsCompletedSuccessfully)
                     {
-                        await disposeVt.ConfigureAwait(false);
+                        await disposeVt.AsTask().ConfigureAwait(false);
                     }
                     SqlCommand.ReturnOrmInternalReader(connection, reader);
                 }
@@ -366,7 +366,7 @@ namespace Morion.SqlClient
                     ValueTask disposeVt = reader.DisposeAsync();
                     if (!disposeVt.IsCompletedSuccessfully)
                     {
-                        await disposeVt.ConfigureAwait(false);
+                        await disposeVt.AsTask().ConfigureAwait(false);
                     }
                     SqlCommand.ReturnOrmInternalReader(connection, reader);
                 }

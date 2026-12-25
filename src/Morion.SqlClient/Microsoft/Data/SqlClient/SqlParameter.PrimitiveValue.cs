@@ -326,21 +326,49 @@ namespace Microsoft.Data.SqlClient
                     parser.WriteDate(_primitive.DateOnly.ToDateTime(TimeOnly.MinValue), stateObj);
                     return true;
                 case ParameterPrimitiveKind.DateTime when mt.SqlDbType == SqlDbType.DateTime2:
-                    parser.WriteDateTime2(_primitive.DateTime, GetActualScale(), actualSize, stateObj);
+                {
+                    byte scale = GetActualScale();
+                    if (scale > TdsEnums.DEFAULT_VARTIME_SCALE)
+                    {
+                        throw SQL.TimeScaleValueOutOfRange(scale);
+                    }
+                    parser.WriteDateTime2(_primitive.DateTime, scale, actualSize, stateObj);
                     return true;
+                }
                 case ParameterPrimitiveKind.DateTimeOffset when mt.SqlDbType == SqlDbType.DateTimeOffset:
+                {
+                    byte scale = GetActualScale();
+                    if (scale > TdsEnums.DEFAULT_VARTIME_SCALE)
+                    {
+                        throw SQL.TimeScaleValueOutOfRange(scale);
+                    }
                     parser.WriteDateTimeOffset(
                         new DateTimeOffset(_primitive.DateTimeOffsetTicks, TimeSpan.FromMinutes(_primitive.DateTimeOffsetMinutes)),
-                        GetActualScale(),
+                        scale,
                         actualSize,
                         stateObj);
                     return true;
+                }
                 case ParameterPrimitiveKind.TimeSpan when mt.SqlDbType == SqlDbType.Time:
-                    parser.WriteTime(_primitive.TimeSpan, GetActualScale(), actualSize, stateObj);
+                {
+                    byte scale = GetActualScale();
+                    if (scale > TdsEnums.DEFAULT_VARTIME_SCALE)
+                    {
+                        throw SQL.TimeScaleValueOutOfRange(scale);
+                    }
+                    parser.WriteTime(_primitive.TimeSpan, scale, actualSize, stateObj);
                     return true;
+                }
                 case ParameterPrimitiveKind.TimeOnly when mt.SqlDbType == SqlDbType.Time:
-                    parser.WriteTime(_primitive.TimeOnly.ToTimeSpan(), GetActualScale(), actualSize, stateObj);
+                {
+                    byte scale = GetActualScale();
+                    if (scale > TdsEnums.DEFAULT_VARTIME_SCALE)
+                    {
+                        throw SQL.TimeScaleValueOutOfRange(scale);
+                    }
+                    parser.WriteTime(_primitive.TimeOnly.ToTimeSpan(), scale, actualSize, stateObj);
                     return true;
+                }
                 default:
                     return false;
             }

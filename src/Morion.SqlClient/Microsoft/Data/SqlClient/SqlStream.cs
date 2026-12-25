@@ -407,7 +407,8 @@ namespace Microsoft.Data.SqlClient
             switch (origin)
             {
                 case SeekOrigin.Begin:
-                    SetInternalPosition(offset, nameof(offset));
+                    pos = offset;
+                    SetInternalPosition(pos, nameof(offset));
                     break;
 
                 case SeekOrigin.Current:

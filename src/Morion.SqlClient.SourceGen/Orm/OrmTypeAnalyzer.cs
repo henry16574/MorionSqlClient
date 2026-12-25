@@ -83,7 +83,7 @@ internal static class OrmTypeAnalyzer
         return true;
     }
 
-    internal static bool TryAnalyzeScalar(ITypeSymbol type, out ResultScalarModel? scalar, bool allowObject = false)
+    internal static bool TryAnalyzeScalar(ITypeSymbol type, out ResultScalarModel? scalar, bool allowObject = false, Compilation? compilation = null)
     {
         ITypeSymbol core = SourceGenHelpers.UnwrapNullable(type, out bool isNullableVal);
         bool isNullableRef = !type.IsValueType && type.NullableAnnotation == NullableAnnotation.Annotated;
@@ -157,7 +157,24 @@ internal static class OrmTypeAnalyzer
             }
             if (SourceGenHelpers.HasAttribute(named, SqlUdtAttr) || SourceGenHelpers.HasAttribute(named, SqlUserDefinedTypeAttr))
             {
-                scalar = new ResultScalarModel(ScalarKind.SqlUdt, nonNullFq, isNullableVal, isNullableRef, null, EquatableArray<string>.Empty, isObliviousRef);
+                UdtNullFallbackKind udtNullKind;
+                if (compilation is not null && SourceGenHelpers.HasAccessibleStaticNullMember(named, compilation))
+                {
+                    udtNullKind = UdtNullFallbackKind.StaticNullMember;
+                }
+                else if (named.IsValueType)
+                {
+                    udtNullKind = UdtNullFallbackKind.RegistryValueType;
+                }
+                else if (named.AllInterfaces.Any(static i => GetMetadataFullName(i) == "System.Data.SqlTypes.INullable"))
+                {
+                    udtNullKind = UdtNullFallbackKind.RegistryReferenceINullable;
+                }
+                else
+                {
+                    udtNullKind = UdtNullFallbackKind.Default;
+                }
+                scalar = new ResultScalarModel(ScalarKind.SqlUdt, nonNullFq, isNullableVal, isNullableRef, null, EquatableArray<string>.Empty, isObliviousRef, udtNullKind);
                 return true;
             }
         }
@@ -182,7 +199,7 @@ internal static class OrmTypeAnalyzer
             error = new OrmDiagnosticItem(errId, location, display, "ref struct result types are not supported");
             return null;
         }
-        if (TryAnalyzeScalar(type, out ResultScalarModel? scalar, allowObject: true))
+        if (TryAnalyzeScalar(type, out ResultScalarModel? scalar, allowObject: true, compilation: compilation))
         {
             return new ResultTypeModel(
                 display, display, MakeSafeTypeKey(display), ResultShapeKind.Scalar, scalar,
@@ -200,7 +217,7 @@ internal static class OrmTypeAnalyzer
             var elems = new List<ResultMemberModel>(tupleNamed.TupleElements.Length);
             foreach (IFieldSymbol elem in tupleNamed.TupleElements)
             {
-                if (!TryAnalyzeScalar(elem.Type, out ResultScalarModel? elemScalar, allowObject: true))
+                if (!TryAnalyzeScalar(elem.Type, out ResultScalarModel? elemScalar, allowObject: true, compilation: compilation))
                 {
                     error = new OrmDiagnosticItem(errId, location, display, $"tuple element '{elem.Name}' of type '{elem.Type.ToDisplayString()}' is not a supported SQL scalar type");
                     return null;
@@ -265,7 +282,7 @@ internal static class OrmTypeAnalyzer
                     {
                         writableMap.Remove(prop.Name);
                         writableOrder.Remove(prop.Name);
-                        if (prop.GetMethod is not null && compilation.IsSymbolAccessibleWithin(prop.GetMethod, compilation.Assembly) && TryAnalyzeScalar(prop.Type, out _))
+                        if (prop.GetMethod is not null && compilation.IsSymbolAccessibleWithin(prop.GetMethod, compilation.Assembly) && TryAnalyzeScalar(prop.Type, out _, compilation: compilation))
                         {
                             exactReadOnlyMembers ??= new HashSet<string>(StringComparer.Ordinal);
                             exactReadOnlyMembers.Add(prop.Name);
@@ -309,7 +326,7 @@ internal static class OrmTypeAnalyzer
                     {
                         writableMap.Remove(field.Name);
                         writableOrder.Remove(field.Name);
-                        if (TryAnalyzeScalar(field.Type, out _))
+                        if (TryAnalyzeScalar(field.Type, out _, compilation: compilation))
                         {
                             exactMembers[field.Name] = field;
                             exactReadOnlyMembers ??= new HashSet<string>(StringComparer.Ordinal);
@@ -327,7 +344,7 @@ internal static class OrmTypeAnalyzer
                 else continue;
 
                 bool hasColAttr = HasEffectiveAttribute(member, SqlColumnAttr);
-                if (!TryAnalyzeScalar(memberType, out ResultScalarModel? scalar))
+                if (!TryAnalyzeScalar(memberType, out ResultScalarModel? scalar, compilation: compilation))
                 {
                     writableMap.Remove(member.Name);
                     writableOrder.Remove(member.Name);
@@ -440,7 +457,7 @@ internal static class OrmTypeAnalyzer
             IMethodSymbol chosen = marked[0];
             if (!compilation.IsSymbolAccessibleWithin(chosen, compilation.Assembly))
             { error = new OrmDiagnosticItem("MSQL006", location, display, "constructor marked with [SqlConstructor] is not accessible"); return false; }
-            if (!TryExtractCtorParams(chosen, memberLookup, out ctorParams, out string? paramErr))
+            if (!TryExtractCtorParams(chosen, memberLookup, compilation, out ctorParams, out string? paramErr))
             { error = new OrmDiagnosticItem("MSQL006", location, display, paramErr!); return false; }
             setsRequiredMembers = SourceGenHelpers.HasAttribute(chosen, SetsRequiredMembersAttr);
             return true;
@@ -452,7 +469,7 @@ internal static class OrmTypeAnalyzer
             {
                 foreach (IMethodSymbol cand in parameterized)
                 {
-                    if (TryExtractCtorParams(cand, memberLookup, out List<CtorParamModel> extracted, out _))
+                    if (TryExtractCtorParams(cand, memberLookup, compilation, out List<CtorParamModel> extracted, out _))
                     {
                         bool coversReadOnly = false;
                         for (int i = 0; i < extracted.Count; i++)
@@ -489,7 +506,7 @@ internal static class OrmTypeAnalyzer
                 {
                     continue;
                 }
-                if (!TryExtractCtorParams(cand, memberLookup, out List<CtorParamModel> extracted, out _))
+                if (!TryExtractCtorParams(cand, memberLookup, compilation, out List<CtorParamModel> extracted, out _))
                 {
                     continue;
                 }
@@ -532,7 +549,7 @@ internal static class OrmTypeAnalyzer
         {
             foreach (IMethodSymbol cand in parameterized)
             {
-                if (TryExtractCtorParams(cand, memberLookup, out List<CtorParamModel> extracted, out _))
+                if (TryExtractCtorParams(cand, memberLookup, compilation, out List<CtorParamModel> extracted, out _))
                 {
                     bool coversReadOnly = false;
                     for (int i = 0; i < extracted.Count; i++)
@@ -556,7 +573,7 @@ internal static class OrmTypeAnalyzer
 
         foreach (IMethodSymbol cand in parameterized)
         {
-            if (TryExtractCtorParams(cand, memberLookup, out List<CtorParamModel> extracted, out _))
+            if (TryExtractCtorParams(cand, memberLookup, compilation, out List<CtorParamModel> extracted, out _))
             {
                 ctorParams = extracted;
                 setsRequiredMembers = SourceGenHelpers.HasAttribute(cand, SetsRequiredMembersAttr);
@@ -569,13 +586,13 @@ internal static class OrmTypeAnalyzer
     }
 
     private static bool TryExtractCtorParams(
-        IMethodSymbol ctor, Dictionary<string, ISymbol> memberLookup, out List<CtorParamModel> result, out string? error)
+        IMethodSymbol ctor, Dictionary<string, ISymbol> memberLookup, Compilation compilation, out List<CtorParamModel> result, out string? error)
     {
         result = new List<CtorParamModel>(ctor.Parameters.Length);
         error = null;
         foreach (IParameterSymbol p in ctor.Parameters)
         {
-            if (p.RefKind != RefKind.None || !TryAnalyzeScalar(p.Type, out ResultScalarModel? scalar))
+            if (p.RefKind != RefKind.None || !TryAnalyzeScalar(p.Type, out ResultScalarModel? scalar, compilation: compilation))
             {
                 error = $"constructor parameter '{p.Name}' of type '{p.Type.ToDisplayString()}' is not supported";
                 return false;
@@ -778,7 +795,7 @@ internal static class OrmTypeAnalyzer
                 _ => Convert.ToString(val, CultureInfo.InvariantCulture) ?? "0"
             };
             string enumFq = coreType.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(FqNullableFormat);
-            string castExpr = $"({enumFq})({rawLit})";
+            string castExpr = $"unchecked(({enumFq})({rawLit}))";
             return isNullableVal ? $"({enumFq}?)({castExpr})" : castExpr;
         }
         if (val is bool b) return b ? "true" : "false";

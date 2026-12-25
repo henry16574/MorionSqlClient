@@ -158,12 +158,7 @@ namespace Microsoft.Data.SqlClient
                     cmd.ClearBatchCommand();
                     if (_isPooledBatchCommand && cmd.Connection?.InnerConnection is Microsoft.Data.SqlClient.Connection.SqlConnectionInternal internalConn)
                     {
-                        cmd.ReturnCachedAsyncState(cmd.Connection);
-                        cmd.SetBatchRPCMode(false);
-                        cmd.CommandText = string.Empty;
-                        cmd.ResetCommandTimeoutForPool();
-                        cmd.Transaction = null;
-                        cmd.Connection = null;
+                        cmd.ResetForBatchPoolReturn(cmd.Connection);
                         internalConn.CachedContexts.ReturnBatchCommand(cmd);
                     }
                     else
@@ -260,7 +255,7 @@ namespace Microsoft.Data.SqlClient
             }
         }
 
-        private void SetupBatchCommandExecute()
+        private void SetupBatchCommandExecute([System.Runtime.CompilerServices.CallerMemberName] string method = "")
         {
             SqlConnection connection = Connection;
             if (connection is null)
@@ -271,8 +266,7 @@ namespace Microsoft.Data.SqlClient
             {
                 throw ADP.InvalidOperation(StringsHelper.GetString(Strings.ADP_NoSqlBatchCommandList));
             }
-            _batchCommand.Connection = Connection;
-            _batchCommand.Transaction = Transaction;
+            _batchCommand.ValidateBatchCommandBeforeSetup(method);
             _batchCommand.SetBatchRPCMode(true, _commands.Count);
             if (_batchCommand.HasParameters)
             {

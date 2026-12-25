@@ -167,7 +167,7 @@ finally
     ArrayPool<TickRow>.Shared.Return(poolBuf);
 }
 
-// 2) Zero-alloc streaming callback & fused aggregation (W9: 3.26x faster, -99.5% alloc)
+// 2) Zero-alloc streaming callback & fused aggregation (W9: 3.23x faster, -99.1% alloc)
 double sum = await conn.QueryAggregateAsync<TickRow, double>(
     "SELECT Id, Price FROM dbo.Ticks;",
     seed: 0.0,
@@ -452,7 +452,7 @@ await bulk.WriteToServerAsync(rows); // 26.2 KB alloc (-99.8%), 1.78x faster`
 List<MetricRow> rows = await conn.QueryAsync<MetricRow>(
     "SELECT TOP (128) Id, Score FROM dbo.Metrics;");
 double sum = rows.Sum(x => x.Score);`,
-      after: `// Zero-alloc fused stream fold (W9: 3.26x faster, -99.5% alloc)
+      after: `// Zero-alloc fused stream fold (W9: 3.23x faster, -99.1% alloc)
 double sum = await conn.QueryAggregateAsync<MetricRow, double>(
     "SELECT TOP (128) Id, Score FROM dbo.Metrics;",
     seed: 0.0,

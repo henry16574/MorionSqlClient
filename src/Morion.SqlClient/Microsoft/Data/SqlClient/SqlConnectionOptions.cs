@@ -554,7 +554,7 @@ namespace Microsoft.Data.SqlClient
         /// value comes from the default, and the connection turns it off when the resolved
         /// protocol is not TCP.
         /// </summary>
-        internal bool IsMultiSubnetFailoverExplicit => ContainsKey(DbConnectionStringKeywords.MultiSubnetFailover);
+        internal bool IsMultiSubnetFailoverExplicit => TryGetParsetableValue(DbConnectionStringKeywords.MultiSubnetFailover, out _);
         internal SqlAuthenticationMethod Authentication => _authType;
         internal SqlConnectionIPAddressPreference IPAddressPreference => _ipAddressPreference;
         internal bool PersistSecurityInfo => _persistSecurityInfo;
@@ -1004,7 +1004,7 @@ namespace Microsoft.Data.SqlClient
 
         #region DbConnectionOptions methods
 
-        internal bool TryGetParsetableValue(string key, out string value) => _parsetable.TryGetValue(key, out value);
+        internal bool TryGetParsetableValue(string key, out string value) => _parsetable.TryGetValue(key, out value) && value != null;
 
         // same as Boolean, but with SSPI thrown in as valid yes
         public bool ConvertValueToIntegratedSecurity()
@@ -1088,8 +1088,7 @@ namespace Microsoft.Data.SqlClient
 
         public bool ConvertValueToBoolean(string keyName, bool defaultValue)
         {
-            string value;
-            return _parsetable.TryGetValue(keyName, out value) ?
+            return _parsetable.TryGetValue(keyName, out string value) && value != null ?
                 ConvertValueToBooleanInternal(keyName, value) :
                 defaultValue;
         }

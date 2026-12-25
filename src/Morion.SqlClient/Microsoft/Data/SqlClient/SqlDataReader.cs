@@ -842,231 +842,6 @@ namespace Microsoft.Data.SqlClient
             }
         }
 
-        private bool IsTaskInFlight(Task currentTask) =>
-            currentTask != null && (!currentTask.IsCompleted || ReferenceEquals(currentTask, s_syncNextResultPending));
-
-        /// <summary>Asynchronously drains any unread TDS data and closes the reader.</summary>
-        public override ValueTask DisposeAsync()
-        {
-            TdsParserStateObject stateObj = _stateObj;
-            TdsParser parser = _parser;
-            Task currentTask = Volatile.Read(ref _currentTask);
-            if (_isClosed
-                || stateObj == null
-                || parser == null
-                || parser.State != TdsParserState.OpenLoggedIn
-                || (!stateObj.HasPendingData && !IsTaskInFlight(currentTask)))
-            {
-                Dispose();
-                return ValueTask.CompletedTask;
-            }
-
-            return DisposeAsyncSlowAsync();
-        }
-
-        private async ValueTask DisposeAsyncSlowAsync()
-        {
-            try
-            {
-                await DrainBeforeCloseAsync(swallowSqlExceptions: true).ConfigureAwait(false);
-            }
-            finally
-            {
-                Dispose();
-            }
-        }
-
-        /// <summary>Asynchronously drains any unread TDS data and closes the reader.</summary>
-        public override Task CloseAsync()
-        {
-            TdsParserStateObject stateObj = _stateObj;
-            TdsParser parser = _parser;
-            Task currentTask = Volatile.Read(ref _currentTask);
-            if (_isClosed
-                || stateObj == null
-                || parser == null
-                || parser.State != TdsParserState.OpenLoggedIn
-                || (!stateObj.HasPendingData && !IsTaskInFlight(currentTask)))
-            {
-                try
-                {
-                    Close();
-                    return Task.CompletedTask;
-                }
-                catch (Exception ex) when (ADP.IsCatchableExceptionType(ex))
-                {
-                    return Task.FromException(ex);
-                }
-            }
-
-            return CloseAsyncSlowAsync();
-        }
-
-        private async Task CloseAsyncSlowAsync()
-        {
-            try
-            {
-                await DrainBeforeCloseAsync(swallowSqlExceptions: false).ConfigureAwait(false);
-            }
-            finally
-            {
-                Close();
-            }
-        }
-
-        private async ValueTask DrainBeforeCloseAsync(bool swallowSqlExceptions)
-        {
-            _cancelAsyncOnCloseRequested = true;
-            Interlocked.MemoryBarrier();
-
-            TaskCompletionSource drainTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
-            while (true)
-            {
-                Task currentTask = Interlocked.CompareExchange(ref _currentTask, drainTcs.Task, null);
-                if (currentTask == null)
-                {
-                    break;
-                }
-
-                if (ReferenceEquals(currentTask, s_syncNextResultPending))
-                {
-                    await Task.Yield();
-                    continue;
-                }
-
-                if (!currentTask.IsCompleted)
-                {
-                    try
-                    {
-                        await currentTask.ConfigureAwait(false);
-                    }
-                    catch
-                    {
-                    }
-                    TdsParserStateObject pendingStateObj = _stateObj;
-                    TaskCompletionSource<object> networkPacketTaskSource = pendingStateObj?._networkPacketTaskSource;
-                    if (networkPacketTaskSource != null && !networkPacketTaskSource.Task.IsCompleted)
-                    {
-                        try
-                        {
-                            await networkPacketTaskSource.Task.ConfigureAwait(false);
-                        }
-                        catch
-                        {
-                        }
-                    }
-                    continue;
-                }
-
-                await Task.Yield();
-            }
-
-            // Drain unread TDS tokens asynchronously using RunBehavior.Clean so unread SQLERROR and
-            // SQLINFO/InfoMessage tokens are silently discarded, matching synchronous Close() semantics.
-            try
-            {
-                CloseActiveSequentialStreamAndTextReader();
-
-                TdsParserStateObject stateObj = _stateObj;
-                TdsParser parser = _parser;
-                if (_isClosed
-                    || stateObj == null
-                    || parser == null
-                    || parser.State != TdsParserState.OpenLoggedIn
-                    || !stateObj.HasPendingData)
-                {
-                    return;
-                }
-
-                while (true)
-                {
-                    Task pendingRead = null;
-                    lock (stateObj.SyncLock)
-                    {
-                        if (_isClosed
-                            || _stateObj == null
-                            || _parser == null
-                            || _parser.State != TdsParserState.OpenLoggedIn
-                            || !stateObj.HasPendingData)
-                        {
-                            if (_snapshot != null)
-                            {
-                                CleanupAfterAsyncInvocationInternal(stateObj);
-                            }
-                            return;
-                        }
-
-                        stateObj._directReadCompletion = null;
-                        stateObj._directReadCompletedSync = false;
-                        stateObj.ClearReadCompletion();
-                        stateObj._networkPacketTaskSource = null;
-
-                        if (_snapshot == null)
-                        {
-                            PrepareAsyncInvocation(useSnapshot: true);
-                        }
-                        else
-                        {
-#if DEBUG
-                            stateObj._permitReplayStackTraceToDiffer = true;
-#endif
-                            PrepareForAsyncContinuation();
-                            stateObj._syncOverAsync = false;
-                        }
-
-                        SetTimeout(_defaultTimeoutMilliseconds);
-                        stateObj.SetTimeoutStateStopped();
-
-                        TdsOperationStatus result = TdsOperationStatus.Done;
-                        if (_sharedState._dataReady)
-                        {
-                            result = TryCleanPartialRead();
-                        }
-
-                        if (result == TdsOperationStatus.Done)
-                        {
-                            result = _parser.TryRun(RunBehavior.Clean, _command, this, null, stateObj, out _);
-                        }
-
-                        if (result == TdsOperationStatus.Done)
-                        {
-                            CleanupAfterAsyncInvocationInternal(stateObj);
-                            return;
-                        }
-
-                        pendingRead = stateObj._networkPacketTaskSource?.Task;
-                        if (pendingRead == null)
-                        {
-                            CleanupAfterAsyncInvocationInternal(stateObj);
-                            return;
-                        }
-                    }
-
-                    await pendingRead.ConfigureAwait(false);
-                }
-            }
-            catch (SqlException ex) when (swallowSqlExceptions)
-            {
-                SqlClientEventSource.Log.TryTraceEvent("SqlDataReader.DisposeAsync | ERR | Error Message: {0}, Stack Trace: {1}", ex.Message, ex.StackTrace);
-            }
-            finally
-            {
-                TdsParserStateObject activeStateObj = _stateObj;
-                if (_snapshot != null && activeStateObj != null)
-                {
-                    lock (activeStateObj.SyncLock)
-                    {
-                        if (_snapshot != null && _stateObj != null)
-                        {
-                            CleanupAfterAsyncInvocationInternal(_stateObj);
-                        }
-                    }
-                }
-                _ = Interlocked.CompareExchange(ref _currentTask, null, drainTcs.Task);
-                drainTcs.TrySetResult();
-            }
-        }
-
         /// <include file='../../../../../../doc/snippets/Microsoft.Data.SqlClient/SqlDataReader.xml' path='docs/members[@name="SqlDataReader"]/Close/*' />
         public override void Close()
         {
@@ -1905,44 +1680,53 @@ namespace Microsoft.Data.SqlClient
             }
 
             int ndataIndex = (int)dataIndex;
-            byte[] data;
+            ReadOnlySpan<byte> dataSpan;
+
+            result = TryReadColumn(i, setTimeout: false, allowPartiallyReadColumn: true);
+            if (result != TdsOperationStatus.Done)
+            {
+                return result;
+            }
+            if (_data[i].IsNull)
+            {
+                throw new SqlNullValueException();
+            }
 
             // WebData 99342 - in the non-sequential case, we need to support
             //                 the use of GetBytes on string data columns, but
-            //                 GetSqlBinary isn't supposed to.  What we end up
-            //                 doing isn't exactly pretty, but it does work.
-            if (_metaData[i].MetaType.IsBinType)
+            //                 GetSqlBinary isn't supposed to.
+            MetaType metaType = _metaData[i].MetaType;
+            if (metaType.IsBinType)
             {
-                result = TryReadColumn(i, setTimeout: false, allowPartiallyReadColumn: true);
-                if (result != TdsOperationStatus.Done)
-                {
-                    return result;
-                }
-                if (_data[i].IsNull)
-                {
-                    throw new SqlNullValueException();
-                }
-                data = _data[i].ByteArrayInternal;
+                dataSpan = _data[i].ByteArrayInternal;
             }
             else
             {
-                Debug.Assert(_metaData[i].MetaType.IsLong, "non long type?");
-                Debug.Assert(_metaData[i].MetaType.IsCharType, "non-char type?");
+                Debug.Assert(metaType.IsLong, "non long type?");
+                Debug.Assert(metaType.IsCharType, "non-char type?");
 
-                SqlString temp = GetSqlString(i);
-                if (_metaData[i].MetaType.IsNCharType)
+                if (metaType.SqlDbType == SqlDbTypeExtensions.Json)
                 {
-                    data = temp.GetUnicodeBytes();
+                    if (!_data[i].TryGetJsonUtf8Span(out dataSpan))
+                    {
+                        dataSpan = _data[i].GetJsonBytes();
+                    }
+                }
+                else if (metaType.IsNCharType)
+                {
+                    dataSpan = Encoding.Unicode.GetBytes(_data[i].String);
                 }
                 else
                 {
-                    data = temp.GetNonUnicodeBytes();
+                    Encoding encoding = _metaData[i].Encoding ?? _parser?._defaultEncoding ?? Encoding.UTF8;
+                    dataSpan = encoding.GetBytes(_data[i].String);
                 }
             }
 
-            cbytes = data.Length;
+            int totalBytes = dataSpan.Length;
+            cbytes = totalBytes;
 
-            // if no buffer is passed in, return the number of characters we have
+            // if no buffer is passed in, return the number of bytes we have
             if (buffer == null)
             {
                 remaining = cbytes;
@@ -1959,7 +1743,7 @@ namespace Microsoft.Data.SqlClient
                 if (ndataIndex < cbytes)
                 {
                     // help the user out in the case where there's less data than requested
-                    if ((ndataIndex + length) > cbytes)
+                    if (((long)ndataIndex + length) > cbytes)
                     {
                         cbytes = cbytes - ndataIndex;
                     }
@@ -1969,11 +1753,11 @@ namespace Microsoft.Data.SqlClient
                     }
                 }
 
-                Buffer.BlockCopy(data, ndataIndex, buffer, bufferIndex, cbytes);
+                dataSpan.Slice(ndataIndex, cbytes).CopyTo(buffer.AsSpan(bufferIndex, cbytes));
             }
             catch (Exception e) when (ADP.IsCatchableExceptionType(e))
             {
-                cbytes = data.Length;
+                cbytes = totalBytes;
 
                 if (length < 0)
                 {
@@ -2349,7 +2133,7 @@ namespace Microsoft.Data.SqlClient
             // In both cases we will clean decoder
             if (dataIndex == 0)
             {
-                _stateObj._plpdecoder = null;
+                _stateObj.ResetPlpDecoderState();
             }
 
             bool isUnicode = _metaData[i].MetaType.IsNCharType;
@@ -2360,9 +2144,9 @@ namespace Microsoft.Data.SqlClient
                 _sharedState._columnDataBytesRemaining = (long)_parser.PlpBytesLeft(_stateObj);
             }
 
-            if (0 == _sharedState._columnDataBytesRemaining)
+            if (0 == _sharedState._columnDataBytesRemaining && (isUnicode || !_stateObj.HasPlpPendingCharsOrBytes))
             {
-                _stateObj._plpdecoder = null;
+                _stateObj.ResetPlpDecoderState();
                 return 0; // We've read this column to the end
             }
 
@@ -2375,15 +2159,23 @@ namespace Microsoft.Data.SqlClient
             if (dataIndex > _columnDataCharsRead)
             {
                 // Skip chars
+                if (!isUnicode && _stateObj._plpPendingChar >= 0)
+                {
+                    _stateObj._plpPendingChar = -1;
+                    _columnDataCharsRead++;
+                }
 
-                // Clean decoder state: we do not reset it, but destroy to ensure
-                // that we do not start decoding the column with decoder from the old one
-                _stateObj._plpdecoder = null;
-                cch = dataIndex - _columnDataCharsRead;
-                cch = isUnicode ? (cch << 1) : cch;
-                cch = (long)_parser.SkipPlpValue((ulong)(cch), _stateObj);
-                _columnDataBytesRead += cch;
-                _columnDataCharsRead += (isUnicode && (cch > 0)) ? cch >> 1 : cch;
+                if (dataIndex > _columnDataCharsRead)
+                {
+                    // Clean decoder state: we do not reset it, but destroy to ensure
+                    // that we do not start decoding the column with decoder from the old one
+                    _stateObj.ResetPlpDecoderState();
+                    cch = dataIndex - _columnDataCharsRead;
+                    cch = isUnicode ? (cch << 1) : cch;
+                    cch = (long)_parser.SkipPlpValue((ulong)(cch), _stateObj);
+                    _columnDataBytesRead += cch;
+                    _columnDataCharsRead += (isUnicode && (cch > 0)) ? cch >> 1 : cch;
+                }
             }
             cch = length;
 
@@ -3131,9 +2923,16 @@ namespace Microsoft.Data.SqlClient
                 }
 
                 CheckMetaDataIsReady();
+                CheckDataIsReady();
 
                 int copyLen = (values.Length < _metaData.VisibleColumnCount) ? values.Length : _metaData.VisibleColumnCount;
+                if (copyLen == 0)
+                {
+                    return 0;
+                }
+
                 int maximumColumn = copyLen - 1;
+                int maximumPhysicalColumn = _metaData.GetVisibleColumnIndex(maximumColumn);
 
                 SetTimeout(_defaultTimeoutMilliseconds);
 
@@ -3141,29 +2940,34 @@ namespace Microsoft.Data.SqlClient
                 _commandBehavior &= ~CommandBehavior.SequentialAccess;
 
                 // Read in all of the columns in one TryReadColumn call
-                TdsOperationStatus result = TryReadColumn(maximumColumn, setTimeout: false);
+                TdsOperationStatus result = TryReadColumn(maximumPhysicalColumn, setTimeout: false);
                 if (result != TdsOperationStatus.Done)
                 {
                     throw SQL.SynchronousCallMayNotPend();
                 }
 
+                int prevFieldIndex = -1;
                 for (int i = 0; i < copyLen; i++)
                 {
                     // Get the usable, TypeSystem-compatible value from the internal buffer
                     int fieldIndex = _metaData.GetVisibleColumnIndex(i);
+                    if (sequentialAccess)
+                    {
+                        for (int hiddenIndex = prevFieldIndex + 1; hiddenIndex < fieldIndex; hiddenIndex++)
+                        {
+                            _data[hiddenIndex].Clear();
+                        }
+                    }
+
                     values[i] = GetValueFromSqlBufferInternal(_data[fieldIndex], _metaData[fieldIndex]);
 
                     // If this is sequential access, then we need to wipe the internal buffer
                     if ((sequentialAccess) && (i < maximumColumn))
                     {
                         _data[fieldIndex].Clear();
-                        if (fieldIndex > i && fieldIndex > 0)
-                        {
-                            // if we jumped an index forward because of a hidden column see if the buffer before the
-                            // current one was populated by the seek forward and clear it if it was
-                            _data[fieldIndex - 1].Clear();
-                        }
                     }
+
+                    prevFieldIndex = fieldIndex;
                 }
 
                 return copyLen;
@@ -3626,6 +3430,7 @@ namespace Microsoft.Data.SqlClient
                         _sharedState._nextColumnDataToRead = 0;
                         _sharedState._columnDataBytesRemaining = -1; // unknown
                         _lastColumnWithDataChunkRead = -1;
+                        _stateObj?.ResetPlpDecoderState();
 
                         if (!_haltRead)
                         {
@@ -4198,7 +4003,7 @@ namespace Microsoft.Data.SqlClient
             _columnDataCharsRead = 0;
             _columnDataChars = null;
             _columnDataCharsIndex = -1;
-            _stateObj._plpdecoder = null;
+            _stateObj.ResetPlpDecoderState();
 
             return TdsOperationStatus.Done;
         }

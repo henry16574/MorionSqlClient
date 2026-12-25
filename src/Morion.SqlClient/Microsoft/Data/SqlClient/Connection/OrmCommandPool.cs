@@ -45,8 +45,14 @@ namespace Microsoft.Data.SqlClient.Connection
 
         internal void ReturnCommand(SqlCommand command)
         {
-            if (command is null || !command.CanReturnToOrmPool() || !command.TryMarkEnteredOrmPool())
+            if (command is null)
             {
+                return;
+            }
+
+            if (!command.CanReturnToOrmPool() || !command.TryMarkEnteredOrmPool())
+            {
+                command.DetachNonPooledParametersOnDrop();
                 return;
             }
 

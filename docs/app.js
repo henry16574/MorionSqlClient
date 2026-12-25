@@ -15,7 +15,7 @@
       "hero.subtitle": "NativeAOT zero-warning .NET 10 ADO.NET driver refactored from dotnet/SqlClient: pure managed Named Pipes & TCP+TLS, bundled Roslyn SourceGen Micro-ORM, zero-alloc QueryInto(Span/Memory), SQL Server 2025 JSON/VECTOR, and Serilog/ILogger diagnostics.",
       "hero.kpiDll": "Core DLL · 0 Native SNI",
       "hero.kpiAot": "NativeAOT · TrimMode=full",
-      "hero.kpiTests": "498 Orm + 19 Oracle · 0 Fail",
+      "hero.kpiTests": "946 Orm + 29 Oracle · 0 Fail",
       "hero.kpiSpeed": "vs Official 7.1.2 · -99.8% Alloc",
       "hero.ctaTutorials": "Tutorials & Migration",
       "hero.ctaBenchmarks": "Benchmarks",
@@ -40,7 +40,7 @@
       "verify.title": "Cross-Platform Verification & Speedup Overview",
       "verify.subtitle": "Verified across Windows x64, WSL2 Ubuntu 24.04 Linux x64, and Android 16 (API 36) against live SQL Server 2022 Express & SQL Server 2025 LocalDB.",
       "pack.title": "Build, Test, NativeAOT Publish & NuGet Packaging",
-      "pack.subtitle": "Build all 8 solution projects with 0 warnings, run 517 automated tests + NativeAOT live smoke, and pack v1.0.0 .nupkg / .snupkg artifacts.",
+      "pack.subtitle": "Build all 8 solution projects with 0 warnings, run 975 automated tests + NativeAOT live smoke, and pack v1.0.0 .nupkg / .snupkg artifacts.",
       "pack.commandsHeading": "CLI Workflow",
       "pack.outputsHeading": "Generated v1.0.0 Artifacts & Footprints",
       "footer.copy": "Copyright (c) 2026 Morion Contributors · MITNC-1.0 License",
@@ -64,7 +64,7 @@
       "hero.subtitle": "自 dotnet/SqlClient 重構之 NativeAOT 零警告 .NET 10 ADO.NET 驅動：純託管 Named Pipes 與 TCP+TLS、內建 Roslyn SourceGen Micro-ORM、零配置 QueryInto(Span/Memory)、SQL Server 2025 JSON/VECTOR 與 Serilog/ILogger 診斷。",
       "hero.kpiDll": "核心 DLL · 0 原生 SNI",
       "hero.kpiAot": "NativeAOT · 完整裁剪零警告",
-      "hero.kpiTests": "498 Orm + 19 Oracle · 0 失敗",
+      "hero.kpiTests": "946 Orm + 29 Oracle · 0 失敗",
       "hero.kpiSpeed": "對比官方 7.1.2 · 配置降幅最高 99.8%",
       "hero.ctaTutorials": "教學與遷移指南",
       "hero.ctaBenchmarks": "效能與實測基準",
@@ -89,7 +89,7 @@
       "verify.title": "跨平台驗證與加速效能總覽",
       "verify.subtitle": "已於 Windows x64、WSL2 Ubuntu 24.04 Linux x64 與 Android 16 (API 36) 針對 SQL Server 2022 Express 與 SQL Server 2025 LocalDB 實機驗證。",
       "pack.title": "建置、測試、NativeAOT 發佈與 NuGet 打包",
-      "pack.subtitle": "全方案 8 專案零警告建置、執行 517 項自動化測試與 NativeAOT 實機冒煙，並打包 v1.0.0 .nupkg / .snupkg。",
+      "pack.subtitle": "全方案 8 專案零警告建置、執行 975 項自動化測試與 NativeAOT 實機冒煙，並打包 v1.0.0 .nupkg / .snupkg。",
       "pack.commandsHeading": "CLI 建置與測試指令",
       "pack.outputsHeading": "v1.0.0 產出物與二進位體積",
       "footer.copy": "Copyright (c) 2026 Morion Contributors · MITNC-1.0 授權",
@@ -107,27 +107,27 @@
       id: "Morion.SqlClient",
       tfm: "net10.0",
       sni: "Pure Managed",
-      dllSize: "1.59 MB",
+      dllSize: "1.68 MB",
       badge: "Core · AOT",
       cli: "dotnet add package Morion.SqlClient --version 1.0.0",
       xml: '<PackageReference Include="Morion.SqlClient" Version="1.0.0" />',
       descEn: "Pure-managed SNI ADO.NET SQL Server driver (Microsoft.Data.SqlClient), built-in zero-reflection Interceptor Micro-ORM (Morion.SqlClient), SQL Server 2025 JSON/VECTOR (with SIMD SqlVector<Half>), and automatic buildTransitive/Morion.SqlClient.props wiring. Only depends on Microsoft.Extensions.Logging.Abstractions.",
       descZh: "純託管 SNI ADO.NET SQL Server 驅動（Microsoft.Data.SqlClient）、內建零反射 Interceptor Micro-ORM（Morion.SqlClient）、SQL Server 2025 JSON/VECTOR（含 SIMD SqlVector<Half>）與自動 buildTransitive/Morion.SqlClient.props 裝配；僅相依 Microsoft.Extensions.Logging.Abstractions。",
-      tagsEn: ["0 Native SNI", "1.59 MB DLL", "NativeAOT 0 Warn"],
-      tagsZh: ["0 原生 SNI", "1.59 MB DLL", "NativeAOT 0 警告"]
+      tagsEn: ["0 Native SNI", "1.68 MB DLL", "NativeAOT 0 Warn"],
+      tagsZh: ["0 原生 SNI", "1.68 MB DLL", "NativeAOT 0 警告"]
     },
     {
       id: "Morion.SqlClient.SourceGen",
       tfm: "netstandard2.0",
       sni: "Bundled Analyzer",
-      dllSize: "262 KB",
+      dllSize: "344 KB",
       badge: "Roslyn · Incremental",
       cli: "# Automatically bundled in Morion.SqlClient (analyzers/dotnet/cs)",
       xml: "<!-- No extra PackageReference needed; auto-wired via buildTransitive/Morion.SqlClient.props -->",
       descEn: "Bundled Roslyn incremental source generators: [InterceptsLocation] Micro-ORM binders/materializers & QueryInto/QueryAggregateAsync fused paths, [SqlRowSource] typed DbDataReader for BulkCopy/TVP, re-entrant [SqlUdt] [ModuleInitializer] registrations, FrozenDictionary connection string keywords, and MSQL001–006 diagnostics.",
       descZh: "內附於套件中之 Roslyn 增量程式碼產生器：[InterceptsLocation] Micro-ORM 綁定／映射與 QueryInto／QueryAggregateAsync 融合路徑、[SqlRowSource] 強型別 BulkCopy／TVP、可重入 [SqlUdt] [ModuleInitializer] 註冊、FrozenDictionary 連線字串解析與 MSQL001–006 診斷。",
-      tagsEn: ["Bundled", "262 KB Analyzer", "MSQL001–006"],
-      tagsZh: ["隨套件內附", "262 KB 分析器", "MSQL001–006"]
+      tagsEn: ["Bundled", "344 KB Analyzer", "MSQL001–006"],
+      tagsZh: ["隨套件內附", "344 KB 分析器", "MSQL001–006"]
     },
     {
       id: "buildTransitive/Morion.SqlClient.props",
@@ -158,8 +158,8 @@
       capEn: "Direct TCP + TLS 1.2/1.3 (tcp:)", capZh: "直連 TCP + TLS 1.2/1.3 (tcp:)",
       implEn: "<code>SocketDirectTransport</code> (reusable SAEA) + <code>SslOverTdsStream</code> + <code>ConnectionEncryptionInfo</code>.",
       implZh: "<code>SocketDirectTransport</code>（可重用 SAEA）+ <code>SslOverTdsStream</code> + <code>ConnectionEncryptionInfo</code>。",
-      noteEn: "2.89× faster & 13.2× lower P99 than Official 7.1.2 on W2; Android JavaProxy TLS verified.",
-      noteZh: "W2 併發較官方 7.1.2 快 2.89×、P99 降 13.2×；已通過 Android JavaProxy TLS 驗證。"
+      noteEn: "2.52× faster & 12.30× lower P99 than Official 7.1.2 on W2; Android JavaProxy TLS verified.",
+      noteZh: "W2 併發較官方 7.1.2 快 2.52×、P99 降 12.30×；已通過 Android JavaProxy TLS 驗證。"
     },
     {
       cat: "sni", catEn: "SNI & Transport", catZh: "SNI 傳輸層",
@@ -174,16 +174,16 @@
       capEn: "User-Mode Fast Connection Pool", capZh: "高併發連線池與快速交接",
       implEn: ".NET 10 <code>System.Threading.Lock</code>, parallel cold burst creation, FIFO saturated-pool head-peek, direct async handoff, single-TCS <code>OpenAsync</code>.",
       implZh: "全面採用 .NET 10 <code>System.Threading.Lock</code>、平行冷突發建連、FIFO 飽和池前端探測、非同步直達交接與單一 TCS <code>OpenAsync</code>。",
-      noteEn: "2.04× faster on W1a saturation (P99 296 µs vs 952 µs), 1.85× faster on W1b cold burst.",
-      noteZh: "W1a 飽和快 2.04×（P99 296 µs vs 952 µs）、W1b 冷突發快 1.85×。"
+      noteEn: "2.21× faster on W1a saturation (P99 319 µs vs 892 µs), 1.76× faster on W1b cold burst.",
+      noteZh: "W1a 飽和快 2.21×（P99 319 µs vs 892 µs）、W1b 冷突發快 1.76×。"
     },
     {
       cat: "pool", catEn: "Pooling & MARS", catZh: "連線池與 MARS",
       capEn: "MARS & True-Async Transactions", capZh: "MARS 多工與真非同步交易",
       implEn: "Expanded SMUX sliding window (<code>INITIAL_RECEIVE_WINDOW=16</code>, <code>ACK_THRESHOLD=8</code>), zero-alloc <code>readonly ref struct</code> SNI scopes, sync-completion <code>ValueTask</code> Tx.",
       implZh: "擴展 SMUX 滑動視窗（<code>INITIAL_RECEIVE_WINDOW=16</code>、<code>ACK_THRESHOLD=8</code>）、零配置 <code>readonly ref struct</code> SNI 作用域與同步完成 <code>ValueTask</code> 交易。",
-      noteEn: "W3 32-worker Tx P99 6.36× lower; W7 MARS -46.1% alloc & -41.9% Peak WS.",
-      noteZh: "W3 32 執行緒交易 P99 降 6.36×；W7 MARS 配置降 46.1%、峰值記憶體降 41.9%。"
+      noteEn: "W3 32-worker Tx P99 6.47× lower; W7 MARS -46.2% alloc & -41.6% Peak WS.",
+      noteZh: "W3 32 執行緒交易 P99 降 6.47×；W7 MARS 配置降 46.2%、峰值記憶體降 41.6%。"
     },
     {
       cat: "orm", catEn: "Micro-ORM", catZh: "Micro-ORM",
@@ -198,8 +198,8 @@
       capEn: "Zero-Alloc QueryInto / QueryEach / QueryAggregate", capZh: "零配置 QueryInto / QueryEach / 融合聚合",
       implEn: "<code>QueryInto(Span&lt;T&gt;)</code>, <code>QueryInto(List&lt;T&gt;)</code>, <code>QueryIntoAsync(Memory&lt;T&gt;)</code> (<code>ValueTask&lt;int&gt;</code>), <code>QueryEachAsync</code>, <code>QueryAggregateAsync</code>.",
       implZh: "<code>QueryInto(Span&lt;T&gt;)</code>、<code>QueryInto(List&lt;T&gt;)</code>、<code>QueryIntoAsync(Memory&lt;T&gt;)</code>（<code>ValueTask&lt;int&gt;</code>）、<code>QueryEachAsync</code> 與 <code>QueryAggregateAsync</code>。",
-      noteEn: "W9 100k struct agg: 3.26× faster, 6.1 KB vs 1,257 KB (-99.5%). Fused async OUTPUT/ReturnValue verified.",
-      noteZh: "W9 十萬列值型別聚合快 3.26×、配置僅 6.1 KB（-99.5%）；Fused 非同步 OUTPUT/ReturnValue 已完整驗證。"
+      noteEn: "W9 100k struct agg: 3.23× faster, 11.9 KB vs 1,257 KB (-99.1%). Fused async OUTPUT/ReturnValue verified.",
+      noteZh: "W9 十萬列值型別聚合快 3.23×、配置僅 11.9 KB（-99.1%）；Fused 非同步 OUTPUT/ReturnValue 已完整驗證。"
     },
     {
       cat: "orm", catEn: "Micro-ORM", catZh: "Micro-ORM",
@@ -214,24 +214,24 @@
       capEn: "Zero-Reflection SqlBulkCopy & TVP", capZh: "零反射 SqlBulkCopy 與 TVP",
       implEn: "<code>[SqlRowSource]</code> emits strongly typed <code>DbDataReader</code>, <code>WriteToServerAsync(rows)</code>, and <code>rows.ToSqlDataReader()</code>.",
       implZh: "<code>[SqlRowSource]</code> 編譯期產出強型別 <code>DbDataReader</code>、<code>WriteToServerAsync(rows)</code> 與 <code>rows.ToSqlDataReader()</code>。",
-      noteEn: "BulkCopy 20k: 1.78× faster & -99.8% alloc (26.2 KB vs 14.4 MB). TVP 10k: -96.1% alloc.",
-      noteZh: "BulkCopy 20k 快 1.78×、配置降 99.8%（26.2 KB vs 14.4 MB）；TVP 10k 配置降 96.1%。"
+      noteEn: "BulkCopy 20k: 1.82× faster & -99.8% alloc (26.9 KB vs 14.4 MB). TVP 10k: -95.9% alloc.",
+      noteZh: "BulkCopy 20k 快 1.82×、配置降 99.8%（26.9 KB vs 14.4 MB）；TVP 10k 配置降 95.9%。"
     },
     {
       cat: "sourcegen", catEn: "SourceGen", catZh: "SourceGen",
       capEn: "Re-Entrant Zero-Boxing UDTs", capZh: "可重入零裝箱 UDT",
       implEn: "<code>[SqlUdt]</code> / <code>[SqlUserDefinedType]</code> (<code>Format.UserDefined</code> &amp; <code>Format.Native</code>), <code>TrySerialize</code>/<code>Deserialize(Span)</code>, <code>SqlUdtRegistry.TryGetByName(ReadOnlySpan&lt;char&gt;)</code>.",
       implZh: "<code>[SqlUdt]</code>／<code>[SqlUserDefinedType]</code>（支援 <code>UserDefined</code> 與 <code>Native</code>）、<code>TrySerialize</code>／<code>Deserialize(Span)</code>、<code>SqlUdtRegistry.TryGetByName(ReadOnlySpan&lt;char&gt;)</code>。",
-      noteEn: "14.74M ops/s, take-and-return re-entrant codecs (0 B non-nested), bracketed [Db].[dbo].[Type] 0 B lookup.",
-      noteZh: "14.74M ops/s、Take-and-Return 可重入編解碼（非巢狀 0 B）、支援方括號 [Db].[dbo].[Type] 零配置查找。"
+      noteEn: "14.04M ops/s, take-and-return re-entrant codecs (0 B non-nested), bracketed [Db].[dbo].[Type] 0 B lookup.",
+      noteZh: "14.04M ops/s、Take-and-Return 可重入編解碼（非巢狀 0 B）、支援方括號 [Db].[dbo].[Type] 零配置查找。"
     },
     {
       cat: "sql2025", catEn: "SQL 2025", catZh: "SQL 2025",
       capEn: "Native JSON & VECTOR Zero-Alloc Read", capZh: "原生 JSON 與 VECTOR 零配置讀取",
       implEn: "<code>SqlJson</code>, <code>SqlVector&lt;float&gt;</code>, <code>SqlVector&lt;Half&gt;</code> (Vector256/128 SIMD widening), <code>TryGetJsonUtf8Span</code>, <code>GetJsonUtf8Memory</code>, <code>TryCopyVector&lt;T&gt;</code>.",
       implZh: "<code>SqlJson</code>、<code>SqlVector&lt;float&gt;</code>、<code>SqlVector&lt;Half&gt;</code>（Vector256/128 SIMD 擴展）、<code>TryGetJsonUtf8Span</code>、<code>GetJsonUtf8Memory</code> 與 <code>TryCopyVector&lt;T&gt;</code>。",
-      noteEn: "W8 2KB JSON + VECTOR(1536): 128.3 KB vs 33,482.8 KB (-99.6% alloc) & -54.0% Peak WS.",
-      noteZh: "W8 2KB JSON + 1536 維向量：配置 128.3 KB vs 33,482.8 KB（-99.6%），峰值記憶體降 54.0%。"
+      noteEn: "W8 2KB JSON + VECTOR(1536): 132.3 KB vs 33,489.2 KB (-99.6% alloc) & -53.0% Peak WS.",
+      noteZh: "W8 2KB JSON + 1536 維向量：配置 132.3 KB vs 33,489.2 KB（-99.6%），峰值記憶體降 53.0%。"
     },
     {
       cat: "diag", catEn: "Diagnostics", catZh: "診斷與日誌",
@@ -290,8 +290,8 @@ await foreach (OrderDto row in conn.QueryUnbufferedAsync<OrderDto>(
       tabZh: "2. 零配置 QueryInto",
       titleEn: "Zero-Allocation QueryInto(Span/Memory) & Fused QueryAggregateAsync",
       titleZh: "零配置 QueryInto(Span/Memory) 與融合聚合 QueryAggregateAsync",
-      capEn: "Write directly into ArrayPool/caller buffers or fold 100k rows with zero per-row allocations (6.1 KB total on W9).",
-      capZh: "直接寫入 ArrayPool 或呼叫端緩衝，或於單次 Fused 串流中完成 10 萬列聚合（W9 僅 6.1 KB 配置）。",
+      capEn: "Write directly into ArrayPool/caller buffers or fold 100k rows with zero per-row allocations (11.9 KB total on W9).",
+      capZh: "直接寫入 ArrayPool 或呼叫端緩衝，或於單次 Fused 串流中完成 10 萬列聚合（W9 僅 11.9 KB 配置）。",
       code: `using System.Buffers;
 using Microsoft.Data.SqlClient;
 using Morion.SqlClient;
@@ -325,8 +325,8 @@ double total = await conn.QueryAggregateAsync<MetricRow, double>(
       tabZh: "3. BulkCopy 與 TVP",
       titleEn: "Zero-Reflection SqlBulkCopy & Table-Valued Parameters ([SqlRowSource])",
       titleZh: "零反射 SqlBulkCopy 與資料表值參數（[SqlRowSource]）",
-      capEn: "SourceGen emits strongly typed DbDataReader implementations — 1.78× faster and -99.8% allocation vs DataTable BulkCopy.",
-      capZh: "由 SourceGen 產出強型別 DbDataReader — 較 DataTable BulkCopy 快 1.78× 且託管配置下降 99.8%。",
+      capEn: "SourceGen emits strongly typed DbDataReader implementations — 1.82× faster and -99.8% allocation vs DataTable BulkCopy.",
+      capZh: "由 SourceGen 產出強型別 DbDataReader — 較 DataTable BulkCopy 快 1.82× 且託管配置下降 99.8%。",
       code: `using System.Data;
 using Microsoft.Data.SqlClient;
 using Morion.SqlClient;
@@ -468,8 +468,8 @@ int retCode = p.Get<int>("@Ret");`
     {
       name: "Windows (win-x64)",
       badge: "Verified · Primary",
-      descEn: "0 warnings across all 8 projects. OrmTests: 498 / 498 passed; OracleTests (vs Official 7.1.2): 19 / 19 passed; AotSmoke (14.05 MB, 0 IL warnings): 16 / 16 passed (3,841 Serilog events); FullFeatureDemo: 82 / 82 [MATCH].",
-      descZh: "全 8 專案 0 警告。OrmTests：498 / 498 通過；OracleTests（對照官方 7.1.2）：19 / 19 通過；AotSmoke（14.05 MB、0 IL 警告）：16 / 16 通過（3,841 筆 Serilog 事件）；FullFeatureDemo：82 / 82 [MATCH]。",
+      descEn: "0 warnings across all 8 projects. OrmTests: 946 / 946 passed; OracleTests (vs Official 7.1.2): 29 / 29 passed; AotSmoke (14.50 MB, 0 IL warnings): 16 / 16 passed (3,833 Serilog driver events); FullFeatureDemo: 82 / 82 [MATCH].",
+      descZh: "全 8 專案 0 警告。OrmTests：946 / 946 通過；OracleTests（對照官方 7.1.2）：29 / 29 通過；AotSmoke（14.50 MB、0 IL 警告）：16 / 16 通過（3,833 筆 Serilog 驅動事件）；FullFeatureDemo：82 / 82 [MATCH]。",
       tagsEn: ["SQL 2022 Express", "SQL 2025 LocalDB", ".NET 10.0.16"],
       tagsZh: ["SQL 2022 Express", "SQL 2025 LocalDB", ".NET 10.0.16"]
     },
@@ -493,7 +493,7 @@ int retCode = p.Get<int>("@Ret");`
 
   const PACK_COMMANDS = [
     { label: "Build (Release · 0 Warnings)", cmd: "dotnet build .\\MorionSqlClient.sln -c Release --nologo" },
-    { label: "Run OrmTests (498) & OracleTests (19)", cmd: "dotnet test .\\MorionSqlClient.sln -c Release --no-build --nologo" },
+    { label: "Run OrmTests (946) & OracleTests (29)", cmd: "dotnet test .\\MorionSqlClient.sln -c Release --no-build --nologo" },
     { label: "Publish & Run NativeAOT Live Smoke (16/16)", cmd: "dotnet publish .\\samples\\Morion.SqlClient.AotSmoke\\Morion.SqlClient.AotSmoke.csproj -c Release -r win-x64" },
     { label: "Pack NuGet v1.0.0 (.nupkg + .snupkg)", cmd: "dotnet pack .\\src\\Morion.SqlClient\\Morion.SqlClient.csproj -c Release --no-build -o .\\artifacts\\nupkg --nologo" },
     { label: "Run Automated Latin-Square Benchmarks", cmd: "powershell -NoProfile -ExecutionPolicy Bypass -File .\\bench\\run-benchmark.ps1" },
@@ -501,12 +501,12 @@ int retCode = p.Get<int>("@Ret");`
   ];
 
   const PACK_ARTIFACTS = [
-    { file: "Morion.SqlClient.1.0.0.nupkg", tag: "1.59 MB DLL + 262 KB SourceGen + props + icon + README" },
+    { file: "Morion.SqlClient.1.0.0.nupkg", tag: "1.68 MB DLL + 344 KB SourceGen + props + icon + README" },
     { file: "Morion.SqlClient.1.0.0.snupkg", tag: "Portable PDB Symbols" },
-    { file: "Morion.SqlClient.dll", tag: "1,667,584 bytes (1.59 MB · 0 Native SNI)" },
-    { file: "Morion.SqlClient.SourceGen.dll", tag: "268,288 bytes (262 KB · netstandard2.0)" },
-    { file: "Morion.SqlClient.AotSmoke.exe (win-x64)", tag: "14,729,216 bytes (14.05 MB · 0 IL Warnings)" },
-    { file: "Morion.SqlClient.Bench.Aot.exe (win-x64)", tag: "14,925,824 bytes (14.23 MB · 0 IL Warnings)" }
+    { file: "Morion.SqlClient.dll", tag: "1,761,280 bytes (1.68 MB · 0 Native SNI)" },
+    { file: "Morion.SqlClient.SourceGen.dll", tag: "352,256 bytes (344 KB · netstandard2.0)" },
+    { file: "Morion.SqlClient.AotSmoke.exe (win-x64)", tag: "15,204,352 bytes (14.50 MB · 0 IL Warnings)" },
+    { file: "Morion.SqlClient.Bench.Aot.exe (win-x64)", tag: "15,158,272 bytes (14.46 MB · 0 IL Warnings)" }
   ];
 
   let lang = resolveInitialLang();

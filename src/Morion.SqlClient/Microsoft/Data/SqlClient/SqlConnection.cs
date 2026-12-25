@@ -1357,12 +1357,26 @@ namespace Microsoft.Data.SqlClient
 
         internal static void ReturnOrmCommand(SqlConnection connection, SqlCommand command)
         {
-            if (connection is null || command is null)
+            if (command is null)
             {
                 return;
             }
 
-            connection.GetOrmCommandCacheOrNull()?.ReturnCommand(command);
+            if (connection is null)
+            {
+                command.DetachNonPooledParametersOnDrop();
+                return;
+            }
+
+            OrmCommandCache? cache = connection.GetOrmCommandCacheOrNull();
+            if (cache is not null)
+            {
+                cache.ReturnCommand(command);
+            }
+            else
+            {
+                command.DetachNonPooledParametersOnDrop();
+            }
         }
 #nullable disable
 

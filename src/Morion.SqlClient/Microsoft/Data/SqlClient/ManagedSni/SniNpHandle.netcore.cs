@@ -134,14 +134,34 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             lock (_handleLock)
             {
                 bytesRead = 0;
+                Stream stream = _stream;
+                if (stream is null)
+                {
+                    ObjectDisposedException ode = new ObjectDisposedException(nameof(SniNpHandle));
+                    SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, ObjectDisposedException occurred: {1}.", args0: _connectionId, args1: ode?.Message);
+                    return SniCommon.ReportSNIError(SniProviders.NP_PROV, SniCommon.InternalExceptionError, ode);
+                }
+
+                if (timeoutInMilliseconds == 0 || timeoutInMilliseconds < Timeout.Infinite)
+                {
+                    SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, Error 258, Timeout error occurred.", args0: _connectionId);
+                    SniCommon.ReportSNIError(SniProviders.NP_PROV, 0, SniCommon.ConnTimeoutError, Strings.SNI_ERROR_11);
+                    return TdsEnums.SNI_WAIT_TIMEOUT;
+                }
+
+                int maxRead = Math.Min(destination.Length, _bufferSize);
+                if (OperatingSystem.IsWindows() && _win32Transport is not null && ReferenceEquals(stream, _win32Transport.Stream))
+                {
+                    return _win32Transport.ReceiveDirect(destination, maxRead, timeoutInMilliseconds, out bytesRead);
+                }
+
                 try
                 {
-                    Stream stream = _stream ?? throw new ObjectDisposedException(nameof(SniNpHandle));
-                    int maxRead = Math.Min(destination.Length, _bufferSize);
-                    if (OperatingSystem.IsWindows() && _win32Transport is not null && ReferenceEquals(stream, _win32Transport.Stream))
+                    if (OperatingSystem.IsWindows())
                     {
-                        return _win32Transport.ReceiveDirect(destination, maxRead, timeoutInMilliseconds, out bytesRead);
+                        _win32Transport?.SetSyncReadTimeout(timeoutInMilliseconds);
                     }
+
                     bytesRead = stream.Read(destination.Slice(0, maxRead));
                     SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.INFO, "Connection Id {0}, Read directly into destination span, bytesRead {1}", args0: _connectionId, args1: bytesRead);
 
@@ -153,6 +173,12 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     }
                     return TdsEnums.SNI_SUCCESS;
                 }
+                catch (TimeoutException te)
+                {
+                    SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, Error 258, TimeoutException occurred: {1}.", args0: _connectionId, args1: te?.Message);
+                    SniCommon.ReportSNIError(SniProviders.NP_PROV, 0, SniCommon.ConnTimeoutError, Strings.SNI_ERROR_11);
+                    return TdsEnums.SNI_WAIT_TIMEOUT;
+                }
                 catch (ObjectDisposedException ode)
                 {
                     SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, ObjectDisposedException occurred: {1}.", args0: _connectionId, args1: ode?.Message);
@@ -160,8 +186,21 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 }
                 catch (IOException ioe)
                 {
+                    if (IsTimeoutException(ioe))
+                    {
+                        SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, IOException occurred with Wait Timeout (error 258): {1}.", args0: _connectionId, args1: ioe?.Message);
+                        SniCommon.ReportSNIError(SniProviders.NP_PROV, 0, SniCommon.ConnTimeoutError, Strings.SNI_ERROR_11);
+                        return TdsEnums.SNI_WAIT_TIMEOUT;
+                    }
                     SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, IOException occurred: {1}.", args0: _connectionId, args1: ioe?.Message);
                     return SniCommon.ReportSNIError(SniProviders.NP_PROV, SniCommon.InternalExceptionError, ioe);
+                }
+                finally
+                {
+                    if (OperatingSystem.IsWindows())
+                    {
+                        _win32Transport?.ResetSyncReadTimeout();
+                    }
                 }
             }
         }
@@ -353,10 +392,30 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 lock (_handleLock)
                 {
                     packet = null;
+                    Stream stream = _stream;
+                    if (stream is null)
+                    {
+                        ObjectDisposedException ode = new ObjectDisposedException(nameof(SniNpHandle));
+                        SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, ObjectDisposedException occurred: {1}.", args0: _connectionId, args1: ode?.Message);
+                        return SniCommon.ReportSNIError(SniProviders.NP_PROV, SniCommon.InternalExceptionError, ode);
+                    }
+
+                    if (timeout == 0 || timeout < Timeout.Infinite)
+                    {
+                        SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, Error 258, Timeout error occurred.", args0: _connectionId);
+                        SniCommon.ReportSNIError(SniProviders.NP_PROV, 0, SniCommon.ConnTimeoutError, Strings.SNI_ERROR_11);
+                        return TdsEnums.SNI_WAIT_TIMEOUT;
+                    }
+
                     try
                     {
+                        if (OperatingSystem.IsWindows())
+                        {
+                            _win32Transport?.SetSyncReadTimeout(timeout);
+                        }
+
                         packet = RentPacket(headerSize: 0, dataSize: _bufferSize);
-                        packet.ReadFromStream(_stream ?? throw new ObjectDisposedException(nameof(SniNpHandle)));
+                        packet.ReadFromStream(stream);
                         SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.INFO, "Connection Id {0}, Rented and read packet, dataLeft {1}", args0: _connectionId, args1: packet?.DataLeft);
 
                         if (packet.Length == 0)
@@ -367,6 +426,18 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                             SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, Packet length found 0, Win32 exception raised: {1}", args0: _connectionId, args1: e?.Message);
                             return ReportErrorAndReleasePacket(errorPacket, e.NativeErrorCode, 0, e.Message);
                         }
+                    }
+                    catch (TimeoutException te)
+                    {
+                        errorPacket = packet;
+                        packet = null;
+                        if (errorPacket != null)
+                        {
+                            ReturnPacket(errorPacket);
+                        }
+                        SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, Error 258, TimeoutException occurred: {1}.", args0: _connectionId, args1: te?.Message);
+                        SniCommon.ReportSNIError(SniProviders.NP_PROV, 0, SniCommon.ConnTimeoutError, Strings.SNI_ERROR_11);
+                        return TdsEnums.SNI_WAIT_TIMEOUT;
                     }
                     catch (ObjectDisposedException ode)
                     {
@@ -379,8 +450,25 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     {
                         errorPacket = packet;
                         packet = null;
+                        if (IsTimeoutException(ioe))
+                        {
+                            if (errorPacket != null)
+                            {
+                                ReturnPacket(errorPacket);
+                            }
+                            SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, IOException occurred with Wait Timeout (error 258): {1}.", args0: _connectionId, args1: ioe?.Message);
+                            SniCommon.ReportSNIError(SniProviders.NP_PROV, 0, SniCommon.ConnTimeoutError, Strings.SNI_ERROR_11);
+                            return TdsEnums.SNI_WAIT_TIMEOUT;
+                        }
                         SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, IOException occurred: {1}.", args0: _connectionId, args1: ioe?.Message);
                         return ReportErrorAndReleasePacket(errorPacket, ioe);
+                    }
+                    finally
+                    {
+                        if (OperatingSystem.IsWindows())
+                        {
+                            _win32Transport?.ResetSyncReadTimeout();
+                        }
                     }
                     return TdsEnums.SNI_SUCCESS;
                 }
@@ -522,6 +610,10 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 
         public override uint EnableSsl(uint options, EncryptionInfoAccumulator encryptionInfo, CancellationToken cancellationToken)
         {
+            if (OperatingSystem.IsWindows())
+            {
+                _win32Transport?.ResetSyncReadTimeout();
+            }
             using (SqlClientSNIEventScope.Create(nameof(SniNpHandle)))
             {
                 _validateCert = (options & TdsEnums.SNI_SSL_VALIDATE_CERTIFICATE) != 0;
@@ -623,6 +715,18 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         public override void SetBufferSize(int bufferSize)
         {
             _bufferSize = bufferSize;
+        }
+
+        private static bool IsTimeoutException(Exception ex)
+        {
+            for (Exception current = ex; current is not null; current = current.InnerException)
+            {
+                if (current is TimeoutException)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private uint ReportErrorAndReleasePacket(SniPacket packet, Exception sniException)

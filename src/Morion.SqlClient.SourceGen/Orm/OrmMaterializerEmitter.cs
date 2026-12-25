@@ -259,7 +259,7 @@ internal static class OrmMaterializerEmitter
     private static List<string> CollectDistinctColumns(ResultTypeModel model, out Dictionary<string, int> colToSlot)
     {
         var cols = new List<string>();
-        var map = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var map = new Dictionary<string, int>(StringComparer.Ordinal);
         void AddCol(string colName) { if (!map.ContainsKey(colName)) { map[colName] = cols.Count; cols.Add(colName); } }
         foreach (CtorParamModel c in model.CtorParams) if (!c.IsIgnored) AddCol(c.ColumnName);
         foreach (ResultMemberModel r in model.InitAndRequiredMembers) AddCol(r.ColumnName);

@@ -16,7 +16,9 @@ public sealed class TypeDispatchGenerator : IIncrementalGenerator
 
     private sealed record DispatchModel(
         EquatableArray<DispatchEntry> MetaTypes,
-        EquatableArray<DispatchEntry> NullValues);
+        EquatableArray<DispatchEntry> NullValues,
+        bool HasMetaTable,
+        bool HasMetaSudt);
 
     private static readonly (string TypeFq, string MetaField)[] s_metaTypeSpecs =
     {
@@ -40,6 +42,10 @@ public sealed class TypeDispatchGenerator : IIncrementalGenerator
         ("global::Microsoft.Data.SqlTypes.SqlJson", "s_MetaJson"),
         ("global::Microsoft.Data.SqlTypes.SqlVector<float>", "s_MetaVector"),
         ("global::Microsoft.Data.SqlTypes.SqlVector<global::System.Half>", "s_MetaVector"),
+        ("global::System.Data.DataTable", "s_metaTable"),
+        ("global::System.Data.Common.DbDataReader", "s_metaTable"),
+        ("global::Microsoft.Data.SqlClient.Server.SqlDataRecord", "s_metaSUDT"),
+        ("global::System.Collections.Generic.IEnumerable<global::Microsoft.Data.SqlClient.Server.SqlDataRecord>", "s_metaTable"),
         ("global::System.Collections.Generic.IEnumerable<global::System.Data.Common.DbDataRecord>", "s_metaTable"),
         ("global::System.TimeSpan", "MetaTime"),
         ("global::System.DateTimeOffset", "MetaDateTimeOffset"),
@@ -68,6 +74,10 @@ public sealed class TypeDispatchGenerator : IIncrementalGenerator
         ("global::System.Data.SqlTypes.SqlChars", "global::System.Data.SqlTypes.SqlChars.Null"),
         ("object", "global::System.DBNull.Value"),
         ("string", "global::System.DBNull.Value"),
+        ("global::System.Data.DataTable", "global::System.DBNull.Value"),
+        ("global::System.Data.Common.DbDataReader", "global::System.DBNull.Value"),
+        ("global::Microsoft.Data.SqlClient.Server.SqlDataRecord", "global::System.DBNull.Value"),
+        ("global::System.Collections.Generic.IEnumerable<global::Microsoft.Data.SqlClient.Server.SqlDataRecord>", "global::System.DBNull.Value"),
         ("global::System.Collections.Generic.IEnumerable<global::System.Data.Common.DbDataRecord>", "global::System.DBNull.Value"),
         ("global::System.DateTime", "global::System.DBNull.Value"),
         ("global::System.TimeSpan", "global::System.DBNull.Value"),
@@ -104,7 +114,11 @@ public sealed class TypeDispatchGenerator : IIncrementalGenerator
             nulls.Add(new DispatchEntry(typeFq, nullExpr));
         }
 
-        return new DispatchModel(EquatableArray<DispatchEntry>.FromList(metas), EquatableArray<DispatchEntry>.FromList(nulls));
+        return new DispatchModel(
+            EquatableArray<DispatchEntry>.FromList(metas),
+            EquatableArray<DispatchEntry>.FromList(nulls),
+            fieldNames.Contains("s_metaTable"),
+            fieldNames.Contains("s_metaSUDT"));
     }
 
     private static void Emit(SourceProductionContext spc, DispatchModel? model)
@@ -139,8 +153,33 @@ public sealed class TypeDispatchGenerator : IIncrementalGenerator
         }
         sb.AppendLine("            }.ToFrozenDictionary();");
         sb.AppendLine();
-        sb.AppendLine("        private static bool TryGetDispatchMetaType(Type dataType, out MetaType metaType) =>");
-        sb.AppendLine("            s_generatedTypeDispatch.TryGetValue(dataType.TypeHandle, out metaType);");
+        sb.AppendLine("        private static bool TryGetDispatchMetaType(Type dataType, out MetaType metaType)");
+        sb.AppendLine("        {");
+        sb.AppendLine("            if (s_generatedTypeDispatch.TryGetValue(dataType.TypeHandle, out metaType))");
+        sb.AppendLine("            {");
+        sb.AppendLine("                return true;");
+        sb.AppendLine("            }");
+        if (model.HasMetaTable)
+        {
+            sb.AppendLine("            if (typeof(global::System.Data.DataTable).IsAssignableFrom(dataType) ||");
+            sb.AppendLine("                typeof(global::System.Data.Common.DbDataReader).IsAssignableFrom(dataType) ||");
+            sb.AppendLine("                typeof(global::System.Collections.Generic.IEnumerable<global::Microsoft.Data.SqlClient.Server.SqlDataRecord>).IsAssignableFrom(dataType) ||");
+            sb.AppendLine("                typeof(global::System.Collections.Generic.IEnumerable<global::System.Data.Common.DbDataRecord>).IsAssignableFrom(dataType))");
+            sb.AppendLine("            {");
+            sb.AppendLine("                metaType = s_metaTable;");
+            sb.AppendLine("                return true;");
+            sb.AppendLine("            }");
+        }
+        if (model.HasMetaSudt)
+        {
+            sb.AppendLine("            if (typeof(global::Microsoft.Data.SqlClient.Server.SqlDataRecord).IsAssignableFrom(dataType))");
+            sb.AppendLine("            {");
+            sb.AppendLine("                metaType = s_metaSUDT;");
+            sb.AppendLine("                return true;");
+            sb.AppendLine("            }");
+        }
+        sb.AppendLine("            return false;");
+        sb.AppendLine("        }");
         sb.AppendLine();
         sb.AppendLine("        private static bool TryGetDispatchNullSqlValue(Type sqlType, out object nullValue) =>");
         sb.AppendLine("            s_generatedNullSqlValues.TryGetValue(sqlType.TypeHandle, out nullValue);");

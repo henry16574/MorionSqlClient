@@ -188,13 +188,13 @@ namespace Microsoft.Data.SqlClient
 
             if (!isRetry)
             {
-                // Reset _pendingCancel upon entry into any Execute - used to synchronize state
-                // between entry into Execute* API and the thread obtaining the stateObject.
-                _pendingCancel = false;
-
                 // Special case - done outside of try/catches to prevent putting a stateObj back
                 // into pool when we should not.
                 ValidateAsyncCommand();
+
+                // Reset _pendingCancel upon entry into any Execute - used to synchronize state
+                // between entry into Execute* API and the thread obtaining the stateObject.
+                _pendingCancel = false;
             }
 
             SqlStatistics statistics = null;
@@ -207,11 +207,12 @@ namespace Microsoft.Data.SqlClient
                 }
 
                 bool usedCache;
+                Task execNonQuery;
                 try
                 {
                     // InternalExecuteNonQuery already has reliability block, but if it fails, it
                     // will not put stateObj back into pool.
-                    Task execNonQuery = InternalExecuteNonQuery(
+                    execNonQuery = InternalExecuteNonQuery(
                         localCompletion,
                         sendToPipe: false,
                         timeout,
@@ -220,23 +221,6 @@ namespace Microsoft.Data.SqlClient
                         isRetry,
                         methodName: nameof(BeginExecuteNonQuery),
                         cancellationToken);
-
-                    if (execNonQuery is not null)
-                    {
-                        AsyncHelper.ContinueTaskWithState(
-                            taskToContinue: execNonQuery,
-                            taskCompletionSource: localCompletion,
-                            state1: this,
-                            state2: localCompletion,
-                            onSuccess: static (sqlCommand, localCompletion) =>
-                            {
-                                sqlCommand.BeginExecuteNonQueryInternalReadStage(localCompletion);
-                            });
-                    }
-                    else
-                    {
-                        BeginExecuteNonQueryInternalReadStage(localCompletion);
-                    }
                 }
                 catch (Exception e) when (ADP.IsCatchableOrSecurityExceptionType(e))
                 {
@@ -246,6 +230,26 @@ namespace Microsoft.Data.SqlClient
                     throw;
                 }
                 // Allow other exceptions to bubble up as-is.
+
+                if (execNonQuery is not null)
+                {
+                    _asyncReadStagePending = true;
+                    AsyncHelper.ContinueTaskWithState(
+                        taskToContinue: execNonQuery,
+                        taskCompletionSource: localCompletion,
+                        state1: this,
+                        state2: localCompletion,
+                        onSuccess: static (sqlCommand, localCompletion) =>
+                        {
+                            sqlCommand.BeginExecuteNonQueryInternalReadStage(localCompletion);
+                        },
+                        onFailure: static (sqlCommand, _, _) => sqlCommand._asyncReadStagePending = false,
+                        onCancellation: static (sqlCommand, _) => sqlCommand._asyncReadStagePending = false);
+                }
+                else
+                {
+                    BeginExecuteNonQueryInternalReadStage(localCompletion);
+                }
 
                 // When we use query caching for parameter encryption we need to retry on specific errors.
                 // In these cases finalize the call internally and trigger a retry when needed.
@@ -302,16 +306,26 @@ namespace Microsoft.Data.SqlClient
                     completion,
                     nameof(EndExecuteNonQuery),
                     _activeConnection);
+                _asyncReadStagePending = false;
                 _stateObj.ReadSni(completion);
             }
             // @TODO: CER Exception Handling was removed here (see GH#3581)
-            catch (Exception)
+            catch (Exception e) when (ADP.IsCatchableExceptionType(e))
             {
+                _asyncReadStagePending = false;
+                if (_cachedAsyncState is { PendingAsyncOperation: true })
+                {
+                    TryDecrementPendingAsyncCount();
+                }
+                else
+                {
+                    TryDecrementAsyncCount(_activeConnection);
+                }
                 // Similarly, if an exception occurs put the stateObj back into the pool.
                 // and reset async cache information to allow a second async execute
-                CachedAsyncState?.ResetAsyncState();
+                _cachedAsyncState?.ResetAsyncState();
                 ReliablePutStateObject();
-                throw;
+                completion.TrySetException(e);
             }
         }
 
@@ -351,7 +365,8 @@ namespace Microsoft.Data.SqlClient
             if (asyncException is not null)
             {
                 // Leftover exception from the Begin...InternalReadStage
-                CachedAsyncState?.ResetAsyncState();
+                TryDecrementPendingAsyncCount();
+                _cachedAsyncState?.ResetAsyncState();
                 ReliablePutStateObject();
                 throw asyncException.InnerException;
             }
@@ -359,6 +374,8 @@ namespace Microsoft.Data.SqlClient
             ThrowIfReconnectionHasBeenCanceled();
             if (((Task)asyncResult).IsCanceled && _stateObj is null)
             {
+                TryDecrementPendingAsyncCount();
+                _cachedAsyncState?.ResetAsyncState();
                 throw new TaskCanceledException((Task)asyncResult);
             }
 

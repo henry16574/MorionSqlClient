@@ -2171,6 +2171,7 @@ namespace Microsoft.Data.SqlClient
 
             if (completionTask.IsCanceled)
             {
+                TryDecrementPendingAsyncCount();
                 if (_stateObj is not null)
                 {
                     // We failed to respond to attention, we have to quit!
@@ -2187,6 +2188,7 @@ namespace Microsoft.Data.SqlClient
             }
             else if (completionTask.IsFaulted)
             {
+                TryDecrementPendingAsyncCount();
                 throw completionTask.Exception.InnerException;
             }
 
@@ -2197,6 +2199,7 @@ namespace Microsoft.Data.SqlClient
 
             if (CachedAsyncState.EndMethodName != endMethod)
             {
+                TryDecrementPendingAsyncCount();
                 throw ADP.MismatchedAsyncResult(CachedAsyncState.EndMethodName, endMethod);
             }
 
@@ -2205,7 +2208,28 @@ namespace Microsoft.Data.SqlClient
             {
                 // @TODO: Why do we have multiple checks for an "invalid" connection?
                 // If the connection is not 'valid' then it was closed while we were executing
+                TryDecrementPendingAsyncCount();
                 throw ADP.ClosedConnectionError();
+            }
+        }
+
+        private void TryDecrementPendingAsyncCount()
+        {
+            if (_cachedAsyncState is { PendingAsyncOperation: true } asyncState &&
+                asyncState.TryClaimAsyncCountDecrement())
+            {
+                SqlConnection connection = asyncState.CachedAsyncConnection;
+                if (connection is not null)
+                {
+                    if (asyncState.IsActiveConnectionValid(connection))
+                    {
+                        TryDecrementAsyncCount(connection);
+                    }
+                }
+                else
+                {
+                    TryDecrementAsyncCount(_activeConnection);
+                }
             }
         }
 
@@ -2230,6 +2254,7 @@ namespace Microsoft.Data.SqlClient
             // 2) In EndExecute, we check the task state before waiting and throw if it's failed, whereas if we wait we will always adjust the count.
             if (!isInternal)
             {
+                _cachedAsyncState?.MarkAsyncCountDecremented();
                 _activeConnection.GetOpenTdsConnection().DecrementAsyncCount();
             }
         }
@@ -2298,9 +2323,24 @@ namespace Microsoft.Data.SqlClient
             private RunBehavior _cachedRunBehavior = RunBehavior.ReturnImmediately;
             private string _cachedSetOptions = null;
             private string _cachedEndMethod = null;
+            private bool _asyncCountDecremented;
 
             internal AsyncState()
             {
+            }
+
+            internal SqlConnection CachedAsyncConnection => _cachedAsyncConnection;
+
+            internal void MarkAsyncCountDecremented() => _asyncCountDecremented = true;
+
+            internal bool TryClaimAsyncCountDecrement()
+            {
+                if (_asyncCountDecremented)
+                {
+                    return false;
+                }
+                _asyncCountDecremented = true;
+                return true;
             }
 
             internal SqlDataReader CachedAsyncReader
@@ -2347,6 +2387,7 @@ namespace Microsoft.Data.SqlClient
                 _cachedRunBehavior = RunBehavior.ReturnImmediately;
                 _cachedSetOptions = null;
                 _cachedEndMethod = null;
+                _asyncCountDecremented = false;
             }
 
             internal void SetActiveConnectionAndResult(TaskCompletionSource<object> completion, string endMethod, SqlConnection activeConnection)
@@ -2375,6 +2416,7 @@ namespace Microsoft.Data.SqlClient
 
                 _cachedAsyncCloseCount = activeConnection.CloseCount;
                 _cachedAsyncResult = completion;
+                _asyncCountDecremented = false;
 
                 if (!parser.MARSOn && activeConnection.AsyncCommandInProgress)
                 {

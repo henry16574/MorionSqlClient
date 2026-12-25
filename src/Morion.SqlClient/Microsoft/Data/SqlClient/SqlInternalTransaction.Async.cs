@@ -42,7 +42,7 @@ namespace Microsoft.Data.SqlClient
             }
             catch (Exception e) when (ADP.IsCatchableExceptionType(e))
             {
-                CheckTransactionLevelAndZombie();
+                await CheckTransactionLevelAndZombieAsync().ConfigureAwait(false);
                 throw;
             }
         }
@@ -72,6 +72,7 @@ namespace Microsoft.Data.SqlClient
 
             if (_disposing && IsBrokenOrClosed(innerConnection))
             {
+                Zombie();
                 return;
             }
 
@@ -86,6 +87,7 @@ namespace Microsoft.Data.SqlClient
             }
             catch (Exception e) when (_disposing && ADP.IsCatchableExceptionType(e) && IsBrokenOrClosed(innerConnection))
             {
+                Zombie();
                 return;
             }
 
@@ -102,7 +104,7 @@ namespace Microsoft.Data.SqlClient
             }
             catch (Exception e) when (ADP.IsCatchableExceptionType(e))
             {
-                CheckTransactionLevelAndZombie();
+                await CheckTransactionLevelAndZombieAsync().ConfigureAwait(false);
                 if (!_disposing)
                 {
                     throw;
@@ -139,7 +141,7 @@ namespace Microsoft.Data.SqlClient
             }
             catch (Exception e) when (ADP.IsCatchableExceptionType(e))
             {
-                CheckTransactionLevelAndZombie();
+                await CheckTransactionLevelAndZombieAsync().ConfigureAwait(false);
                 throw;
             }
         }
@@ -148,6 +150,11 @@ namespace Microsoft.Data.SqlClient
         internal async ValueTask SaveAsync(string savePointName, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
+
+            if (_innerConnection.IsLockedForBulkCopy)
+            {
+                throw SQL.ConnectionLockedForBcpEvent();
+            }
 
             _innerConnection.ValidateConnectionForExecute(null);
 
@@ -168,9 +175,53 @@ namespace Microsoft.Data.SqlClient
             }
             catch (Exception e) when (ADP.IsCatchableExceptionType(e))
             {
-                CheckTransactionLevelAndZombie();
+                await CheckTransactionLevelAndZombieAsync().ConfigureAwait(false);
                 throw;
             }
+        }
+
+        [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder))]
+        private async ValueTask CheckTransactionLevelAndZombieAsync()
+        {
+            try
+            {
+                SqlConnectionInternal innerConnection = _innerConnection;
+                if (innerConnection == null)
+                {
+                    return;
+                }
+
+                if (IsBrokenOrClosed(innerConnection) || innerConnection.Owner is not SqlConnection ownerConnection)
+                {
+                    Zombie();
+                    return;
+                }
+
+                if (await GetServerTransactionLevelAsync(ownerConnection).ConfigureAwait(false) == 0)
+                {
+                    Zombie();
+                }
+            }
+            catch (Exception e) when (ADP.IsCatchableExceptionType(e))
+            {
+                Zombie();
+            }
+        }
+
+        [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder<>))]
+        private async ValueTask<int> GetServerTransactionLevelAsync(SqlConnection ownerConnection)
+        {
+            using SqlCommand transactionLevelCommand = new("set @out = @@trancount", ownerConnection);
+            transactionLevelCommand.Transaction = _parent != null ? Parent : null;
+
+            SqlParameter parameter = new("@out", SqlDbType.Int)
+            {
+                Direction = ParameterDirection.Output
+            };
+            transactionLevelCommand.Parameters.Add(parameter);
+            await transactionLevelCommand.ExecuteNonQueryAsync(CancellationToken.None).ConfigureAwait(false);
+
+            return (int)parameter.Value;
         }
     }
 }

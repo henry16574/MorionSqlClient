@@ -78,8 +78,18 @@ namespace Morion.SqlClient
         /// <summary>Reads back output and return-value parameters into a <see cref="SqlDynamicParameters"/> bag.</summary>
         public static void ReadBackDynamicParameters(SqlCommand cmd, object? param) { ArgumentNullException.ThrowIfNull(cmd); if (param is SqlDynamicParameters dp) dp.ReadBackFrom(cmd); }
 
-        /// <summary>Binds a single <see cref="SqlParameter"/> directly (or clones if already parented).</summary>
-        public static void BindSingleSqlParameter(SqlCommand cmd, object? param) { ArgumentNullException.ThrowIfNull(cmd); if (param is SqlParameter p) cmd.Parameters.Add(p.CompareExchangeParent(null, null) is not null ? (SqlParameter)((ICloneable)p).Clone() : p); }
+        /// <summary>Binds a single <see cref="SqlParameter"/> directly (or clones an already-parented <see cref="ParameterDirection.Input"/> parameter).</summary>
+        public static void BindSingleSqlParameter(SqlCommand cmd, object? param)
+        {
+            ArgumentNullException.ThrowIfNull(cmd);
+            if (param is SqlParameter p)
+            {
+                SqlParameter toAdd = p.Direction == ParameterDirection.Input && p.CompareExchangeParent(null, null) is not null
+                    ? (SqlParameter)((ICloneable)p).Clone()
+                    : p;
+                cmd.Parameters.Add(toAdd);
+            }
+        }
 
         /// <summary>Binds a sequence of <see cref="SqlParameter"/> instances to <paramref name="cmd"/>.</summary>
         public static void BindSqlParameters(SqlCommand cmd, object? param) { ArgumentNullException.ThrowIfNull(cmd); if (param is IEnumerable<SqlParameter> ps) foreach (SqlParameter p in ps) if (p is not null) BindSingleSqlParameter(cmd, p); }
@@ -299,6 +309,27 @@ namespace Morion.SqlClient
             if (t == typeof(SqlVector<Half>)) return SqlOrmLowLevel.Reinterpret<SqlVector<Half>, T>(SqlVector<Half>.CreateNull(0));
             if (t == typeof(SqlJson)) return SqlOrmLowLevel.Reinterpret<SqlJson, T>(SqlJson.Null);
             if (t == typeof(SqlXml)) return SqlOrmLowLevel.Reinterpret<SqlXml, T>(SqlXml.Null);
+            if (t == typeof(SqlChars)) return SqlOrmLowLevel.Reinterpret<SqlChars, T>(SqlChars.Null);
+            if (t == typeof(SqlBytes)) return SqlOrmLowLevel.Reinterpret<SqlBytes, T>(SqlBytes.Null);
+            if (Nullable.GetUnderlyingType(t) is null)
+            {
+                if (SqlUdtRegistry.TryGetTyped<T>(out SqlUdtRegistration<T>? typedReg) && typedReg is not null)
+                {
+                    T candidate = typedReg.GetNullValue();
+                    if (t.IsValueType || (candidate is INullable inull && inull.IsNull))
+                    {
+                        return candidate;
+                    }
+                }
+                else if (SqlUdtRegistry.TryGet(t, out SqlUdtRegistration? untypedReg) && untypedReg is not null)
+                {
+                    object? rawNull = untypedReg.GetNull();
+                    if (rawNull is T candidate && (t.IsValueType || (candidate is INullable inull && inull.IsNull)))
+                    {
+                        return candidate;
+                    }
+                }
+            }
             return default!;
         }
 
@@ -381,6 +412,8 @@ namespace Morion.SqlClient
             if (t == typeof(TimeSpan)) return SqlOrmLowLevel.Reinterpret<TimeSpan, T>(value is TimeOnly to ? to.ToTimeSpan() : value is string tss ? TimeSpan.Parse(tss, CultureInfo.InvariantCulture) : (TimeSpan)value);
             if (t == typeof(TimeSpan?)) return SqlOrmLowLevel.Reinterpret<TimeSpan?, T>(value is TimeOnly to ? to.ToTimeSpan() : value is string tss ? TimeSpan.Parse(tss, CultureInfo.InvariantCulture) : (TimeSpan)value);
             if (t == typeof(byte[])) return SqlOrmLowLevel.Reinterpret<byte[], T>(value is SqlBinary sb ? sb.Value : (byte[])value);
+            if (t == typeof(SqlChars)) return SqlOrmLowLevel.Reinterpret<SqlChars, T>(value is string scs ? new SqlChars(scs.ToCharArray()) : value is char[] scca ? new SqlChars(scca) : (SqlChars)value);
+            if (t == typeof(SqlBytes)) return SqlOrmLowLevel.Reinterpret<SqlBytes, T>(value is byte[] sba ? new SqlBytes(sba) : (SqlBytes)value);
             if (t == typeof(SqlJson)) return SqlOrmLowLevel.Reinterpret<SqlJson, T>(value is string js ? new SqlJson(js) : (SqlJson)value);
             if (t == typeof(SqlXml)) return SqlOrmLowLevel.Reinterpret<SqlXml, T>(value is string xs ? CreateSqlXmlFromFragment(xs) : (SqlXml)value);
             if (t == typeof(SqlVector<float>)) return SqlOrmLowLevel.Reinterpret<SqlVector<float>, T>(value is SqlVector<Half> vh2f ? WidenHalfVector(vh2f) : value is ReadOnlyMemory<float> m ? new SqlVector<float>(m) : value is float[] fa ? new SqlVector<float>(fa) : value is string vs ? SqlVector<float>.Parse(vs) : (SqlVector<float>)value);
@@ -644,8 +677,8 @@ namespace Morion.SqlClient
             if (t.IsEnum || Type.GetTypeCode(t) is >= TypeCode.Boolean and <= TypeCode.String) return true;
             return t == typeof(Guid) || t == typeof(DateTimeOffset) || t == typeof(DateOnly) ||
                    t == typeof(TimeOnly) || t == typeof(TimeSpan) || t == typeof(byte[]) ||
-                   t == typeof(SqlJson) || t == typeof(SqlXml) || t == typeof(object) ||
-                   t == typeof(SqlVector<float>) || t == typeof(SqlVector<Half>) ||
+                   t == typeof(SqlJson) || t == typeof(SqlXml) || t == typeof(SqlChars) || t == typeof(SqlBytes) ||
+                   t == typeof(object) || t == typeof(SqlVector<float>) || t == typeof(SqlVector<Half>) ||
                    SqlUdtRegistry.TryGet(t, out _);
         }
 

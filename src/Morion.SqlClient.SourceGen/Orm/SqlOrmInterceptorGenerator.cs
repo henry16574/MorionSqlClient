@@ -185,9 +185,15 @@ public sealed class SqlOrmInterceptorGenerator : IIncrementalGenerator
         var adapterKeys = new HashSet<(string DedupKey, string ElemFq)>();
         var unbufferedParamKeys = new HashSet<string>(StringComparer.Ordinal);
         var unbufFallbackKinds = new HashSet<ParamBindingKind>();
+        bool needsUdtScalarAsyncHelper = false;
 
         foreach (CallSiteModel cs in valid)
         {
+            if (cs.IsAsync && cs.Kind == CallKind.ExecuteScalar &&
+                cs.ResultType?.Scalar is { Kind: ScalarKind.SqlUdt, IsNullableValueType: false, IsNullableAnnotatedRef: false, UdtNullFallback: UdtNullFallbackKind.StaticNullMember })
+            {
+                needsUdtScalarAsyncHelper = true;
+            }
             if (cs.ResultType is { } rt)
             {
                 if (!resMap.ContainsKey(rt.DedupKey)) resMap[rt.DedupKey] = (rt, 0);
@@ -279,6 +285,8 @@ public sealed class SqlOrmInterceptorGenerator : IIncrementalGenerator
             OrmMaterializerEmitter.EmitInterceptorMaterializer(sb, orderedResults[i], i, enumHelpers);
         foreach (var (resIdx, targetFq, matName) in orderedAdapters)
             OrmMaterializerFastEmitter.EmitStructAdapter(sb, orderedResults[resIdx], resIdx, targetFq, matName);
+        if (needsUdtScalarAsyncHelper)
+            OrmAsyncEmitter.EmitUdtScalarAsyncHelper(sb);
         OrmAsyncEmitter.EmitUnbufferedBindAdapters(sb, unbufFallbackKinds);
         if (orderedParams.Count > 0)
             OrmParameterEmitter.EmitHelpers(sb, orderedParams, unbufferedParamIndices, enumHelpers);
@@ -372,6 +380,8 @@ public sealed class SqlOrmInterceptorGenerator : IIncrementalGenerator
             if (!string.IsNullOrEmpty(readBackStmt)) sb.AppendLine($"                {readBackStmt}");
             if (cs.ResultType!.Scalar is { Kind: ScalarKind.Enum } esc)
                 sb.AppendLine($"                return (__orm_raw is null || __orm_raw is global::System.DBNull) ? {(esc.IsNullableValueType ? $"({esc.NonNullTypeFq}?)null" : "default")} : ConvertScalar_{enumHelpers[esc.NonNullTypeFq]}(__orm_raw);");
+            else if (cs.ResultType!.Scalar is { Kind: ScalarKind.SqlUdt, IsNullableValueType: false, IsNullableAnnotatedRef: false } udtSc)
+                sb.AppendLine($"                return (__orm_raw is null || __orm_raw is global::System.DBNull) ? {OrmMaterializerFastEmitter.BuildUdtDbNullExpr(udtSc.NonNullTypeFq, udtSc.UdtNullFallback, "__orm_ur")} : global::Morion.SqlClient.SqlOrmRuntime.ConvertScalar<{cs.InnerReturnTypeDisplay}>(__orm_raw){(cs.ReturnDefaultNeedsBang ? "!" : "")};");
             else
                 sb.AppendLine($"                return global::Morion.SqlClient.SqlOrmRuntime.ConvertScalar<{cs.InnerReturnTypeDisplay}>(__orm_raw){(cs.ReturnDefaultNeedsBang ? "!" : "")};");
         }

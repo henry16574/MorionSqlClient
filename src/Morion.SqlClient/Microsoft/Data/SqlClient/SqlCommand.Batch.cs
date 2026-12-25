@@ -5,6 +5,7 @@
 using System.Collections.Generic;
 using System.Data;
 using System.Diagnostics;
+using Microsoft.Data.Common;
 using Microsoft.Data.SqlClient.Parser;
 
 namespace Microsoft.Data.SqlClient
@@ -18,6 +19,23 @@ namespace Microsoft.Data.SqlClient
         {
             Debug.Assert(_batchRPCMode, "Command is not in batch RPC Mode");
             Debug.Assert(_RPCList is not null);
+
+            if (commands.Count == 0)
+            {
+                CommandText = string.Empty;
+                return;
+            }
+
+            for (int i = 0; i < commands.Count; i++)
+            {
+                SqlBatchCommand candidate = commands[i];
+                if (candidate is null || string.IsNullOrEmpty(candidate.CommandText))
+                {
+                    ClearBatchCommand();
+                    CommandText = string.Empty;
+                    return;
+                }
+            }
 
             Microsoft.Data.SqlClient.Connection.SqlConnectionInternal sqlConn = _activeConnection?.InnerConnection as Microsoft.Data.SqlClient.Connection.SqlConnectionInternal;
             Microsoft.Data.SqlClient.Connection.CachedContexts cachedContexts = sqlConn?.CachedContexts;
@@ -61,6 +79,13 @@ namespace Microsoft.Data.SqlClient
         {
             Debug.Assert(_batchRPCMode, "Command is not in batch RPC Mode");
             Debug.Assert(_RPCList is not null);
+
+            if (batchCommand is null || string.IsNullOrEmpty(batchCommand.CommandText))
+            {
+                ClearBatchCommand();
+                CommandText = string.Empty;
+                return;
+            }
 
             Microsoft.Data.SqlClient.Connection.SqlConnectionInternal sqlConn = _activeConnection?.InnerConnection as Microsoft.Data.SqlClient.Connection.SqlConnectionInternal;
             _SqlRPC rpc = sqlConn is not null ? sqlConn.CachedContexts.RentSqlRpc() : new _SqlRPC();
@@ -156,6 +181,7 @@ namespace Microsoft.Data.SqlClient
         {
             _batchRPCMode = value;
             ClearBatchCommand();
+            CommandText = string.Empty;
             if (_batchRPCMode)
             {
                 if (_RPCList is null)
@@ -168,6 +194,80 @@ namespace Microsoft.Data.SqlClient
                     _RPCList.Capacity = commandCount;
                 }
             }
+        }
+
+        internal void ValidateBatchCommandBeforeSetup(string method)
+        {
+            ValidateAsyncCommand();
+
+            if (_activeConnection.InnerConnection is Connection.SqlConnectionInternal tdsConnection)
+            {
+                TdsParser parser = tdsConnection.Parser;
+                if (parser is null || parser.State is TdsParserState.Closed)
+                {
+                    throw ADP.OpenConnectionRequired(method, ConnectionState.Closed);
+                }
+
+                if (parser.State is not TdsParserState.OpenLoggedIn)
+                {
+                    throw ADP.OpenConnectionRequired(method, ConnectionState.Broken);
+                }
+            }
+            else if (_activeConnection.State is ConnectionState.Closed)
+            {
+                throw ADP.OpenConnectionRequired(method, ConnectionState.Closed);
+            }
+            else if (_activeConnection.State is ConnectionState.Broken)
+            {
+                throw ADP.OpenConnectionRequired(method, ConnectionState.Broken);
+            }
+
+            _activeConnection.ValidateConnectionForExecute(method, this);
+
+            if (_transaction is not null && _transaction.Connection is null)
+            {
+                _transaction = null;
+            }
+
+            if (_activeConnection.HasLocalTransactionFromAPI && _transaction is null)
+            {
+                throw ADP.TransactionRequired(method);
+            }
+
+            if (_transaction is not null && _activeConnection != _transaction.Connection)
+            {
+                throw ADP.TransactionConnectionMismatch();
+            }
+        }
+
+        internal void ResetForBatchPoolReturn(SqlConnection connection)
+        {
+            ClearBatchCommand();
+            if (_parameters is { Count: > 0 })
+            {
+                _parameters.Clear();
+            }
+            ReturnCachedAsyncState(connection);
+            SetBatchRPCMode(false);
+            _commandText = string.Empty;
+            _commandType = 0;
+            ResetCommandTimeoutForPool();
+            _cachedMetaData = null;
+            _cachedParamList = null;
+            _cachedParamListCollection = null;
+            _cachedParamListStructureVersion = 0;
+            _cachedParamListMetaVersions = null;
+            _cachedParamListVectorShapes = null;
+            _cachedParamListCommandType = 0;
+            _cachedParamListIncludeReturnValue = false;
+            _rowsAffected = -1;
+            _pendingCancel = false;
+            _asyncReadStagePending = false;
+            _retryLogicProvider = null;
+            _statementCompletedEventHandler = null;
+            _updatedRowSource = UpdateRowSource.Both;
+            _transaction = null;
+            _activeConnection = null;
         }
 
         // @TODO: Rename to match naming conventions

@@ -87,21 +87,33 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             }
 
             // Send SMUX_SYN outside DemuxerSync so TCP backpressure cannot deadlock HandleReceiveComplete.
+            uint synStatus;
             try
             {
-                handle.SendSynPacket();
+                synStatus = handle.SendSynPacket();
             }
             catch
             {
-                lock (DemuxerSync)
-                {
-                    _sessions.Remove(sessionId);
-                }
+                RemoveSession(sessionId);
                 throw;
+            }
+
+            if (synStatus != TdsEnums.SNI_SUCCESS && synStatus != TdsEnums.SNI_SUCCESS_IO_PENDING)
+            {
+                RemoveSession(sessionId);
+                return handle;
             }
 
             SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsConnection), EventType.INFO, "MARS Session Id {0}, SNI MARS Handle Id {1}, created new MARS Session {2}", args0: ConnectionId, args1: handle?.ConnectionId, args2: sessionId);
             return handle;
+        }
+
+        internal void RemoveSession(ushort sessionId)
+        {
+            lock (DemuxerSync)
+            {
+                _sessions.Remove(sessionId);
+            }
         }
 
         private void OnDeferredReceive(object state)

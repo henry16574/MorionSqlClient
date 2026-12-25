@@ -15,6 +15,16 @@ internal static class OrmAsyncEmitter
             or CallKind.GridRead or CallKind.GridReadFirst or CallKind.GridReadFirstOrDefault
             or CallKind.GridReadSingle or CallKind.GridReadSingleOrDefault or CallKind.GridReadUnbuffered;
 
+    internal static void EmitUdtScalarAsyncHelper(StringBuilder sb)
+    {
+        sb.AppendLine();
+        sb.AppendLine("        private static async global::System.Threading.Tasks.Task<T?> CoerceUdtScalarTaskAsync<T>(global::System.Threading.Tasks.Task<object?> task, T nullSentinel)");
+        sb.AppendLine("        {");
+        sb.AppendLine("            object? raw = await task.ConfigureAwait(false);");
+        sb.AppendLine("            return (raw is null || raw is global::System.DBNull) ? nullSentinel : global::Morion.SqlClient.SqlOrmRuntime.ConvertScalar<T>(raw);");
+        sb.AppendLine("        }");
+    }
+
     internal static void EmitUnbufferedBindAdapters(StringBuilder sb, HashSet<ParamBindingKind> fallbackKinds)
     {
         if (fallbackKinds.Contains(ParamBindingKind.DynamicParameters))
@@ -194,8 +204,23 @@ internal static class OrmAsyncEmitter
         {
             string elemFq = cs.ElementTypeDisplay ?? cs.InnerReturnTypeDisplay!;
             string convTail = BuildScalarConverterArg(cs, enumHelpers);
-            coldCall = $"CompleteScalarAsync<{elemFq}, object?>({connVar}, __orm_cmd, false, {effParamExpr}, {readBackDel}, {tvpArg}, true, {ctVar}{convTail})";
             execExpr = $"__orm_cmd.ExecuteScalarAsync({ctVar})";
+            if (cs.ResultType!.Scalar is { Kind: ScalarKind.SqlUdt, IsNullableValueType: false, IsNullableAnnotatedRef: false, UdtNullFallback: UdtNullFallbackKind.StaticNullMember } udtSc)
+            {
+                string rawOrNull = $"(__orm_task.Result is null || __orm_task.Result is global::System.DBNull ? (object){udtSc.NonNullTypeFq}.Null : __orm_task.Result)";
+                sb.AppendLine($"                if ({connVar}.State != global::System.Data.ConnectionState.Open)");
+                sb.AppendLine("                {");
+                sb.AppendLine("                    __orm_handedOff = true;");
+                sb.AppendLine($"                    return CoerceUdtScalarTaskAsync<{elemFq}>(global::Morion.SqlClient.SqlOrmRuntime.CompleteScalarAsync<object?, object?>({connVar}, __orm_cmd, false, {effParamExpr}, {readBackDel}, {tvpArg}, true, {ctVar}), {udtSc.NonNullTypeFq}.Null);");
+                sb.AppendLine("                }");
+                sb.AppendLine($"                var __orm_task = {execExpr};");
+                sb.AppendLine("                __orm_handedOff = true;");
+                sb.AppendLine("                if (__orm_task.IsCompletedSuccessfully)");
+                sb.AppendLine($"                    return global::Morion.SqlClient.SqlOrmRuntime.FinishScalarSync<{elemFq}, object?>({connVar}, __orm_cmd, {rawOrNull}, false, {effParamExpr}, {readBackDel}, {tvpArg}{convTail});");
+                sb.AppendLine($"                return CoerceUdtScalarTaskAsync<{elemFq}>(global::Morion.SqlClient.SqlOrmRuntime.CompleteScalarAwaitingAsync<object?, object?>({connVar}, __orm_cmd, __orm_task, false, {effParamExpr}, {readBackDel}, {tvpArg}), {udtSc.NonNullTypeFq}.Null);");
+                return;
+            }
+            coldCall = $"CompleteScalarAsync<{elemFq}, object?>({connVar}, __orm_cmd, false, {effParamExpr}, {readBackDel}, {tvpArg}, true, {ctVar}{convTail})";
             finishCall = $"FinishScalarSync<{elemFq}, object?>({connVar}, __orm_cmd, __orm_task.Result, false, {effParamExpr}, {readBackDel}, {tvpArg}{convTail})";
             awaitCall = $"CompleteScalarAwaitingAsync<{elemFq}, object?>({connVar}, __orm_cmd, __orm_task, false, {effParamExpr}, {readBackDel}, {tvpArg}{convTail})";
         }
@@ -294,12 +319,20 @@ internal static class OrmAsyncEmitter
 
     private static string BuildScalarConverterArg(CallSiteModel cs, Dictionary<string, string> enumHelpers)
     {
-        if (cs.ResultType!.Scalar is not { Kind: ScalarKind.Enum } esc)
-            return string.Empty;
+        if (cs.ResultType!.Scalar is { Kind: ScalarKind.Enum } esc)
+        {
+            string enumHelper = enumHelpers[esc.NonNullTypeFq];
+            string fallback = esc.IsNullableValueType ? $"({esc.NonNullTypeFq}?)null" : $"default({esc.NonNullTypeFq})";
+            return $", static (__r) => (__r is null || __r is global::System.DBNull) ? {fallback} : ConvertScalar_{enumHelper}(__r)";
+        }
 
-        string enumHelper = enumHelpers[esc.NonNullTypeFq];
-        string fallback = esc.IsNullableValueType ? $"({esc.NonNullTypeFq}?)null" : $"default({esc.NonNullTypeFq})";
-        return $", static (__r) => (__r is null || __r is global::System.DBNull) ? {fallback} : ConvertScalar_{enumHelper}(__r)";
+        if (cs.ResultType!.Scalar is { Kind: ScalarKind.SqlUdt, IsNullableValueType: false, IsNullableAnnotatedRef: false, UdtNullFallback: UdtNullFallbackKind.StaticNullMember } udtSc)
+        {
+            string elemFq = cs.ElementTypeDisplay ?? cs.InnerReturnTypeDisplay!;
+            return $", static (__r) => (__r is null || __r is global::System.DBNull) ? {udtSc.NonNullTypeFq}.Null : global::Morion.SqlClient.SqlOrmRuntime.ConvertScalar<{elemFq}>(__r)";
+        }
+
+        return string.Empty;
     }
 
     private static string ResolveReadBackDelegate(string? paramVar, ParamTypeModel? pt, int? paramIdx)

@@ -1058,6 +1058,11 @@ namespace Microsoft.Data.SqlClient
 
         internal void FixStreamDataForNonPLP()
         {
+            if (HasUnboxedPrimitive)
+            {
+                return;
+            }
+
             object value = GetCoercedValue();
             AssertCachedPropertiesAreValid();
             if (!HasFlag(SqlParameterFlags.CoercedValueIsDataFeed))
@@ -1477,6 +1482,12 @@ namespace Microsoft.Data.SqlClient
             // NOTE: Users can change the Udt at any time, so we may need to recalculate
             if ((_actualSize == -1) || (actualType == SqlDbType.Udt))
             {
+                if (HasUnboxedPrimitive && TryGetUnboxedActualSize(mt, out int unboxedSize))
+                {
+                    _actualSize = unboxedSize;
+                    return unboxedSize;
+                }
+
                 _actualSize = 0;
                 object val = GetCoercedValue();
                 bool isSqlVariant = false;
@@ -1640,7 +1651,15 @@ namespace Microsoft.Data.SqlClient
 
         internal int GetParameterSize()
         {
-            return ShouldSerializeSize() ? Size : ValueSize(CoercedValue);
+            if (ShouldSerializeSize())
+            {
+                return Size;
+            }
+            if (HasUnboxedPrimitive)
+            {
+                return _primitiveKind == ParameterPrimitiveKind.Byte ? 1 : 0;
+            }
+            return ValueSize(CoercedValue);
         }
 
         internal SmiParameterMetaData MetaDataForSmi(out ParameterPeekAheadValue peekAhead)
@@ -1959,9 +1978,17 @@ namespace Microsoft.Data.SqlClient
                 throw ADP.UninitializedParameterSize(index, metaType.ClassType);
             }
 
+            if (metaType.IsVarTime && ShouldSerializeScale() && ScaleInternal > TdsEnums.DEFAULT_VARTIME_SCALE)
+            {
+                throw SQL.TimeScaleValueOutOfRange(ScaleInternal);
+            }
+
             if (metaType.SqlDbType != SqlDbType.Udt && Direction != ParameterDirection.Output)
             {
-                GetCoercedValue();
+                if (!(HasUnboxedPrimitive && CanWriteUnboxed(metaType)))
+                {
+                    GetCoercedValue();
+                }
             }
 
             if (metaType.SqlDbType == SqlDbTypeExtensions.Vector &&

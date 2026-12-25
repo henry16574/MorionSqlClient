@@ -100,6 +100,24 @@ internal enum ParamDirectionKind
     ReturnValue = 6
 }
 
+internal enum ParamCoercionKind : byte
+{
+    None = 0,
+    HalfToFloat = 1,
+    CharArrayToString = 2,
+    ReadOnlyMemoryByte = 3,
+    MemoryByte = 4,
+    ArraySegmentByte = 5
+}
+
+internal enum UdtNullFallbackKind : byte
+{
+    Default = 0,
+    StaticNullMember = 1,
+    RegistryValueType = 2,
+    RegistryReferenceINullable = 3
+}
+
 internal sealed record InterceptLocationModel(
     int Version,
     string Data,
@@ -119,7 +137,8 @@ internal sealed record ResultScalarModel(
     bool IsNullableAnnotatedRef,
     string? EnumUnderlyingFq,
     EquatableArray<string> EnumMemberNames,
-    bool IsObliviousRef = false);
+    bool IsObliviousRef = false,
+    UdtNullFallbackKind UdtNullFallback = UdtNullFallbackKind.Default);
 
 internal sealed record ResultMemberModel(
     string MemberName,
@@ -178,7 +197,9 @@ internal sealed record ParamMemberModel(
     byte ExplicitScale,
     bool HasExplicitDirection,
     ParamDirectionKind Direction,
-    bool CanReadBack);
+    bool CanReadBack,
+    ParamCoercionKind Coercion = ParamCoercionKind.None,
+    UdtNullFallbackKind UdtNullFallback = UdtNullFallbackKind.Default);
 
 internal sealed record ParamTypeModel(
     string DedupKey,

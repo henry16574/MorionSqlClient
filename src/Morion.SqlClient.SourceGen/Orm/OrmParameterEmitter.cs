@@ -84,7 +84,7 @@ internal static class OrmParameterEmitter
             return new ParamTypeModel("tuple:" + nonNullDisplay, ParamBindingKind.ValueTuple, nonNullDisplay, OrmTypeAnalyzer.MakeSafeTypeKey("tuple_" + nonNullDisplay), true, EquatableArray<ParamMemberModel>.FromList(members));
         }
 
-        if (OrmTypeAnalyzer.TryAnalyzeScalar(unwrapped, out _))
+        if (OrmTypeAnalyzer.TryAnalyzeScalar(unwrapped, out _, compilation: compilation) || TryAnalyzeSpecialParamScalar(unwrapped, out _, out _))
         {
             error = new OrmDiagnosticItem("MSQL004", location, display,
                 "scalar type cannot be passed directly as 'param'; wrap it in an anonymous object or named parameter type");
@@ -200,7 +200,7 @@ internal static class OrmParameterEmitter
         bool isRef = !memberType.IsValueType;
         bool isNullRef = isRef && memberType.NullableAnnotation == NullableAnnotation.Annotated;
 
-        if (OrmTypeAnalyzer.TryAnalyzeScalar(memberType, out ResultScalarModel? scalar))
+        if (OrmTypeAnalyzer.TryAnalyzeScalar(memberType, out ResultScalarModel? scalar, compilation: compilation))
         {
             ParamPropertyKind pKind = scalar!.Kind switch
             {
@@ -216,7 +216,22 @@ internal static class OrmParameterEmitter
                 memberSymbol.Name, cleanName, pKind, scalar.Kind, typeDisplay, nonNullFq, isNullVal, isRef, isNullRef,
                 enumUnder, scalar.Kind == ScalarKind.Enum ? scalar : null, udtName, null, typeName, null,
                 hasDbType, dbType, hasSize, size, hasPrec, prec, hasScale, scale, hasDir, dir,
-                dir != ParamDirectionKind.Input && writableRefMember);
+                dir != ParamDirectionKind.Input && writableRefMember,
+                ParamCoercionKind.None,
+                scalar.UdtNullFallback);
+            return true;
+        }
+
+        if (TryAnalyzeSpecialParamScalar(core, out ScalarKind specialScalarKind, out ParamCoercionKind coercion))
+        {
+            ParamPropertyKind pKind = hasDbType ? ParamPropertyKind.TypedExplicit : ParamPropertyKind.Scalar;
+            model = new ParamMemberModel(
+                memberSymbol.Name, cleanName, pKind, specialScalarKind, typeDisplay, nonNullFq, isNullVal, isRef, isNullRef,
+                null, null, null, null, typeName, null,
+                hasDbType, dbType, hasSize, size, hasPrec, prec, hasScale, scale, hasDir, dir,
+                dir != ParamDirectionKind.Input && writableRefMember,
+                coercion,
+                UdtNullFallbackKind.Default);
             return true;
         }
 
@@ -340,6 +355,26 @@ internal static class OrmParameterEmitter
             sb.AppendLine();
             sb.AppendLine("        private static T CastAs<T>(object value, global::System.Func<T> _) => (T)value;");
         }
+        if (paramModels.Any(static p => p.Model.Members.Any(static m => m.Coercion is ParamCoercionKind.ReadOnlyMemoryByte or ParamCoercionKind.MemoryByte)))
+        {
+            sb.AppendLine();
+            sb.AppendLine("        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]");
+            sb.AppendLine("        private static byte[] CoerceRomBytes(global::System.ReadOnlyMemory<byte> value)");
+            sb.AppendLine("            => global::System.Runtime.InteropServices.MemoryMarshal.TryGetArray(value, out global::System.ArraySegment<byte> seg) && seg.Array is not null && seg.Offset == 0 && seg.Count == seg.Array.Length ? seg.Array : value.ToArray();");
+        }
+        if (paramModels.Any(static p => p.Model.Members.Any(static m => m.Coercion == ParamCoercionKind.ArraySegmentByte)))
+        {
+            sb.AppendLine();
+            sb.AppendLine("        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]");
+            sb.AppendLine("        private static byte[]? CoerceSegBytes(global::System.ArraySegment<byte> seg)");
+            sb.AppendLine("            => seg.Array is null ? null : (seg.Offset == 0 && seg.Count == seg.Array.Length ? seg.Array : global::System.MemoryExtensions.AsSpan(seg).ToArray());");
+        }
+        if (paramModels.Any(static p => p.Model.Members.Any(static m => m.Coercion == ParamCoercionKind.CharArrayToString)))
+        {
+            sb.AppendLine();
+            sb.AppendLine("        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]");
+            sb.AppendLine("        private static string? CoerceCharArray(char[]? chars) => chars is null ? null : new string(chars);");
+        }
         foreach (var (model, idx) in paramModels)
         {
             sb.AppendLine();
@@ -433,6 +468,23 @@ internal static class OrmParameterEmitter
 
     private static string BuildBoxedTypedExpr(ParamMemberModel m, string acc)
     {
+        if (m.Coercion != ParamCoercionKind.None)
+        {
+            return m.Coercion switch
+            {
+                ParamCoercionKind.HalfToFloat => m.IsNullableValueType
+                    ? $"({acc}.HasValue ? (object)(float){acc}.Value : null)"
+                    : $"(object)(float){acc}",
+                ParamCoercionKind.CharArrayToString => $"(object?)CoerceCharArray({acc})",
+                ParamCoercionKind.ReadOnlyMemoryByte or ParamCoercionKind.MemoryByte => m.IsNullableValueType
+                    ? $"({acc}.HasValue ? (object)CoerceRomBytes({acc}.Value) : null)"
+                    : $"(object)CoerceRomBytes({acc})",
+                ParamCoercionKind.ArraySegmentByte => m.IsNullableValueType
+                    ? $"({acc}.HasValue ? (object?)CoerceSegBytes({acc}.Value) : null)"
+                    : $"(object?)CoerceSegBytes({acc})",
+                _ => $"(object?){acc}"
+            };
+        }
         if (m.ScalarKind != ScalarKind.Enum)
         {
             string? cast = m.ScalarKind switch
@@ -451,16 +503,35 @@ internal static class OrmParameterEmitter
         if (m.ExplicitDbType is 3 or 10 or 11 or 12 or 18 or 22)
             return m.IsNullableValueType ? $"(object?)({acc}.HasValue ? {acc}.Value.ToString() : null)" : $"(object?){acc}.ToString()";
         return m.IsNullableValueType
-            ? $"({acc}.HasValue ? (object)(({m.EnumUnderlyingNonNullFq}){acc}.Value) : null)"
-            : $"(object)(({m.EnumUnderlyingNonNullFq}){acc})";
+            ? $"({acc}.HasValue ? (object)unchecked(({m.EnumUnderlyingNonNullFq}){acc}.Value) : null)"
+            : $"(object)unchecked(({m.EnumUnderlyingNonNullFq}){acc})";
     }
 
     private static string BuildAddParamValueExpr(ParamMemberModel m, string acc)
     {
+        if (m.Coercion != ParamCoercionKind.None)
+        {
+            return m.Coercion switch
+            {
+                ParamCoercionKind.HalfToFloat => m.IsNullableValueType
+                    ? $"({acc}.HasValue ? (float?)(float){acc}.Value : (float?)null)"
+                    : $"(float){acc}",
+                ParamCoercionKind.CharArrayToString => $"CoerceCharArray({acc})",
+                ParamCoercionKind.ReadOnlyMemoryByte or ParamCoercionKind.MemoryByte => m.IsNullableValueType
+                    ? $"({acc}.HasValue ? CoerceRomBytes({acc}.Value) : (byte[]?)null)"
+                    : $"CoerceRomBytes({acc})",
+                ParamCoercionKind.ArraySegmentByte => m.IsNullableValueType
+                    ? $"({acc}.HasValue ? CoerceSegBytes({acc}.Value) : (byte[]?)null)"
+                    : $"CoerceSegBytes({acc})",
+                _ => acc
+            };
+        }
         if (m.Kind == ParamPropertyKind.Enum)
         {
             string u = m.EnumUnderlyingNonNullFq!;
-            return m.IsNullableValueType ? $"({acc}.HasValue ? ({u}?)(({u}){acc}.Value) : ({u}?)null)" : $"({u}){acc}";
+            return m.IsNullableValueType
+                ? $"({acc}.HasValue ? ({u}?)unchecked(({u}){acc}.Value) : ({u}?)null)"
+                : $"unchecked(({u}){acc})";
         }
         string? cast = m.ScalarKind switch { ScalarKind.SByte => "short", ScalarKind.UInt16 => "int", ScalarKind.UInt32 => "long", ScalarKind.UInt64 => "decimal", _ => null };
         if (cast is null) return acc;
@@ -501,14 +572,25 @@ internal static class OrmParameterEmitter
                 {
                     sb.AppendLine(m.IsNullableValueType
                         ? $"                {target} = (__raw is null || __raw is global::System.DBNull) ? null : ConvertScalar_{helperName}(__raw);"
-                        : $"                if (__raw is not null && __raw is not global::System.DBNull) {target} = ConvertScalar_{helperName}(__raw);");
+                        : $"                {target} = (__raw is null || __raw is global::System.DBNull) ? default : ConvertScalar_{helperName}(__raw);");
                 }
                 else
                 {
                     sb.AppendLine(m.IsNullableValueType
                         ? $"                {target} = global::Morion.SqlClient.SqlOrmRuntime.ConvertScalar<{m.TypeDisplayFq}>(__raw);"
-                        : $"                if (__raw is not null && __raw is not global::System.DBNull) {target} = global::Morion.SqlClient.SqlOrmRuntime.ConvertScalar<{m.NonNullTypeFq}>(__raw);");
+                        : $"                {target} = (__raw is null || __raw is global::System.DBNull) ? default : global::Morion.SqlClient.SqlOrmRuntime.ConvertScalar<{m.NonNullTypeFq}>(__raw);");
                 }
+            }
+            else if (m.ScalarKind == ScalarKind.SqlUdt && !m.IsNullableValueType && !m.IsNullableAnnotatedRef)
+            {
+                string udtNull = OrmMaterializerFastEmitter.BuildUdtDbNullExpr(m.NonNullTypeFq, m.UdtNullFallback, "__ur");
+                sb.AppendLine($"                object? __raw = cmd.Parameters[{pNameLit}].Value;");
+                sb.AppendLine($"                {target} = (__raw is null || __raw is global::System.DBNull) ? {udtNull} : global::Morion.SqlClient.SqlOrmRuntime.ConvertScalar<{m.NonNullTypeFq}>(__raw);");
+            }
+            else if (m.Coercion != ParamCoercionKind.None)
+            {
+                sb.AppendLine($"                object? __raw = cmd.Parameters[{pNameLit}].Value;");
+                EmitCoercedReadBack(sb, target, m);
             }
             else
             {
@@ -518,6 +600,80 @@ internal static class OrmParameterEmitter
             sb.AppendLine("            }");
         }
         sb.AppendLine("        }");
+    }
+
+    private static bool TryAnalyzeSpecialParamScalar(ITypeSymbol core, out ScalarKind scalarKind, out ParamCoercionKind coercion)
+    {
+        if (core is IArrayTypeSymbol { Rank: 1, ElementType.SpecialType: SpecialType.System_Char })
+        {
+            scalarKind = ScalarKind.String;
+            coercion = ParamCoercionKind.CharArrayToString;
+            return true;
+        }
+
+        if (core is INamedTypeSymbol named)
+        {
+            string fullMeta = OrmTypeAnalyzer.GetMetadataFullName(named.OriginalDefinition);
+            if (fullMeta == "System.Half")
+            {
+                scalarKind = ScalarKind.Single;
+                coercion = ParamCoercionKind.HalfToFloat;
+                return true;
+            }
+            if (named.TypeArguments.Length == 1 && named.TypeArguments[0].SpecialType == SpecialType.System_Byte)
+            {
+                switch (fullMeta)
+                {
+                    case "System.ReadOnlyMemory":
+                        scalarKind = ScalarKind.ByteArray;
+                        coercion = ParamCoercionKind.ReadOnlyMemoryByte;
+                        return true;
+                    case "System.Memory":
+                        scalarKind = ScalarKind.ByteArray;
+                        coercion = ParamCoercionKind.MemoryByte;
+                        return true;
+                    case "System.ArraySegment":
+                        scalarKind = ScalarKind.ByteArray;
+                        coercion = ParamCoercionKind.ArraySegmentByte;
+                        return true;
+                }
+            }
+        }
+
+        scalarKind = default;
+        coercion = ParamCoercionKind.None;
+        return false;
+    }
+
+    private static void EmitCoercedReadBack(StringBuilder sb, string target, ParamMemberModel m)
+    {
+        switch (m.Coercion)
+        {
+            case ParamCoercionKind.HalfToFloat:
+                sb.AppendLine(m.IsNullableValueType
+                    ? $"                {target} = (__raw is null || __raw is global::System.DBNull) ? (global::System.Half?)null : (global::System.Half)global::Morion.SqlClient.SqlOrmRuntime.ConvertScalar<float>(__raw);"
+                    : $"                {target} = (__raw is null || __raw is global::System.DBNull) ? default : (global::System.Half)global::Morion.SqlClient.SqlOrmRuntime.ConvertScalar<float>(__raw);");
+                break;
+            case ParamCoercionKind.CharArrayToString:
+                string bang = !m.IsNullableAnnotatedRef ? "!" : string.Empty;
+                sb.AppendLine($"                {target} = ((__raw is null || __raw is global::System.DBNull) ? null : global::Morion.SqlClient.SqlOrmRuntime.ConvertScalar<string>(__raw)?.ToCharArray()){bang};");
+                break;
+            case ParamCoercionKind.ReadOnlyMemoryByte:
+                sb.AppendLine(m.IsNullableValueType
+                    ? $"                {target} = (__raw is null || __raw is global::System.DBNull) ? (global::System.ReadOnlyMemory<byte>?)null : new global::System.ReadOnlyMemory<byte>(global::Morion.SqlClient.SqlOrmRuntime.ConvertScalar<byte[]>(__raw));"
+                    : $"                {target} = (__raw is null || __raw is global::System.DBNull) ? default : new global::System.ReadOnlyMemory<byte>(global::Morion.SqlClient.SqlOrmRuntime.ConvertScalar<byte[]>(__raw));");
+                break;
+            case ParamCoercionKind.MemoryByte:
+                sb.AppendLine(m.IsNullableValueType
+                    ? $"                {target} = (__raw is null || __raw is global::System.DBNull) ? (global::System.Memory<byte>?)null : new global::System.Memory<byte>(global::Morion.SqlClient.SqlOrmRuntime.ConvertScalar<byte[]>(__raw));"
+                    : $"                {target} = (__raw is null || __raw is global::System.DBNull) ? default : new global::System.Memory<byte>(global::Morion.SqlClient.SqlOrmRuntime.ConvertScalar<byte[]>(__raw));");
+                break;
+            case ParamCoercionKind.ArraySegmentByte:
+                sb.AppendLine(m.IsNullableValueType
+                    ? $"                {target} = (__raw is null || __raw is global::System.DBNull) ? (global::System.ArraySegment<byte>?)null : new global::System.ArraySegment<byte>(global::Morion.SqlClient.SqlOrmRuntime.ConvertScalar<byte[]>(__raw));"
+                    : $"                {target} = (__raw is null || __raw is global::System.DBNull) ? default : new global::System.ArraySegment<byte>(global::Morion.SqlClient.SqlOrmRuntime.ConvertScalar<byte[]>(__raw));");
+                break;
+        }
     }
 
     private static bool TryGetInListElementFq(ITypeSymbol elem, out string? inElemFq)

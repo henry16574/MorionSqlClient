@@ -40,7 +40,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                         return;
                     }
 
-                    if (_sendHighwater != highwater)
+                    if (unchecked((int)(highwater - _sendHighwater)) > 0)
                     {
                         _sendHighwater = highwater;
                         SendPendingPacketsLocked(ref firstDone, ref firstStatus, ref extraDone);

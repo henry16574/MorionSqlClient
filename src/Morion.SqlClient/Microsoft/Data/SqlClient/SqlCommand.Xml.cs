@@ -71,7 +71,7 @@ namespace Microsoft.Data.SqlClient
                     "Command Text '{3}'",
                     ObjectID,
                     ActivityCorrelator.Current,
-                    _activeConnection.ClientConnectionId,
+                    _activeConnection?.ClientConnectionId,
                     CommandText);
             }
         }
@@ -267,6 +267,7 @@ namespace Microsoft.Data.SqlClient
 
                 if (writeTask is not null)
                 {
+                    _asyncReadStagePending = true;
                     AsyncHelper.ContinueTaskWithState(
                         taskToContinue: writeTask,
                         taskCompletionSource: localCompletion,
@@ -275,7 +276,9 @@ namespace Microsoft.Data.SqlClient
                         onSuccess: static (sqlCommand, localCompletion) =>
                         {
                             sqlCommand.BeginExecuteXmlReaderInternalReadStage(localCompletion);
-                        });
+                        },
+                        onFailure: static (sqlCommand, _, _) => sqlCommand._asyncReadStagePending = false,
+                        onCancellation: static (sqlCommand, _) => sqlCommand._asyncReadStagePending = false);
                 }
                 else
                 {
@@ -338,14 +341,24 @@ namespace Microsoft.Data.SqlClient
                     completion,
                     nameof(EndExecuteXmlReader),
                     _activeConnection);
+                _asyncReadStagePending = false;
                 _stateObj.ReadSni(completion);
             }
             // @TODO: CER Exception Handling was removed here (see GH#3581)
             catch (Exception e) when (ADP.IsCatchableExceptionType(e))
             {
+                _asyncReadStagePending = false;
+                if (_cachedAsyncState is { PendingAsyncOperation: true })
+                {
+                    TryDecrementPendingAsyncCount();
+                }
+                else
+                {
+                    TryDecrementAsyncCount(_activeConnection);
+                }
                 // Similarly, if an exception occurs put the stateObj back into the pool.
                 // and reset async cache information to allow a second async execute
-                CachedAsyncState?.ResetAsyncState();
+                _cachedAsyncState?.ResetAsyncState();
                 ReliablePutStateObject();
                 completion.TrySetException(e);
             }
@@ -388,7 +401,8 @@ namespace Microsoft.Data.SqlClient
             Exception asyncException = ((Task)asyncResult).Exception;
             if (asyncException is not null)
             {
-                CachedAsyncState?.ResetAsyncState();
+                TryDecrementPendingAsyncCount();
+                _cachedAsyncState?.ResetAsyncState();
                 ReliablePutStateObject();
                 throw asyncException.InnerException;
             }
@@ -397,6 +411,8 @@ namespace Microsoft.Data.SqlClient
 
             if (((Task)asyncResult).IsCanceled && _stateObj is null)
             {
+                TryDecrementPendingAsyncCount();
+                _cachedAsyncState?.ResetAsyncState();
                 throw new TaskCanceledException((Task)asyncResult);
             }
 

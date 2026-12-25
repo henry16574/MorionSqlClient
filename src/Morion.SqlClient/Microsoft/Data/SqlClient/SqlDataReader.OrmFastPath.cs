@@ -71,7 +71,7 @@ namespace Microsoft.Data.SqlClient
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal bool TryPrepareOrmColumn(int i, [NotNullWhen(true)] out SqlBuffer? buf)
+        internal bool TryPreparePhysicalColumn(int ordinal, [NotNullWhen(true)] out SqlBuffer? buf)
         {
             TdsColumnMetadataToken? metaData = _metaData;
             SqlBuffer[]? data = _data;
@@ -82,18 +82,29 @@ namespace Microsoft.Data.SqlClient
                 && metaData != null
                 && data != null
                 && !IsCommandBehavior(CommandBehavior.SequentialAccess)
-                && metaData.VisibleColumnCount == metaData.Length
-                && (uint)i < (uint)metaData.Length
-                && (uint)i < (uint)data.Length
-                && _lastColumnWithDataChunkRead != i
-                && !HasActiveStreamOrTextReaderOnColumn(i))
+                && (uint)ordinal < (uint)metaData.Length
+                && (uint)ordinal < (uint)data.Length
+                && _lastColumnWithDataChunkRead != ordinal
+                && !HasActiveStreamOrTextReaderOnColumn(ordinal))
             {
-                if (i < _sharedState._nextColumnDataToRead)
+                if (ordinal < _sharedState._nextColumnDataToRead)
                 {
-                    buf = data[i];
+                    buf = data[ordinal];
                     return buf != null;
                 }
-                return TryPrepareOrmColumnSlowRead(i, data, out buf);
+                return TryPrepareOrmColumnSlowRead(ordinal, data, out buf);
+            }
+            buf = null;
+            return false;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal bool TryPrepareOrmColumn(int i, [NotNullWhen(true)] out SqlBuffer? buf)
+        {
+            TdsColumnMetadataToken? metaData = _metaData;
+            if (metaData != null && metaData.VisibleColumnCount == metaData.Length)
+            {
+                return TryPreparePhysicalColumn(i, out buf);
             }
             buf = null;
             return false;

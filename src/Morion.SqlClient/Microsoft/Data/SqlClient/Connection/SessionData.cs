@@ -87,16 +87,19 @@ namespace Microsoft.Data.SqlClient.Connection
 
         public void Reset()
         {
-            _database = null;
-            _collation = null;
-            _language = null;
-            if (_deltaDirty)
+            lock (_deltaLock)
             {
-                Array.Clear(_delta, 0, _delta.Length);
-                _deltaDirty = false;
-            }
+                _database = null;
+                _collation = null;
+                _language = null;
+                if (_deltaDirty)
+                {
+                    Array.Clear(_delta, 0, _delta.Length);
+                    _deltaDirty = false;
+                }
 
-            _unrecoverableStatesCount = 0;
+                _unrecoverableStatesCount = 0;
+            }
         }
 
         #endregion

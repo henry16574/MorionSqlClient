@@ -29,6 +29,11 @@ namespace Microsoft.Data.SqlClient.Connection
         {
             cancellationToken.ThrowIfCancellationRequested();
 
+            if (IsLockedForBulkCopy)
+            {
+                throw SQL.ConnectionLockedForBcpEvent();
+            }
+
             ValidateConnectionForExecute(null);
 
             if (HasLocalTransactionFromAPI)
@@ -41,21 +46,31 @@ namespace Microsoft.Data.SqlClient.Connection
                 iso = IsolationLevel.ReadCommitted;
             }
 
-            SqlTransaction transaction = new(this, Connection, iso, AvailableInternalTransaction);
-            transaction.InternalTransaction.RestoreBrokenConnection = shouldReconnect;
+            SqlInternalTransaction existingInternalTx = AvailableInternalTransaction;
+            SqlTransaction transaction = new(this, Connection, iso, existingInternalTx);
+            SqlInternalTransaction internalTransaction = transaction.InternalTransaction;
+            internalTransaction.RestoreBrokenConnection = shouldReconnect;
             try
             {
                 await ExecuteTransactionAsync(
                     TransactionRequest.Begin,
                     transactionName,
                     iso,
-                    transaction.InternalTransaction,
+                    internalTransaction,
                     isDelegateControlRequest: false,
                     cancellationToken).ConfigureAwait(false);
             }
+            catch
+            {
+                if (existingInternalTx is not null && ReferenceEquals(CurrentTransaction, existingInternalTx))
+                {
+                    existingInternalTx.DetachParentIfMatching(transaction);
+                }
+                throw;
+            }
             finally
             {
-                transaction.InternalTransaction.RestoreBrokenConnection = false;
+                internalTransaction.RestoreBrokenConnection = false;
             }
             return transaction;
         }
@@ -81,14 +96,9 @@ namespace Microsoft.Data.SqlClient.Connection
                 return ValueTask.FromException(SQL.ConnectionDoomed());
             }
 
-            if (transactionRequest is TransactionRequest.Commit or
-                                      TransactionRequest.Rollback or
-                                      TransactionRequest.IfRollback)
+            if (IsLockedForBulkCopy)
             {
-                if (!Parser.MARSOn && Parser._physicalStateObj.BcpLock)
-                {
-                    return ValueTask.FromException(SQL.ConnectionLockedForBcpEvent());
-                }
+                return ValueTask.FromException(SQL.ConnectionLockedForBcpEvent());
             }
 
             return ExecuteTransactionInternalAsync(
