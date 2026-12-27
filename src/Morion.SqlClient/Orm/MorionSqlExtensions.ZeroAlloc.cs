@@ -268,8 +268,14 @@ namespace Morion.SqlClient
                 }
                 finally
                 {
-                    await reader.DisposeAsync().ConfigureAwait(false);
-                    SqlCommand.ReturnOrmInternalReader(connection, reader);
+                    try
+                    {
+                        await reader.DisposeAsync().ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        SqlCommand.ReturnOrmInternalReader(connection, reader);
+                    }
                 }
 
                 if (param is SqlDynamicParameters dp)
@@ -372,8 +378,14 @@ namespace Morion.SqlClient
                 }
                 finally
                 {
-                    await reader.DisposeAsync().ConfigureAwait(false);
-                    SqlCommand.ReturnOrmInternalReader(connection, reader);
+                    try
+                    {
+                        await reader.DisposeAsync().ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        SqlCommand.ReturnOrmInternalReader(connection, reader);
+                    }
                 }
 
                 if (param is SqlDynamicParameters dp)
@@ -475,8 +487,14 @@ namespace Morion.SqlClient
                 }
                 finally
                 {
-                    await reader.DisposeAsync().ConfigureAwait(false);
-                    SqlCommand.ReturnOrmInternalReader(connection, reader);
+                    try
+                    {
+                        await reader.DisposeAsync().ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        SqlCommand.ReturnOrmInternalReader(connection, reader);
+                    }
                 }
 
                 if (param is SqlDynamicParameters dp)
@@ -582,8 +600,14 @@ namespace Morion.SqlClient
                 }
                 finally
                 {
-                    await reader.DisposeAsync().ConfigureAwait(false);
-                    SqlCommand.ReturnOrmInternalReader(connection, reader);
+                    try
+                    {
+                        await reader.DisposeAsync().ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        SqlCommand.ReturnOrmInternalReader(connection, reader);
+                    }
                 }
 
                 if (param is SqlDynamicParameters dp)
@@ -687,8 +711,14 @@ namespace Morion.SqlClient
                 }
                 finally
                 {
-                    await reader.DisposeAsync().ConfigureAwait(false);
-                    SqlCommand.ReturnOrmInternalReader(connection, reader);
+                    try
+                    {
+                        await reader.DisposeAsync().ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        SqlCommand.ReturnOrmInternalReader(connection, reader);
+                    }
                 }
 
                 if (param is SqlDynamicParameters dp)

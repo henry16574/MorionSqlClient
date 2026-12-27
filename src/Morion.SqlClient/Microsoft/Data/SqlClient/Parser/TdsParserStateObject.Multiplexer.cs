@@ -91,6 +91,10 @@ namespace Microsoft.Data.SqlClient.Parser
                 SetBuffer(partialPacket.Buffer, 0, partialPacket.CurrentLength);
                 ClearPartialPacket();
                 ProcessBufferedSniData(0, usedPartialPacket: true);
+                if (sliceLength > 0)
+                {
+                    AppendSliceToPartialPacket(sliceBuffer, sliceOffset, sliceLength);
+                }
                 return;
             }
             if (_inBytesRead != 0) NewBuffer(_inBuff.Length);
@@ -98,6 +102,34 @@ namespace Microsoft.Data.SqlClient.Parser
             // Always copy synchronously into _inBuff so the lower POH packet buffer never escapes into MultiplexPackets.
             Buffer.BlockCopy(sliceBuffer, sliceOffset, _inBuff, 0, sliceLength);
             ProcessBufferedSniData((uint)sliceLength, usedPartialPacket: false);
+        }
+
+        private void AppendSliceToPartialPacket(byte[] sliceBuffer, int sliceOffset, int sliceLength)
+        {
+            Packet partialPacket = _partialPacket;
+            if (partialPacket == null)
+            {
+                Packet p = new Packet
+                {
+                    Buffer = new byte[Math.Max(_inBuff.Length, sliceLength)],
+                    CurrentLength = sliceLength
+                };
+                sliceBuffer.AsSpan(sliceOffset, sliceLength).CopyTo(p.Buffer.AsSpan(0, sliceLength));
+                SetupRemainderPacket(p);
+                SetPartialPacket(p);
+                return;
+            }
+
+            int requiredLength = checked(partialPacket.CurrentLength + sliceLength);
+            if (partialPacket.Buffer.Length < requiredLength)
+            {
+                byte[] grown = new byte[Math.Max(partialPacket.Buffer.Length * 2, requiredLength)];
+                partialPacket.Buffer.AsSpan(0, partialPacket.CurrentLength).CopyTo(grown);
+                partialPacket.Buffer = grown;
+            }
+            sliceBuffer.AsSpan(sliceOffset, sliceLength).CopyTo(partialPacket.Buffer.AsSpan(partialPacket.CurrentLength, sliceLength));
+            partialPacket.CurrentLength = requiredLength;
+            SetupRemainderPacket(partialPacket);
         }
 
         private void ProcessBufferedSniData(uint dataSize, bool usedPartialPacket)

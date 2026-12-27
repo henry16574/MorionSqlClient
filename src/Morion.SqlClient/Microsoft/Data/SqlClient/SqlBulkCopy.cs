@@ -1786,23 +1786,38 @@ EXEC {CatalogName}..{TableCollationsStoredProc} N'{SchemaName}.{TableName}';
 
         private void AbortTransaction()
         {
-            if (_internalTransaction != null)
+            SqlTransaction transaction = _internalTransaction;
+            if (transaction != null)
             {
-                if (!_internalTransaction.IsZombied)
+                SqlConnectionInternal internalConnection = _connection?.InnerConnection as SqlConnectionInternal;
+                bool canRollback = !transaction.IsZombied &&
+                    internalConnection is not null &&
+                    !internalConnection.IsConnectionDoomed &&
+                    internalConnection.Parser is { State: TdsParserState.OpenLoggedIn };
+                try
                 {
-                    SqlConnectionInternal internalConnection = _connection.GetOpenTdsConnection();
-                    internalConnection.ThreadHasParserLockForClose = true; // In case of error, let the connection know that we have the lock
-                    try
+                    if (canRollback)
                     {
-                        _internalTransaction.Rollback();
+                        internalConnection.ThreadHasParserLockForClose = true; // In case of error, let the connection know that we have the lock
+                        try
+                        {
+                            transaction.Rollback();
+                        }
+                        finally
+                        {
+                            internalConnection.ThreadHasParserLockForClose = false;
+                        }
                     }
-                    finally
+                    else if (!transaction.IsZombied)
                     {
-                        internalConnection.ThreadHasParserLockForClose = false;
+                        transaction.InternalTransaction?.Zombie();
                     }
                 }
-                _internalTransaction.Dispose();
-                _internalTransaction = null;
+                finally
+                {
+                    _internalTransaction = null;
+                    transaction.Dispose();
+                }
             }
         }
 
@@ -2271,18 +2286,19 @@ EXEC {CatalogName}..{TableCollationsStoredProc} N'{SchemaName}.{TableName}';
                 }
             }
 
-            _isBulkCopyingInProgress = true;
-
-            CreateOrValidateConnection(nameof(WriteToServer));
-
-            SqlConnectionInternal internalConnection = _connection.GetOpenTdsConnection();
-
-            Debug.Assert(_parserLock == null, "Previous parser lock not cleaned");
-            _parserLock = internalConnection._parserLock;
-            _parserLock.Wait(canReleaseFromAnyThread: _isAsyncBulkCopy);
-
             try
             {
+                _isBulkCopyingInProgress = true;
+
+                CreateOrValidateConnection(nameof(WriteToServer));
+
+                SqlConnectionInternal internalConnection = _connection.GetOpenTdsConnection();
+
+                Debug.Assert(_parserLock == null, "Previous parser lock not cleaned");
+                SqlConnectionInternal.SyncAsyncLock parserLock = internalConnection._parserLock;
+                parserLock.Wait(canReleaseFromAnyThread: _isAsyncBulkCopy);
+                _parserLock = parserLock;
+
                 WriteRowSourceToServerCommon(columnCount); // This is common in both sync and async
                 await WriteToServerInternalAsync(ctoken).ConfigureAwait(false);
             }
@@ -2930,21 +2946,28 @@ EXEC {CatalogName}..{TableCollationsStoredProc} N'{SchemaName}.{TableName}';
         // Takes care of cleaning up the parser, stateObj and transaction when CopyBatchesAsync fails.
         private void CopyBatchesAsyncContinuedOnError(bool cleanupParser)
         {
-            if ((cleanupParser) && (_parser != null) && (_stateObj != null))
+            bool parserCleaned = false;
+            try
             {
-                _parser._asyncWrite = false;
-                Task task = _parser.WriteBulkCopyDone(_stateObj);
-                Debug.Assert(task == null, "Write should not pend when error occurs");
-                RunParser();
+                if ((cleanupParser) && (_parser != null) && (_stateObj != null))
+                {
+                    _parser._asyncWrite = false;
+                    Task task = _parser.WriteBulkCopyDone(_stateObj);
+                    Debug.Assert(task == null, "Write should not pend when error occurs");
+                    RunParser();
+                    parserCleaned = true;
+                }
             }
-
-            if (_stateObj != null)
+            finally
             {
-                CleanUpStateObject();
-            }
-            // @TODO: CER Exception Handling was removed here (see GH#3581)
+                if (_stateObj != null)
+                {
+                    CleanUpStateObject(isCancelRequested: !parserCleaned);
+                }
+                // @TODO: CER Exception Handling was removed here (see GH#3581)
 
-            AbortTransaction();
+                AbortTransaction();
+            }
         }
 
         // Cleans the stateobj. Used in a number of places, specially in  exceptions.
@@ -2963,9 +2986,9 @@ EXEC {CatalogName}..{TableCollationsStoredProc} N'{SchemaName}.{TableName}';
                         _stateObj.CancelRequest();
                     }
                     _stateObj.SetTimeoutStateStopped();
-                    _stateObj.CloseSession();
                     _stateObj._bulkCopyOpperationInProgress = false;
                     _stateObj._bulkCopyWriteTimeout = false;
+                    _stateObj.CloseSession();
                     _stateObj = null;
                 }
                 finally
@@ -3122,8 +3145,9 @@ EXEC {CatalogName}..{TableCollationsStoredProc} N'{SchemaName}.{TableName}';
                 internalConnection = _connection.GetOpenTdsConnection();
                 _parser = _connection.Parser;
                 _parser._asyncWrite = _isAsyncBulkCopy;
-                _parserLock = internalConnection._parserLock;
-                _parserLock.Wait(canReleaseFromAnyThread: _isAsyncBulkCopy);
+                SqlConnectionInternal.SyncAsyncLock parserLock = internalConnection._parserLock;
+                parserLock.Wait(canReleaseFromAnyThread: _isAsyncBulkCopy);
+                _parserLock = parserLock;
             }
 
             if (_isAsyncBulkCopy)
@@ -3131,30 +3155,48 @@ EXEC {CatalogName}..{TableCollationsStoredProc} N'{SchemaName}.{TableName}';
                 _connection.AddWeakReference(this, SqlReferenceCollection.BulkCopyTag);
             }
 
-            internalConnection.ThreadHasParserLockForClose = true;    // In case of error, let the connection know that we already have the parser lock.
-
             try
             {
-                _stateObj = _parser.GetSession(this);
-                _stateObj._bulkCopyOpperationInProgress = true;
-                _stateObj.StartSession(this);
-            }
-            finally
-            {
-                internalConnection.ThreadHasParserLockForClose = false;
-            }
+                internalConnection.ThreadHasParserLockForClose = true;    // In case of error, let the connection know that we already have the parser lock.
 
-            try
-            {
-                internalResults = await CreateAndExecuteInitialQueryAsync().ConfigureAwait(false);
-            }
-            catch (SqlException ex)
-            {
-                throw SQL.BulkLoadInvalidDestinationTable(_destinationTableName, ex);
-            }
+                try
+                {
+                    _stateObj = _parser.GetSession(this);
+                    _stateObj._bulkCopyOpperationInProgress = true;
+                    _stateObj.StartSession(this);
+                }
+                finally
+                {
+                    internalConnection.ThreadHasParserLockForClose = false;
+                }
 
-            Debug.Assert(internalResults != null, "Executing initial query finished synchronously, but there were no results");
-            await WriteToServerInternalRestContinuedAsync(internalResults, cts).ConfigureAwait(false);
+                try
+                {
+                    internalResults = await CreateAndExecuteInitialQueryAsync().ConfigureAwait(false);
+                }
+                catch (SqlException ex)
+                {
+                    throw SQL.BulkLoadInvalidDestinationTable(_destinationTableName, ex);
+                }
+
+                Debug.Assert(internalResults != null, "Executing initial query finished synchronously, but there were no results");
+                await WriteToServerInternalRestContinuedAsync(internalResults, cts).ConfigureAwait(false);
+            }
+            catch
+            {
+                try
+                {
+                    CleanUpStateObject(isCancelRequested: true);
+                }
+                catch (Exception cleanupEx)
+                {
+                    SqlClientEventSource.Log.TryTraceEvent($"{nameof(SqlBulkCopy)}.{nameof(WriteToServerInternalRestAsync)} " +
+                        $"| ERR | Unexpected exception during {nameof(CleanUpStateObject)} (ignored): {{0}}", cleanupEx);
+
+                    Debug.Fail($"Unexpected exception during {nameof(CleanUpStateObject)} (ignored)", cleanupEx.ToString());
+                }
+                throw;
+            }
         }
 
         private async Task WriteToServerInternalAsync(CancellationToken ctoken)

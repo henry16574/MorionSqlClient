@@ -267,9 +267,11 @@ namespace Microsoft.Data.SqlClient
         internal bool CanReturnToOrmPool() =>
             _stateObj is null &&
             !_batchRPCMode &&
+            !_asyncReadStagePending &&
             _execType == EXECTYPE.UNPREPARED &&
             !_inPrepare &&
-            _reconnectionCompletionSource is null &&
+            (_reconnectionCompletionSource is null || _reconnectionCompletionSource.Task.IsCompleted) &&
+            (_reconnectionGate is null || _reconnectionGate.Completion.Task.IsCompleted) &&
             _statementCompletedEventHandler is null &&
             (_cachedAsyncState is null || !_cachedAsyncState.PendingAsyncOperation);
 
@@ -281,6 +283,8 @@ namespace Microsoft.Data.SqlClient
             _cachedAsyncState?.ResetAsyncState();
             _rowsAffected = -1;
             _pendingCancel = false;
+            _reconnectionCompletionSource = null;
+            _reconnectionGate = null;
             _commandTimeout = null;
             _commandType = 0;
             _designTimeInvisible = false;

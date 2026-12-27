@@ -735,15 +735,25 @@ namespace Morion.SqlClient
                     return true;
                 }
 
-                if (sqlShortLookup.TryGetValue(unquotedType, out SqlUdtRegistration? candidate) ||
-                    clrShortLookup.TryGetValue(unquotedType, out candidate))
+                if (sqlShortLookup.TryGetValue(unquotedType, out SqlUdtRegistration? sqlCandidate))
                 {
                     // For SQL schema-qualified lookups, never cross-match a UDT registered under a different SQL schema.
-                    string? registeredSchema = candidate.NormalizedSqlSchema;
+                    string? registeredSchema = sqlCandidate.NormalizedSqlSchema;
                     if (registeredSchema is null ||
                         unquotedSchema.Equals(registeredSchema.AsSpan(), StringComparison.OrdinalIgnoreCase))
                     {
-                        registration = candidate;
+                        registration = sqlCandidate;
+                        return true;
+                    }
+                }
+
+                if (clrShortLookup.TryGetValue(unquotedType, out SqlUdtRegistration? clrCandidate))
+                {
+                    string? registeredSchema = clrCandidate.NormalizedSqlSchema;
+                    if (registeredSchema is null ||
+                        unquotedSchema.Equals(registeredSchema.AsSpan(), StringComparison.OrdinalIgnoreCase))
+                    {
+                        registration = clrCandidate;
                         return true;
                     }
                 }

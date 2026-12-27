@@ -139,20 +139,31 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport : IDisposable
             return false;
         }
 
-        if (!Kernel32.SetFileCompletionNotificationModes(handle, Kernel32.FILE_SKIP_COMPLETION_PORT_ON_SUCCESS | Kernel32.FILE_SKIP_SET_EVENT_ON_HANDLE)) { handle.Dispose(); return false; }
+        if (!Kernel32.SetFileCompletionNotificationModes(handle, Kernel32.FILE_SKIP_COMPLETION_PORT_ON_SUCCESS | Kernel32.FILE_SKIP_SET_EVENT_ON_HANDLE))
+        {
+            int err = Marshal.GetLastPInvokeError();
+            SqlClientEventSource.Log.TrySNITraceEvent(nameof(Win32OverlappedPipeTransport), EventType.ERR, "Connection Id {0}, SetFileCompletionNotificationModes failed for pipe {1}, Win32 error {2}", args0: connectionId, args1: pipePath, args2: err);
+            handle.Dispose();
+            return false;
+        }
         try
         {
             transport = new Win32OverlappedPipeTransport(handle, ThreadPoolBoundHandle.BindHandle(handle));
             SqlClientEventSource.Log.TrySNITraceEvent(nameof(Win32OverlappedPipeTransport), EventType.INFO, "Connection Id {0}, Connected via Win32 overlapped pipe {1}", args0: connectionId, args1: pipePath);
             return true;
         }
-        catch { handle.Dispose(); return false; }
+        catch (Exception ex)
+        {
+            SqlClientEventSource.Log.TrySNITraceEvent(nameof(Win32OverlappedPipeTransport), EventType.ERR, "Connection Id {0}, BindHandle failed for pipe {1}: {2}", args0: connectionId, args1: pipePath, args2: ex.Message);
+            handle.Dispose();
+            return false;
+        }
     }
 
     internal uint ReceiveAsyncDirect(byte[] destination, int maxRead, ISniDirectCallback callback, Guid connectionId, out int bytesRead)
     {
         bytesRead = 0;
-        if (maxRead <= 0 || destination.Length == 0) { SetConnTerminatedError(0); return TdsEnums.SNI_ERROR; }
+        if (destination is null || maxRead <= 0 || destination.Length < maxRead) { SetConnTerminatedError(0); return TdsEnums.SNI_ERROR; }
         if (!TryAddRef()) { SetDisposedLastError(); return TdsEnums.SNI_ERROR; }
 
         // Callers pass connection-scoped POH-pinned _inBuff arrays; avoid per-packet GCHandle.Pin().

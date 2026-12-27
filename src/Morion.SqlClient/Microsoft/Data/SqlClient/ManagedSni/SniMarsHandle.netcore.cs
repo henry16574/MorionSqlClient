@@ -521,7 +521,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     }
                     if (result != TdsEnums.SNI_SUCCESS)
                     {
-                        SniError err = SniLoadHandle.LastError ?? new SniError(SniProviders.SMUX_PROV, 0, SniCommon.ConnTerminatedError, Strings.SNI_ERROR_2);
+                        SniError err = ResolveNonSuccessError(SniLoadHandle.LastError);
                         Volatile.Write(ref _connectionError, _connectionError ?? err);
                         // Drain remaining queued packets with the failure status and wake blocked sync senders.
                         while (_sendPacketQueue.Count > 0)
@@ -652,10 +652,12 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             using (SqlClientSNIEventScope.Create(nameof(SniMarsHandle)))
             {
                 int asyncReceivesToNotify;
-                SniError error = SniLoadHandle.LastError ?? new SniError(SniProviders.SMUX_PROV, 0, SniCommon.ConnNotUsableError, Strings.SNI_ERROR_19);
+                SniError error = ResolveNonSuccessError(SniLoadHandle.LastError);
+                SniError effectiveError;
                 lock (_receiveQueueLock)
                 {
-                    Volatile.Write(ref _connectionError, error);
+                    effectiveError = _connectionError ?? error;
+                    Volatile.Write(ref _connectionError, effectiveError);
                     if (Volatile.Read(ref _disposed) == 0)
                     {
                         try { _packetEvent?.Set(); } catch (ObjectDisposedException) { }
@@ -673,25 +675,11 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 
                 try
                 {
-                    FailQueuedSendPackets(failedSendPackets, error);
+                    FailQueuedSendPackets(failedSendPackets, effectiveError);
                 }
                 finally
                 {
-                    if (asyncReceivesToNotify > 0 && _callbackObject is TdsParserStateObject stateObj)
-                    {
-                        for (int i = 0; i < asyncReceivesToNotify; i++)
-                        {
-                            try
-                            {
-                                SniLoadHandle.LastError = error;
-                                stateObj.ReadAsyncCallback(PacketHandle.FromManagedPacket(packet), 1);
-                            }
-                            catch (Exception ex) when (Microsoft.Data.Common.ADP.IsCatchableExceptionType(ex))
-                            {
-                                SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsHandle), EventType.ERR, "MARS Session Id {0}, HandleReceiveError ReadAsyncCallback failed: {1}", args0: ConnectionId, args1: ex.Message);
-                            }
-                        }
-                    }
+                    FailPendingAsyncReceives(asyncReceivesToNotify, effectiveError, nameof(HandleReceiveError));
                 }
             }
         }
@@ -808,8 +796,8 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                         finally
                         {
                             _connection.ReturnPacket(packet);
+                            SendAckIfNecessary();
                         }
-                        SendAckIfNecessary();
                     }
                 }
             }
@@ -825,31 +813,38 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             bool returnPacket = false;
             uint status = TdsEnums.SNI_SUCCESS;
             SniError sendError = null;
-            lock (_sessionLock)
+            try
             {
-                if (Volatile.Read(ref _disposed) != 0 || unchecked((int)(_receiveHighwater - _receiveHighwaterLastAck)) <= (int)ACK_THRESHOLD)
+                lock (_sessionLock)
                 {
-                    return;
-                }
-                ackPacket = RentPacket(headerSize: SniSmuxHeader.HEADER_LENGTH, dataSize: 0);
-                SetupSMUXHeader(0, SniSmuxFlags.SMUX_ACK);
-                _currentHeader.Write(ackPacket.GetHeaderBuffer(SniSmuxHeader.HEADER_LENGTH));
-                ackPacket.SetHeaderActive();
-                ackPacket.SetAsyncIOCompletionCallback(_returnControlPacketCallback);
-                status = _connection.SendAsync(ackPacket);
-                returnPacket = status != TdsEnums.SNI_SUCCESS_IO_PENDING;
-                if (returnPacket && status != TdsEnums.SNI_SUCCESS)
-                {
-                    sendError = SniLoadHandle.LastError;
+                    if (Volatile.Read(ref _disposed) != 0 || unchecked((int)(_receiveHighwater - _receiveHighwaterLastAck)) <= (int)ACK_THRESHOLD)
+                    {
+                        return;
+                    }
+                    ackPacket = RentPacket(headerSize: SniSmuxHeader.HEADER_LENGTH, dataSize: 0);
+                    returnPacket = true;
+                    SetupSMUXHeader(0, SniSmuxFlags.SMUX_ACK);
+                    _currentHeader.Write(ackPacket.GetHeaderBuffer(SniSmuxHeader.HEADER_LENGTH));
+                    ackPacket.SetHeaderActive();
+                    ackPacket.SetAsyncIOCompletionCallback(_returnControlPacketCallback);
+                    status = _connection.SendAsync(ackPacket);
+                    returnPacket = status != TdsEnums.SNI_SUCCESS_IO_PENDING;
+                    if (returnPacket && status != TdsEnums.SNI_SUCCESS)
+                    {
+                        sendError = ResolveNonSuccessError(SniLoadHandle.LastError);
+                    }
                 }
             }
-            if (returnPacket)
+            finally
             {
-                ReturnPacket(ackPacket);
-                if (status != TdsEnums.SNI_SUCCESS)
+                if (returnPacket && ackPacket is not null)
                 {
-                    FailSessionOnControlSendError(sendError);
+                    ReturnPacket(ackPacket);
                 }
+            }
+            if (returnPacket && status != TdsEnums.SNI_SUCCESS)
+            {
+                FailSessionOnControlSendError(sendError);
             }
         }
 

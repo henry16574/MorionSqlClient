@@ -29,11 +29,6 @@ namespace Microsoft.Data.SqlClient.Connection
         #region Fields
 
         /// <summary>
-        /// Single-slot cached <see cref="WeakReference{T}"/> for <see cref="SqlInternalTransaction"/> parent tracking.
-        /// </summary>
-        private WeakReference<SqlTransaction>? _transactionParentRef;
-
-        /// <summary>
         /// Stores reusable context for ExecuteNonQueryAsync invocations.
         /// </summary>
         private SqlCommand.ExecuteNonQueryAsyncCallContext? _commandExecuteNonQueryAsyncContext;
@@ -358,29 +353,6 @@ namespace Microsoft.Data.SqlClient.Connection
             TrySetContext(value, ref _dataReaderSnapshot);
 
         #endregion
-
-        /// <summary>
-        /// Borrows a reusable <see cref="WeakReference{T}"/> targeting <paramref name="target"/>.
-        /// </summary>
-        internal WeakReference<SqlTransaction> TakeTransactionParentRef(SqlTransaction target)
-        {
-            WeakReference<SqlTransaction>? weakRef = Interlocked.Exchange(ref _transactionParentRef, null);
-            if (weakRef is not null)
-            {
-                weakRef.SetTarget(target);
-                return weakRef;
-            }
-            return new WeakReference<SqlTransaction>(target);
-        }
-
-        /// <summary>
-        /// Clears and returns a <see cref="WeakReference{T}"/> to the single-slot cache.
-        /// </summary>
-        internal void ReturnTransactionParentRef(WeakReference<SqlTransaction> weakRef)
-        {
-            weakRef.SetTarget(null!);
-            Interlocked.CompareExchange(ref _transactionParentRef, weakRef, null);
-        }
 
         private static bool TrySetContext<TContext>(TContext value, ref TContext? location)
             where TContext : class

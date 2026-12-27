@@ -6465,9 +6465,16 @@ namespace Microsoft.Data.SqlClient.Parser
                     public PacketData PrevPacket => _data.PrevPacket;
                 }
 
+                [System.Runtime.CompilerServices.InlineArray(16)]
+                private struct DebugMd5Hash
+                {
+                    private byte _b0;
+                }
+
                 public int DebugPacketId;
                 public string Stack;
-                public byte[] Hash;
+                private DebugMd5Hash _hash;
+                private bool _hasHash;
 
                 public int SPID => Packet.GetSpidFromHeader(Buffer.AsSpan(0, TdsEnums.HEADER_LEN));
 
@@ -6485,28 +6492,25 @@ namespace Microsoft.Data.SqlClient.Parser
                 {
                     DebugPacketId = 0;
                     Stack = null;
-                    Hash = null;
+                    _hasHash = false;
                 }
 
                 partial void SetDebugDataHashImpl()
                 {
                     if (Buffer != null)
                     {
-                        using (MD5 hasher = MD5.Create())
-                        {
-                            Hash = hasher.ComputeHash(Buffer, 0, Read);
-                        }
+                        MD5.HashData(Buffer.AsSpan(0, Read), _hash);
+                        _hasHash = true;
                     }
                     else
                     {
-                        Hash = null;
+                        _hasHash = false;
                     }
-
                 }
 
                 partial void CheckDebugDataHashImpl()
                 {
-                    if (Hash == null)
+                    if (!_hasHash)
                     {
                         if (Buffer != null && Read > 0)
                         {
@@ -6515,18 +6519,11 @@ namespace Microsoft.Data.SqlClient.Parser
                     }
                     else
                     {
-                        byte[] checkHash = null;
-                        using (MD5 hasher = MD5.Create())
+                        Span<byte> checkHash = stackalloc byte[MD5.HashSizeInBytes];
+                        MD5.HashData(Buffer.AsSpan(0, Read), checkHash);
+                        if (!((ReadOnlySpan<byte>)_hash).SequenceEqual(checkHash))
                         {
-                            checkHash = hasher.ComputeHash(Buffer, 0, Read);
-                        }
-
-                        for (int index = 0; index < Hash.Length; index++)
-                        {
-                            if (Hash[index] != checkHash[index])
-                            {
-                                throw new InvalidOperationException(StringsHelper.GetString(Strings.SQL_PacketHashMismatch));
-                            }
+                            throw new InvalidOperationException(StringsHelper.GetString(Strings.SQL_PacketHashMismatch));
                         }
                     }
                 }

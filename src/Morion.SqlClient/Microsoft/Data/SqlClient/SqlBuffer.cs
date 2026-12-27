@@ -1149,6 +1149,18 @@ namespace Microsoft.Data.SqlClient
                         throw ADP.InvalidVectorHeader();
                     }
                     int elemCount = BinaryPrimitives.ReadUInt16LittleEndian(payload.Slice(2));
+                    byte sourceElemType = payload[TdsEnums.VECTOR_ELEMENT_TYPE_OFFSET];
+                    SqlVector<T>.ThrowIfNotConvertibleFrom(sourceElemType);
+                    int sourceElemSize = sourceElemType switch
+                    {
+                        (byte)MetaType.SqlVectorElementType.Float32 => sizeof(float),
+                        (byte)MetaType.SqlVectorElementType.Float16 => 2,
+                        _ => throw SQL.VectorTypeNotSupported(typeof(T).FullName),
+                    };
+                    if (payload.Length != TdsEnums.VECTOR_HEADER_SIZE + (long)elemCount * sourceElemSize)
+                    {
+                        throw ADP.InvalidVectorHeader();
+                    }
                     byte targetElemType = typeof(T) == typeof(float)
                         ? (byte)MetaType.SqlVectorElementType.Float32
                         : (byte)MetaType.SqlVectorElementType.Float16;

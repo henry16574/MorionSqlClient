@@ -167,9 +167,8 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 
                     if (bytesRead == 0)
                     {
-                        var e = new Win32Exception();
-                        SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, Packet length found 0, Win32 exception raised: {1}", args0: _connectionId, args1: e?.Message);
-                        return SniCommon.ReportSNIError(SniProviders.NP_PROV, e.NativeErrorCode, 0, e.Message);
+                        SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, No data read from stream, connection was terminated.", args0: _connectionId);
+                        return SniCommon.ReportSNIError(SniProviders.NP_PROV, 0, SniCommon.ConnTerminatedError, Strings.SNI_ERROR_2);
                     }
                     return TdsEnums.SNI_SUCCESS;
                 }
@@ -422,9 +421,8 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                         {
                             errorPacket = packet;
                             packet = null;
-                            var e = new Win32Exception();
-                            SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, Packet length found 0, Win32 exception raised: {1}", args0: _connectionId, args1: e?.Message);
-                            return ReportErrorAndReleasePacket(errorPacket, e.NativeErrorCode, 0, e.Message);
+                            SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, Packet length found 0, connection was terminated.", args0: _connectionId);
+                            return ReportErrorAndReleasePacket(errorPacket, 0, SniCommon.ConnTerminatedError, Strings.SNI_ERROR_2);
                         }
                     }
                     catch (TimeoutException te)

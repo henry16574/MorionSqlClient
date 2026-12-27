@@ -190,10 +190,42 @@ namespace Microsoft.Data.SqlClient
         private object _prepareHandle = s_cachedInvalidPrepareHandle;
 
         /// <summary>
+        /// Coordinates atomic ownership of reconnect completion between execution continuation,
+        /// cancellation, and timeout handlers.
+        /// </summary>
+        private sealed class ReconnectGate
+        {
+            // 0 = Pending, 1 = ClaimedForExecution, 2 = Terminated
+            private int _state;
+            internal readonly TaskCompletionSource<object> Completion;
+
+            internal ReconnectGate(TaskCompletionSource<object> completion) =>
+                Completion = completion;
+
+            internal bool TryClaimExecution() =>
+                Interlocked.CompareExchange(ref _state, 1, 0) == 0;
+
+            internal bool TryCancel() =>
+                Interlocked.CompareExchange(ref _state, 2, 0) == 0 && Completion.TrySetCanceled();
+
+            internal bool TrySetTimeout(Exception ex) =>
+                Interlocked.CompareExchange(ref _state, 2, 0) == 0 && Completion.TrySetException(ex);
+
+            internal void MarkTerminated() =>
+                Interlocked.CompareExchange(ref _state, 2, 0);
+        }
+
+        /// <summary>
         /// Last TaskCompletionSource for reconnect task - use for cancellation only.
         /// </summary>
         // @TODO: Ideally we should have this as a Task.
         private TaskCompletionSource<object> _reconnectionCompletionSource = null;
+
+        /// <summary>
+        /// Atomic gate paired with <see cref="_reconnectionCompletionSource"/> to prevent
+        /// concurrent execution after cancel or timeout wins.
+        /// </summary>
+        private ReconnectGate _reconnectionGate = null;
 
         /// <summary>
         /// Retry logic provider to use for execution of the current instance.
@@ -834,10 +866,22 @@ namespace Microsoft.Data.SqlClient
                 statistics = SqlStatistics.StartTimer(Statistics);
 
                 // If we are in reconnect phase simply cancel the waiting task
-                var reconnectCompletionSource = _reconnectionCompletionSource;
-                if (reconnectCompletionSource is not null && reconnectCompletionSource.TrySetCanceled())
+                ReconnectGate reconnectGate = Volatile.Read(ref _reconnectionGate);
+                if (reconnectGate is not null)
                 {
-                    return;
+                    if (reconnectGate.TryCancel())
+                    {
+                        Interlocked.CompareExchange(ref _reconnectionGate, null, reconnectGate);
+                        return;
+                    }
+                }
+                else
+                {
+                    var reconnectCompletionSource = Volatile.Read(ref _reconnectionCompletionSource);
+                    if (reconnectCompletionSource is not null && reconnectCompletionSource.TrySetCanceled())
+                    {
+                        return;
+                    }
                 }
 
                 // The pending data flag means that we are awaiting a response or are in the middle
@@ -1997,6 +2041,21 @@ namespace Microsoft.Data.SqlClient
             rpc.userParams = parameters;
         }
 
+        private void ClearCompletedReconnectionState()
+        {
+            TaskCompletionSource<object> reconnectCompletionSource = Volatile.Read(ref _reconnectionCompletionSource);
+            if (reconnectCompletionSource is not null && reconnectCompletionSource.Task.IsCompleted)
+            {
+                Interlocked.CompareExchange(ref _reconnectionCompletionSource, null, reconnectCompletionSource);
+            }
+
+            ReconnectGate reconnectGate = Volatile.Read(ref _reconnectionGate);
+            if (reconnectGate is not null && reconnectGate.Completion.Task.IsCompleted)
+            {
+                Interlocked.CompareExchange(ref _reconnectionGate, null, reconnectGate);
+            }
+        }
+
         private void ThrowIfReconnectionHasBeenCanceled()
         {
             if (_stateObj is not null)
@@ -2004,8 +2063,15 @@ namespace Microsoft.Data.SqlClient
                 return;
             }
 
-            if (_reconnectionCompletionSource?.Task.IsCanceled ?? false)
+            TaskCompletionSource<object> reconnectTcs = Volatile.Read(ref _reconnectionCompletionSource);
+            if (reconnectTcs?.Task.IsCanceled ?? false)
             {
+                Interlocked.CompareExchange(ref _reconnectionCompletionSource, null, reconnectTcs);
+                ReconnectGate reconnectGate = Volatile.Read(ref _reconnectionGate);
+                if (reconnectGate is not null && ReferenceEquals(reconnectGate.Completion, reconnectTcs))
+                {
+                    Interlocked.CompareExchange(ref _reconnectionGate, null, reconnectGate);
+                }
                 throw SQL.CR_ReconnectionCancelled();
             }
         }
@@ -2149,6 +2215,8 @@ namespace Microsoft.Data.SqlClient
             {
                 throw ADP.CommandTextRequired(method);
             }
+
+            ClearCompletedReconnectionState();
         }
 
         private void VerifyEndExecuteState(
@@ -2181,8 +2249,18 @@ namespace Microsoft.Data.SqlClient
                 }
                 else
                 {
-                    Debug.Assert(_reconnectionCompletionSource is null || _reconnectionCompletionSource.Task.IsCanceled,
+                    TaskCompletionSource<object> reconnectTcs = Volatile.Read(ref _reconnectionCompletionSource);
+                    Debug.Assert(reconnectTcs is null || reconnectTcs.Task.IsCanceled,
                         "ReconnectCompletionSource should be null or cancelled");
+                    if (reconnectTcs is not null && reconnectTcs.Task.IsCanceled)
+                    {
+                        Interlocked.CompareExchange(ref _reconnectionCompletionSource, null, reconnectTcs);
+                        ReconnectGate reconnectGate = Volatile.Read(ref _reconnectionGate);
+                        if (reconnectGate is not null && ReferenceEquals(reconnectGate.Completion, reconnectTcs))
+                        {
+                            Interlocked.CompareExchange(ref _reconnectionGate, null, reconnectGate);
+                        }
+                    }
                     throw SQL.CR_ReconnectionCancelled();
                 }
             }

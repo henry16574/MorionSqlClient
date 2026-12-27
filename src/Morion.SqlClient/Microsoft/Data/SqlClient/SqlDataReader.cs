@@ -859,6 +859,12 @@ namespace Microsoft.Data.SqlClient
                     while (true)
                     {
                         Task currentTask = Volatile.Read(ref _currentTask);
+                        if (currentTask != null
+                            && ReferenceEquals(currentTask, Volatile.Read(ref _drainClosingOwnedTask))
+                            && Volatile.Read(ref _drainClosingThreadId) == Environment.CurrentManagedThreadId)
+                        {
+                            break;
+                        }
                         if (ReferenceEquals(currentTask, s_syncNextResultPending))
                         {
                             if (stateObj != null)
@@ -1130,15 +1136,18 @@ namespace Microsoft.Data.SqlClient
                         networkPacketTaskSource.TrySetException(ADP.ClosedConnectionError());
                     }
                     stateObj.FailPendingReadCompletion(ADP.ClosedConnectionError());
-                    if (_snapshot != null)
+                    lock (stateObj.SyncLock)
                     {
-                        // CleanWire will do cleanup - so we don't really care about the snapshot
-                        CleanupAfterAsyncInvocationInternal(stateObj, resetNetworkPacketTaskSource: false);
+                        if (_snapshot != null)
+                        {
+                            // CleanWire will do cleanup - so we don't really care about the snapshot
+                            CleanupAfterAsyncInvocationInternal(stateObj, resetNetworkPacketTaskSource: false);
+                        }
+                        // Switch to sync to prepare for cleanwire
+                        stateObj._syncOverAsync = true;
+                        // Remove owner (this will allow the stateObj to be disposed after the connection is closed)
+                        stateObj.RemoveOwner();
                     }
-                    // Switch to sync to prepare for cleanwire
-                    stateObj._syncOverAsync = true;
-                    // Remove owner (this will allow the stateObj to be disposed after the connection is closed)
-                    stateObj.RemoveOwner();
                 }
             }
         }
@@ -3886,6 +3895,10 @@ namespace Microsoft.Data.SqlClient
 
             if ((targetColumn >= _sharedState._nextColumnDataToRead) && (_sharedState._nextColumnDataToRead < _sharedState._nextColumnHeaderToRead))
             {
+                if (_sharedState._columnDataBytesRemaining < 0 || _metaData[_sharedState._nextColumnDataToRead].MetaType.IsPlp)
+                {
+                    return false;
+                }
                 if (_sharedState._columnDataBytesRemaining > bytesRemaining)
                 {
                     // The current column needs more data than we currently have
@@ -4533,19 +4546,47 @@ namespace Microsoft.Data.SqlClient
             else
             {
                 // We're already at the correct column, just read the data
-                context._mode = GetBytesAsyncCallContext.OperationMode.Read;
+                if (Interlocked.CompareExchange(ref _currentTask, s_syncNextResultPending, null) != null)
+                {
+                    return Task.FromException<int>(ADP.ExceptionWithStackTrace(ADP.AsyncOperationPending()));
+                }
 
-                // Switch to async
-                PrepareAsyncInvocation(useSnapshot: false);
-
+                bool handedOffToAsync = false;
                 try
                 {
-                    return GetBytesAsyncReadDataStage(context, false, out bytesRead);
+                    if (IsClosed)
+                    {
+                        return Task.FromException<int>(ADP.ExceptionWithStackTrace(ADP.DataReaderClosed()));
+                    }
+                    if (_cancelAsyncOnCloseRequested)
+                    {
+                        return Task.FromCanceled<int>(cancellationToken.IsCancellationRequested ? cancellationToken : new CancellationToken(canceled: true));
+                    }
+
+                    context._mode = GetBytesAsyncCallContext.OperationMode.Read;
+                    PrepareAsyncInvocation(useSnapshot: false);
+
+                    try
+                    {
+                        Task<int> readTask = GetBytesAsyncReadDataStage(context, false, out bytesRead);
+                        if (readTask != null)
+                        {
+                            handedOffToAsync = true;
+                        }
+                        return readTask;
+                    }
+                    catch
+                    {
+                        CleanupAfterAsyncInvocation();
+                        throw;
+                    }
                 }
-                catch
+                finally
                 {
-                    CleanupAfterAsyncInvocation();
-                    throw;
+                    if (!handedOffToAsync)
+                    {
+                        Interlocked.CompareExchange(ref _currentTask, null, s_syncNextResultPending);
+                    }
                 }
             }
         }
@@ -4678,18 +4719,38 @@ namespace Microsoft.Data.SqlClient
                     // This is the first async operation which is happening - setup the _currentTask and timeout
                     Debug.Assert(context.Source == null, "context._source should not be non-null when trying to change to async");
                     source = new TaskCompletionSource<int>();
-                    Task original = Interlocked.CompareExchange(ref _currentTask, source.Task, null);
-                    if (original != null)
+                    Task original = Interlocked.CompareExchange(ref _currentTask, source.Task, s_syncNextResultPending);
+                    if (!ReferenceEquals(original, s_syncNextResultPending))
                     {
-                        source.SetException(ADP.ExceptionWithStackTrace(ADP.AsyncOperationPending()));
-                        return source.Task;
+                        original = Interlocked.CompareExchange(ref _currentTask, source.Task, null);
+                        if (original != null)
+                        {
+                            CleanupAfterAsyncInvocation();
+                            source.SetException(ADP.ExceptionWithStackTrace(ADP.AsyncOperationPending()));
+                            return source.Task;
+                        }
                     }
                     context.Source = source;
                     // Check if cancellation due to close is requested (this needs to be done after setting _currentTask)
                     if (_cancelAsyncOnCloseRequested)
                     {
-                        source.SetCanceled();
-                        _currentTask = null;
+                        TaskCompletionSource<object> pendingNetworkTcs = _stateObj?._networkPacketTaskSource;
+                        if (pendingNetworkTcs != null && !pendingNetworkTcs.Task.IsCompleted)
+                        {
+                            _ = pendingNetworkTcs.Task.ContinueWith(
+                                static (_, state) =>
+                                {
+                                    var completionContext = (GetBytesAsyncCallContext)state;
+                                    completionContext.Reader.CompleteCanceledGetBytesAsyncRead(completionContext.Source);
+                                },
+                                state: context,
+                                CancellationToken.None,
+                                TaskContinuationOptions.None,
+                                TaskScheduler.Default);
+                            return source.Task;
+                        }
+
+                        CompleteCanceledGetBytesAsyncRead(source);
                         return source.Task;
                     }
 
@@ -4731,6 +4792,19 @@ namespace Microsoft.Data.SqlClient
             }
             // Completed synchronously, return null
             return null;
+        }
+
+        private void CompleteCanceledGetBytesAsyncRead(TaskCompletionSource<int> tcs)
+        {
+            try
+            {
+                CleanupAfterAsyncInvocation(ignoreCloseToken: true);
+            }
+            finally
+            {
+                Interlocked.CompareExchange(ref _currentTask, null, tcs.Task);
+                tcs.TrySetCanceled();
+            }
         }
 
         /// <include file='../../../../../../doc/snippets/Microsoft.Data.SqlClient/SqlDataReader.xml' path='docs/members[@name="SqlDataReader"]/ReadAsync/*' />
@@ -6110,13 +6184,11 @@ namespace Microsoft.Data.SqlClient
             stateObj._permitReplayStackTraceToDiffer = false;
 #endif
 
-            if (_snapshot is not null && _connection?.InnerConnection is SqlConnectionInternal sqlInternalConnection)
+            Snapshot snapshot = Interlocked.Exchange(ref _snapshot, null);
+            if (snapshot is not null && _connection?.InnerConnection is SqlConnectionInternal sqlInternalConnection)
             {
-                sqlInternalConnection.CachedContexts.TrySetDataReaderSnapshot(_snapshot);
+                sqlInternalConnection.CachedContexts.TrySetDataReaderSnapshot(snapshot);
             }
-
-            // We are setting this to null inside the if-statement because stateObj==null means that the reader hasn't been initialized or has been closed (either way _snapshot should already be null)
-            _snapshot = null;
         }
 
         private void PrepareForAsyncContinuation()

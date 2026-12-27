@@ -139,7 +139,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                     s_exitCallback,
                     (this, generation),
                     wait,
-                    wait);
+                    Timeout.InfiniteTimeSpan);
                 oldTimer = _exitTimer;
                 _exitTimer = newTimer;
 

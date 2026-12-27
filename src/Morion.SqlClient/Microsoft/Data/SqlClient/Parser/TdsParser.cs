@@ -2691,8 +2691,16 @@ namespace Microsoft.Data.SqlClient.Parser
                             }
                             else if (error.Class >= TdsEnums.FATAL_ERROR_CLASS)
                             {
+                                bool wasAsyncClean = !stateObj._syncOverAsync && !stateObj.IsTimeoutStateExpired;
                                 stateObj.AddError(error);
-                                runBehavior &= ~RunBehavior.ReturnImmediately;
+                                if (wasAsyncClean)
+                                {
+                                    stateObj._syncOverAsync = false;
+                                }
+                                else
+                                {
+                                    runBehavior &= ~RunBehavior.ReturnImmediately;
+                                }
                             }
                             break;
                         }

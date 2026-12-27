@@ -130,7 +130,7 @@ namespace Morion.SqlClient
         /// <inheritdoc />
         public ValueTask<bool> MoveNextAsync()
         {
-            if (_disposed || _completed)
+            if (_disposed || _completed || _faulted)
             {
                 return new ValueTask<bool>(false);
             }
@@ -204,15 +204,20 @@ namespace Morion.SqlClient
                     else
                     {
                         bool asyncCountDecremented = false;
+                        bool readerReady = false;
                         try
                         {
                             await readVt.ConfigureAwait(false);
                             _reader = _cmd.CompleteOrmReaderAfterReadCore(_connection, ref asyncCountDecremented);
+                            readerReady = true;
                             _cmd.FinishOrmReaderCleanup(_connection, reg);
                         }
                         catch
                         {
-                            _cmd.AbortOrmReaderOnError(_connection, fastReader!, reg, asyncCountDecremented);
+                            if (!readerReady)
+                            {
+                                _cmd.AbortOrmReaderOnError(_connection, fastReader!, reg, asyncCountDecremented);
+                            }
                             throw;
                         }
                     }
@@ -222,7 +227,6 @@ namespace Morion.SqlClient
                     _reader = await SqlOrmRuntime.ExecuteOrmReaderAsync(_cmd, _behavior, _effectiveCt).ConfigureAwait(false);
                 }
                 _accessor = new SqlOrmRowAccessor(_reader);
-                _started = true;
 
                 if (_effectiveCt.IsCancellationRequested || !_reader.TryReadRowSyncFast(out bool hasRow))
                 {
@@ -232,6 +236,7 @@ namespace Morion.SqlClient
                 if (hasRow)
                 {
                     _ordinals = default(TMat)!.ResolveOrdinals(in _accessor);
+                    _started = true;
                     _current = default(TMat)!.Read(in _accessor, in _ordinals);
                     return true;
                 }
@@ -290,8 +295,14 @@ namespace Morion.SqlClient
                 {
                     SqlDataReader r = _reader;
                     _reader = null;
-                    await r.DisposeAsync().ConfigureAwait(false);
-                    SqlCommand.ReturnOrmInternalReader(_connection, r);
+                    try
+                    {
+                        await r.DisposeAsync().ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        SqlCommand.ReturnOrmInternalReader(_connection, r);
+                    }
                 }
 
                 if (!_readBackDone && _readBack is not null && _cmd is not null)
@@ -354,8 +365,14 @@ namespace Morion.SqlClient
                 {
                     SqlDataReader r = _reader;
                     _reader = null;
-                    await r.DisposeAsync().ConfigureAwait(false);
-                    SqlCommand.ReturnOrmInternalReader(_connection, r);
+                    try
+                    {
+                        await r.DisposeAsync().ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        SqlCommand.ReturnOrmInternalReader(_connection, r);
+                    }
                 }
 
                 if (_started && !_faulted && !_readBackDone && _readBack is not null && _cmd is not null)
@@ -393,6 +410,7 @@ namespace Morion.SqlClient
         private TOrd _ordinals;
         private bool _started;
         private bool _completed;
+        private bool _faulted;
         private bool _disposed;
         private T _current = default!;
 
@@ -434,29 +452,38 @@ namespace Morion.SqlClient
         /// <inheritdoc />
         public ValueTask<bool> MoveNextAsync()
         {
-            if (_disposed || _completed)
+            if (_disposed || _completed || _faulted)
             {
                 return new ValueTask<bool>(false);
             }
 
             if (_effectiveCt.IsCancellationRequested)
             {
+                _faulted = true;
                 _effectiveCt.ThrowIfCancellationRequested();
             }
 
             if (_started)
             {
-                if (_reader!.TryReadRowSyncFast(out bool hasRow))
+                try
                 {
-                    if (hasRow)
+                    if (_reader!.TryReadRowSyncFast(out bool hasRow))
                     {
-                        _current = default(TMat)!.Read(in _accessor, in _ordinals);
-                        return new ValueTask<bool>(true);
-                    }
+                        if (hasRow)
+                        {
+                            _current = default(TMat)!.Read(in _accessor, in _ordinals);
+                            return new ValueTask<bool>(true);
+                        }
 
-                    _completed = true;
-                    _current = default!;
-                    return new ValueTask<bool>(false);
+                        _completed = true;
+                        _current = default!;
+                        return new ValueTask<bool>(false);
+                    }
+                }
+                catch
+                {
+                    _faulted = true;
+                    throw;
                 }
 
                 return MoveNextContinueAsync();
@@ -468,46 +495,62 @@ namespace Morion.SqlClient
         [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder<>))]
         private async ValueTask<bool> MoveNextStartAsync()
         {
-            if (!await _grid.AdvanceToNextResultAsync(_effectiveCt).ConfigureAwait(false))
+            try
             {
+                if (!await _grid.AdvanceToNextResultAsync(_effectiveCt).ConfigureAwait(false))
+                {
+                    _completed = true;
+                    _current = default!;
+                    return false;
+                }
+
+                _reader = _grid.GetActiveReader();
+                _accessor = new SqlOrmRowAccessor(_reader);
+
+                if (_effectiveCt.IsCancellationRequested || !_reader.TryReadRowSyncFast(out bool hasRow))
+                {
+                    hasRow = await _reader.ReadAsync(_effectiveCt).ConfigureAwait(false);
+                }
+
+                if (hasRow)
+                {
+                    _ordinals = default(TMat)!.ResolveOrdinals(in _accessor);
+                    _started = true;
+                    _current = default(TMat)!.Read(in _accessor, in _ordinals);
+                    return true;
+                }
+
                 _completed = true;
                 _current = default!;
                 return false;
             }
-
-            _reader = _grid.GetActiveReader();
-            _accessor = new SqlOrmRowAccessor(_reader);
-            _started = true;
-
-            if (_effectiveCt.IsCancellationRequested || !_reader.TryReadRowSyncFast(out bool hasRow))
+            catch
             {
-                hasRow = await _reader.ReadAsync(_effectiveCt).ConfigureAwait(false);
+                _faulted = true;
+                throw;
             }
-
-            if (hasRow)
-            {
-                _ordinals = default(TMat)!.ResolveOrdinals(in _accessor);
-                _current = default(TMat)!.Read(in _accessor, in _ordinals);
-                return true;
-            }
-
-            _completed = true;
-            _current = default!;
-            return false;
         }
 
         [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder<>))]
         private async ValueTask<bool> MoveNextContinueAsync()
         {
-            if (await _reader!.ReadAsync(_effectiveCt).ConfigureAwait(false))
+            try
             {
-                _current = default(TMat)!.Read(in _accessor, in _ordinals);
-                return true;
-            }
+                if (await _reader!.ReadAsync(_effectiveCt).ConfigureAwait(false))
+                {
+                    _current = default(TMat)!.Read(in _accessor, in _ordinals);
+                    return true;
+                }
 
-            _completed = true;
-            _current = default!;
-            return false;
+                _completed = true;
+                _current = default!;
+                return false;
+            }
+            catch
+            {
+                _faulted = true;
+                throw;
+            }
         }
 
         /// <inheritdoc />

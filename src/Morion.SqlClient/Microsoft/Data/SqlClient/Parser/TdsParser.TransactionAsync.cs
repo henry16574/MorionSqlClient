@@ -419,7 +419,7 @@ namespace Microsoft.Data.SqlClient.Parser
                     return;
                 }
 
-                syncOverAsyncDirty = true;
+                syncOverAsyncDirty = false;
                 stateObj._syncOverAsync = true;
                 FailureCleanup(stateObj, ex);
                 throw new OperationCanceledException(cancellationToken);
@@ -455,7 +455,7 @@ namespace Microsoft.Data.SqlClient.Parser
                     _pendingTransaction = null;
                 }
                 pendingTransactionOwned = false;
-                syncOverAsyncDirty = true;
+                syncOverAsyncDirty = false;
                 stateObj._syncOverAsync = true;
                 FailureCleanup(stateObj, e);
                 throw;
@@ -509,7 +509,7 @@ namespace Microsoft.Data.SqlClient.Parser
                         }
                     }
                 }
-                if (_connHandler.ThreadHasParserLockForClose)
+                if (parserLockHeld && _connHandler.ThreadHasParserLockForClose)
                 {
                     _connHandler.ThreadHasParserLockForClose = false;
                 }

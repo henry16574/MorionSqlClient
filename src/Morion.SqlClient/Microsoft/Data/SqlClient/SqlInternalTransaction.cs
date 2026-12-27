@@ -77,8 +77,7 @@ namespace Microsoft.Data.SqlClient
 
             if (outerTransaction != null)
             {
-                _parent = innerConnection?.CachedContexts?.TakeTransactionParentRef(outerTransaction)
-                    ?? new WeakReference<SqlTransaction>(outerTransaction);
+                _parent = new WeakReference<SqlTransaction>(outerTransaction);
             }
 
             _transactionId = transactionId;
@@ -91,7 +90,7 @@ namespace Microsoft.Data.SqlClient
                 // started local transaction and were then wrapped with a parent transaction as
                 // a result of a later API begin transaction.
                 (_transactionType == TransactionType.LocalFromAPI) ||
-                                (_transactionType == TransactionType.LocalFromTSQL && _parent != null);
+                                (_transactionType == TransactionType.LocalFromTSQL && Volatile.Read(ref _parent) != null);
 
         internal bool IsAborted => _transactionState == TransactionState.Aborted;
 
@@ -125,7 +124,8 @@ namespace Microsoft.Data.SqlClient
                 // An internal transaction is orphaned when its parent has been
                 // reclaimed by GC.
                 bool result;
-                if (_parent == null)
+                WeakReference<SqlTransaction> parentRef = Volatile.Read(ref _parent);
+                if (parentRef == null)
                 {
                     // No parent, so we better be LocalFromTSQL.  Should we even return in this case -
                     // since it could be argued this is invalid?
@@ -133,7 +133,7 @@ namespace Microsoft.Data.SqlClient
                     Debug.Assert(_transactionType == TransactionType.LocalFromTSQL, "invalid state");
                     result = false;
                 }
-                else if (!_parent.TryGetTarget(out _))
+                else if (!parentRef.TryGetTarget(out _))
                 {
                     // We had a parent, but parent was GC'ed.
                     result = true;
@@ -159,9 +159,10 @@ namespace Microsoft.Data.SqlClient
             get
             {
                 SqlTransaction result = null;
+                WeakReference<SqlTransaction> parentRef = Volatile.Read(ref _parent);
                 // Should we protect against this, since this probably is an invalid state?
-                Debug.Assert(_parent != null, "Why are we calling Parent with no parent?");
-                if (_parent != null && _parent.TryGetTarget(out SqlTransaction target))
+                Debug.Assert(parentRef != null, "Why are we calling Parent with no parent?");
+                if (parentRef != null && parentRef.TryGetTarget(out SqlTransaction target))
                 {
                     result = target;
                 }
@@ -232,19 +233,25 @@ namespace Microsoft.Data.SqlClient
         {
             using (SqlClientEventScope.Create("SqlInternalTransaction.Commit | API | Object Id {0}", ObjectID))
             {
-                if (_innerConnection.IsLockedForBulkCopy)
+                SqlConnectionInternal innerConnection = _innerConnection;
+                if (innerConnection == null)
+                {
+                    throw CreateTransactionZombiedException();
+                }
+
+                if (innerConnection.IsLockedForBulkCopy)
                 {
                     throw SQL.ConnectionLockedForBcpEvent();
                 }
 
-                _innerConnection.ValidateConnectionForExecute(null);
+                innerConnection.ValidateConnectionForExecute(null);
 
                 // If this transaction has been completed, throw exception since it is unusable.
                 try
                 {
                     // COMMIT ignores transaction names, and so there is no reason to pass it anything.  COMMIT
                     // simply commits the transaction from the most recent BEGIN, nested or otherwise.
-                    _innerConnection.ExecuteTransaction(TransactionRequest.Commit, null, IsolationLevel.Unspecified, null, false);
+                    innerConnection.ExecuteTransaction(TransactionRequest.Commit, null, IsolationLevel.Unspecified, null, false);
                     ZombieParent();
                 }
                 catch (Exception e) when (ADP.IsCatchableExceptionType(e))
@@ -253,6 +260,17 @@ namespace Microsoft.Data.SqlClient
                     throw;
                 }
             }
+        }
+
+        private Exception CreateTransactionZombiedException()
+        {
+            WeakReference<SqlTransaction> parentRef = Volatile.Read(ref _parent);
+            if (parentRef != null && parentRef.TryGetTarget(out SqlTransaction parent))
+            {
+                return ADP.TransactionZombied(parent);
+            }
+
+            return ADP.InvalidOperation(StringsHelper.GetString(Strings.ADP_TransactionZombied, nameof(SqlTransaction)));
         }
 
         internal void Completed(TransactionState transactionState)
@@ -338,17 +356,15 @@ namespace Microsoft.Data.SqlClient
         internal void InitParent(SqlTransaction transaction)
         {
             Debug.Assert(_parent == null, "Why do we have a parent on InitParent?");
-            _parent = _innerConnection?.CachedContexts?.TakeTransactionParentRef(transaction)
-                ?? new WeakReference<SqlTransaction>(transaction);
+            Volatile.Write(ref _parent, new WeakReference<SqlTransaction>(transaction));
         }
 
         internal void DetachParentIfMatching(SqlTransaction expectedParent)
         {
-            WeakReference<SqlTransaction> parentRef = _parent;
+            WeakReference<SqlTransaction> parentRef = Volatile.Read(ref _parent);
             if (parentRef != null && parentRef.TryGetTarget(out SqlTransaction currentParent) && ReferenceEquals(currentParent, expectedParent))
             {
-                _parent = null;
-                _innerConnection?.CachedContexts?.ReturnTransactionParentRef(parentRef);
+                Interlocked.CompareExchange(ref _parent, null, parentRef);
             }
         }
 
@@ -420,12 +436,18 @@ namespace Microsoft.Data.SqlClient
         {
             using (SqlClientEventScope.Create("SqlInternalTransaction.Rollback | API | Object Id {0}, Transaction Name {1}", ObjectID, transactionName))
             {
-                if (_innerConnection.IsLockedForBulkCopy)
+                SqlConnectionInternal innerConnection = _innerConnection;
+                if (innerConnection == null)
+                {
+                    throw CreateTransactionZombiedException();
+                }
+
+                if (innerConnection.IsLockedForBulkCopy)
                 {
                     throw SQL.ConnectionLockedForBcpEvent();
                 }
 
-                _innerConnection.ValidateConnectionForExecute(null);
+                innerConnection.ValidateConnectionForExecute(null);
 
                 // ROLLBACK takes either a save point name or a transaction name.  It will rollback the
                 // transaction to either the save point with the save point name or begin with the
@@ -439,7 +461,7 @@ namespace Microsoft.Data.SqlClient
 
                 try
                 {
-                    _innerConnection.ExecuteTransaction(TransactionRequest.Rollback, transactionName, IsolationLevel.Unspecified, null, false);
+                    innerConnection.ExecuteTransaction(TransactionRequest.Rollback, transactionName, IsolationLevel.Unspecified, null, false);
                 }
                 catch (Exception e) when (ADP.IsCatchableExceptionType(e))
                 {
@@ -453,12 +475,18 @@ namespace Microsoft.Data.SqlClient
         {
             using (SqlClientEventScope.Create("SqlInternalTransaction.Save | API | Object Id {0}, Save Point Name {1}", ObjectID, savePointName))
             {
-                if (_innerConnection.IsLockedForBulkCopy)
+                SqlConnectionInternal innerConnection = _innerConnection;
+                if (innerConnection == null)
+                {
+                    throw CreateTransactionZombiedException();
+                }
+
+                if (innerConnection.IsLockedForBulkCopy)
                 {
                     throw SQL.ConnectionLockedForBcpEvent();
                 }
 
-                _innerConnection.ValidateConnectionForExecute(null);
+                innerConnection.ValidateConnectionForExecute(null);
 
                 // ROLLBACK takes either a save point name or a transaction name.  It will rollback the
                 // transaction to either the save point with the save point name or begin with the
@@ -473,7 +501,7 @@ namespace Microsoft.Data.SqlClient
 
                 try
                 {
-                    _innerConnection.ExecuteTransaction(TransactionRequest.Save, savePointName, IsolationLevel.Unspecified, null, false);
+                    innerConnection.ExecuteTransaction(TransactionRequest.Save, savePointName, IsolationLevel.Unspecified, null, false);
                 }
                 catch (Exception e) when (ADP.IsCatchableExceptionType(e))
                 {
@@ -509,8 +537,7 @@ namespace Microsoft.Data.SqlClient
 
             ZombieParent();
 
-            SqlConnectionInternal innerConnection = _innerConnection;
-            _innerConnection = null;
+            SqlConnectionInternal innerConnection = Interlocked.Exchange(ref _innerConnection, null);
 
             if (innerConnection != null)
             {
@@ -520,15 +547,10 @@ namespace Microsoft.Data.SqlClient
 
         private void ZombieParent()
         {
-            WeakReference<SqlTransaction> parentRef = _parent;
-            _parent = null;
-            if (parentRef != null)
+            WeakReference<SqlTransaction> parentRef = Interlocked.Exchange(ref _parent, null);
+            if (parentRef != null && parentRef.TryGetTarget(out SqlTransaction parent))
             {
-                if (parentRef.TryGetTarget(out SqlTransaction parent))
-                {
-                    parent.Zombie();
-                }
-                _innerConnection?.CachedContexts?.ReturnTransactionParentRef(parentRef);
+                parent.Zombie();
             }
         }
 

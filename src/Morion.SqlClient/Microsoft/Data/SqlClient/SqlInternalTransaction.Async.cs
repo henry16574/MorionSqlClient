@@ -22,16 +22,22 @@ namespace Microsoft.Data.SqlClient
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (_innerConnection.IsLockedForBulkCopy)
+            SqlConnectionInternal innerConnection = _innerConnection;
+            if (innerConnection == null)
+            {
+                throw CreateTransactionZombiedException();
+            }
+
+            if (innerConnection.IsLockedForBulkCopy)
             {
                 throw SQL.ConnectionLockedForBcpEvent();
             }
 
-            _innerConnection.ValidateConnectionForExecute(null);
+            innerConnection.ValidateConnectionForExecute(null);
 
             try
             {
-                await _innerConnection.ExecuteTransactionAsync(
+                await innerConnection.ExecuteTransactionAsync(
                     TransactionRequest.Commit,
                     name: null,
                     IsolationLevel.Unspecified,
@@ -117,12 +123,18 @@ namespace Microsoft.Data.SqlClient
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (_innerConnection.IsLockedForBulkCopy)
+            SqlConnectionInternal innerConnection = _innerConnection;
+            if (innerConnection == null)
+            {
+                throw CreateTransactionZombiedException();
+            }
+
+            if (innerConnection.IsLockedForBulkCopy)
             {
                 throw SQL.ConnectionLockedForBcpEvent();
             }
 
-            _innerConnection.ValidateConnectionForExecute(null);
+            innerConnection.ValidateConnectionForExecute(null);
 
             if (string.IsNullOrEmpty(transactionName))
             {
@@ -131,7 +143,7 @@ namespace Microsoft.Data.SqlClient
 
             try
             {
-                await _innerConnection.ExecuteTransactionAsync(
+                await innerConnection.ExecuteTransactionAsync(
                     TransactionRequest.Rollback,
                     transactionName,
                     IsolationLevel.Unspecified,
@@ -151,12 +163,18 @@ namespace Microsoft.Data.SqlClient
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (_innerConnection.IsLockedForBulkCopy)
+            SqlConnectionInternal innerConnection = _innerConnection;
+            if (innerConnection == null)
+            {
+                throw CreateTransactionZombiedException();
+            }
+
+            if (innerConnection.IsLockedForBulkCopy)
             {
                 throw SQL.ConnectionLockedForBcpEvent();
             }
 
-            _innerConnection.ValidateConnectionForExecute(null);
+            innerConnection.ValidateConnectionForExecute(null);
 
             if (string.IsNullOrEmpty(savePointName))
             {
@@ -165,7 +183,7 @@ namespace Microsoft.Data.SqlClient
 
             try
             {
-                await _innerConnection.ExecuteTransactionAsync(
+                await innerConnection.ExecuteTransactionAsync(
                     TransactionRequest.Save,
                     savePointName,
                     IsolationLevel.Unspecified,
@@ -212,7 +230,8 @@ namespace Microsoft.Data.SqlClient
         private async ValueTask<int> GetServerTransactionLevelAsync(SqlConnection ownerConnection)
         {
             using SqlCommand transactionLevelCommand = new("set @out = @@trancount", ownerConnection);
-            transactionLevelCommand.Transaction = _parent != null ? Parent : null;
+            WeakReference<SqlTransaction> parentRef = Volatile.Read(ref _parent);
+            transactionLevelCommand.Transaction = parentRef != null && parentRef.TryGetTarget(out SqlTransaction parent) ? parent : null;
 
             SqlParameter parameter = new("@out", SqlDbType.Int)
             {

@@ -76,9 +76,15 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 {
                     if (deliveredAsync)
                     {
-                        Debug.Assert(_callbackObject != null);
-                        ((TdsParserStateObject)_callbackObject).ReadAsyncSliceCallback(sliceBuffer, sliceOffset, sliceLength);
-                        SendAckIfNecessary();
+                        try
+                        {
+                            Debug.Assert(_callbackObject != null);
+                            ((TdsParserStateObject)_callbackObject).ReadAsyncSliceCallback(sliceBuffer, sliceOffset, sliceLength);
+                        }
+                        finally
+                        {
+                            SendAckIfNecessary();
+                        }
                     }
                 }
             }

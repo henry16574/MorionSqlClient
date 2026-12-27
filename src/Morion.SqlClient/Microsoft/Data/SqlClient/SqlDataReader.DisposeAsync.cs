@@ -14,6 +14,9 @@ namespace Microsoft.Data.SqlClient
 {
     public partial class SqlDataReader
     {
+        private Task _drainClosingOwnedTask;
+        private int _drainClosingThreadId;
+
         private bool IsTaskInFlight(Task currentTask) =>
             currentTask != null && (!currentTask.IsCompleted || ReferenceEquals(currentTask, s_syncNextResultPending));
 
@@ -27,7 +30,7 @@ namespace Microsoft.Data.SqlClient
                 || stateObj == null
                 || parser == null
                 || parser.State != TdsParserState.OpenLoggedIn
-                || (!stateObj.HasPendingData && !IsTaskInFlight(currentTask)))
+                || (!stateObj.HasPendingData && !(stateObj._attentionSent && !stateObj.HasReceivedAttention) && !IsTaskInFlight(currentTask)))
             {
                 Dispose();
                 return ValueTask.CompletedTask;
@@ -35,9 +38,8 @@ namespace Microsoft.Data.SqlClient
 
             if (currentTask == null)
             {
-                if (TryDrainBufferedBeforeClose(swallowSqlExceptions: true, out Task pendingRead, out TaskCompletionSource drainTcs))
+                if (TryDrainBufferedBeforeClose(dispose: true, swallowSqlExceptions: true, out Task pendingRead, out TaskCompletionSource drainTcs))
                 {
-                    Dispose();
                     return ValueTask.CompletedTask;
                 }
 
@@ -50,17 +52,8 @@ namespace Microsoft.Data.SqlClient
             return DisposeAsyncSlowAsync();
         }
 
-        private async ValueTask DisposeAsyncSlowAsync()
-        {
-            try
-            {
-                await DrainBeforeCloseAsync(swallowSqlExceptions: true).ConfigureAwait(false);
-            }
-            finally
-            {
-                Dispose();
-            }
-        }
+        private ValueTask DisposeAsyncSlowAsync() =>
+            DrainAndCloseAsync(dispose: true, swallowSqlExceptions: true);
 
         private async ValueTask DisposeAsyncContinueSlowAsync(TaskCompletionSource drainTcs, Task pendingRead)
         {
@@ -75,8 +68,7 @@ namespace Microsoft.Data.SqlClient
             }
             finally
             {
-                ReleaseDrainState(drainTcs);
-                Dispose();
+                FinishDrainAndClose(drainTcs.Task, drainTcs, dispose: true);
             }
         }
 
@@ -90,7 +82,7 @@ namespace Microsoft.Data.SqlClient
                 || stateObj == null
                 || parser == null
                 || parser.State != TdsParserState.OpenLoggedIn
-                || (!stateObj.HasPendingData && !IsTaskInFlight(currentTask)))
+                || (!stateObj.HasPendingData && !(stateObj._attentionSent && !stateObj.HasReceivedAttention) && !IsTaskInFlight(currentTask)))
             {
                 try
                 {
@@ -107,9 +99,8 @@ namespace Microsoft.Data.SqlClient
             {
                 try
                 {
-                    if (TryDrainBufferedBeforeClose(swallowSqlExceptions: false, out Task pendingRead, out TaskCompletionSource drainTcs))
+                    if (TryDrainBufferedBeforeClose(dispose: false, swallowSqlExceptions: false, out Task pendingRead, out TaskCompletionSource drainTcs))
                     {
-                        Close();
                         return Task.CompletedTask;
                     }
 
@@ -120,13 +111,6 @@ namespace Microsoft.Data.SqlClient
                 }
                 catch (Exception ex) when (ADP.IsCatchableExceptionType(ex))
                 {
-                    try
-                    {
-                        Close();
-                    }
-                    catch
-                    {
-                    }
                     return Task.FromException(ex);
                 }
             }
@@ -134,17 +118,8 @@ namespace Microsoft.Data.SqlClient
             return CloseAsyncSlowAsync();
         }
 
-        private async Task CloseAsyncSlowAsync()
-        {
-            try
-            {
-                await DrainBeforeCloseAsync(swallowSqlExceptions: false).ConfigureAwait(false);
-            }
-            finally
-            {
-                Close();
-            }
-        }
+        private Task CloseAsyncSlowAsync() =>
+            DrainAndCloseAsync(dispose: false, swallowSqlExceptions: false).AsTask();
 
         private async Task CloseAsyncContinueSlowAsync(TaskCompletionSource drainTcs, Task pendingRead)
         {
@@ -155,12 +130,11 @@ namespace Microsoft.Data.SqlClient
             }
             finally
             {
-                ReleaseDrainState(drainTcs);
-                Close();
+                FinishDrainAndClose(drainTcs.Task, drainTcs, dispose: false);
             }
         }
 
-        private bool TryDrainBufferedBeforeClose(bool swallowSqlExceptions, out Task pendingRead, out TaskCompletionSource drainTcs)
+        private bool TryDrainBufferedBeforeClose(bool dispose, bool swallowSqlExceptions, out Task pendingRead, out TaskCompletionSource drainTcs)
         {
             pendingRead = null;
             drainTcs = null;
@@ -174,6 +148,8 @@ namespace Microsoft.Data.SqlClient
             Interlocked.MemoryBarrier();
 
             bool handedOff = false;
+            bool shouldFinishAndClose = false;
+            bool released = false;
             try
             {
                 CloseActiveSequentialStreamAndTextReader();
@@ -186,6 +162,7 @@ namespace Microsoft.Data.SqlClient
                     || parser.State != TdsParserState.OpenLoggedIn
                     || (!stateObj.HasPendingData && !(stateObj._attentionSent && !stateObj.HasReceivedAttention)))
                 {
+                    shouldFinishAndClose = true;
                     return true;
                 }
 
@@ -202,11 +179,13 @@ namespace Microsoft.Data.SqlClient
                         {
                             CleanupAfterAsyncInvocationInternal(stateObj);
                         }
+                        shouldFinishAndClose = true;
                         return true;
                     }
 
                     if (TryDrainStepLocked(stateObj, ref timeoutInitialized, out pendingRead))
                     {
+                        shouldFinishAndClose = true;
                         return true;
                     }
 
@@ -219,24 +198,35 @@ namespace Microsoft.Data.SqlClient
             catch (SqlException ex) when (swallowSqlExceptions)
             {
                 SqlClientEventSource.Log.TryTraceEvent("SqlDataReader.DisposeAsync | ERR | Error Message: {0}, Stack Trace: {1}", ex.Message, ex.StackTrace);
-                CleanupDrainSnapshotIfNeeded();
+                shouldFinishAndClose = true;
                 return true;
             }
             catch
             {
-                CleanupDrainSnapshotIfNeeded();
+                try
+                {
+                    FinishDrainAndClose(s_syncNextResultPending, drainTcs: null, dispose: dispose);
+                }
+                catch
+                {
+                }
+                released = true;
                 throw;
             }
             finally
             {
-                if (!handedOff)
+                if (shouldFinishAndClose)
+                {
+                    FinishDrainAndClose(s_syncNextResultPending, drainTcs: null, dispose: dispose);
+                }
+                else if (!handedOff && !released)
                 {
                     Interlocked.CompareExchange(ref _currentTask, null, s_syncNextResultPending);
                 }
             }
         }
 
-        private async ValueTask DrainBeforeCloseAsync(bool swallowSqlExceptions)
+        private async ValueTask DrainAndCloseAsync(bool dispose, bool swallowSqlExceptions)
         {
             _cancelAsyncOnCloseRequested = true;
             Interlocked.MemoryBarrier();
@@ -293,7 +283,7 @@ namespace Microsoft.Data.SqlClient
             }
             finally
             {
-                ReleaseDrainState(drainTcs);
+                FinishDrainAndClose(drainTcs.Task, drainTcs, dispose);
             }
         }
 
@@ -378,7 +368,7 @@ namespace Microsoft.Data.SqlClient
                 stateObj._permitReplayStackTraceToDiffer = true;
 #endif
                 PrepareForAsyncContinuation();
-                if (!stateObj.HasErrorOrWarning && !stateObj.IsTimeoutStateExpired)
+                if (!stateObj.IsTimeoutStateExpired)
                 {
                     stateObj._syncOverAsync = false;
                 }
@@ -496,18 +486,41 @@ namespace Microsoft.Data.SqlClient
             }
         }
 
-        private void ReleaseDrainState(TaskCompletionSource drainTcs)
+        private void FinishDrainAndClose(Task ownedTask, TaskCompletionSource drainTcs, bool dispose)
         {
-            CleanupDrainSnapshotIfNeeded();
-            _ = Interlocked.CompareExchange(ref _currentTask, null, drainTcs.Task);
-            drainTcs.TrySetResult();
+            try
+            {
+                CleanupDrainSnapshotIfNeeded();
+                Volatile.Write(ref _drainClosingOwnedTask, ownedTask);
+                Volatile.Write(ref _drainClosingThreadId, Environment.CurrentManagedThreadId);
+                try
+                {
+                    if (dispose)
+                    {
+                        Dispose();
+                    }
+                    else
+                    {
+                        Close();
+                    }
+                }
+                finally
+                {
+                    Volatile.Write(ref _drainClosingThreadId, 0);
+                    Volatile.Write(ref _drainClosingOwnedTask, null);
+                }
+            }
+            finally
+            {
+                _ = Interlocked.CompareExchange(ref _currentTask, null, ownedTask);
+                drainTcs?.TrySetResult();
+            }
         }
 
         private void AdvanceDrainSnapshot(TdsParserStateObject stateObj)
         {
             if (_snapshot == null
                 || stateObj == null
-                || stateObj.HasErrorOrWarning
                 || stateObj.IsTimeoutStateExpired
                 || !stateObj.CanAdvanceSnapshot(allowSamePacket: true))
             {

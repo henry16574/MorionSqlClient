@@ -263,6 +263,8 @@ namespace Microsoft.Data.SqlClient
             _rowsAffected = -1;
             _pendingCancel = false;
             _asyncReadStagePending = false;
+            _reconnectionCompletionSource = null;
+            _reconnectionGate = null;
             _retryLogicProvider = null;
             _statementCompletedEventHandler = null;
             _updatedRowSource = UpdateRowSource.Both;
@@ -286,6 +288,14 @@ namespace Microsoft.Data.SqlClient
         internal bool CanSafelyPoolAfterBatchDispose()
         {
             if (_stateObj is not null || _asyncReadStagePending)
+            {
+                return false;
+            }
+            if (_reconnectionCompletionSource is not null && !_reconnectionCompletionSource.Task.IsCompleted)
+            {
+                return false;
+            }
+            if (_reconnectionGate is not null && !_reconnectionGate.Completion.Task.IsCompleted)
             {
                 return false;
             }

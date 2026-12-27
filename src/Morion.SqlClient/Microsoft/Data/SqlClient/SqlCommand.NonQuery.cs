@@ -454,7 +454,7 @@ namespace Microsoft.Data.SqlClient
 
                 // @TODO: I swear I've seen this code before in this file.......
                 // Only send over SQL Batch command if we are not a stored proc and have no parameters
-                if (CommandType is CommandType.Text && GetParameterCount(_parameters) == 0)
+                if (!_batchRPCMode && CommandType is CommandType.Text && GetParameterCount(_parameters) == 0)
                 {
                     try
                     {
@@ -761,8 +761,10 @@ namespace Microsoft.Data.SqlClient
                     if (isAsync)
                     {
                         TaskCompletionSource<object> completion = new TaskCompletionSource<object>();
+                        ReconnectGate gate = new ReconnectGate(completion);
                         _activeConnection.RegisterWaitingForReconnect(completion.Task);
                         _reconnectionCompletionSource = completion;
+                        Volatile.Write(ref _reconnectionGate, gate);
 
                         // Basically, this RunExecuteNonQueryTds onto the end of the reconnection
                         RunExecuteNonQueryTdsSetupReconnnectContinuation(
@@ -772,7 +774,8 @@ namespace Microsoft.Data.SqlClient
                             asyncWrite,
                             reconnectTask,
                             reconnectionStart,
-                            completion);
+                            completion,
+                            gate);
                         return completion.Task;
                     }
                     else
@@ -864,28 +867,46 @@ namespace Microsoft.Data.SqlClient
             bool asyncWrite,
             Task reconnectTask,
             long reconnectionStart,
-            TaskCompletionSource<object> completion)
+            TaskCompletionSource<object> completion,
+            ReconnectGate gate)
         {
             CancellationTokenSource timeoutCts = new CancellationTokenSource();
-            AsyncHelper.SetTimeoutException(
-                completion,
-                timeout,
-                static () => SQL.CR_ReconnectTimeout(),
-                timeoutCts.Token);
+            if (timeout > 0)
+            {
+                Task.Delay(TimeSpan.FromSeconds(timeout), timeoutCts.Token)
+                    .ContinueWith(
+                        task =>
+                        {
+                            if (!task.IsCanceled && gate.TrySetTimeout(SQL.CR_ReconnectTimeout()))
+                            {
+                                Interlocked.CompareExchange(ref _reconnectionCompletionSource, null, completion);
+                                Interlocked.CompareExchange(ref _reconnectionGate, null, gate);
+                            }
+                        },
+                        cancellationToken: CancellationToken.None,
+                        continuationOptions: TaskContinuationOptions.ExecuteSynchronously,
+                        scheduler: TaskScheduler.Default);
+            }
 
             AsyncHelper.ContinueTask(
                 reconnectTask,
                 completion,
                 onSuccess: () =>
                 {
-                    if (completion.Task.IsCompleted)
+                    if (!gate.TryClaimExecution())
                     {
+                        if (!completion.Task.IsCanceled)
+                        {
+                            Interlocked.CompareExchange(ref _reconnectionCompletionSource, null, completion);
+                        }
+                        Interlocked.CompareExchange(ref _reconnectionGate, null, gate);
                         timeoutCts.Cancel();
                         timeoutCts.Dispose();
                         return;
                     }
 
                     Interlocked.CompareExchange(ref _reconnectionCompletionSource, null, completion);
+                    Interlocked.CompareExchange(ref _reconnectionGate, null, gate);
                     timeoutCts.Cancel();
                     timeoutCts.Dispose();
 
@@ -897,7 +918,7 @@ namespace Microsoft.Data.SqlClient
 
                     if (subTask is null)
                     {
-                        completion.SetResult(null);
+                        completion.TrySetResult(null);
                     }
                     else
                     {
@@ -905,16 +926,28 @@ namespace Microsoft.Data.SqlClient
                             subTask,
                             completion,
                             state: completion,
-                            onSuccess: static state => ((TaskCompletionSource<object>)state).SetResult(null));
+                            onSuccess: static state => ((TaskCompletionSource<object>)state).TrySetResult(null));
                     }
                 },
                 onFailure: _ =>
                 {
+                    gate.MarkTerminated();
+                    if (!completion.Task.IsCanceled)
+                    {
+                        Interlocked.CompareExchange(ref _reconnectionCompletionSource, null, completion);
+                    }
+                    Interlocked.CompareExchange(ref _reconnectionGate, null, gate);
                     timeoutCts.Cancel();
                     timeoutCts.Dispose();
                 },
                 onCancellation: () =>
                 {
+                    gate.MarkTerminated();
+                    if (!completion.Task.IsCanceled)
+                    {
+                        Interlocked.CompareExchange(ref _reconnectionCompletionSource, null, completion);
+                    }
+                    Interlocked.CompareExchange(ref _reconnectionGate, null, gate);
                     timeoutCts.Cancel();
                     timeoutCts.Dispose();
                 });

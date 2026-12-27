@@ -306,8 +306,7 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
 
             if (bytesRead == 0)
             {
-                var e = new Win32Exception();
-                SniLoadHandle.LastError = new SniError(SniProviders.NP_PROV, e.NativeErrorCode, 0, e.Message);
+                SetConnTerminatedError(0);
                 return TdsEnums.SNI_ERROR;
             }
 

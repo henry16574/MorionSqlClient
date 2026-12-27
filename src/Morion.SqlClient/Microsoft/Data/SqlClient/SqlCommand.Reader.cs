@@ -1271,8 +1271,10 @@ namespace Microsoft.Data.SqlClient
                 if (isAsync)
                 {
                     TaskCompletionSource<object> completion = new TaskCompletionSource<object>();
+                    ReconnectGate gate = new ReconnectGate(completion);
                     _activeConnection.RegisterWaitingForReconnect(completion.Task);
                     _reconnectionCompletionSource = completion;
+                    Volatile.Write(ref _reconnectionGate, gate);
 
                     // Sets up a recursive call
                     RunExecuteReaderTdsSetupReconnectContinuation(
@@ -1287,6 +1289,7 @@ namespace Microsoft.Data.SqlClient
                         reconnectTask,
                         reconnectionStart,
                         completion,
+                        gate,
                         describeParameterEncryptionRequest);
 
                     task = completion.Task;
@@ -1613,14 +1616,26 @@ namespace Microsoft.Data.SqlClient
             Task reconnectTask,
             long reconnectionStart,
             TaskCompletionSource<object> completion, // @TODO: I think this can be an untyped TCS.
+            ReconnectGate gate,
             bool describeParameterEncryptionRequest)
         {
             CancellationTokenSource timeoutCts = new CancellationTokenSource();
-            AsyncHelper.SetTimeoutException(
-                completion,
-                timeout,
-                onTimeout: static () => SQL.CR_ReconnectTimeout(),
-                timeoutCts.Token);
+            if (timeout > 0)
+            {
+                Task.Delay(TimeSpan.FromSeconds(timeout), timeoutCts.Token)
+                    .ContinueWith(
+                        task =>
+                        {
+                            if (!task.IsCanceled && gate.TrySetTimeout(SQL.CR_ReconnectTimeout()))
+                            {
+                                Interlocked.CompareExchange(ref _reconnectionCompletionSource, null, completion);
+                                Interlocked.CompareExchange(ref _reconnectionGate, null, gate);
+                            }
+                        },
+                        cancellationToken: CancellationToken.None,
+                        continuationOptions: TaskContinuationOptions.ExecuteSynchronously,
+                        scheduler: TaskScheduler.Default);
+            }
 
             // @TODO: With an object to pass around we can use the state-based version
             AsyncHelper.ContinueTask(
@@ -1628,14 +1643,20 @@ namespace Microsoft.Data.SqlClient
                 completion,
                 onSuccess: () =>
                 {
-                    if (completion.Task.IsCompleted)
+                    if (!gate.TryClaimExecution())
                     {
+                        if (!completion.Task.IsCanceled)
+                        {
+                            Interlocked.CompareExchange(ref _reconnectionCompletionSource, null, completion);
+                        }
+                        Interlocked.CompareExchange(ref _reconnectionGate, null, gate);
                         timeoutCts.Cancel();
                         timeoutCts.Dispose();
                         return;
                     }
 
                     Interlocked.CompareExchange(ref _reconnectionCompletionSource, null, completion);
+                    Interlocked.CompareExchange(ref _reconnectionGate, null, gate);
                     timeoutCts.Cancel();
                     timeoutCts.Dispose();
 
@@ -1652,7 +1673,7 @@ namespace Microsoft.Data.SqlClient
 
                     if (subTask is null)
                     {
-                        completion.SetResult(null);
+                        completion.TrySetResult(null);
                     }
                     else
                     {
@@ -1660,16 +1681,28 @@ namespace Microsoft.Data.SqlClient
                             subTask,
                             completion,
                             state: completion,
-                            onSuccess: static state => ((TaskCompletionSource<object>)state).SetResult(null));
+                            onSuccess: static state => ((TaskCompletionSource<object>)state).TrySetResult(null));
                     }
                 },
                 onFailure: _ =>
                 {
+                    gate.MarkTerminated();
+                    if (!completion.Task.IsCanceled)
+                    {
+                        Interlocked.CompareExchange(ref _reconnectionCompletionSource, null, completion);
+                    }
+                    Interlocked.CompareExchange(ref _reconnectionGate, null, gate);
                     timeoutCts.Cancel();
                     timeoutCts.Dispose();
                 },
                 onCancellation: () =>
                 {
+                    gate.MarkTerminated();
+                    if (!completion.Task.IsCanceled)
+                    {
+                        Interlocked.CompareExchange(ref _reconnectionCompletionSource, null, completion);
+                    }
+                    Interlocked.CompareExchange(ref _reconnectionGate, null, gate);
                     timeoutCts.Cancel();
                     timeoutCts.Dispose();
                 });

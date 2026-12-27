@@ -109,8 +109,14 @@ namespace Morion.SqlClient
                 }
                 finally
                 {
-                    await reader.DisposeAsync().ConfigureAwait(false);
-                    SqlCommand.ReturnOrmInternalReader(connection, reader);
+                    try
+                    {
+                        await reader.DisposeAsync().ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        SqlCommand.ReturnOrmInternalReader(connection, reader);
+                    }
                 }
                 readBack?.Invoke(cmd, param);
                 return list;
@@ -134,8 +140,14 @@ namespace Morion.SqlClient
                 }
                 finally
                 {
-                    await reader.DisposeAsync().ConfigureAwait(false);
-                    SqlCommand.ReturnOrmInternalReader(connection, reader);
+                    try
+                    {
+                        await reader.DisposeAsync().ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        SqlCommand.ReturnOrmInternalReader(connection, reader);
+                    }
                 }
                 readBack?.Invoke(cmd, param);
                 return list;
@@ -156,8 +168,14 @@ namespace Morion.SqlClient
                 }
                 finally
                 {
-                    await reader.DisposeAsync().ConfigureAwait(false);
-                    SqlCommand.ReturnOrmInternalReader(connection, reader);
+                    try
+                    {
+                        await reader.DisposeAsync().ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        SqlCommand.ReturnOrmInternalReader(connection, reader);
+                    }
                 }
                 readBack?.Invoke(cmd, param);
                 return list;
@@ -274,8 +292,14 @@ namespace Morion.SqlClient
                 }
                 finally
                 {
-                    await reader.DisposeAsync().ConfigureAwait(false);
-                    SqlCommand.ReturnOrmInternalReader(connection, reader);
+                    try
+                    {
+                        await reader.DisposeAsync().ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        SqlCommand.ReturnOrmInternalReader(connection, reader);
+                    }
                 }
                 readBack?.Invoke(cmd, param);
                 return result;
@@ -306,8 +330,14 @@ namespace Morion.SqlClient
                 }
                 finally
                 {
-                    await reader.DisposeAsync().ConfigureAwait(false);
-                    SqlCommand.ReturnOrmInternalReader(connection, reader);
+                    try
+                    {
+                        await reader.DisposeAsync().ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        SqlCommand.ReturnOrmInternalReader(connection, reader);
+                    }
                 }
                 readBack?.Invoke(cmd, param);
                 return result;
@@ -336,8 +366,14 @@ namespace Morion.SqlClient
                 }
                 finally
                 {
-                    await reader.DisposeAsync().ConfigureAwait(false);
-                    SqlCommand.ReturnOrmInternalReader(connection, reader);
+                    try
+                    {
+                        await reader.DisposeAsync().ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        SqlCommand.ReturnOrmInternalReader(connection, reader);
+                    }
                 }
                 readBack?.Invoke(cmd, param);
                 return result;

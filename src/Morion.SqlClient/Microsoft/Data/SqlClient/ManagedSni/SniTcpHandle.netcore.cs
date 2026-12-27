@@ -182,9 +182,8 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     bytesRead = stream.Read(destination.Slice(0, maxRead));
                     if (bytesRead == 0)
                     {
-                        var e = new Win32Exception();
-                        SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniTcpHandle), EventType.ERR, "Connection Id {0}, Win32 exception occurred: {1}", args0: _connectionId, args1: e?.Message);
-                        return ReportTcpSNIError(e.NativeErrorCode, 0, e.Message);
+                        SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniTcpHandle), EventType.ERR, "Connection Id {0}, No data read from stream, connection was terminated.", args0: _connectionId);
+                        return ReportTcpSNIError(0, SniCommon.ConnTerminatedError, Strings.SNI_ERROR_2);
                     }
 
                     SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniTcpHandle), EventType.INFO, "Connection Id {0}, Data read directly from stream synchronously", args0: _connectionId);
@@ -783,9 +782,8 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     {
                         errorPacket = packet;
                         packet = null;
-                        var e = new Win32Exception();
-                        SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniTcpHandle), EventType.ERR, "Connection Id {0}, Win32 exception occurred: {1}", args0: _connectionId, args1: e?.Message);
-                        return ReportErrorAndReleasePacket(errorPacket, e.NativeErrorCode, 0, e.Message);
+                        SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniTcpHandle), EventType.ERR, "Connection Id {0}, Packet length found 0, connection was terminated.", args0: _connectionId);
+                        return ReportErrorAndReleasePacket(errorPacket, 0, SniCommon.ConnTerminatedError, Strings.SNI_ERROR_2);
                     }
 
                     SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniTcpHandle), EventType.INFO, "Connection Id {0}, Data read from stream synchronously", args0: _connectionId);

@@ -115,8 +115,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 bytesRead = _socket.Receive(destination.Slice(0, maxRead), SocketFlags.None);
                 if (bytesRead == 0)
                 {
-                    var e = new Win32Exception();
-                    SniLoadHandle.LastError = new SniError(SniProviders.TCP_PROV, e.NativeErrorCode, 0, e.Message);
+                    SetConnTerminatedError();
                     return TdsEnums.SNI_ERROR;
                 }
 
@@ -221,7 +220,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         internal uint ReceiveAsyncDirect(byte[] destination, int maxRead, ISniDirectCallback callback, out int bytesRead)
         {
             bytesRead = 0;
-            if (maxRead <= 0 || destination.Length == 0)
+            if (destination is null || maxRead <= 0 || destination.Length < maxRead)
             {
                 SetConnTerminatedError();
                 return TdsEnums.SNI_ERROR;

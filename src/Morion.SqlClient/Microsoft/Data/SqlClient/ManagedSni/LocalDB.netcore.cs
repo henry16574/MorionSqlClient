@@ -314,6 +314,12 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     // Use the latest version to get the DLL path
                     using (RegistryKey latestVersionKey = key.OpenSubKey(latestVersion.ToString()))
                     {
+                        if (latestVersionKey == null)
+                        {
+                            errorState = LocalDBErrorState.INVALID_CONFIG;
+                            SqlClientEventSource.Log.TrySNITraceEvent(nameof(LocalDB), EventType.ERR, "Invalid Configuration.");
+                            return null;
+                        }
 
                         object instanceAPIPathRegistryObject = latestVersionKey.GetValue(InstanceAPIPathValueName);
 

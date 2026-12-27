@@ -84,7 +84,33 @@ namespace Microsoft.Data.SqlClient
         public new void Clear()
         {
             AssertWriteAccess();
+            _mappingSchema = MappingSchema.Undefined;
             base.Clear();
+        }
+
+        protected override void OnClear()
+        {
+            AssertWriteAccess();
+            _mappingSchema = MappingSchema.Undefined;
+            base.OnClear();
+        }
+
+        protected override void OnInsert(int index, object value)
+        {
+            AssertWriteAccess();
+            base.OnInsert(index, value);
+        }
+
+        protected override void OnRemove(int index, object value)
+        {
+            AssertWriteAccess();
+            base.OnRemove(index, value);
+        }
+
+        protected override void OnSet(int index, object oldValue, object newValue)
+        {
+            AssertWriteAccess();
+            base.OnSet(index, oldValue, newValue);
         }
 
         /// <include file='../../../../../../doc/snippets/Microsoft.Data.SqlClient/SqlBulkCopyColumnMappingCollection.xml' path='docs/members[@name="SqlBulkCopyColumnMappingCollection"]/Contains/*'/>
@@ -127,6 +153,7 @@ namespace Microsoft.Data.SqlClient
 
         internal void ValidateCollection()
         {
+            _mappingSchema = MappingSchema.Undefined;
             MappingSchema mappingSchema;
             foreach (SqlBulkCopyColumnMapping a in InnerList)
             {
