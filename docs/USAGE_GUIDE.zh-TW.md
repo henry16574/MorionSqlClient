@@ -1,4 +1,4 @@
-# Morion.SqlClient (`1.0.1`) 安裝、API 差異與完整語法教學
+# Morion.SqlClient (`1.0.2`) 安裝、API 差異與完整語法教學
 
 [English](USAGE_GUIDE.md) | **繁體中文** | [README](../README.zh-TW.md) | [互動式官方網站](https://henry16574.github.io/MorionSqlClient/) | [互動式教學](https://henry16574.github.io/MorionSqlClient/tutorials.html) | [互動式基準](https://henry16574.github.io/MorionSqlClient/benchmarks.html) | [API 參考文件](https://henry16574.github.io/MorionSqlClient/api.html)
 
@@ -23,7 +23,7 @@
 
 ## 1. 安裝與 `.csproj` 專案設定
 
-從本地套件庫或封裝輸出目錄參考 `Morion.SqlClient` (`1.0.1`)。套件隨附 `analyzers/dotnet/cs/Morion.SqlClient.SourceGen.dll` 與 `buildTransitive/Morion.SqlClient.props`，**會自動為引用專案設定 `InterceptorsNamespaces` (`Morion.SqlClient.Interceptors`)**，無須手動於 `.csproj` 填寫實驗性或命名空間屬性。
+從本地套件庫或封裝輸出目錄參考 `Morion.SqlClient` (`1.0.2`)。套件隨附 `analyzers/dotnet/cs/Morion.SqlClient.SourceGen.dll` 與 `buildTransitive/Morion.SqlClient.props`，**會自動為引用專案設定 `InterceptorsNamespaces` (`Morion.SqlClient.Interceptors`)**，無須手動於 `.csproj` 填寫實驗性或命名空間屬性。
 
 ```xml
 <PropertyGroup>
@@ -36,7 +36,7 @@
 </PropertyGroup>
 
 <ItemGroup>
-  <PackageReference Include="Morion.SqlClient" Version="1.0.1" />
+  <PackageReference Include="Morion.SqlClient" Version="1.0.2" />
 </ItemGroup>
 ```
 
@@ -46,7 +46,7 @@
 
 ## 2. 原有功能項 vs `Morion.SqlClient` 功能差異對照
 
-| 功能分類 | 官方 `Microsoft.Data.SqlClient` (7.x / 8.0) | `Morion.SqlClient` (`1.0.1`) | 說明 |
+| 功能分類 | 官方 `Microsoft.Data.SqlClient` (7.x / 8.0) | `Morion.SqlClient` (`1.0.2`) | 說明 |
 | --- | --- | --- | --- |
 | **目標框架與平台** | .NET Framework / .NET 8–10 (含 Native/Managed SNI) | `.NET 10` (`net10.0`) 純 Managed SNI | 移除 `.netfx`/`.unix` 舊碼；Windows Registry / Token API 補齊 `[SupportedOSPlatformGuard]` |
 | **核心 ADO.NET** | `SqlConnection` / `SqlCommand` / `SqlBatch` / `SqlDataReader` / `SqlParameter` / `SqlClientFactory` | **完整保留** | 含同步/非同步、預存程序 `OUTPUT` / `ReturnValue`、`PrepareAsync`、`InfoMessage`、`SqlException` |

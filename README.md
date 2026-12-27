@@ -32,13 +32,13 @@ Built with `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`, `<IsAotCompati
 
 ---
 
-## NuGet Packages (`v1.0.1`)
+## NuGet Packages (`v1.0.2`)
 
-The distributable library uses version **`1.0.1`** under the **MIT + NO CLAUDE License (`MITNC-1.0`)**.
+The distributable library uses version **`1.0.2`** under the **MIT + NO CLAUDE License (`MITNC-1.0`)**.
 
-| Package | TFM | `unsafe` | DLL Size | Description | Install (`v1.0.1`) |
+| Package | TFM | `unsafe` | DLL Size | Description | Install (`v1.0.2`) |
 | :--- | :--- | :--- | ---: | :--- | :--- |
-| **[`Morion.SqlClient`](https://www.nuget.org/packages/Morion.SqlClient/)** | `net10.0` | `true` | `1.68 MB` | Pure-managed SNI ADO.NET SQL Server driver (`Microsoft.Data.SqlClient`), built-in zero-reflection Interceptor Micro-ORM (`Morion.SqlClient`), SQL Server 2025 `JSON`/`VECTOR` (with SIMD `SqlVector<Half>` widening), and `buildTransitive/Morion.SqlClient.props` (`InterceptorsNamespaces` auto-configuration); depends only on `Microsoft.Extensions.Logging.Abstractions` | `dotnet add package Morion.SqlClient --version 1.0.1` |
+| **[`Morion.SqlClient`](https://www.nuget.org/packages/Morion.SqlClient/)** | `net10.0` | `true` | `1.68 MB` | Pure-managed SNI ADO.NET SQL Server driver (`Microsoft.Data.SqlClient`), built-in zero-reflection Interceptor Micro-ORM (`Morion.SqlClient`), SQL Server 2025 `JSON`/`VECTOR` (with SIMD `SqlVector<Half>` widening), and `buildTransitive/Morion.SqlClient.props` (`InterceptorsNamespaces` auto-configuration); depends only on `Microsoft.Extensions.Logging.Abstractions` | `dotnet add package Morion.SqlClient --version 1.0.2` |
 | **`Morion.SqlClient.SourceGen`** *(bundled)* | `netstandard2.0` | `false` | `344 KB` | Compile-time Roslyn incremental source generators (`[InterceptsLocation]` Micro-ORM binders/materializers & `QueryInto`/`QueryAggregateAsync` fused paths, `[SqlRowSource]` typed readers, `[SqlUdt]` `[ModuleInitializer]` registry, `FrozenDictionary` connection string keywords, `MSQL001`–`006` diagnostics) | *(Bundled in `Morion.SqlClient`)* |
 
 > **Release DLL & NativeAOT footprint:** Core `Morion.SqlClient.dll` is **1.68 MB** (`1,761,280 bytes`; `7` namespaces, `109` public types, `1,268` public members) with **0 native SNI binaries**; bundled compile-time analyzer `Morion.SqlClient.SourceGen.dll` is `344 KB` (`352,256 bytes`). Self-contained `win-x64` NativeAOT publish (`TrimMode=full`) outputs a single **14.46 MB** (`15,158,272` bytes) `.exe` (`Bench.Aot`; `AotSmoke` is `14.50 MB`) including the full .NET 10 runtime.
@@ -65,7 +65,7 @@ See [Usage & Migration Guide](docs/USAGE_GUIDE.md), [Benchmarks & Verification](
 | :--- | :--- |
 | **Windows (`win-x64` Release Build)** | Verified — 0 warnings across all 8 solution projects (`IsAotCompatible=true`, Trim/AOT/SingleFile analyzers, `TreatWarningsAsErrors=true`). |
 | **NativeAOT Live Smoke (`Morion.SqlClient.AotSmoke`)** | Verified — `16 / 16` passed (`Exit 0`) as a single `win-x64` `PublishAot=true` + `TrimMode=full` `.exe` (`14.50 MB`, `0` IL warnings; Serilog `4.3.0` emitted `3,833` SqlClient events). |
-| **Unit, SourceGen & Live Integration (`Morion.SqlClient.OrmTests`)** | Verified — `946 / 946` passed (`0` failed, `0` skipped; covers ORM materialization, Roslyn `CSharpGeneratorDriver` & incremental cache verification across all 5 generators, `MSQL003`–`006`, zero-GC/pooling & `QueryInto(Span/Memory)` hot paths, fused async `OUTPUT`/`ReturnValue` read-back, overflow & cancellation recovery, zero-alloc buffered `DisposeAsync` fast path, re-entrant UDT codecs & bracketed SQL name lookup, `SqlVector<Half>` 65,536-pattern SIMD bit-exactness, TLS encryption info, Always Encrypted rejection, cross-platform checks, transport layer, Pass 1–5 regression suites, and concurrency stress). |
+| **Unit, SourceGen & Live Integration (`Morion.SqlClient.OrmTests`)** | Verified — `1,080 / 1,080` passed (`0` failed, `0` skipped; covers ORM materialization, Roslyn `CSharpGeneratorDriver` & incremental cache verification across all 5 generators, `MSQL003`–`006`, zero-GC/pooling & `QueryInto(Span/Memory)` hot paths, fused async `OUTPUT`/`ReturnValue` read-back, overflow & cancellation recovery, zero-alloc buffered `DisposeAsync` fast path, re-entrant UDT codecs & bracketed SQL name lookup, `SqlVector<Half>` 65,536-pattern SIMD bit-exactness, TLS encryption info, Always Encrypted rejection, cross-platform checks, transport layer, Pass 1–5 regression suites, and concurrency stress). |
 | **Double-Blind Oracle Parity (`Morion.SqlClient.OracleTests`)** | Verified — `29 / 29` passed (`0` failed; in-process `extern alias` comparison against official `Microsoft.Data.SqlClient 7.1.2`). |
 | **Dual-Driver End-to-End Parity (`Morion.SqlClient.FullFeatureDemo`)** | Verified — `12 / 12` suites, `82 / 82` `[MATCH]`, `0` `[DIFF]` (Serilog `5,010` events). |
 | **Linux (`linux-x64`, WSL Ubuntu 24.04, `.NET 10.0.405`, OpenSSL 3.0.13, `clang` 18.1.3)** | Full NativeAOT + live SQL Server 2022 Express & 2025 LocalDB (`17.0.4025.3`) verified over TCP+TLS bridge — Full 8-project build `0` warnings; **NativeAOT ELF publish (`PublishAot=true`, `TrimMode=full`) `0` IL warnings**: `AotSmoke` (`15,395,864` bytes / `14.68 MiB`, `0` native SNI `.so`, `16 / 16` live scenarios passed in `978 ms`, `3,451` Serilog driver events) and `Bench.Aot` (`15,579,768` bytes / `14.86 MiB`); `OrmTests`: `427` passed, `1` skipped (`NonTlsLocalDbConnectionString` TLS-on-TCP gate), `0` failed (post-fix non-live regression: `289` passed, `140` skipped, `0` failed, `429` total); `OracleTests`: `19 / 19` passed (non-live: `11` passed, `8` skipped, `0` failed); `FullFeatureDemo` (Linux JIT vs Official `7.1.2`): `12 / 12` suites, `82 / 82` `[MATCH]`, `0` `[DIFF]` (`4,539` Serilog events). macOS remains unverified. |
@@ -250,7 +250,7 @@ dotnet build .\MorionSqlClient.sln -c Release --nologo
 dotnet publish .\samples\Morion.SqlClient.AotSmoke\Morion.SqlClient.AotSmoke.csproj -c Release -r win-x64
 .\samples\Morion.SqlClient.AotSmoke\bin\Release\net10.0\win-x64\publish\Morion.SqlClient.AotSmoke.exe
 
-# Run Micro-ORM / SourceGen / live integration tests (946 tests) and Oracle parity tests (29 tests)
+# Run Micro-ORM / SourceGen / live integration tests (1,080 tests) and Oracle parity tests (29 tests)
 dotnet test .\tests\Morion.SqlClient.OrmTests\Morion.SqlClient.OrmTests.csproj -c Release --nologo
 dotnet test .\tests\Morion.SqlClient.OracleTests\Morion.SqlClient.OracleTests.csproj -c Release --nologo
 

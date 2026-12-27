@@ -67,9 +67,9 @@ function Build-ChartSvg {
     $H = 810
 
     $title = if ($isZh) {
-        'Morion SqlClient v1.0.1（NativeAOT）對比官方 Microsoft.Data.SqlClient 7.1.2'
+        'Morion SqlClient v1.0.2（NativeAOT）對比官方 Microsoft.Data.SqlClient 7.1.2'
     } else {
-        'Morion SqlClient v1.0.1 (NativeAOT) vs Official Microsoft.Data.SqlClient 7.1.2'
+        'Morion SqlClient v1.0.2 (NativeAOT) vs Official Microsoft.Data.SqlClient 7.1.2'
     }
     $subtitle = if ($isZh) {
         'AMD Ryzen 7 9800X3D · Windows 11 · .NET 10.0.16 · SQL Server 2022 Express / 2025 LocalDB · 拉丁方陣交叉中位數'

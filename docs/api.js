@@ -62,7 +62,7 @@
 
   const I18N = {
     en: {
-      pageTitle: "API Reference — Morion SqlClient v1.0.1",
+      pageTitle: "API Reference — Morion SqlClient v1.0.2",
       "nav.overview": "Overview",
       "nav.tutorials": "Tutorials",
       "nav.benchmarks": "Benchmarks",
@@ -73,7 +73,7 @@
       "footer.readmeEn": "README (EN)",
       "footer.readmeZh": "README (繁中)",
       "overview.title": "Morion SqlClient API Reference",
-      "overview.subtitle": "Auto-generated from compiled v1.0.1 Release assembly and XML docs for Morion.SqlClient (pure managed SNI, zero native runtime binaries).",
+      "overview.subtitle": "Auto-generated from compiled v1.0.2 Release assembly and XML docs for Morion.SqlClient (pure managed SNI, zero native runtime binaries).",
       "overview.kpiPkg": "NuGet Package",
       "overview.kpiNs": "Namespaces",
       "overview.kpiTypes": "Public Types",
@@ -106,7 +106,7 @@
       "pkg.all": "All"
     },
     "zh-TW": {
-      pageTitle: "API 文件 — Morion SqlClient v1.0.1",
+      pageTitle: "API 文件 — Morion SqlClient v1.0.2",
       "nav.overview": "總覽首頁",
       "nav.tutorials": "教學與遷移",
       "nav.benchmarks": "效能基準",
@@ -117,7 +117,7 @@
       "footer.readmeEn": "README（英文）",
       "footer.readmeZh": "README（繁中）",
       "overview.title": "Morion SqlClient API 參考文件",
-      "overview.subtitle": "自 v1.0.1 Release 編譯組件與 XML 註解自動產生，完整涵蓋 Morion.SqlClient 所有公開型別與成員（純託管 SNI、零原生二進位檔）。",
+      "overview.subtitle": "自 v1.0.2 Release 編譯組件與 XML 註解自動產生，完整涵蓋 Morion.SqlClient 所有公開型別與成員（純託管 SNI、零原生二進位檔）。",
       "overview.kpiPkg": "NuGet 套件",
       "overview.kpiNs": "命名空間數",
       "overview.kpiTypes": "公開型別數",
@@ -513,7 +513,7 @@
         <div class="api-title-row">
           <div class="api-title-left">
             <h1 class="api-h1">${escapeHtml(t("overview.title"))}</h1>
-            <span class="api-pill">v${escapeHtml(DATA.version || "1.0.1")} · Pure .NET 10</span>
+            <span class="api-pill">v${escapeHtml(DATA.version || "1.0.2")} · Pure .NET 10</span>
           </div>
         </div>
         <p class="api-summary">${escapeHtml(t("overview.subtitle"))}</p>

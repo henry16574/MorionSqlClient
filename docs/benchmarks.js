@@ -6,7 +6,7 @@
 
   const I18N = {
     en: {
-      pageTitle: "Benchmarks & Verification — Morion SqlClient v1.0.1",
+      pageTitle: "Benchmarks & Verification — Morion SqlClient v1.0.2",
       "nav.overview": "Overview",
       "nav.tutorials": "Tutorials",
       "nav.benchmarks": "Benchmarks",
@@ -17,7 +17,7 @@
       "hero.subtitle": "Same-host, same-database Latin-Square measurements comparing Morion.SqlClient (NativeAOT & JIT) against official Microsoft.Data.SqlClient 7.1.2 across micro, real-world concurrency, SQL 2025 JSON/VECTOR, and 50k Mono8 media workloads.",
       "kpi.speed": "NativeAOT vs Official 7.1.2",
       "kpi.alloc": "Managed Allocation Saved",
-      "kpi.tests": "946 Orm + 29 Oracle · 16/16 AOT",
+      "kpi.tests": "1,080 Orm + 29 Oracle · 16/16 AOT",
       "kpi.ws": "44.94 MB vs 105.67 MB",
       "pillars.micro": "1. Micro-Benchmarks (B1–B10b)",
       "pillars.realworld": "2. Real-World (W1a–W9)",
@@ -56,7 +56,7 @@
       "footer.readmeZh": "README (繁體中文)"
     },
     "zh-TW": {
-      pageTitle: "效能基準與測試驗證 — Morion SqlClient v1.0.1",
+      pageTitle: "效能基準與測試驗證 — Morion SqlClient v1.0.2",
       "nav.overview": "總覽首頁",
       "nav.tutorials": "教學與遷移",
       "nav.benchmarks": "效能基準",
@@ -67,7 +67,7 @@
       "hero.subtitle": "同機同庫拉丁方陣交叉實測 Morion.SqlClient（NativeAOT 與 JIT）對比官方 Microsoft.Data.SqlClient 7.1.2，完整涵蓋微基準、真實高併發、SQL 2025 JSON/VECTOR 與 5 萬筆 Mono8 大資產串流。",
       "kpi.speed": "NativeAOT 對比官方 7.1.2",
       "kpi.alloc": "託管配置最高降幅",
-      "kpi.tests": "946 Orm + 29 Oracle · 16/16 AOT",
+      "kpi.tests": "1,080 Orm + 29 Oracle · 16/16 AOT",
       "kpi.ws": "44.94 MB vs 105.67 MB",
       "pillars.micro": "1. 微基準 (B1–B10b)",
       "pillars.realworld": "2. 真實高併發 (W1a–W9)",

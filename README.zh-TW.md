@@ -32,13 +32,13 @@
 
 ---
 
-## NuGet 套件列表（`v1.0.1`）
+## NuGet 套件列表（`v1.0.2`）
 
-正式發行套件統一採用 **`1.0.1`** 版本與 **MIT + NO CLAUDE 授權條款（`MITNC-1.0`）**。
+正式發行套件統一採用 **`1.0.2`** 版本與 **MIT + NO CLAUDE 授權條款（`MITNC-1.0`）**。
 
-| 套件名稱 | 目標框架 (TFM) | `unsafe` | DLL 大小 | 核心職責簡述 | 安裝指令 (`v1.0.1`) |
+| 套件名稱 | 目標框架 (TFM) | `unsafe` | DLL 大小 | 核心職責簡述 | 安裝指令 (`v1.0.2`) |
 | :--- | :--- | :--- | ---: | :--- | :--- |
-| **[`Morion.SqlClient`](https://www.nuget.org/packages/Morion.SqlClient/)** | `net10.0` | `true` | `1.68 MB` | 純託管 SNI ADO.NET SQL Server 驅動程式（`Microsoft.Data.SqlClient`）、內建零反射 Interceptor Micro-ORM（`Morion.SqlClient`）、SQL Server 2025 `JSON`/`VECTOR`（含 SIMD `SqlVector<Half>` 展寬）與 `buildTransitive/Morion.SqlClient.props`（自動配置 `InterceptorsNamespaces`）；僅相依 `Microsoft.Extensions.Logging.Abstractions` | `dotnet add package Morion.SqlClient --version 1.0.1` |
+| **[`Morion.SqlClient`](https://www.nuget.org/packages/Morion.SqlClient/)** | `net10.0` | `true` | `1.68 MB` | 純託管 SNI ADO.NET SQL Server 驅動程式（`Microsoft.Data.SqlClient`）、內建零反射 Interceptor Micro-ORM（`Morion.SqlClient`）、SQL Server 2025 `JSON`/`VECTOR`（含 SIMD `SqlVector<Half>` 展寬）與 `buildTransitive/Morion.SqlClient.props`（自動配置 `InterceptorsNamespaces`）；僅相依 `Microsoft.Extensions.Logging.Abstractions` | `dotnet add package Morion.SqlClient --version 1.0.2` |
 | **`Morion.SqlClient.SourceGen`** *（隨套件內附）* | `netstandard2.0` | `false` | `344 KB` | 編譯期 Roslyn 增量原始碼產生器（`[InterceptsLocation]` Micro-ORM 綁定與材質化、融合 `QueryInto`/`QueryAggregateAsync` 路徑、`[SqlRowSource]` 強型別讀取器、`[SqlUdt]` `[ModuleInitializer]` 註冊、`FrozenDictionary` 連線字串關鍵字與 `MSQL001`–`006` 診斷） | *（隨 `Morion.SqlClient` 內附）* |
 
 > **Release DLL 與 NativeAOT 產物體積：** 核心 `Morion.SqlClient.dll` 僅 **1.68 MB**（`1,761,280 bytes`；`7` 個命名空間、`109` 個公開型別、`1,268` 個公開成員），**0 個原生 SNI 動態庫**；隨套件內附之編譯期分析器 `Morion.SqlClient.SourceGen.dll` 為 `344 KB`（`352,256 bytes`）。`win-x64` 獨立 NativeAOT 發佈（`TrimMode=full`）產出單一 **14.46 MB**（`15,158,272` bytes）`.exe`（`Bench.Aot`；`AotSmoke` 為 `14.50 MB`，已含完整 .NET 10 執行時期）。
@@ -65,7 +65,7 @@
 | :--- | :--- |
 | **Windows（`win-x64` Release 建置）** | 已驗證 — 全方案 8 個專案建置 0 警告（`IsAotCompatible=true`、Trim／AOT／SingleFile 分析器、`TreatWarningsAsErrors=true`）。 |
 | **NativeAOT 實機煙霧（`Morion.SqlClient.AotSmoke`）** | 已驗證 — 以單一 `win-x64` `PublishAot=true` + `TrimMode=full` `.exe` 執行 `16 / 16` 通過（`14.50 MB`、`Exit 0`，`0` IL 警告，Serilog `4.3.0` 輸出 `3,833` 筆驅動事件）。 |
-| **單元、SourceGen 與實機整合（`Morion.SqlClient.OrmTests`）** | 已驗證 — `946 / 946` 通過（`0` 失敗、`0` 跳過；涵蓋 ORM 材質化、Roslyn `CSharpGeneratorDriver` 與 5 大產生器增量快取、`MSQL003`–`006`、零 GC／池化與 `QueryInto(Span/Memory)` 熱路徑、融合非同步 `OUTPUT`/`ReturnValue` 回讀、溢位與中途取消復原、零配置緩衝 `DisposeAsync` 快路徑、可重入 UDT 編解碼器與方括號查表、`SqlVector<Half>` 65,536 組合 SIMD 位元級等價、TLS 加密資訊、Always Encrypted 關鍵字拒絕、跨平台執行期檢查、傳輸層、Pass 1–5 回歸測試與高並發壓測）。 |
+| **單元、SourceGen 與實機整合（`Morion.SqlClient.OrmTests`）** | 已驗證 — `1,080 / 1,080` 通過（`0` 失敗、`0` 跳過；涵蓋 ORM 材質化、Roslyn `CSharpGeneratorDriver` 與 5 大產生器增量快取、`MSQL003`–`006`、零 GC／池化與 `QueryInto(Span/Memory)` 熱路徑、融合非同步 `OUTPUT`/`ReturnValue` 回讀、溢位與中途取消復原、零配置緩衝 `DisposeAsync` 快路徑、可重入 UDT 編解碼器與方括號查表、`SqlVector<Half>` 65,536 組合 SIMD 位元級等價、TLS 加密資訊、Always Encrypted 關鍵字拒絕、跨平台執行期檢查、傳輸層、Pass 1–5 回歸測試與高並發壓測）。 |
 | **雙盲對照測試（`Morion.SqlClient.OracleTests`）** | 已驗證 — `29 / 29` 通過（`0` 失敗；同處理程序內以 `extern alias` 與官方 `Microsoft.Data.SqlClient 7.1.2` 雙盲比對）。 |
 | **雙驅動端對端展示（`Morion.SqlClient.FullFeatureDemo`）** | 已驗證 — `12 / 12` 套件、`82 / 82` `[MATCH]`、`0` `[DIFF]`（Serilog 輸出 `5,010` 筆事件）。 |
 | **Linux（`linux-x64`、WSL Ubuntu 24.04、`.NET 10.0.405`、OpenSSL 3.0.13、`clang` 18.1.3）** | 已完成完整 NativeAOT 與 SQL Server 2022 Express／2025 LocalDB（`17.0.4025.3`）TCP+TLS 橋接實機驗證 — 全方案 8 專案建置 `0` 警告；**NativeAOT ELF 發佈（`PublishAot=true`、`TrimMode=full`）`0` IL 警告**：`AotSmoke`（`15,395,864` bytes / `14.68 MiB`、`0` 個原生 SNI `.so`、實機執行 `16 / 16` 通過 / `978 ms`、Serilog `3,451` 筆驅動事件）與 `Bench.Aot`（`15,579,768` bytes / `14.86 MiB`）；`OrmTests`：`427` 通過、`1` 略過（`NonTlsLocalDbConnectionString` 因 TCP 協商 TLS 而觸發閘門）、`0` 失敗（修正後非連線回歸：`289` 通過、`140` 略過、`0` 失敗，總計 `429`）；`OracleTests`：`19 / 19` 通過（非連線：`11` 通過、`8` 略過、`0` 失敗）；`FullFeatureDemo`（Linux JIT 對照官方 `7.1.2`）：`12 / 12` 套件、`82 / 82` `[MATCH]`、`0` `[DIFF]`（Serilog `4,539` 筆事件）。macOS 尚未驗證。 |
@@ -250,7 +250,7 @@ dotnet build .\MorionSqlClient.sln -c Release --nologo
 dotnet publish .\samples\Morion.SqlClient.AotSmoke\Morion.SqlClient.AotSmoke.csproj -c Release -r win-x64
 .\samples\Morion.SqlClient.AotSmoke\bin\Release\net10.0\win-x64\publish\Morion.SqlClient.AotSmoke.exe
 
-# 執行 Micro-ORM / SourceGen / 實機整合測試（946 項）與雙盲對照測試（29 項）
+# 執行 Micro-ORM / SourceGen / 實機整合測試（1,080 項）與雙盲對照測試（29 項）
 dotnet test .\tests\Morion.SqlClient.OrmTests\Morion.SqlClient.OrmTests.csproj -c Release --nologo
 dotnet test .\tests\Morion.SqlClient.OracleTests\Morion.SqlClient.OracleTests.csproj -c Release --nologo
 
