@@ -47,8 +47,20 @@ namespace Morion.SqlClient
                     Count);
         }
 
+        private readonly struct ExpandedInSqlEntry
+        {
+            internal readonly string ExpandedSql;
+            internal readonly string Prefix;
+
+            internal ExpandedInSqlEntry(string expandedSql, string prefix)
+            {
+                ExpandedSql = expandedSql;
+                Prefix = prefix;
+            }
+        }
+
         private static readonly ConcurrentDictionary<string, string[]> s_inParamNameCache = new(StringComparer.OrdinalIgnoreCase);
-        private static readonly ConcurrentDictionary<ExpandedInSqlKey, string> s_expandedInSqlCache = new();
+        private static readonly ConcurrentDictionary<ExpandedInSqlKey, ExpandedInSqlEntry> s_expandedInSqlCache = new();
 
         private static string GetIndexedInParamName(string pName, int k)
         {
@@ -242,18 +254,18 @@ namespace Morion.SqlClient
 
             if (count <= MaxCachedExpandedInCount &&
                 !HasBoundParamPrefixCollision(cmd, currentBound, pName) &&
-                s_expandedInSqlCache.TryGetValue(new ExpandedInSqlKey(sql, pName, count), out string? cachedSql))
+                s_expandedInSqlCache.TryGetValue(new ExpandedInSqlKey(sql, pName, count), out ExpandedInSqlEntry cached))
             {
                 if (count > 0)
                 {
                     EnsureWithinParameterLimit(cmd, pName, currentBound, count);
                 }
-                cmd.CommandText = cachedSql;
+                cmd.CommandText = cached.ExpandedSql;
                 if (list is not null)
                 {
                     for (int k = 0; k < count; k++)
                     {
-                        bindParam(cmd, ref slot, GetIndexedInParamName(pName, k), list[k]);
+                        bindParam(cmd, ref slot, GetIndexedInParamName(cached.Prefix, k), list[k]);
                     }
                 }
                 else
@@ -262,7 +274,7 @@ namespace Morion.SqlClient
                     foreach (T item in source)
                     {
                         if (k >= count) break;
-                        bindParam(cmd, ref slot, GetIndexedInParamName(pName, k++), item);
+                        bindParam(cmd, ref slot, GetIndexedInParamName(cached.Prefix, k++), item);
                     }
                 }
                 return;
@@ -362,7 +374,7 @@ namespace Morion.SqlClient
                     cmd.CommandText = expandedSql;
                     if (allowCache && count <= MaxCachedExpandedInCount && s_expandedInSqlCache.Count < MaxCachedExpandedInSqlEntries)
                     {
-                        s_expandedInSqlCache.TryAdd(new ExpandedInSqlKey(sql, pName, count), expandedSql);
+                        s_expandedInSqlCache.TryAdd(new ExpandedInSqlKey(sql, pName, count), new ExpandedInSqlEntry(expandedSql, expandPrefix));
                     }
                 }
             }

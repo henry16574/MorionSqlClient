@@ -103,7 +103,7 @@ public sealed class OrmUdtAuditCycle2Tests
     }
 
     /// <summary>
-    /// 驗證切片與預設（Array == null）之 ArraySegment&lt;byte&gt; 經 CoerceParameterValue 轉換正確（反面/邊界測試）。
+    /// 驗證預設（Array == null）之 ArraySegment&lt;byte&gt; 經 CoerceParameterValue 轉換為 DBNull.Value 並維持 VarBinary(8000)（反面/邊界測試）。
     /// </summary>
     [TestMethod]
     public void Given_DefaultArraySegmentByte_When_AppliedViaSqlDynamicParameters_Then_BindsDbNullWithVarBinary8000()
@@ -122,6 +122,29 @@ public sealed class OrmUdtAuditCycle2Tests
         Assert.AreEqual(SqlDbType.VarBinary, p.SqlDbType);
         Assert.AreEqual(8000, p.Size);
         Assert.AreEqual(DBNull.Value, p.Value);
+    }
+
+    /// <summary>
+    /// 驗證切片後的 ArraySegment&lt;byte&gt; 經由 SqlDynamicParameters 綁定時，應複製精確切片位元組（邊界測試）。
+    /// </summary>
+    [TestMethod]
+    public void Given_SlicedArraySegmentByte_When_AppliedViaSqlDynamicParameters_Then_CopiesExactSlice()
+    {
+        // Arrange
+        byte[] backing = [5, 15, 25, 35, 45];
+        var slice = new ArraySegment<byte>(backing, 1, 3);
+        var dp = new SqlDynamicParameters();
+        dp.Add("@bin", slice);
+        using var cmd = new SqlCommand();
+
+        // Act
+        dp.ApplyTo(cmd);
+
+        // Assert
+        SqlParameter p = cmd.Parameters["@bin"];
+        Assert.AreEqual(SqlDbType.VarBinary, p.SqlDbType);
+        Assert.AreEqual(8000, p.Size);
+        CollectionAssert.AreEqual(new byte[] { 15, 25, 35 }, (byte[])p.Value!);
     }
 
     /// <summary>
@@ -328,7 +351,49 @@ public sealed class OrmUdtAuditCycle2Tests
         // Assert
         Assert.AreEqual("SELECT 1 WHERE A IN (@HsIds_0, @HsIds_1, @HsIds_2) OR B IN (@HsIds_0, @HsIds_1, @HsIds_2)", cmd.CommandText);
         Assert.AreEqual(3, cmd.Parameters.Count);
+        Assert.AreEqual(11, cmd.Parameters["@HsIds_0"].Value);
+        Assert.AreEqual(22, cmd.Parameters["@HsIds_1"].Value);
+        Assert.AreEqual(33, cmd.Parameters["@HsIds_2"].Value);
         Assert.IsTrue(allocated < 1024, $"Expected minimal allocation without intermediate List copy, actual: {allocated} B.");
+    }
+
+    /// <summary>
+    /// 驗證當 s_inParamNameCache 達 64 筆上限後以不同大小寫重複呼叫 ExpandInClause，SQL 佔位符與綁定參數名稱應保持精確大小寫一致（CS/BIN 定序防護測試）。
+    /// </summary>
+    [TestMethod]
+    public void Given_Over64CachedPrefixesAndMixedCasing_When_ExpandInClauseCalled_Then_SqlPlaceholderMatchesBoundParamCase()
+    {
+        // Arrange
+        var nameCache = (System.Collections.IDictionary)typeof(SqlOrmRuntime)
+            .GetField("s_inParamNameCache", BindingFlags.Static | BindingFlags.NonPublic)!
+            .GetValue(null)!;
+        for (int i = 0; i < 64 && nameCache.Count < 64; i++)
+        {
+            string fillName = $"Fill_{i}_{Guid.NewGuid():N}";
+            // Include @{fillName}_0 in SQL so expansion triggers collision handling and populates s_inParamNameCache without filling s_expandedInSqlCache.
+            using var fillCmd = new SqlCommand($"SELECT @{fillName}_0 WHERE X IN @{fillName}");
+            SqlOrmRuntime.ExpandInClause(fillCmd, fillName, new[] { 1 });
+        }
+        Assert.IsTrue(nameCache.Count >= 64, "Expected s_inParamNameCache to reach MaxCachedInPrefixes (64).");
+
+        string sql = $"SELECT 1 WHERE Id IN @MixCase_{Guid.NewGuid():N}";
+        string upperParam = sql[(sql.IndexOf('@') + 1)..];
+        string lowerParam = upperParam.ToLowerInvariant();
+        int[] values = [10, 20];
+        using var cmdFirst = new SqlCommand(sql);
+        SqlOrmRuntime.ExpandInClause(cmdFirst, upperParam, values);
+        using var cmdSecond = new SqlCommand(sql);
+
+        // Act
+        SqlOrmRuntime.ExpandInClause(cmdSecond, lowerParam, values);
+
+        // Assert
+        Assert.AreEqual(cmdFirst.CommandText, cmdSecond.CommandText);
+        Assert.AreEqual(2, cmdSecond.Parameters.Count);
+        StringAssert.Contains(cmdSecond.CommandText, cmdSecond.Parameters[0].ParameterName);
+        StringAssert.Contains(cmdSecond.CommandText, cmdSecond.Parameters[1].ParameterName);
+        Assert.AreEqual(cmdFirst.Parameters[0].ParameterName, cmdSecond.Parameters[0].ParameterName);
+        Assert.AreEqual(cmdFirst.Parameters[1].ParameterName, cmdSecond.Parameters[1].ParameterName);
     }
 
     #endregion
