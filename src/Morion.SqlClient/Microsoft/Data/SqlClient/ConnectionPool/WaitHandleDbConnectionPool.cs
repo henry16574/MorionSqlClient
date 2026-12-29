@@ -1681,16 +1681,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                                             // CreateObject returned null, we are in error case.
                                             if (newObj != null)
                                             {
-                                                if (IsRunning)
-                                                {
-                                                    PutNewObject(newObj);
-                                                }
-                                                else if (_pendingOpens.IsEmpty || !TryHandoffToPendingOpen(newObj))
-                                                {
-                                                    // Pool shut down during CreateObject: destroy instead of stranding
-                                                    // in _stackNew after Clear() may have already run.
-                                                    DestroyObject(newObj);
-                                                }
+                                                PutNewObject(newObj);
                                             }
                                             else
                                             {
@@ -1747,11 +1738,34 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                 return;
             }
 
+            if (!IsRunning)
+            {
+                RetireUnpushedObject(obj);
+                return;
+            }
+
             _stackNew.Push(obj);
             Interlocked.MemoryBarrier();
             if (Volatile.Read(ref _kernelPoolWaiters) > 0)
             {
                 ReleasePoolSemaphoreSafe();
+            }
+        }
+
+        private void RetireUnpushedObject(DbConnectionInternal obj)
+        {
+            bool shouldDestroy = true;
+            lock (obj.SyncLock)
+            {
+                if (obj.IsTransactionRoot)
+                {
+                    obj.SetInStasis();
+                    shouldDestroy = false;
+                }
+            }
+            if (shouldDestroy)
+            {
+                DestroyObject(obj);
             }
         }
 

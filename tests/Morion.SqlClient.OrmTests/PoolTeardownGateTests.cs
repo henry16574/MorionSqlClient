@@ -5,7 +5,6 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Data;
 using System.Data.Common;
 using System.Reflection;
 using System.Threading;
@@ -35,11 +34,11 @@ public sealed class PoolTeardownGateTests
     private static readonly FieldInfo s_pendingOpensField =
         typeof(WaitHandleDbConnectionPool).GetField("_pendingOpens", BindingFlags.Instance | BindingFlags.NonPublic)!;
 
-    private static readonly FieldInfo s_errorStateField =
-        typeof(WaitHandleDbConnectionPool).GetField("_errorState", BindingFlags.Instance | BindingFlags.NonPublic)!;
-
     private static readonly FieldInfo s_cleanupTimerField =
         typeof(WaitHandleDbConnectionPool).GetField("_cleanupTimer", BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+    private static readonly FieldInfo s_kernelPoolWaitersField =
+        typeof(WaitHandleDbConnectionPool).GetField("_kernelPoolWaiters", BindingFlags.Instance | BindingFlags.NonPublic)!;
 
     private static readonly MethodInfo s_queuePoolCreateRequestMethod =
         typeof(WaitHandleDbConnectionPool).GetMethod("QueuePoolCreateRequest", BindingFlags.Instance | BindingFlags.NonPublic)!;
@@ -149,8 +148,6 @@ public sealed class PoolTeardownGateTests
         WaitHandleDbConnectionPool pool = CreatePool(factory, maxPoolSize: 2);
         var owner = new SqlConnection();
         bool got = pool.TryGetConnection(owner, taskCompletionSource: null, TimeoutTimer.StartNew(TimeSpan.FromSeconds(5)), out DbConnectionInternal conn);
-        Assert.IsTrue(got);
-        Assert.IsNotNull(conn);
         pool.Shutdown();
         bool disposedBeforeReturn = pool.IsResourcesDisposed;
 
@@ -158,6 +155,8 @@ public sealed class PoolTeardownGateTests
         pool.ReturnInternalConnection(conn, owner);
 
         // Assert
+        Assert.IsTrue(got);
+        Assert.IsNotNull(conn);
         Assert.IsFalse(disposedBeforeReturn);
         Assert.AreEqual(0, pool.Count);
         Assert.IsTrue(pool.IsResourcesDisposed);
@@ -184,16 +183,18 @@ public sealed class PoolTeardownGateTests
         pool.TryGetConnection(owner, taskCompletionSource: null, TimeoutTimer.StartNew(TimeSpan.FromSeconds(5)), out DbConnectionInternal conn);
         ((FakePooledConnection)conn).MarkDoomed();
         Task returnTask = Task.Run(() => pool.ReturnInternalConnection(conn, owner));
-        Assert.IsTrue(disposeEntered.Wait(TimeSpan.FromSeconds(5)));
+        bool entered = disposeEntered.Wait(TimeSpan.FromSeconds(5));
 
         // Act
         pool.Shutdown();
         bool disposedWhileInDestroy = pool.IsResourcesDisposed;
         int countWhileInDestroy = pool.Count;
         releaseDispose.Set();
-        returnTask.Wait(TimeSpan.FromSeconds(5));
+        bool finished = returnTask.Wait(TimeSpan.FromSeconds(5));
 
         // Assert
+        Assert.IsTrue(entered);
+        Assert.IsTrue(finished);
         Assert.AreEqual(0, countWhileInDestroy);
         Assert.IsFalse(disposedWhileInDestroy);
         Assert.IsTrue(pool.IsResourcesDisposed);
@@ -223,7 +224,7 @@ public sealed class PoolTeardownGateTests
         var owner = new SqlConnection();
         pool.TryGetConnection(owner, taskCompletionSource: null, TimeoutTimer.StartNew(TimeSpan.FromSeconds(5)), out DbConnectionInternal firstConn);
         Task<DbConnectionInternal> replaceTask = Task.Run(() => pool.ReplaceConnection(owner, firstConn, TimeoutTimer.StartNew(TimeSpan.FromSeconds(5))));
-        Assert.IsTrue(secondCreateEntered.Wait(TimeSpan.FromSeconds(5)));
+        bool entered = secondCreateEntered.Wait(TimeSpan.FromSeconds(5));
 
         // Act
         pool.Shutdown();
@@ -234,13 +235,14 @@ public sealed class PoolTeardownGateTests
         pool.ReturnInternalConnection(replacement, owner);
 
         // Assert
+        Assert.IsTrue(entered);
         Assert.IsFalse(disposedDuringReplace);
         Assert.IsFalse(disposedBeforeReturn);
         Assert.IsTrue(pool.IsResourcesDisposed);
     }
 
     /// <summary>
-    /// 測試背景 PoolCreateRequest 執行期間觸發 Shutdown，應等待背景建立完成並釋放連線後才卸載。
+    /// 測試背景 PoolCreateRequest 執行期間觸發 Shutdown，應等待背景建立完成並直接銷毀新連線後才卸載。
     /// </summary>
     [TestMethod]
     public void Given_PoolCreateRequestInFlight_When_ShutdownRuns_Then_TeardownDeferredUntilCreateRequestExits()
@@ -255,7 +257,7 @@ public sealed class PoolTeardownGateTests
         });
         WaitHandleDbConnectionPool pool = CreatePool(factory, maxPoolSize: 2, minPoolSize: 1);
         s_queuePoolCreateRequestMethod.Invoke(pool, null);
-        Assert.IsTrue(createEntered.Wait(TimeSpan.FromSeconds(5)));
+        bool entered = createEntered.Wait(TimeSpan.FromSeconds(5));
 
         // Act
         pool.Shutdown();
@@ -264,6 +266,7 @@ public sealed class PoolTeardownGateTests
         bool drained = SpinWait.SpinUntil(() => pool.IsResourcesDisposed, TimeSpan.FromSeconds(5));
 
         // Assert
+        Assert.IsTrue(entered);
         Assert.IsFalse(disposedDuringCreate);
         Assert.IsTrue(drained);
         Assert.IsTrue(pool.IsWaitHandlesDisposed);
@@ -288,17 +291,19 @@ public sealed class PoolTeardownGateTests
         var owner = new SqlConnection();
         pool.TryGetConnection(owner, taskCompletionSource: null, TimeoutTimer.StartNew(TimeSpan.FromSeconds(5)), out DbConnectionInternal conn);
         pool.ReturnInternalConnection(conn, owner);
-        pool.CleanupCallback(null); // Promote _stackNew -> _stackOld
+        pool.CleanupCallback(null);
         Task cleanupTask = Task.Run(() => pool.CleanupCallback(null));
-        Assert.IsTrue(disposeEntered.Wait(TimeSpan.FromSeconds(5)));
+        bool entered = disposeEntered.Wait(TimeSpan.FromSeconds(5));
 
         // Act
         pool.Shutdown();
         bool disposedDuringCleanup = pool.IsResourcesDisposed;
         releaseDispose.Set();
-        cleanupTask.Wait(TimeSpan.FromSeconds(5));
+        bool finished = cleanupTask.Wait(TimeSpan.FromSeconds(5));
 
         // Assert
+        Assert.IsTrue(entered);
+        Assert.IsTrue(finished);
         Assert.IsFalse(disposedDuringCleanup);
         Assert.IsTrue(pool.IsResourcesDisposed);
         Assert.IsTrue(pool.IsWaitHandlesDisposed);
@@ -343,12 +348,13 @@ public sealed class PoolTeardownGateTests
             TimeoutTimer.StartNew(TimeSpan.FromSeconds(5)),
             lease);
         pendingOpens.Enqueue(tombstone);
-        Assert.IsTrue(tombstone.TryAbandon());
+        bool abandoned = tombstone.TryAbandon();
 
         // Act
         pool.Shutdown();
 
         // Assert
+        Assert.IsTrue(abandoned);
         Assert.IsTrue(pool.IsResourcesDisposed);
         Assert.IsTrue(pool.IsWaitHandlesDisposed);
         Assert.IsTrue(pool.IsErrorStateDisposed);
@@ -356,7 +362,7 @@ public sealed class PoolTeardownGateTests
     }
 
     /// <summary>
-    /// 測試飽和池有排隊非同步開啟請求時執行 Shutdown，工作執行緒應完成或退出且最終安全卸載。
+    /// 測試飽和池有排隊非同步開啟請求時執行 Shutdown，工作執行緒應完成交付並於連線歸還後安全卸載。
     /// </summary>
     [TestMethod]
     public void Given_QueuedPendingOpenWithLiveWorker_When_ShutdownAndHolderReturned_Then_WorkerDrainsAndPoolDisposes()
@@ -369,21 +375,117 @@ public sealed class PoolTeardownGateTests
         var waiterOwner = new SqlConnection();
         var tcs = new TaskCompletionSource<DbConnectionInternal>(TaskCreationOptions.RunContinuationsAsynchronously);
         bool completedSync = pool.TryGetConnection(waiterOwner, tcs, TimeoutTimer.StartNew(TimeSpan.FromSeconds(5)), out _);
-        Assert.IsFalse(completedSync);
 
         // Act
         pool.Shutdown();
         bool disposedWhileHeld = pool.IsResourcesDisposed;
         pool.ReturnInternalConnection(holder, holderOwner);
-        Assert.IsTrue(tcs.Task.Wait(TimeSpan.FromSeconds(5)));
-        pool.ReturnInternalConnection(tcs.Task.Result, waiterOwner);
+        bool waiterCompleted = tcs.Task.Wait(TimeSpan.FromSeconds(5));
+        if (waiterCompleted && tcs.Task.Status == TaskStatus.RanToCompletion)
+        {
+            pool.ReturnInternalConnection(tcs.Task.Result, waiterOwner);
+        }
         bool drained = SpinWait.SpinUntil(() => pool.IsResourcesDisposed, TimeSpan.FromSeconds(5));
 
         // Assert
+        Assert.IsFalse(completedSync);
         Assert.IsFalse(disposedWhileHeld);
+        Assert.IsTrue(waiterCompleted);
         Assert.IsTrue(drained);
         Assert.IsTrue(pool.IsWaitHandlesDisposed);
         Assert.IsTrue(pool.IsErrorStateDisposed);
+    }
+
+    /// <summary>
+    /// 測試同步等待者停泊於核心 WaitHandle.WaitAny 時執行 Shutdown，應保留控制代碼直到等待者取得並歸還連線後才卸載。
+    /// </summary>
+    [TestMethod]
+    public void Given_SyncWaitAnyWaiterParked_When_ShutdownAndHolderReturned_Then_WaiterCompletesAndPoolDisposes()
+    {
+        // Arrange
+        var factory = new TestableSqlConnectionFactory();
+        WaitHandleDbConnectionPool pool = CreatePool(factory, maxPoolSize: 1);
+        var holderOwner = new SqlConnection();
+        pool.TryGetConnection(holderOwner, null, TimeoutTimer.StartNew(TimeSpan.FromSeconds(5)), out DbConnectionInternal holder);
+        var waiterOwner = new SqlConnection();
+        bool waiterObtained = false;
+        Exception? waiterError = null;
+        Task waiterTask = Task.Run(() =>
+        {
+            try
+            {
+                if (pool.TryGetConnection(waiterOwner, null, TimeoutTimer.StartNew(TimeSpan.FromSeconds(5)), out DbConnectionInternal conn) && conn != null)
+                {
+                    waiterObtained = true;
+                    pool.ReturnInternalConnection(conn, waiterOwner);
+                }
+            }
+            catch (Exception ex)
+            {
+                waiterError = ex;
+            }
+        });
+        bool parked = SpinWait.SpinUntil(() => (int)s_kernelPoolWaitersField.GetValue(pool)! == 1, TimeSpan.FromSeconds(5));
+
+        // Act
+        pool.Shutdown();
+        bool disposedWhileParked = pool.IsResourcesDisposed;
+        pool.ReturnInternalConnection(holder, holderOwner);
+        bool waiterFinished = waiterTask.Wait(TimeSpan.FromSeconds(5));
+        bool drained = SpinWait.SpinUntil(() => pool.IsResourcesDisposed, TimeSpan.FromSeconds(5));
+
+        // Assert
+        Assert.IsTrue(parked);
+        Assert.IsFalse(disposedWhileParked);
+        Assert.IsTrue(waiterFinished);
+        Assert.IsNull(waiterError);
+        Assert.IsTrue(waiterObtained);
+        Assert.IsTrue(drained);
+        Assert.IsTrue(pool.IsWaitHandlesDisposed);
+        Assert.IsTrue(pool.IsErrorStateDisposed);
+    }
+
+    /// <summary>
+    /// 測試飽和池中 HandleSaturatedPendingHead 原地逾時釋放非隊首項目 Lease 後執行 Shutdown，
+    /// 應於隊首完成並歸還後順利卸載且清空 _pendingOpens 墓碑。
+    /// </summary>
+    [TestMethod]
+    public void Given_SaturatedPendingOpensWithExpiredNonHead_When_ShutdownAndHolderReturned_Then_TombstoneDrainedAndPoolDisposes()
+    {
+        // Arrange
+        var factory = new TestableSqlConnectionFactory();
+        WaitHandleDbConnectionPool pool = CreatePool(factory, maxPoolSize: 1);
+        var pendingOpens = (ConcurrentQueue<WaitHandleDbConnectionPool.PendingGetConnection>)s_pendingOpensField.GetValue(pool)!;
+        var holderOwner = new SqlConnection();
+        pool.TryGetConnection(holderOwner, null, TimeoutTimer.StartNew(TimeSpan.FromSeconds(10)), out DbConnectionInternal holder);
+        var headOwner = new SqlConnection();
+        var headTcs = new TaskCompletionSource<DbConnectionInternal>(TaskCreationOptions.RunContinuationsAsynchronously);
+        pool.TryGetConnection(headOwner, headTcs, TimeoutTimer.StartNew(TimeSpan.FromSeconds(30)), out _);
+        var expiringOwner = new SqlConnection();
+        var expiringTcs = new TaskCompletionSource<DbConnectionInternal>(TaskCreationOptions.RunContinuationsAsynchronously);
+        pool.TryGetConnection(expiringOwner, expiringTcs, TimeoutTimer.StartNew(TimeSpan.FromMilliseconds(30)), out _);
+        bool expiredInPlace = SpinWait.SpinUntil(() => expiringTcs.Task.IsFaulted, TimeSpan.FromSeconds(5));
+
+        // Act
+        pool.Shutdown();
+        bool disposedWhileHeld = pool.IsResourcesDisposed;
+        pool.ReturnInternalConnection(holder, holderOwner);
+        bool headCompleted = headTcs.Task.Wait(TimeSpan.FromSeconds(5));
+        if (headCompleted && headTcs.Task.Status == TaskStatus.RanToCompletion)
+        {
+            pool.ReturnInternalConnection(headTcs.Task.Result, headOwner);
+        }
+        bool drained = SpinWait.SpinUntil(() => pool.IsResourcesDisposed, TimeSpan.FromSeconds(5));
+
+        // Assert
+        Assert.IsTrue(expiredInPlace);
+        Assert.IsTrue(expiringTcs.Task.IsFaulted);
+        Assert.IsFalse(disposedWhileHeld);
+        Assert.IsTrue(headCompleted);
+        Assert.IsTrue(drained);
+        Assert.IsTrue(pool.IsWaitHandlesDisposed);
+        Assert.IsTrue(pool.IsErrorStateDisposed);
+        Assert.IsTrue(pendingOpens.IsEmpty);
     }
 
     /// <summary>
@@ -426,25 +528,25 @@ public sealed class PoolTeardownGateTests
         WaitHandleDbConnectionPool pool = CreatePool(factory, maxPoolSize: 2);
         var owner = new SqlConnection();
         pool.Shutdown();
-        Assert.IsTrue(pool.IsResourcesDisposed);
+        bool disposedBeforeAct = pool.IsResourcesDisposed;
+        bool pruned = true;
+        bool imm = true;
+        DbConnectionInternal? immConn = null;
+        bool get = false;
+        DbConnectionInternal? getConn = null;
+        DbConnectionInternal? rep = null;
+        Exception? caught = null;
 
         // Act
-        Exception? caught = null;
         try
         {
             pool.Clear();
             pool.Shutdown();
-            bool pruned = pool.TryPrune();
+            pruned = pool.TryPrune();
             pool.Startup();
-            bool imm = pool.TryGetConnectionImmediate(owner, TimeoutTimer.StartNew(TimeSpan.FromSeconds(1)), out DbConnectionInternal immConn);
-            bool get = pool.TryGetConnection(owner, null, TimeoutTimer.StartNew(TimeSpan.FromSeconds(1)), out DbConnectionInternal getConn);
-            DbConnectionInternal rep = pool.ReplaceConnection(owner, null, TimeoutTimer.StartNew(TimeSpan.FromSeconds(1)));
-            Assert.IsFalse(pruned);
-            Assert.IsFalse(imm);
-            Assert.IsNull(immConn);
-            Assert.IsTrue(get);
-            Assert.IsNull(getConn);
-            Assert.IsNull(rep);
+            imm = pool.TryGetConnectionImmediate(owner, TimeoutTimer.StartNew(TimeSpan.FromSeconds(1)), out immConn);
+            get = pool.TryGetConnection(owner, null, TimeoutTimer.StartNew(TimeSpan.FromSeconds(1)), out getConn);
+            rep = pool.ReplaceConnection(owner, null, TimeoutTimer.StartNew(TimeSpan.FromSeconds(1)));
         }
         catch (Exception ex)
         {
@@ -452,7 +554,14 @@ public sealed class PoolTeardownGateTests
         }
 
         // Assert
+        Assert.IsTrue(disposedBeforeAct);
         Assert.IsNull(caught);
+        Assert.IsFalse(pruned);
+        Assert.IsFalse(imm);
+        Assert.IsNull(immConn);
+        Assert.IsTrue(get);
+        Assert.IsNull(getConn);
+        Assert.IsNull(rep);
         Assert.IsFalse(pool.IsRunning);
         Assert.IsFalse(pool.ErrorOccurred);
         Assert.AreEqual(0, pool.Count);
@@ -470,7 +579,7 @@ public sealed class PoolTeardownGateTests
         var timeProvider = new ManualTimeProvider();
         var state = new BlockingPeriodErrorState(ownerPoolId: 10, errorEvent, timeProvider);
         state.Dispose();
-        state.Dispose(); // Idempotent double-dispose
+        state.Dispose();
 
         // Act
         state.Enter(new InvalidOperationException("post-dispose"));
@@ -498,9 +607,9 @@ public sealed class PoolTeardownGateTests
         ManualTimer armedTimer = timeProvider.CreatedTimers[0];
         state.Dispose();
         errorEvent.Dispose();
+        Exception? caught = null;
 
         // Act
-        Exception? caught = null;
         try
         {
             armedTimer.Fire();
@@ -553,8 +662,6 @@ public sealed class PoolTeardownGateTests
         TimeoutTimer timeout = TimeoutTimer.StartNew(TimeSpan.FromSeconds(30));
         pool.TryGetConnection(owner, null, timeout, out DbConnectionInternal seeded);
         pool.ReturnInternalConnection(seeded, owner);
-
-        // Warm-up JIT and statics
         pool.TryGetConnectionImmediate(owner, timeout, out DbConnectionInternal warmed);
         pool.ReturnInternalConnection(warmed, owner);
 
@@ -562,13 +669,13 @@ public sealed class PoolTeardownGateTests
         long before = GC.GetAllocatedBytesForCurrentThread();
         bool obtained = pool.TryGetConnectionImmediate(owner, timeout, out DbConnectionInternal conn);
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        pool.ReturnInternalConnection(conn, owner);
+        pool.Shutdown();
 
         // Assert
-        pool.ReturnInternalConnection(conn, owner);
         Assert.IsTrue(obtained);
         Assert.IsNotNull(conn);
         Assert.AreEqual(0L, allocated);
-        pool.Shutdown();
     }
 
     /// <summary>
@@ -584,8 +691,6 @@ public sealed class PoolTeardownGateTests
         TimeoutTimer timeout = TimeoutTimer.StartNew(TimeSpan.FromSeconds(30));
         pool.TryGetConnection(owner, null, timeout, out DbConnectionInternal seeded);
         pool.ReturnInternalConnection(seeded, owner);
-
-        // Warm-up JIT and statics
         pool.TryGetConnection(owner, null, timeout, out DbConnectionInternal warmed);
         pool.ReturnInternalConnection(warmed, owner);
 
@@ -594,48 +699,63 @@ public sealed class PoolTeardownGateTests
         bool obtained = pool.TryGetConnection(owner, null, timeout, out DbConnectionInternal conn);
         pool.ReturnInternalConnection(conn, owner);
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        pool.Shutdown();
 
         // Assert
         Assert.IsTrue(obtained);
         Assert.IsNotNull(conn);
         Assert.AreEqual(0L, allocated);
-        pool.Shutdown();
     }
 
     /// <summary>
-    /// 測試 BlockingPeriodErrorState.TryGetActiveError 與 Clear 在非阻斷穩態及已釋放狀態下皆為 0 位元組配置。
+    /// 測試 BlockingPeriodErrorState.TryGetActiveError 與 Clear 在非阻斷穩態下配置嚴格為 0 位元組。
     /// </summary>
     [TestMethod]
-    public void Given_InactiveAndDisposedBlockingPeriodErrorState_When_TryGetActiveErrorAndClear_Then_AllocatesZeroBytes()
+    public void Given_InactiveBlockingPeriodErrorState_When_TryGetActiveErrorAndClear_Then_AllocatesZeroBytes()
     {
         // Arrange
-        var state = new BlockingPeriodErrorState(ownerPoolId: 13);
+        using var state = new BlockingPeriodErrorState(ownerPoolId: 13);
         _ = state.TryGetActiveError(out _);
         state.Clear();
 
         // Act
-        long beforeInactive = GC.GetAllocatedBytesForCurrentThread();
-        bool hasActive = state.TryGetActiveError(out Exception? err1);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        bool hasActive = state.TryGetActiveError(out Exception? err);
         state.Clear();
-        long allocatedInactive = GC.GetAllocatedBytesForCurrentThread() - beforeInactive;
-
-        state.Dispose();
-        long beforeDisposed = GC.GetAllocatedBytesForCurrentThread();
-        bool hasAfterDispose = state.TryGetActiveError(out Exception? err2);
-        state.Clear();
-        long allocatedDisposed = GC.GetAllocatedBytesForCurrentThread() - beforeDisposed;
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 
         // Assert
         Assert.IsFalse(hasActive);
-        Assert.IsNull(err1);
-        Assert.AreEqual(0L, allocatedInactive);
-        Assert.IsFalse(hasAfterDispose);
-        Assert.IsNull(err2);
-        Assert.AreEqual(0L, allocatedDisposed);
+        Assert.IsNull(err);
+        Assert.AreEqual(0L, allocated);
     }
 
     /// <summary>
-    /// 測試高併發下交替執行借出、歸還、ReplaceConnection、非同步排隊、CleanupCallback、Clear 與 Shutdown，
+    /// 測試 BlockingPeriodErrorState.TryGetActiveError 與 Clear 在已釋放狀態下配置嚴格為 0 位元組。
+    /// </summary>
+    [TestMethod]
+    public void Given_DisposedBlockingPeriodErrorState_When_TryGetActiveErrorAndClear_Then_AllocatesZeroBytes()
+    {
+        // Arrange
+        var state = new BlockingPeriodErrorState(ownerPoolId: 14);
+        _ = state.TryGetActiveError(out _);
+        state.Clear();
+        state.Dispose();
+
+        // Act
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        bool hasAfterDispose = state.TryGetActiveError(out Exception? err);
+        state.Clear();
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        // Assert
+        Assert.IsFalse(hasAfterDispose);
+        Assert.IsNull(err);
+        Assert.AreEqual(0L, allocated);
+    }
+
+    /// <summary>
+    /// 測試高併發下交替執行借出、歸還、非同步排隊、CleanupCallback、Clear 與 Shutdown，
     /// 不得產生任何 ObjectDisposedException 或未處理例外，且每座連線池最終皆完整卸載。
     /// </summary>
     [TestMethod]
@@ -645,6 +765,7 @@ public sealed class PoolTeardownGateTests
         var errors = new ConcurrentQueue<Exception>();
         const int PoolCount = 24;
         var pools = new List<WaitHandleDbConnectionPool>(PoolCount);
+        int undrainedPools = 0;
 
         // Act
         for (int i = 0; i < PoolCount; i++)
@@ -655,9 +776,7 @@ public sealed class PoolTeardownGateTests
             pool.Startup();
 
             using var start = new ManualResetEventSlim(false);
-            var tasks = new List<Task>(6);
-
-            // Sync checkout/return workers
+            var tasks = new List<Task>(5);
             for (int w = 0; w < 2; w++)
             {
                 tasks.Add(Task.Run(() =>
@@ -673,15 +792,10 @@ public sealed class PoolTeardownGateTests
                                 pool.ReturnInternalConnection(conn, owner);
                             }
                         }
-                        catch (Exception ex)
-                        {
-                            errors.Enqueue(ex);
-                        }
+                        catch (Exception ex) { errors.Enqueue(ex); }
                     }
                 }));
             }
-
-            // Async pending-open worker
             tasks.Add(Task.Run(() =>
             {
                 var owner = new SqlConnection();
@@ -701,55 +815,35 @@ public sealed class PoolTeardownGateTests
                             pool.ReturnInternalConnection(tcs.Task.Result, owner);
                         }
                     }
-                    catch (AggregateException)
-                    {
-                        // Timeout or pool shutdown race on Task.Wait is expected under stress.
-                    }
-                    catch (Exception ex)
-                    {
-                        errors.Enqueue(ex);
-                    }
+                    catch (AggregateException) { }
+                    catch (Exception ex) { errors.Enqueue(ex); }
                 }
             }));
-
-            // CleanupCallback + Clear + Shutdown racer
             tasks.Add(Task.Run(() =>
             {
                 start.Wait();
-                try
-                {
-                    pool.CleanupCallback(null);
-                }
-                catch (Exception ex)
-                {
-                    errors.Enqueue(ex);
-                }
+                try { pool.CleanupCallback(null); }
+                catch (Exception ex) { errors.Enqueue(ex); }
             }));
-
             tasks.Add(Task.Run(() =>
             {
                 start.Wait();
-                try
-                {
-                    Thread.SpinWait(100);
-                    pool.Shutdown();
-                    pool.Clear();
-                }
-                catch (Exception ex)
-                {
-                    errors.Enqueue(ex);
-                }
+                try { Thread.SpinWait(100); pool.Shutdown(); pool.Clear(); }
+                catch (Exception ex) { errors.Enqueue(ex); }
             }));
 
             start.Set();
             Task.WaitAll(tasks.ToArray());
             pool.Shutdown();
             pool.Clear();
-            bool drained = SpinWait.SpinUntil(() => pool.IsResourcesDisposed, TimeSpan.FromSeconds(5));
-            Assert.IsTrue(drained, $"Pool {i} failed to dispose resources after concurrent shutdown.");
+            if (!SpinWait.SpinUntil(() => pool.IsResourcesDisposed, TimeSpan.FromSeconds(5)))
+            {
+                undrainedPools++;
+            }
         }
 
         // Assert
+        Assert.AreEqual(0, undrainedPools);
         Assert.IsTrue(errors.IsEmpty, $"Unexpected exceptions: {string.Join(" | ", errors)}");
         foreach (WaitHandleDbConnectionPool pool in pools)
         {
@@ -780,23 +874,12 @@ public sealed class PoolTeardownGateTests
         return new WaitHandleDbConnectionPool(factory, group, DbConnectionPoolIdentity.NoIdentity, null);
     }
 
-    private sealed class TestableSqlConnectionFactory : SqlConnectionFactory
+    private sealed class TestableSqlConnectionFactory(
+        Action? onCreate = null,
+        Action? onDispose = null,
+        bool isTransactionRoot = false)
+        : SqlConnectionFactory(TimeSpan.FromHours(1), TimeSpan.FromHours(1))
     {
-        private readonly Action? _onCreate;
-        private readonly Action? _onDispose;
-        private readonly bool _isTransactionRoot;
-
-        public TestableSqlConnectionFactory(
-            Action? onCreate = null,
-            Action? onDispose = null,
-            bool isTransactionRoot = false)
-            : base(TimeSpan.FromHours(1), TimeSpan.FromHours(1))
-        {
-            _onCreate = onCreate;
-            _onDispose = onDispose;
-            _isTransactionRoot = isTransactionRoot;
-        }
-
         protected override DbConnectionInternal CreateConnection(
             SqlConnectionOptions options,
             ConnectionPoolKey poolKey,
@@ -805,59 +888,27 @@ public sealed class PoolTeardownGateTests
             DbConnection owningConnection,
             TimeoutTimer timeout)
         {
-            _onCreate?.Invoke();
-            return new FakePooledConnection(pool, _onDispose, _isTransactionRoot);
+            onCreate?.Invoke();
+            return new FakePooledConnection(onDispose, isTransactionRoot);
         }
     }
 
-    private sealed class FakePooledConnection : DbConnectionInternal
+    private sealed class FakePooledConnection(Action? onDispose, bool isTransactionRoot) : DbConnectionInternal
     {
-        private readonly Action? _onDispose;
-        private readonly bool _isTransactionRoot;
-
-        public FakePooledConnection(IDbConnectionPool pool, Action? onDispose, bool isTransactionRoot)
-        {
-            _onDispose = onDispose;
-            _isTransactionRoot = isTransactionRoot;
-            _ = pool;
-        }
-
         public override string ServerVersion => "16.0.0";
-
-        internal override bool IsTransactionRoot => _isTransactionRoot;
-
+        internal override bool IsTransactionRoot => isTransactionRoot;
         public void MarkDoomed() => DoomThisConnection();
-
-        public override DbTransaction BeginTransaction(System.Data.IsolationLevel il) =>
-            throw new NotSupportedException();
-
-        public override void EnlistTransaction(Transaction transaction)
-        {
-        }
-
-        internal override void ResetConnection()
-        {
-        }
-
-        protected override void Activate(Transaction transaction, TimeoutTimer timeout)
-        {
-        }
-
-        protected override void Deactivate()
-        {
-        }
-
-        public override void Dispose()
-        {
-            _onDispose?.Invoke();
-            base.Dispose();
-        }
+        public override DbTransaction BeginTransaction(System.Data.IsolationLevel il) => throw new NotSupportedException();
+        public override void EnlistTransaction(Transaction transaction) { }
+        internal override void ResetConnection() { }
+        protected override void Activate(Transaction transaction, TimeoutTimer timeout) { }
+        protected override void Deactivate() { }
+        public override void Dispose() { onDispose?.Invoke(); base.Dispose(); }
     }
 
     private sealed class ManualTimeProvider : TimeProvider
     {
         public List<ManualTimer> CreatedTimers { get; } = [];
-
         public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
         {
             var timer = new ManualTimer(callback, state);
@@ -869,17 +920,9 @@ public sealed class PoolTeardownGateTests
     private sealed class ManualTimer(TimerCallback callback, object? state) : ITimer
     {
         public bool IsDisposed { get; private set; }
-
         public bool Change(TimeSpan dueTime, TimeSpan period) => !IsDisposed;
-
         public void Fire() => callback(state);
-
         public void Dispose() => IsDisposed = true;
-
-        public ValueTask DisposeAsync()
-        {
-            IsDisposed = true;
-            return ValueTask.CompletedTask;
-        }
+        public ValueTask DisposeAsync() { IsDisposed = true; return ValueTask.CompletedTask; }
     }
 }
