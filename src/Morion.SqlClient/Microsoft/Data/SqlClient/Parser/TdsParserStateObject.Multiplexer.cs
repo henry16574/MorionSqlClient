@@ -4,6 +4,7 @@
 
 using System;
 using System.Diagnostics;
+using System.Threading;
 using Microsoft.Data.SqlClient.Internal;
 
 namespace Microsoft.Data.SqlClient.Parser
@@ -39,17 +40,13 @@ namespace Microsoft.Data.SqlClient.Parser
                 bool usedPartialPacket = false;
                 uint getDataError = 0;
 
-                if (PartialPacketContainsCompletePacket())
+                if (TryTakeCompletedPartialPacket(out byte[] partialBuffer, out int partialLength))
                 {
                     byte[] oldInBuff = _inBuff;
-                    Packet partialPacket = _partialPacket;
-                    byte[] partialBuffer = partialPacket.Buffer;
-                    int partialLength = partialPacket.CurrentLength;
                     // the partial packet can contain more than a single packet worth of data so to consume the
                     //  partial packet we must use the CurrentLength not just the RequiredLength and then later
                     //  the multiplexer will split out the complete packet for consumption and maintain the
                     //  additional data
-                    ClearPartialPacket();
                     SetBuffer(partialBuffer, 0, partialLength);
                     ReturnSpareInBuffer(oldInBuff);
                     getDataError = TdsEnums.SNI_SUCCESS;
@@ -89,13 +86,9 @@ namespace Microsoft.Data.SqlClient.Parser
                 AssertValidState();
                 return;
             }
-            if (PartialPacketContainsCompletePacket())
+            if (TryTakeCompletedPartialPacket(out byte[] partialBuffer, out int partialLength))
             {
                 byte[] oldInBuff = _inBuff;
-                Packet partialPacket = _partialPacket;
-                byte[] partialBuffer = partialPacket.Buffer;
-                int partialLength = partialPacket.CurrentLength;
-                ClearPartialPacket();
                 SetBuffer(partialBuffer, 0, partialLength);
                 ReturnSpareInBuffer(oldInBuff);
                 ProcessBufferedSniData(0, usedPartialPacket: true);
@@ -221,9 +214,10 @@ namespace Microsoft.Data.SqlClient.Parser
                             appended = false;
                         }
                         byte[] inputBuff = _inBuff;
+                        Packet activePartial = Volatile.Read(ref _partialPacket);
                         MultiplexPackets(
                             inputBuff, _inBytesUsed, _inBytesRead,
-                            PartialPacket,
+                            activePartial,
                             out int newDataOffset,
                             out int newDataLength,
                             out Packet remainderPacket,
@@ -233,16 +227,30 @@ namespace Microsoft.Data.SqlClient.Parser
                             out recurse
                         );
 
-                        // Step 1: Detach completed partial packet before installing remainder or recycling buffers.
+                        // Step 1: Detach completed partial packet with single-owner CAS before installing remainder or recycling buffers.
                         byte[] completedBuf = null;
                         int completedLen = 0;
                         if (consumePartialPacket)
                         {
-                            Packet partialPacket = _partialPacket;
-                            Debug.Assert(partialPacket != null && partialPacket.RequiredLength == partialPacket.CurrentLength);
-                            completedBuf = partialPacket.Buffer;
-                            completedLen = partialPacket.RequiredLength;
-                            ClearPartialPacket();
+                            Debug.Assert(activePartial != null && activePartial.RequiredLength == activePartial.CurrentLength);
+                            completedBuf = activePartial.Buffer;
+                            completedLen = activePartial.RequiredLength;
+                            if (Interlocked.CompareExchange(ref _partialPacket, null, activePartial) == activePartial)
+                            {
+                                activePartial.DetachBufferAndDispose();
+                                ReturnPacket(activePartial);
+                            }
+                            else
+                            {
+                                // DisposeCounters() won ownership of activePartial concurrently; discard any produced remainder safely.
+                                if (remainderPacketProduced)
+                                {
+                                    ClearIfUnaliased(remainderPacket.DetachBufferAndDispose());
+                                    ReturnPacket(remainderPacket);
+                                }
+                                SetBuffer(_inBuff, 0, 0);
+                                break;
+                            }
                         }
 
                         // Step 2: Install remainderPacket BEFORE NewBuffer / ReturnSpareInBuffer so inputBuff aliasing is visible.
@@ -295,22 +303,57 @@ namespace Microsoft.Data.SqlClient.Parser
                     AssertValidState();
         }
 
+        private bool TryTakeCompletedPartialPacket(out byte[] partialBuffer, out int partialLength)
+        {
+            Packet partial = Volatile.Read(ref _partialPacket);
+            if (partial != null && partial.ContainsCompletePacket &&
+                Interlocked.CompareExchange(ref _partialPacket, null, partial) == partial)
+            {
+                partialBuffer = partial.Buffer;
+                partialLength = partial.CurrentLength;
+                partial.DetachBufferAndDispose();
+                ReturnPacket(partial);
+                return true;
+            }
+
+            partialBuffer = null;
+            partialLength = 0;
+            return false;
+        }
+
         private void SetPartialPacket(Packet packet)
         {
-            if (_partialPacket != null && packet != null)
+            if (packet == null)
+            {
+                Volatile.Write(ref _partialPacket, null);
+                return;
+            }
+
+            if (Volatile.Read(ref _spareBuffersDisposed))
+            {
+                ClearIfUnaliased(packet.DetachBufferAndDispose());
+                return;
+            }
+
+            if (Interlocked.CompareExchange(ref _partialPacket, packet, null) != null)
             {
                 byte[] buf = packet.DetachBufferAndDispose();
                 ReturnPacket(packet);
                 ReturnSpareInBuffer(buf);
                 throw new InvalidOperationException(StringsHelper.GetString(Strings.SQL_Multiplexer_PartialPacketNotNull));
             }
-            _partialPacket = packet;
+
+            // Post-CAS Dekker check prevents resurrecting _partialPacket if DisposeCounters() ran concurrently.
+            if (Volatile.Read(ref _spareBuffersDisposed) &&
+                Interlocked.CompareExchange(ref _partialPacket, null, packet) == packet)
+            {
+                ClearIfUnaliased(packet.DetachBufferAndDispose());
+            }
         }
 
         private void ClearPartialPacket()
         {
-            Packet partialPacket = _partialPacket;
-            _partialPacket = null;
+            Packet partialPacket = Interlocked.Exchange(ref _partialPacket, null);
             if (partialPacket != null)
             {
                 partialPacket.DetachBufferAndDispose();
@@ -547,7 +590,7 @@ namespace Microsoft.Data.SqlClient.Parser
 #if DEBUG
                             // for debugging purposes fill the removed data area with an easily
                             // recognisable pattern so we can see if it is misused
-                            Span<byte> removed = dataBuffer.AsSpan(TdsEnums.HEADER_LEN + packetDataLength, remainderLength);
+                            Span<byte> removed = dataBuffer.AsSpan(dataOffset + TdsEnums.HEADER_LEN + packetDataLength, remainderLength);
                             removed.Fill(0xFF);
 #endif
                             createdRemainderPacket = true;

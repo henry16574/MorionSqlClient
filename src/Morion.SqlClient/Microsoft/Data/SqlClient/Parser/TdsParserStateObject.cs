@@ -1190,16 +1190,10 @@ namespace Microsoft.Data.SqlClient.Parser
             Packet partial = Interlocked.Exchange(ref _partialPacket, null);
             if (partial != null)
             {
-                byte[] partialBuffer = partial.DetachBufferAndDispose();
-                if (partialBuffer != null &&
-                    !ReferenceEquals(partialBuffer, _inBuff) &&
-                    (_snapshot == null || !_snapshot.ContainsBuffer(partialBuffer)))
-                {
-                    Array.Clear(partialBuffer, 0, partialBuffer.Length);
-                }
+                ClearIfUnaliased(partial.DetachBufferAndDispose());
             }
-            _sparePacket0 = null;
-            _sparePacket1 = null;
+            Interlocked.Exchange(ref _sparePacket0, null);
+            Interlocked.Exchange(ref _sparePacket1, null);
             ClearSpareInBuffers();
             ClearSpareOutBuffers(0);
         }
@@ -1609,25 +1603,21 @@ namespace Microsoft.Data.SqlClient.Parser
             return minSize <= _packetSize ? RentSpareInBuffer(_packetSize) : AllocateIoBuffer(minSize);
         }
 
+        private void ClearIfUnaliased(byte[] buffer)
+        {
+            if (buffer != null &&
+                !ReferenceEquals(buffer, _inBuff) &&
+                (_snapshot == null || !_snapshot.ContainsBuffer(buffer)))
+            {
+                Array.Clear(buffer, 0, buffer.Length);
+            }
+        }
+
         private Packet RentPacket(byte[] buffer, int currentLength, int dataLength = Packet.UnknownDataLength)
         {
-            Packet packet = _sparePacket0;
-            if (packet != null)
-            {
-                _sparePacket0 = null;
-                packet.ResetForReuse(buffer, currentLength, dataLength);
-                return packet;
-            }
-
-            packet = _sparePacket1;
-            if (packet != null)
-            {
-                _sparePacket1 = null;
-                packet.ResetForReuse(buffer, currentLength, dataLength);
-                return packet;
-            }
-
-            packet = new Packet();
+            Packet packet = Interlocked.Exchange(ref _sparePacket0, null)
+                ?? Interlocked.Exchange(ref _sparePacket1, null)
+                ?? new Packet();
             packet.ResetForReuse(buffer, currentLength, dataLength);
             return packet;
         }
@@ -1636,24 +1626,29 @@ namespace Microsoft.Data.SqlClient.Parser
         {
             if (packet == null ||
                 Volatile.Read(ref _spareBuffersDisposed) ||
-                ReferenceEquals(packet, _partialPacket))
+                ReferenceEquals(packet, Volatile.Read(ref _partialPacket)))
             {
                 return;
             }
 
-            if (_sparePacket0 == null)
+            if (Interlocked.CompareExchange(ref _sparePacket0, packet, null) != null &&
+                !ReferenceEquals(Volatile.Read(ref _sparePacket0), packet))
             {
-                _sparePacket0 = packet;
+                Interlocked.CompareExchange(ref _sparePacket1, packet, null);
             }
-            else if (_sparePacket1 == null && !ReferenceEquals(_sparePacket0, packet))
+
+            if (Volatile.Read(ref _spareBuffersDisposed))
             {
-                _sparePacket1 = packet;
+                Interlocked.Exchange(ref _sparePacket0, null);
+                Interlocked.Exchange(ref _sparePacket1, null);
             }
         }
 
         private void NormalizeInBufferToPacketSize()
         {
-            if (_inBuff.Length != _packetSize)
+            if (_inBuff.Length != _packetSize ||
+                ReferenceEquals(_inBuff, Volatile.Read(ref _partialPacket)?.Buffer) ||
+                (_snapshot != null && _snapshot.ContainsBuffer(_inBuff)))
             {
                 byte[] oldInBuff = _inBuff;
                 NewBuffer(_packetSize);
@@ -1664,29 +1659,43 @@ namespace Microsoft.Data.SqlClient.Parser
         internal void ReturnSpareInBuffer(byte[] buffer)
         {
             if (buffer == null ||
-                Volatile.Read(ref _spareBuffersDisposed) ||
-                buffer.Length != _packetSize ||
                 ReferenceEquals(buffer, _inBuff) ||
-                ReferenceEquals(buffer, _partialPacket?.Buffer) ||
+                ReferenceEquals(buffer, Volatile.Read(ref _partialPacket)?.Buffer) ||
                 (_snapshot != null && _snapshot.ContainsBuffer(buffer)))
             {
                 return;
             }
 
-            if (_spareInBufferCount >= MaxSpareInBuffers)
+            // Leave explicit undersized probe buffers untouched and unpooled.
+            if (buffer.Length < _packetSize)
             {
                 return;
             }
 
-            _spareInBuffers ??= new byte[MaxSpareInBuffers][];
-            for (int i = 0; i < _spareInBufferCount; i++)
+            if (Volatile.Read(ref _spareBuffersDisposed) || buffer.Length > _packetSize)
             {
-                if (ReferenceEquals(_spareInBuffers[i], buffer))
+                Array.Clear(buffer, 0, buffer.Length);
+                return;
+            }
+
+            if (_spareInBuffers != null)
+            {
+                for (int i = 0; i < _spareInBufferCount; i++)
                 {
-                    return;
+                    if (ReferenceEquals(_spareInBuffers[i], buffer))
+                    {
+                        return;
+                    }
                 }
             }
 
+            if (_spareInBufferCount >= MaxSpareInBuffers)
+            {
+                Array.Clear(buffer, 0, buffer.Length);
+                return;
+            }
+
+            _spareInBuffers ??= new byte[MaxSpareInBuffers][];
             _spareInBuffers[_spareInBufferCount++] = buffer;
         }
 
