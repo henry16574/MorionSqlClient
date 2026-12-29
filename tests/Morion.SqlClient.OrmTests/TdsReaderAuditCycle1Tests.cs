@@ -8,6 +8,7 @@ using System;
 using System.Buffers;
 using System.Buffers.Binary;
 using System.Data;
+using System.Threading.Tasks;
 using Microsoft.Data.SqlClient;
 using Microsoft.Data.SqlClient.Parser;
 using Microsoft.Data.SqlClient.Parser.Login;
@@ -405,6 +406,32 @@ public sealed class TdsReaderAuditCycle1Tests
 
         // Assert
         Assert.IsTrue(isSealed, $"{target.Name} 應標記為 sealed。");
+    }
+
+    #endregion
+
+    #region #3 SqlSequentialStream.ReadAsync 取消權杖保留與 CTS 釋放
+
+    /// <summary>
+    /// 測試 SqlSequentialStream.ReadAsync 收到已取消之 CancellationToken 時，回傳之取消例外須保留原始 CancellationToken（回歸測試）。
+    /// </summary>
+    [TestMethod]
+    public async Task Given_PreCanceledToken_When_SqlSequentialStreamReadAsyncCalled_Then_PreservesCallerCancellationToken()
+    {
+        // Arrange
+        var reader = new SqlDataReader(command: null, CommandBehavior.Default);
+        using var stream = new SqlSequentialStream(reader, columnIndex: 0);
+        using var cts = new System.Threading.CancellationTokenSource();
+        cts.Cancel();
+        byte[] buffer = new byte[16];
+
+        // Act
+        Task<int> readTask = stream.ReadAsync(buffer, 0, buffer.Length, cts.Token);
+        Func<Task> awaitRead = async () => await readTask.ConfigureAwait(false);
+
+        // Assert
+        var ex = await Assert.ThrowsExceptionAsync<System.Threading.Tasks.TaskCanceledException>(awaitRead);
+        Assert.AreEqual(cts.Token, ex.CancellationToken);
     }
 
     #endregion

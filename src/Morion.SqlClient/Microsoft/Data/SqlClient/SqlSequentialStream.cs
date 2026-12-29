@@ -161,7 +161,6 @@ namespace Microsoft.Data.SqlClient
                         }
                         else
                         {
-                            combinedTokenOwnedByContinuation = true;
                             CancellationTokenSource ctsForContinuation = combinedTokenSource;
                             getBytesTask.ContinueWith((t) =>
                             {
@@ -201,6 +200,7 @@ namespace Microsoft.Data.SqlClient
                                     ctsForContinuation.Dispose();
                                 }
                             }, TaskScheduler.Default);
+                            combinedTokenOwnedByContinuation = true;
                         }
                     }
                 }
