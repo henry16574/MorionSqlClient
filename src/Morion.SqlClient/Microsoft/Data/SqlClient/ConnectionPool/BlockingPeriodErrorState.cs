@@ -71,6 +71,10 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
         // and resets to InitialWait on a successful create or Clear().
         private TimeSpan _nextWait = InitialWait;
 
+        // Set once under _lock by Dispose() so subsequent Enter/Clear/ExitCallback calls cannot
+        // resurrect error state, leak timers, or touch a disposed error wait handle.
+        private volatile bool _disposed;
+
         /// <summary>
         /// Creates a new instance.
         /// </summary>
@@ -94,10 +98,15 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
         }
 
         /// <summary>
+        /// True once <see cref="Dispose"/> has completed.
+        /// </summary>
+        internal bool IsDisposed => _disposed;
+
+        /// <summary>
         /// True while the pool is in the blocking period. Subsequent acquisition attempts
         /// should fast-fail with the cached exception.
         /// </summary>
-        internal bool HasError => _cachedException is not null;
+        internal bool HasError => !_disposed && _cachedException is not null;
 
         /// <summary>
         /// Retrieves the cached blocking-period error without throwing an exception.
@@ -105,8 +114,14 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
         /// </summary>
         internal bool TryGetActiveError(out Exception? error)
         {
+            if (_disposed)
+            {
+                error = null;
+                return false;
+            }
+
             Exception? cached = _cachedException;
-            if (cached is null)
+            if (cached is null || _disposed)
             {
                 error = null;
                 return false;
@@ -140,6 +155,11 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
             // If we call this, we're already in an exception path. Prefer correctness over performance.
             lock (_lock)
             {
+                if (_disposed)
+                {
+                    return;
+                }
+
                 int generation = unchecked(++_generation);
                 _inElevatedState = true;
                 _cachedException = ex;
@@ -170,7 +190,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                 {
                     _errorEvent?.Set();
                 }
-                catch
+                catch (ObjectDisposedException)
                 {
                     // Ignore: the pool-owned handle may have been disposed during teardown.
                 }
@@ -192,7 +212,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
         {
             // Fast path: the create flow calls Clear() after every successful create, so avoid
             // taking the lock in the common (no-error) case where there is nothing to reset.
-            if (!_inElevatedState)
+            if (!_inElevatedState || _disposed)
             {
                 return;
             }
@@ -201,6 +221,11 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
 
             lock (_lock)
             {
+                if (_disposed)
+                {
+                    return;
+                }
+
                 unchecked { _generation++; }
                 _cachedException = null;
                 _nextWait = InitialWait;
@@ -219,7 +244,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                 {
                     _errorEvent?.Reset();
                 }
-                catch
+                catch (ObjectDisposedException)
                 {
                     // Ignore: the pool-owned handle may have been disposed during teardown.
                 }
@@ -243,7 +268,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
 
             lock (state._lock)
             {
-                if (state._generation != expectedGeneration)
+                if (state._disposed || state._generation != expectedGeneration)
                 {
                     return;
                 }
@@ -263,7 +288,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                 {
                     state._errorEvent?.Reset();
                 }
-                catch
+                catch (ObjectDisposedException)
                 {
                     // Ignore: the pool-owned handle may have been disposed during teardown.
                 }
@@ -285,6 +310,12 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
             ITimer? timerToDispose;
             lock (_lock)
             {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                _disposed = true;
                 unchecked { _generation++; }
                 _cachedException = null;
                 _inElevatedState = false;

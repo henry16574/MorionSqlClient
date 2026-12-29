@@ -48,13 +48,26 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
         /// reported as running after it already refused admission. Admission is lock-free and
         /// allocation-free because it runs on every checkout.
         /// </remarks>
+        private readonly WaitHandleDbConnectionPool? _owner;
+
         private int _state;
+
+        internal PoolPruningGuard(WaitHandleDbConnectionPool? owner = null)
+        {
+            _owner = owner;
+        }
 
         private static bool IsClosed(int state) => (state & ClosedFlag) != 0;
 
         private static bool IsPruning(int state) => (state & PruningFlag) != 0;
 
         private static int ActiveCount(int state) => state & CountMask;
+
+        /// <summary>
+        /// Whether the pool is permanently closed (pruned or shut down), no prune decision is in
+        /// progress, and every admitted operation lease has been released.
+        /// </summary>
+        internal bool IsClosedAndDrained => Volatile.Read(ref _state) == ClosedFlag;
 
         /// <summary>
         /// Whether the pool is running. Pools start running during construction, and stop
@@ -203,8 +216,13 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                 }
 
                 // Decrementing the count leaves the closed flag intact.
-                if (Interlocked.CompareExchange(ref _state, state - 1, state) == state)
+                int nextState = state - 1;
+                if (Interlocked.CompareExchange(ref _state, nextState, state) == state)
                 {
+                    if (nextState == ClosedFlag)
+                    {
+                        _owner?.OnGuardClosedAndDrained();
+                    }
                     return;
                 }
                 spinner.SpinOnce();

@@ -13,6 +13,77 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
 {
     internal sealed partial class WaitHandleDbConnectionPool
     {
+        internal bool IsResourcesDisposed => Volatile.Read(ref _resourcesDisposed) != 0;
+
+        internal bool IsWaitHandlesDisposed => _waitHandles.IsDisposed;
+
+        internal bool IsErrorStateDisposed => _errorState.IsDisposed;
+
+        internal void OnGuardClosedAndDrained()
+        {
+            if (Volatile.Read(ref _shutdownCompleted) != 0)
+            {
+                TryDisposeResources();
+            }
+        }
+
+        private void ReleaseLifecycleOp()
+        {
+            if (Interlocked.Decrement(ref _activeLifecycleOps) == 0 &&
+                Volatile.Read(ref _shutdownCompleted) != 0)
+            {
+                TryDisposeResources();
+            }
+        }
+
+        private void TryDisposeResources()
+        {
+            if (Volatile.Read(ref _resourcesDisposed) != 0 ||
+                Volatile.Read(ref _shutdownCompleted) == 0 ||
+                !_pruningGuard.IsClosedAndDrained ||
+                Volatile.Read(ref _pendingOpenWorkers) != 0 ||
+                Volatile.Read(ref _activeLifecycleOps) != 0 ||
+                Count != 0)
+            {
+                return;
+            }
+
+            // Pair with DestroyObject's increment-before-Volatile.Write(_totalObjects) and
+            // EnsurePendingOpenWorker's increment-before-Dekker-check so teardown cannot observe
+            // a torn snapshot of (_activeLifecycleOps == 0, Count == 0).
+            Interlocked.MemoryBarrier();
+
+            if (Volatile.Read(ref _pendingOpenWorkers) != 0 ||
+                Volatile.Read(ref _activeLifecycleOps) != 0 ||
+                Count != 0)
+            {
+                return;
+            }
+
+            if (Interlocked.CompareExchange(ref _resourcesDisposed, 1, 0) != 0)
+            {
+                return;
+            }
+
+            // Drain any dead tombstones left behind by in-place ReleaseLease()/TryAbandon() so
+            // retired pools release caller DbConnection and TaskCompletionSource references.
+            while (_pendingOpens.TryDequeue(out PendingGetConnection leftover))
+            {
+                leftover.TryAbandon();
+            }
+
+            // Dispose _errorState strictly before _waitHandles so _errorState._lock serializes
+            // any in-flight ExitCallback before ErrorEvent is disposed.
+            try
+            {
+                _errorState.Dispose();
+            }
+            finally
+            {
+                _waitHandles.Dispose();
+            }
+        }
+
         private void TryEnsurePendingOpenWorker()
         {
             if (!_pendingOpens.IsEmpty)
@@ -48,6 +119,11 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
 
         private void EnsurePendingOpenWorker()
         {
+            if (_pruningGuard.IsClosedAndDrained || Volatile.Read(ref _resourcesDisposed) != 0)
+            {
+                return;
+            }
+
             int pending = _pendingOpens.Count;
             if (pending <= 0)
             {
@@ -93,6 +169,15 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                     continue;
                 }
 
+                Interlocked.Increment(ref _activeLifecycleOps);
+                // Dekker re-check after advertising worker lifetime via _activeLifecycleOps.
+                if (_pruningGuard.IsClosedAndDrained || Volatile.Read(ref _resourcesDisposed) != 0)
+                {
+                    Interlocked.Decrement(ref _pendingOpenWorkers);
+                    ReleaseLifecycleOp();
+                    return;
+                }
+
                 try
                 {
                     Thread waitOpenThread = new Thread(WaitForPendingOpen)
@@ -105,6 +190,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                 catch
                 {
                     Interlocked.Decrement(ref _pendingOpenWorkers);
+                    ReleaseLifecycleOp();
                     throw;
                 }
             }
@@ -134,97 +220,106 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
             bool workerCountDecremented = false;
             try
             {
-                while (true)
+                try
                 {
-                    if (!_pendingOpens.TryPeek(out PendingGetConnection head))
+                    while (true)
                     {
-                        if (!IsRunning)
+                        if (!_pendingOpens.TryPeek(out PendingGetConnection head))
                         {
-                            break;
-                        }
-                        if (TryExitExcessPendingWorker())
-                        {
-                            workerCountDecremented = true;
+                            if (!IsRunning)
+                            {
+                                break;
+                            }
+                            if (TryExitExcessPendingWorker())
+                            {
+                                workerCountDecremented = true;
+                                break;
+                            }
+
+                            Interlocked.Increment(ref _parkedPendingWorkers);
+                            try
+                            {
+                                // Dekker re-check after advertising parked state to EnsurePendingOpenWorker.
+                                if (!_pendingOpens.IsEmpty || !IsRunning)
+                                {
+                                    continue;
+                                }
+
+                                _waitHandles.PendingOpenWakeup.WaitOne(PendingWorkerIdleLingerMs);
+                            }
+                            finally
+                            {
+                                Interlocked.Decrement(ref _parkedPendingWorkers);
+                            }
+
+                            if (!_pendingOpens.IsEmpty)
+                            {
+                                continue;
+                            }
                             break;
                         }
 
-                        Interlocked.Increment(ref _parkedPendingWorkers);
+                        if (IsPendingOpenSaturated())
+                        {
+                            if (TryExitExcessPendingWorker())
+                            {
+                                workerCountDecremented = true;
+                                break;
+                            }
+
+                            HandleSaturatedPendingHead(head);
+                            continue;
+                        }
+
+                        Interlocked.Increment(ref _busyPendingWorkers);
                         try
                         {
-                            // Dekker re-check after advertising parked state to EnsurePendingOpenWorker.
-                            if (!_pendingOpens.IsEmpty || !IsRunning)
+                            if (!_pendingOpens.TryDequeue(out PendingGetConnection next))
                             {
                                 continue;
                             }
 
-                            _waitHandles.PendingOpenWakeup.WaitOne(PendingWorkerIdleLingerMs);
+                            if (!_pendingOpens.IsEmpty)
+                            {
+                                TryEnsurePendingOpenWorker();
+                            }
+
+                            ProcessDequeuedPendingOpen(next);
                         }
                         finally
                         {
-                            Interlocked.Decrement(ref _parkedPendingWorkers);
+                            Interlocked.Decrement(ref _busyPendingWorkers);
+                            if (!_pendingOpens.IsEmpty)
+                            {
+                                _waitHandles.PendingOpenWakeup.Set();
+                            }
                         }
-
-                        if (!_pendingOpens.IsEmpty)
-                        {
-                            continue;
-                        }
-                        break;
                     }
-
-                    if (IsPendingOpenSaturated())
+                }
+                finally
+                {
+                    if (!workerCountDecremented)
                     {
-                        if (TryExitExcessPendingWorker())
-                        {
-                            workerCountDecremented = true;
-                            break;
-                        }
-
-                        HandleSaturatedPendingHead(head);
-                        continue;
+                        Interlocked.Decrement(ref _pendingOpenWorkers);
                     }
-
-                    Interlocked.Increment(ref _busyPendingWorkers);
-                    try
+                    if (!_pendingOpens.IsEmpty &&
+                        !_pruningGuard.IsClosedAndDrained &&
+                        Volatile.Read(ref _resourcesDisposed) == 0)
                     {
-                        if (!_pendingOpens.TryDequeue(out PendingGetConnection next))
+                        try
                         {
-                            continue;
+                            EnsurePendingOpenWorker();
                         }
-
-                        if (!_pendingOpens.IsEmpty)
+                        catch
                         {
-                            TryEnsurePendingOpenWorker();
-                        }
-
-                        ProcessDequeuedPendingOpen(next);
-                    }
-                    finally
-                    {
-                        Interlocked.Decrement(ref _busyPendingWorkers);
-                        if (!_pendingOpens.IsEmpty)
-                        {
-                            _waitHandles.PendingOpenWakeup.Set();
+                            // Best-effort respawn; next request or PoolCreateRequest will retry.
                         }
                     }
                 }
             }
             finally
             {
-                if (!workerCountDecremented)
-                {
-                    Interlocked.Decrement(ref _pendingOpenWorkers);
-                }
-                if (!_pendingOpens.IsEmpty)
-                {
-                    try
-                    {
-                        EnsurePendingOpenWorker();
-                    }
-                    catch
-                    {
-                        // Best-effort respawn; next request or PoolCreateRequest will retry.
-                    }
-                }
+                ReleaseLifecycleOp();
             }
         }
 
