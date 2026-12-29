@@ -499,13 +499,23 @@ namespace Morion.SqlClient
             public override int ReadByte() => _pos < _length ? _buffer[_pos++] : -1;
             public override long Seek(long offset, SeekOrigin origin)
             {
-                long next = origin switch
+                long next;
+                switch (origin)
                 {
-                    SeekOrigin.Begin => offset,
-                    SeekOrigin.Current => _pos + offset,
-                    SeekOrigin.End => _length + offset,
-                    _ => throw new ArgumentOutOfRangeException(nameof(origin)),
-                };
+                    case SeekOrigin.Begin:
+                        next = offset;
+                        break;
+                    case SeekOrigin.Current:
+                        if (offset > 0 && _pos > long.MaxValue - offset) throw new IOException("Seek outside buffer.");
+                        next = _pos + offset;
+                        break;
+                    case SeekOrigin.End:
+                        if (offset > 0 && _length > long.MaxValue - offset) throw new IOException("Seek outside buffer.");
+                        next = _length + offset;
+                        break;
+                    default:
+                        throw new ArgumentOutOfRangeException(nameof(origin));
+                }
                 if ((ulong)next > (ulong)_length) throw new IOException("Seek outside buffer.");
                 _pos = (int)next;
                 return next;

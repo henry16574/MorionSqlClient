@@ -176,6 +176,29 @@ namespace Morion.SqlClient
                 {
                     resolvedSize = rom.Length > 8000 ? -1 : 8000;
                 }
+                else if (value is Memory<byte> mem && resolvedDbType == SqlDbType.VarBinary)
+                {
+                    resolvedSize = mem.Length > 8000 ? -1 : 8000;
+                }
+                else if (value is ArraySegment<byte> seg && resolvedDbType == SqlDbType.VarBinary)
+                {
+                    resolvedSize = seg.Array is not null && seg.Count > 8000 ? -1 : 8000;
+                }
+                else if (value is SqlString ss)
+                {
+                    if (resolvedDbType == SqlDbType.NVarChar)
+                    {
+                        resolvedSize = !ss.IsNull && ss.Value.Length > 4000 ? -1 : 4000;
+                    }
+                    else if (resolvedDbType == SqlDbType.VarChar)
+                    {
+                        resolvedSize = !ss.IsNull && ss.Value.Length > 8000 ? -1 : 8000;
+                    }
+                }
+                else if (value is SqlBinary sb && resolvedDbType == SqlDbType.VarBinary)
+                {
+                    resolvedSize = !sb.IsNull && sb.Length > 8000 ? -1 : 8000;
+                }
                 else if (value is null || value is DBNull)
                 {
                     if (resolvedDbType == SqlDbType.NVarChar)
@@ -526,6 +549,12 @@ namespace Morion.SqlClient
                     return (SqlDbType.VarBinary, size, null);
                 case ReadOnlyMemory<byte> rom:
                     size ??= direction == ParameterDirection.Input ? (rom.Length > 8000 ? -1 : 8000) : -1;
+                    return (SqlDbType.VarBinary, size, null);
+                case Memory<byte> mem:
+                    size ??= direction == ParameterDirection.Input ? (mem.Length > 8000 ? -1 : 8000) : -1;
+                    return (SqlDbType.VarBinary, size, null);
+                case ArraySegment<byte> seg:
+                    size ??= direction == ParameterDirection.Input ? (seg.Array is not null && seg.Count > 8000 ? -1 : 8000) : -1;
                     return (SqlDbType.VarBinary, size, null);
                 case SqlJson:
                     return (SqlDbTypeExtensions.Json, size, null);

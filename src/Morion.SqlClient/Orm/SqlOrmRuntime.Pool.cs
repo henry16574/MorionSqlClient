@@ -280,6 +280,18 @@ namespace Morion.SqlClient
                 {
                     effectiveSize = b.Length > 8000 ? -1 : 8000;
                 }
+                else if (dir == ParameterDirection.Input && coerced is SqlString ss && dbType == SqlDbType.NVarChar)
+                {
+                    effectiveSize = !ss.IsNull && ss.Value.Length > 4000 ? -1 : 4000;
+                }
+                else if (dir == ParameterDirection.Input && coerced is SqlString ss2 && dbType == SqlDbType.VarChar)
+                {
+                    effectiveSize = !ss2.IsNull && ss2.Value.Length > 8000 ? -1 : 8000;
+                }
+                else if (dir == ParameterDirection.Input && coerced is SqlBinary sb && dbType == SqlDbType.VarBinary)
+                {
+                    effectiveSize = !sb.IsNull && sb.Length > 8000 ? -1 : 8000;
+                }
                 else if (dir == ParameterDirection.Input && coerced == DBNull.Value)
                 {
                     effectiveSize = dbType == SqlDbType.NVarChar

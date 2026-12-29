@@ -243,6 +243,9 @@ namespace Morion.SqlClient
                 else if (dir == ParameterDirection.Input && p.Value is string s && dbType == SqlDbType.NVarChar) p.Size = s.Length > 4000 ? -1 : 4000;
                 else if (dir == ParameterDirection.Input && p.Value is string s2 && dbType == SqlDbType.VarChar) p.Size = s2.Length > 8000 ? -1 : 8000;
                 else if (dir == ParameterDirection.Input && p.Value is byte[] b && dbType == SqlDbType.VarBinary) p.Size = b.Length > 8000 ? -1 : 8000;
+                else if (dir == ParameterDirection.Input && p.Value is SqlString ss && dbType == SqlDbType.NVarChar) p.Size = !ss.IsNull && ss.Value.Length > 4000 ? -1 : 4000;
+                else if (dir == ParameterDirection.Input && p.Value is SqlString ss2 && dbType == SqlDbType.VarChar) p.Size = !ss2.IsNull && ss2.Value.Length > 8000 ? -1 : 8000;
+                else if (dir == ParameterDirection.Input && p.Value is SqlBinary sb && dbType == SqlDbType.VarBinary) p.Size = !sb.IsNull && sb.Length > 8000 ? -1 : 8000;
                 else if (dir == ParameterDirection.Input && p.Value == DBNull.Value && dbType == SqlDbType.NVarChar) p.Size = 4000;
                 else if (dir == ParameterDirection.Input && p.Value == DBNull.Value && dbType is SqlDbType.VarChar or SqlDbType.VarBinary) p.Size = 8000;
                 else if (dir != ParameterDirection.Input && NeedsExplicitOutputSize(dbType)) p.Size = -1;
@@ -526,11 +529,12 @@ namespace Morion.SqlClient
                 return SqlVector<float>.CreateNullFromServer(halfVec.Length);
             }
             ReadOnlySpan<Half> src = halfVec.Memory.Span;
-            float[] dst = src.Length == 0 ? Array.Empty<float>() : GC.AllocateUninitializedArray<float>(src.Length);
-            for (int i = 0; i < src.Length; i++)
+            if (src.Length == 0)
             {
-                dst[i] = (float)src[i];
+                return new SqlVector<float>(Array.Empty<float>(), (byte)MetaType.SqlVectorElementType.Float32, sizeof(float));
             }
+            float[] dst = GC.AllocateUninitializedArray<float>(src.Length);
+            SqlVector<float>.WidenHalfSpanToSingle(src, dst);
             return new SqlVector<float>(dst, (byte)MetaType.SqlVectorElementType.Float32, sizeof(float));
         }
 
@@ -723,6 +727,18 @@ namespace Morion.SqlClient
                 return MemoryMarshal.TryGetArray(rom, out ArraySegment<byte> seg) && seg.Offset == 0 && seg.Array is not null && seg.Count == seg.Array.Length
                     ? seg.Array
                     : rom.ToArray();
+            }
+            if (value is Memory<byte> mem)
+            {
+                return MemoryMarshal.TryGetArray((ReadOnlyMemory<byte>)mem, out ArraySegment<byte> seg) && seg.Offset == 0 && seg.Array is not null && seg.Count == seg.Array.Length
+                    ? seg.Array
+                    : mem.ToArray();
+            }
+            if (value is ArraySegment<byte> byteSeg)
+            {
+                return byteSeg.Array is null
+                    ? DBNull.Value
+                    : (byteSeg.Offset == 0 && byteSeg.Count == byteSeg.Array.Length ? byteSeg.Array : byteSeg.AsSpan().ToArray());
             }
             if (value is Enum e)
             {

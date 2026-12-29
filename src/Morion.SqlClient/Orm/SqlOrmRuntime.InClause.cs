@@ -20,7 +20,32 @@ namespace Morion.SqlClient
         private const int MaxSqlServerParameters = 2100;
         private const int MaxSqlServerTextParameters = 2098;
 
-        private readonly record struct ExpandedInSqlKey(string Sql, string ParamName, int Count);
+        private readonly struct ExpandedInSqlKey : IEquatable<ExpandedInSqlKey>
+        {
+            internal readonly string Sql;
+            internal readonly string ParamName;
+            internal readonly int Count;
+
+            internal ExpandedInSqlKey(string sql, string paramName, int count)
+            {
+                Sql = sql;
+                ParamName = paramName;
+                Count = count;
+            }
+
+            public bool Equals(ExpandedInSqlKey other) =>
+                Count == other.Count &&
+                string.Equals(Sql, other.Sql, StringComparison.Ordinal) &&
+                string.Equals(ParamName, other.ParamName, StringComparison.OrdinalIgnoreCase);
+
+            public override bool Equals(object? obj) => obj is ExpandedInSqlKey other && Equals(other);
+
+            public override int GetHashCode() =>
+                HashCode.Combine(
+                    StringComparer.Ordinal.GetHashCode(Sql),
+                    StringComparer.OrdinalIgnoreCase.GetHashCode(ParamName),
+                    Count);
+        }
 
         private static readonly ConcurrentDictionary<string, string[]> s_inParamNameCache = new(StringComparer.OrdinalIgnoreCase);
         private static readonly ConcurrentDictionary<ExpandedInSqlKey, string> s_expandedInSqlCache = new();
@@ -180,9 +205,39 @@ namespace Morion.SqlClient
         {
             ArgumentNullException.ThrowIfNull(cmd);
             string pName = NormalizeParamName(paramName);
-            IReadOnlyList<T> list = values as IReadOnlyList<T> ?? (values is null ? Array.Empty<T>() : new List<T>(values));
+            IReadOnlyList<T>? list = values as IReadOnlyList<T>;
+            IEnumerable<T> source;
+            int count;
+            if (list is not null)
+            {
+                source = list;
+                count = list.Count;
+            }
+            else if (values is null)
+            {
+                list = Array.Empty<T>();
+                source = list;
+                count = 0;
+            }
+            else if (values is ICollection<T> coll)
+            {
+                source = coll;
+                count = coll.Count;
+            }
+            else if (values is IReadOnlyCollection<T> roColl)
+            {
+                source = roColl;
+                count = roColl.Count;
+            }
+            else
+            {
+                var materialized = new List<T>(values);
+                list = materialized;
+                source = materialized;
+                count = materialized.Count;
+            }
+
             string sql = cmd.CommandText;
-            int count = list.Count;
             int currentBound = isSlotBased ? slot : cmd.Parameters.Count;
 
             if (count <= MaxCachedExpandedInCount &&
@@ -194,9 +249,21 @@ namespace Morion.SqlClient
                     EnsureWithinParameterLimit(cmd, pName, currentBound, count);
                 }
                 cmd.CommandText = cachedSql;
-                for (int k = 0; k < count; k++)
+                if (list is not null)
                 {
-                    bindParam(cmd, ref slot, GetIndexedInParamName(pName, k), list[k]);
+                    for (int k = 0; k < count; k++)
+                    {
+                        bindParam(cmd, ref slot, GetIndexedInParamName(pName, k), list[k]);
+                    }
+                }
+                else
+                {
+                    int k = 0;
+                    foreach (T item in source)
+                    {
+                        if (k >= count) break;
+                        bindParam(cmd, ref slot, GetIndexedInParamName(pName, k++), item);
+                    }
                 }
                 return;
             }
@@ -247,15 +314,39 @@ namespace Morion.SqlClient
                             if (!paramsAdded)
                             {
                                 EnsureWithinParameterLimit(cmd, pName, currentBound, count);
+                                if (list is not null)
+                                {
+                                    for (int k = 0; k < count; k++)
+                                    {
+                                        if (k > 0) sb.Append(", ");
+                                        string itemName = GetIndexedInParamName(expandPrefix, k);
+                                        sb.Append(itemName);
+                                        bindParam(cmd, ref slot, itemName, list[k]);
+                                    }
+                                }
+                                else
+                                {
+                                    int k = 0;
+                                    foreach (T item in source)
+                                    {
+                                        if (k >= count) break;
+                                        if (k > 0) sb.Append(", ");
+                                        string itemName = GetIndexedInParamName(expandPrefix, k);
+                                        sb.Append(itemName);
+                                        bindParam(cmd, ref slot, itemName, item);
+                                        k++;
+                                    }
+                                }
+                                paramsAdded = true;
                             }
-                            for (int k = 0; k < count; k++)
+                            else
                             {
-                                if (k > 0) sb.Append(", ");
-                                string itemName = GetIndexedInParamName(expandPrefix, k);
-                                sb.Append(itemName);
-                                if (!paramsAdded) bindParam(cmd, ref slot, itemName, list[k]);
+                                for (int k = 0; k < count; k++)
+                                {
+                                    if (k > 0) sb.Append(", ");
+                                    sb.Append(GetIndexedInParamName(expandPrefix, k));
+                                }
                             }
-                            paramsAdded = true;
                         }
                         if (!hasParens) sb.Append(')');
                         lastTokenChar = hasParens ? '0' : ')';

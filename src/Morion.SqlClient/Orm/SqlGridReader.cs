@@ -60,7 +60,10 @@ namespace Morion.SqlClient
         [EditorBrowsable(EditorBrowsableState.Never)]
         public Task<bool> AdvanceToNextResultAsync(CancellationToken cancellationToken = default)
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (_disposed)
+            {
+                return Task.FromException<bool>(new ObjectDisposedException(nameof(SqlGridReader)));
+            }
             if (cancellationToken.IsCancellationRequested)
             {
                 return Task.FromCanceled<bool>(cancellationToken);

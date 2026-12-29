@@ -120,7 +120,10 @@ namespace Morion.SqlClient
                 SqlOrmRuntime.BindFallbackParameters(cmd, param);
                 openedHere = await SqlOrmRuntime.EnsureOpenAsync(connection, cancellationToken).ConfigureAwait(false);
                 SqlDataReader reader = await cmd.ExecuteReaderAsync(CommandBehavior.Default, cancellationToken).ConfigureAwait(false);
-                return new SqlGridReader(cmd, reader, openedHere, param, static (c, p) => SqlOrmRuntime.ReadBackDynamicParameters(c, p), null);
+                Action<SqlCommand, object?>? readBack = param is SqlDynamicParameters
+                    ? static (c, p) => SqlOrmRuntime.ReadBackDynamicParameters(c, p)
+                    : null;
+                return new SqlGridReader(cmd, reader, openedHere, param, readBack, null);
             }
             catch
             {
@@ -248,7 +251,10 @@ namespace Morion.SqlClient
                 SqlOrmRuntime.BindFallbackParameters(cmd, param);
                 openedHere = SqlOrmRuntime.EnsureOpen(connection);
                 SqlDataReader reader = cmd.ExecuteReader(CommandBehavior.Default);
-                return new SqlGridReader(cmd, reader, openedHere, param, static (c, p) => SqlOrmRuntime.ReadBackDynamicParameters(c, p), null);
+                Action<SqlCommand, object?>? readBack = param is SqlDynamicParameters
+                    ? static (c, p) => SqlOrmRuntime.ReadBackDynamicParameters(c, p)
+                    : null;
+                return new SqlGridReader(cmd, reader, openedHere, param, readBack, null);
             }
             catch
             {
