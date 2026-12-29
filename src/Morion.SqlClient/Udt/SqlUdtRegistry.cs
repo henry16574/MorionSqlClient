@@ -539,6 +539,12 @@ namespace Morion.SqlClient
             return false;
         }
 
+        internal static int ComputeTwoPartEscapedMaxLength(int schemaLength, int typeLength) =>
+            checked((schemaLength + typeLength) * 2 + 5);
+
+        internal static int ComputeSinglePartEscapedMaxLength(int typeLength) =>
+            checked(typeLength * 2 + 2);
+
         internal static bool TryGetBySchemaAndName(
             string? schemaName,
             string? typeName,
@@ -550,7 +556,7 @@ namespace Morion.SqlClient
                 {
                     ReadOnlySpan<char> schemaSpan = schemaName.AsSpan();
                     ReadOnlySpan<char> typeSpan = typeName.AsSpan();
-                    int maxLen = (schemaSpan.Length + typeSpan.Length) * 2 + 5;
+                    int maxLen = ComputeTwoPartEscapedMaxLength(schemaSpan.Length, typeSpan.Length);
                     char[]? rented = null;
                     Span<char> buf = maxLen <= 512 ? stackalloc char[512] : (rented = ArrayPool<char>.Shared.Rent(maxLen));
                     try
@@ -577,7 +583,7 @@ namespace Morion.SqlClient
                 SqlUdtRegistration? candidate;
                 if (singleSpan.IndexOfAny(s_specialSqlNameChars) >= 0)
                 {
-                    int maxLen = singleSpan.Length * 2 + 2;
+                    int maxLen = ComputeSinglePartEscapedMaxLength(singleSpan.Length);
                     char[]? rented = null;
                     Span<char> buf = maxLen <= 512 ? stackalloc char[512] : (rented = ArrayPool<char>.Shared.Rent(maxLen));
                     try
@@ -765,7 +771,7 @@ namespace Morion.SqlClient
                 int schemaWritten = UnquoteSqlBrackets(rawSchema, schemaBuf);
                 ReadOnlySpan<char> unquotedSchema = schemaBuf.Slice(0, schemaWritten).Trim();
 
-                int maxCanonicalLen = (unquotedSchema.Length + unquotedType.Length) * 2 + 5;
+                int maxCanonicalLen = ComputeTwoPartEscapedMaxLength(unquotedSchema.Length, unquotedType.Length);
                 Span<char> canonicalBuf = maxCanonicalLen <= StackLimit ? stackalloc char[StackLimit] : (rentedCanonical = ArrayPool<char>.Shared.Rent(maxCanonicalLen));
                 int cw = WriteBracketEscaped(unquotedSchema, canonicalBuf);
                 canonicalBuf[cw++] = '.';

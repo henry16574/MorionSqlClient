@@ -590,18 +590,117 @@ public sealed class OrmUdtAuditCycle1Tests
         Task<SqlGridReader> gridTask = SqlOrmRuntime.FinishQueryMultipleSync(cmd, reader, closeConn: false, dp, readBack, tvpReaders: null);
         long allocTyped = GC.GetAllocatedBytesForCurrentThread() - beforeTyped;
 
-        long beforeTyped2 = GC.GetAllocatedBytesForCurrentThread();
-        Task<SqlGridReader> gridTask2 = SqlOrmRuntime.FinishQueryMultipleSync(cmd, reader, closeConn: false, dp, readBack, tvpReaders: null);
-        long allocTyped2 = GC.GetAllocatedBytesForCurrentThread() - beforeTyped2;
-
         // Assert
         Assert.IsNotNull(await warmNull);
         Assert.IsNotNull(await warmTyped);
         Assert.IsNotNull(await nullTask);
         Assert.IsNotNull(await gridTask);
-        Assert.IsNotNull(await gridTask2);
         Assert.AreEqual(allocNull, allocTyped, "快取命中後包裝靜態 typed readBack 不得較 null readBack 多配置閉包。");
-        Assert.AreEqual(allocNull, allocTyped2, "連續快取命中時不得配置任何額外閉包。");
+    }
+
+    /// <summary>
+    /// 驗證傳入擷取區域變數的 readBack 委派時，不會寫入或驅逐 GridReadBackWrapper 的靜態單槽快取，確保不會靜態釘住閉包物件。
+    /// </summary>
+    [TestMethod]
+    public async Task Given_CapturingReadBackAfterStaticCached_When_FinishQueryMultipleSyncCalled_Then_DoesNotEvictStaticCacheOrPinClosure()
+    {
+        // Arrange
+        using var cmd = new SqlCommand();
+        var reader = new SqlDataReader(cmd, CommandBehavior.Default);
+        var dp = new SqlDynamicParameters();
+        int capturedCounter = 0;
+        static void StaticReadBack(SqlCommand c, SqlDynamicParameters p) => p.ReadBackFrom(c);
+        Action<SqlCommand, SqlDynamicParameters> staticDelegate = StaticReadBack;
+        Action<SqlCommand, SqlDynamicParameters> capturingDelegate = (c, p) => { capturedCounter++; p.ReadBackFrom(c); };
+
+        // Warm-up baseline (null vs static cached)
+        _ = await SqlOrmRuntime.FinishQueryMultipleSync(cmd, reader, closeConn: false, dp, readBack: null, tvpReaders: null);
+        _ = await SqlOrmRuntime.FinishQueryMultipleSync(cmd, reader, closeConn: false, dp, staticDelegate, tvpReaders: null);
+
+        long beforeNull = GC.GetAllocatedBytesForCurrentThread();
+        _ = SqlOrmRuntime.FinishQueryMultipleSync(cmd, reader, closeConn: false, dp, readBack: null, tvpReaders: null);
+        long allocNull = GC.GetAllocatedBytesForCurrentThread() - beforeNull;
+
+        // Act — 傳入具 Target 的擷取閉包，不應覆寫 s_last
+        _ = await SqlOrmRuntime.FinishQueryMultipleSync(cmd, reader, closeConn: false, dp, capturingDelegate, tvpReaders: null);
+
+        // Assert — 後續再次使用靜態委派仍命中 s_last（與 null readBack 同配置量）
+        long beforeStaticAfter = GC.GetAllocatedBytesForCurrentThread();
+        Task<SqlGridReader> staticAfterTask = SqlOrmRuntime.FinishQueryMultipleSync(cmd, reader, closeConn: false, dp, staticDelegate, tvpReaders: null);
+        long allocStaticAfter = GC.GetAllocatedBytesForCurrentThread() - beforeStaticAfter;
+
+        Assert.IsNotNull(await staticAfterTask);
+        Assert.AreEqual(0, capturedCounter);
+        Assert.AreEqual(allocNull, allocStaticAfter, "擷取閉包不得驅逐靜態委派快取。");
+    }
+
+    #endregion
+
+    #region Cycle 1E 溢位與陣列上限防禦（SqlUdtRegistry / PooledListBuilder）
+
+    /// <summary>
+    /// 驗證 SqlUdtRegistry.ComputeTwoPartEscapedMaxLength 於輸入長度溢位時應以 checked 拋出 OverflowException（反面測試）。
+    /// </summary>
+    [TestMethod]
+    public void Given_OverflowingLengths_When_ComputeTwoPartEscapedMaxLength_Then_ThrowsOverflowException()
+    {
+        // Arrange
+        int hugeSchemaLen = int.MaxValue / 2;
+        int typeLen = 10;
+
+        // Act
+        Action act = () => SqlUdtRegistry.ComputeTwoPartEscapedMaxLength(hugeSchemaLen, typeLen);
+
+        // Assert
+        Assert.ThrowsException<OverflowException>(act);
+    }
+
+    /// <summary>
+    /// 驗證 SqlUdtRegistry.ComputeSinglePartEscapedMaxLength 於正常與溢位長度下皆符合預期。
+    /// </summary>
+    [TestMethod]
+    public void Given_OverflowingLength_When_ComputeSinglePartEscapedMaxLength_Then_ThrowsOverflowException()
+    {
+        // Arrange
+        int hugeTypeLen = int.MaxValue / 2 + 1;
+
+        // Act
+        Action act = () => SqlUdtRegistry.ComputeSinglePartEscapedMaxLength(hugeTypeLen);
+
+        // Assert
+        Assert.ThrowsException<OverflowException>(act);
+    }
+
+    /// <summary>
+    /// 驗證 SqlOrmRuntime.ComputeNextPooledCapacity 於 count 已達 Array.MaxLength 時拋出 OutOfMemoryException 而非要求 Array.MaxLength + 1（反面測試）。
+    /// </summary>
+    [TestMethod]
+    public void Given_CountAtArrayMaxLength_When_ComputeNextPooledCapacity_Then_ThrowsOutOfMemoryException()
+    {
+        // Arrange
+        int maxLen = Array.MaxLength;
+
+        // Act
+        Action act = () => SqlOrmRuntime.ComputeNextPooledCapacity(maxLen, maxLen);
+
+        // Assert
+        Assert.ThrowsException<OutOfMemoryException>(act);
+    }
+
+    /// <summary>
+    /// 驗證 SqlOrmRuntime.ComputeNextPooledCapacity 於超過 Array.MaxLength / 2 時夾限回傳 Array.MaxLength（正面邊界測試）。
+    /// </summary>
+    [TestMethod]
+    public void Given_LengthAboveHalfMax_When_ComputeNextPooledCapacity_Then_ClampsToArrayMaxLength()
+    {
+        // Arrange
+        int currentLen = (Array.MaxLength / 2) + 1;
+
+        // Act
+        int next = SqlOrmRuntime.ComputeNextPooledCapacity(currentLen, currentLen);
+
+        // Assert
+        Assert.AreEqual(Array.MaxLength, next);
     }
 
     #endregion

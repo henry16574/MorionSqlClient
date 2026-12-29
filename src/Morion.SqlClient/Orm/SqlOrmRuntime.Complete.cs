@@ -520,6 +520,12 @@ namespace Morion.SqlClient
 
             internal static Action<SqlCommand, object?> Wrap(Action<SqlCommand, TParam> readBack)
             {
+                // Never statically cache capturing delegates so closures/collectible ALCs are not pinned.
+                if (readBack.Target is not null)
+                {
+                    return WrapUncached(readBack);
+                }
+
                 CachedEntry? cached = Volatile.Read(ref s_last);
                 if (cached is not null && ReferenceEquals(cached.Source, readBack))
                 {
@@ -528,6 +534,10 @@ namespace Morion.SqlClient
 
                 return WrapSlow(readBack);
             }
+
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            private static Action<SqlCommand, object?> WrapUncached(Action<SqlCommand, TParam> readBack) =>
+                (cmd, p) => readBack(cmd, (TParam)p!);
 
             [MethodImpl(MethodImplOptions.NoInlining)]
             private static Action<SqlCommand, object?> WrapSlow(Action<SqlCommand, TParam> readBack)
@@ -569,6 +579,16 @@ namespace Morion.SqlClient
             }
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal static int ComputeNextPooledCapacity(int currentLength, int count)
+        {
+            if (count >= Array.MaxLength)
+            {
+                throw new OutOfMemoryException("Result list exceeded the maximum supported array length.");
+            }
+            return currentLength > (Array.MaxLength / 2) ? Array.MaxLength : currentLength * 2;
+        }
+
         private struct PooledListBuilder<T>
         {
             private T[]? _buffer;
@@ -586,11 +606,7 @@ namespace Morion.SqlClient
                 }
                 else if (count == buf.Length)
                 {
-                    int newCapacity = buf.Length > (Array.MaxLength / 2) ? Array.MaxLength : buf.Length * 2;
-                    if (newCapacity <= count)
-                    {
-                        newCapacity = checked(count + 1);
-                    }
+                    int newCapacity = ComputeNextPooledCapacity(buf.Length, count);
                     T[] grown = ArrayPool<T>.Shared.Rent(newCapacity);
                     Array.Copy(buf, grown, count);
                     ArrayPool<T>.Shared.Return(buf, clearArray: RuntimeHelpers.IsReferenceOrContainsReferences<T>());
