@@ -347,9 +347,8 @@ public sealed partial class SqlRowSourceGenerator : IIncrementalGenerator
         sb.AppendLine($"{ind}        {{");
         sb.AppendLine($"{ind}            if (_isClosed || _noMoreResults) return false;");
         sb.AppendLine($"{ind}            if (_hasRowsKnown) return _hasRows;");
-        sb.AppendLine($"{ind}            _hasRowsKnown = true;");
-        sb.AppendLine($"{ind}            if (_enumerator!.MoveNext()) {{ _peeked = _enumerator.Current; _hasPeeked = true; _hasRows = true; return true; }}");
-        sb.AppendLine($"{ind}            _eof = true; _hasRows = false; return false;");
+        sb.AppendLine($"{ind}            if (_enumerator!.MoveNext()) {{ _peeked = _enumerator.Current; _hasPeeked = true; _hasRows = true; _hasRowsKnown = true; return true; }}");
+        sb.AppendLine($"{ind}            _eof = true; _hasRows = false; _hasRowsKnown = true; return false;");
         sb.AppendLine($"{ind}        }}");
         sb.AppendLine($"{ind}    }}");
         sb.AppendLine($"{ind}    public override bool IsClosed => _isClosed;");
@@ -370,7 +369,11 @@ public sealed partial class SqlRowSourceGenerator : IIncrementalGenerator
         sb.AppendLine($"{ind}    }}");
         sb.AppendLine();
         sb.AppendLine($"{ind}    public override global::System.Threading.Tasks.Task<bool> ReadAsync(global::System.Threading.CancellationToken cancellationToken)");
-        sb.AppendLine($"{ind}        => cancellationToken.IsCancellationRequested ? global::System.Threading.Tasks.Task.FromCanceled<bool>(cancellationToken) : (Read() ? s_trueTask : s_falseTask);");
+        sb.AppendLine($"{ind}    {{");
+        sb.AppendLine($"{ind}        if (cancellationToken.IsCancellationRequested) return global::System.Threading.Tasks.Task.FromCanceled<bool>(cancellationToken);");
+        sb.AppendLine($"{ind}        try {{ return Read() ? s_trueTask : s_falseTask; }}");
+        sb.AppendLine($"{ind}        catch (global::System.Exception __ex) {{ return global::System.Threading.Tasks.Task.FromException<bool>(__ex); }}");
+        sb.AppendLine($"{ind}    }}");
         sb.AppendLine();
         sb.AppendLine($"{ind}    public override bool NextResult()");
         sb.AppendLine($"{ind}    {{");
@@ -380,7 +383,11 @@ public sealed partial class SqlRowSourceGenerator : IIncrementalGenerator
         sb.AppendLine($"{ind}    }}");
         sb.AppendLine();
         sb.AppendLine($"{ind}    public override global::System.Threading.Tasks.Task<bool> NextResultAsync(global::System.Threading.CancellationToken cancellationToken)");
-        sb.AppendLine($"{ind}        => cancellationToken.IsCancellationRequested ? global::System.Threading.Tasks.Task.FromCanceled<bool>(cancellationToken) : (NextResult() ? s_trueTask : s_falseTask);");
+        sb.AppendLine($"{ind}    {{");
+        sb.AppendLine($"{ind}        if (cancellationToken.IsCancellationRequested) return global::System.Threading.Tasks.Task.FromCanceled<bool>(cancellationToken);");
+        sb.AppendLine($"{ind}        try {{ return NextResult() ? s_trueTask : s_falseTask; }}");
+        sb.AppendLine($"{ind}        catch (global::System.Exception __ex) {{ return global::System.Threading.Tasks.Task.FromException<bool>(__ex); }}");
+        sb.AppendLine($"{ind}    }}");
         sb.AppendLine();
         sb.AppendLine($"{ind}    public override void Close() {{ if (!_isClosed) {{ _isClosed = true; _eof = true; _noMoreResults = true; _hasCurrent = false; _current = default!; _hasPeeked = false; _peeked = default!; _enumerator?.Dispose(); }} }}");
         sb.AppendLine($"{ind}    protected override void Dispose(bool disposing) {{ if (disposing) Close(); }}");

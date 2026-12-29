@@ -325,7 +325,7 @@ public sealed partial class SqlRowSourceGenerator
         var matches = new List<(int Ordinal, ColumnInfo Col)>();
         for (int i = 0; i < m.Columns.Length; i++)
         {
-            if (m.Columns[i].TypeKind is "string" or "xml" or "json")
+            if (m.Columns[i].TypeKind is "string" or "xml" or "json" or "char")
                 matches.Add((i, m.Columns[i]));
         }
         if (matches.Count == 0)
@@ -344,7 +344,9 @@ public sealed partial class SqlRowSourceGenerator
             string rawExpr = BuildNonNullCoreExpr(c, member);
             string expr = c.TypeKind is "xml" or "json"
                 ? $"({rawExpr}).Value"
-                : BuildValueExpr(c, rawExpr, forGetValue: false);
+                : c.TypeKind == "char"
+                    ? $"({rawExpr}).ToString()"
+                    : BuildValueExpr(c, rawExpr, forGetValue: false);
             sb.AppendLine($"{ind}            {ord} => {expr},");
         }
         sb.AppendLine($"{ind}            _ => {fallbackExpr}");

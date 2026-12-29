@@ -15,6 +15,7 @@ public sealed class TypeDispatchGenerator : IIncrementalGenerator
     private sealed record DispatchEntry(string TypeOfExpr, string ValueExpr);
 
     private sealed record DispatchModel(
+        string TargetTypeFq,
         EquatableArray<DispatchEntry> MetaTypes,
         EquatableArray<DispatchEntry> NullValues,
         bool HasMetaTable,
@@ -93,7 +94,19 @@ public sealed class TypeDispatchGenerator : IIncrementalGenerator
             static (_, _) => true,
             static (ctx, _) => Collect(ctx.TargetSymbol as INamedTypeSymbol));
 
-        context.RegisterSourceOutput(model, static (spc, m) => Emit(spc, m));
+        context.RegisterSourceOutput(model.Collect(), static (spc, models) =>
+        {
+            DispatchModel? chosen = null;
+            foreach (DispatchModel? m in models)
+            {
+                if (m is null) continue;
+                if (chosen is null || string.CompareOrdinal(m.TargetTypeFq, chosen.TargetTypeFq) < 0)
+                {
+                    chosen = m;
+                }
+            }
+            Emit(spc, chosen);
+        });
     }
 
     private static DispatchModel? Collect(INamedTypeSymbol? metaTypeSymbol)
@@ -115,6 +128,7 @@ public sealed class TypeDispatchGenerator : IIncrementalGenerator
         }
 
         return new DispatchModel(
+            metaTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             EquatableArray<DispatchEntry>.FromList(metas),
             EquatableArray<DispatchEntry>.FromList(nulls),
             fieldNames.Contains("s_metaTable"),

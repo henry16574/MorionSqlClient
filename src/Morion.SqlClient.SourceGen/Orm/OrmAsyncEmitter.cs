@@ -216,7 +216,7 @@ internal static class OrmAsyncEmitter
                 sb.AppendLine($"                var __orm_task = {execExpr};");
                 sb.AppendLine("                __orm_handedOff = true;");
                 sb.AppendLine("                if (__orm_task.IsCompletedSuccessfully)");
-                sb.AppendLine($"                    return global::Morion.SqlClient.SqlOrmRuntime.FinishScalarSync<{elemFq}, object?>({connVar}, __orm_cmd, {rawOrNull}, false, {effParamExpr}, {readBackDel}, {tvpArg}{convTail});");
+                sb.AppendLine($"                    return global::Morion.SqlClient.SqlOrmRuntime.FinishScalarSync<{elemFq}, object?>({connVar}, __orm_cmd, {rawOrNull}, false, {effParamExpr}, {readBackDel}, {tvpArg});");
                 sb.AppendLine($"                return CoerceUdtScalarTaskAsync<{elemFq}>(global::Morion.SqlClient.SqlOrmRuntime.CompleteScalarAwaitingAsync<object?, object?>({connVar}, __orm_cmd, __orm_task, false, {effParamExpr}, {readBackDel}, {tvpArg}), {udtSc.NonNullTypeFq}.Null);");
                 return;
             }
@@ -226,10 +226,10 @@ internal static class OrmAsyncEmitter
         }
         else if (cs.Kind == CallKind.QueryMultiple)
         {
-            coldCall = $"CompleteQueryMultipleAsync<object?>({connVar}, __orm_cmd, false, {paramExpr}, {readBackDel}, {tvpArg}, true, {ctVar})";
+            coldCall = $"CompleteQueryMultipleAsync<object?>({connVar}, __orm_cmd, false, {effParamExpr}, {readBackDel}, {tvpArg}, true, {ctVar})";
             execExpr = $"__orm_cmd.ExecuteReaderAsync({ctVar})";
-            finishCall = $"FinishQueryMultipleSync<object?>(__orm_cmd, __orm_task.Result, false, {paramExpr}, {readBackDel}, {tvpArg})";
-            awaitCall = $"CompleteQueryMultipleAwaitingReaderAsync<object?>({connVar}, __orm_cmd, __orm_task, false, {paramExpr}, {readBackDel}, {tvpArg})";
+            finishCall = $"FinishQueryMultipleSync<object?>(__orm_cmd, __orm_task.Result, false, {effParamExpr}, {readBackDel}, {tvpArg})";
+            awaitCall = $"CompleteQueryMultipleAwaitingReaderAsync<object?>({connVar}, __orm_cmd, __orm_task, false, {effParamExpr}, {readBackDel}, {tvpArg})";
         }
         else
         {
@@ -387,6 +387,7 @@ internal static class OrmAsyncEmitter
     internal static string? FindParam(EquatableArray<OrmParameterSignature> ps, string rawName, string typeHint)
     {
         foreach (OrmParameterSignature p in ps) if (p.Name.TrimStart('@') == rawName) return p.Name;
+        if (typeHint.Length == 0 || string.Equals(rawName, "param", StringComparison.Ordinal)) return null;
         foreach (OrmParameterSignature p in ps) if (!p.IsThis && p.TypeDisplay.TrimEnd('?').EndsWith(typeHint, StringComparison.Ordinal)) return p.Name;
         return null;
     }

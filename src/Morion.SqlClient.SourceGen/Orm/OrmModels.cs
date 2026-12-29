@@ -127,7 +127,6 @@ internal sealed record OrmParameterSignature(
     string TypeDisplay,
     string Name,
     bool IsThis,
-    bool HasEnumeratorCancellation,
     string RefModifier);
 
 internal sealed record ResultScalarModel(

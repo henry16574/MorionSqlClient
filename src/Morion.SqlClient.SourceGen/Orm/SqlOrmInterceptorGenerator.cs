@@ -145,7 +145,7 @@ public sealed class SqlOrmInterceptorGenerator : IIncrementalGenerator
             if (paramErr is not null) return new CallSiteOutcome(null, paramErr);
         }
 
-        var sigParams = ExtractSignatureParams(methodSymbol, kind is CallKind.QueryUnbuffered or CallKind.GridReadUnbuffered, out bool hasCt);
+        var sigParams = ExtractSignatureParams(methodSymbol, out bool hasCt);
         string retDisplay = methodSymbol.ReturnType.ToDisplayString(OrmTypeAnalyzer.FqNullableFormat);
         ExtractInnerReturnInfo(methodSymbol, out string? innerRetDisplay, out bool retNeedsBang);
 
@@ -468,18 +468,18 @@ public sealed class SqlOrmInterceptorGenerator : IIncrementalGenerator
     }
 
     private static EquatableArray<OrmParameterSignature> ExtractSignatureParams(
-        IMethodSymbol methodSymbol, bool isUnbufferedAsync, out bool hasCt)
+        IMethodSymbol methodSymbol, out bool hasCt)
     {
         hasCt = false;
         var list = new List<OrmParameterSignature>();
         if (methodSymbol.ReducedFrom is not null)
         {
             IParameterSymbol first = methodSymbol.ReducedFrom.Parameters[0];
-            list.Add(new OrmParameterSignature(first.Type.ToDisplayString(OrmTypeAnalyzer.FqNullableFormat), OrmParameterEmitter.EscapeIdent(first.Name), true, false, string.Empty));
+            list.Add(new OrmParameterSignature(first.Type.ToDisplayString(OrmTypeAnalyzer.FqNullableFormat), OrmParameterEmitter.EscapeIdent(first.Name), true, string.Empty));
         }
         else if (!methodSymbol.IsStatic)
         {
-            list.Add(new OrmParameterSignature(methodSymbol.ContainingType.ToDisplayString(OrmTypeAnalyzer.FqNullableFormat), "__orm_self", true, false, string.Empty));
+            list.Add(new OrmParameterSignature(methodSymbol.ContainingType.ToDisplayString(OrmTypeAnalyzer.FqNullableFormat), "__orm_self", true, string.Empty));
         }
         for (int i = 0; i < methodSymbol.Parameters.Length; i++)
         {
@@ -488,7 +488,7 @@ public sealed class SqlOrmInterceptorGenerator : IIncrementalGenerator
             bool isCt = p.Type is INamedTypeSymbol pn && OrmTypeAnalyzer.GetMetadataFullName(pn) == "System.Threading.CancellationToken";
             if (isCt) hasCt = true;
             string refMod = p.RefKind switch { RefKind.In => "in ", RefKind.Out => "out ", RefKind.Ref => "ref ", _ => string.Empty };
-            list.Add(new OrmParameterSignature(p.Type.ToDisplayString(OrmTypeAnalyzer.FqNullableFormat), OrmParameterEmitter.EscapeIdent(p.Name), isFirstExt, isUnbufferedAsync && isCt, refMod));
+            list.Add(new OrmParameterSignature(p.Type.ToDisplayString(OrmTypeAnalyzer.FqNullableFormat), OrmParameterEmitter.EscapeIdent(p.Name), isFirstExt, refMod));
         }
         return EquatableArray<OrmParameterSignature>.FromList(list);
     }

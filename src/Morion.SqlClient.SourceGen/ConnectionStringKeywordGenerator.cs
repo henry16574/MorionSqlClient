@@ -45,11 +45,15 @@ public sealed class ConnectionStringKeywordGenerator : IIncrementalGenerator
             static (_, _) => true,
             static (ctx, _) => CollectEntries(ctx.SemanticModel.Compilation));
 
-        context.RegisterSourceOutput(entries, static (spc, model) =>
+        context.RegisterSourceOutput(entries.Collect(), static (spc, models) =>
         {
-            if (model.IsEmpty) return;
-            EmitBuilderKeywords(spc, model);
-            EmitOptionsKeywords(spc, model);
+            foreach (EquatableArray<KeywordEntry> model in models)
+            {
+                if (model.IsEmpty) continue;
+                EmitBuilderKeywords(spc, model);
+                EmitOptionsKeywords(spc, model);
+                return;
+            }
         });
     }
 
@@ -69,10 +73,17 @@ public sealed class ConnectionStringKeywordGenerator : IIncrementalGenerator
             .ToDictionary(f => f.Name, f => f, StringComparer.OrdinalIgnoreCase);
 
         var synonymsByKeyword = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
-        foreach (IFieldSymbol syn in synonymsType.GetMembers().OfType<IFieldSymbol>().Where(f => f.IsConst))
+        var seenLiterals = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (IFieldSymbol kw in keywordFields.Values)
+        {
+            if (kw.ConstantValue is string kwLit)
+                seenLiterals.Add(kwLit);
+        }
+        foreach (IFieldSymbol syn in synonymsType.GetMembers().OfType<IFieldSymbol>().Where(f => f.IsConst && f.ConstantValue is string))
         {
             string target = s_aliasToKeywordField.TryGetValue(syn.Name, out string? mapped) ? mapped : syn.Name;
             if (!keywordFields.ContainsKey(target)) continue;
+            if (!seenLiterals.Add((string)syn.ConstantValue!)) continue;
             if (!synonymsByKeyword.TryGetValue(target, out List<string>? list))
             {
                 list = new List<string>();

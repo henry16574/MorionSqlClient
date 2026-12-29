@@ -209,6 +209,18 @@ internal static class OrmParameterEmitter
                 ScalarKind.Enum => hasDbType ? ParamPropertyKind.TypedExplicit : ParamPropertyKind.Enum,
                 _ => hasDbType ? ParamPropertyKind.TypedExplicit : ParamPropertyKind.Scalar
             };
+            if (pKind == ParamPropertyKind.Vector && (hasDbType || hasSize || hasPrec || hasScale || !string.IsNullOrEmpty(typeName)))
+            {
+                error = new OrmDiagnosticItem("MSQL006", location, ownerDisplay,
+                    $"vector parameter member '{memberSymbol.Name}' does not support explicit DbType, Size, Precision, Scale, or TypeName");
+                return false;
+            }
+            if (pKind == ParamPropertyKind.Udt && (hasDbType || hasSize || hasPrec || hasScale))
+            {
+                error = new OrmDiagnosticItem("MSQL006", location, ownerDisplay,
+                    $"UDT parameter member '{memberSymbol.Name}' does not support explicit DbType, Size, Precision, or Scale");
+                return false;
+            }
             string? enumUnder = scalar.Kind == ScalarKind.Enum ? MapEnumUnderlyingForParam(scalar.EnumUnderlyingFq!) : null;
             string? udtName = scalar.Kind == ScalarKind.SqlUdt ? (typeName ?? ResolveUdtSqlName(core as INamedTypeSymbol)) : null;
 
@@ -275,6 +287,12 @@ internal static class OrmParameterEmitter
                         $"TVP parameter member '{memberSymbol.Name}' cannot use nullable element type '{rawElem.ToDisplayString(OrmTypeAnalyzer.FqNullableFormat)}'");
                     return false;
                 }
+                if (dir != ParamDirectionKind.Input || hasDbType || hasSize || hasPrec || hasScale)
+                {
+                    error = new OrmDiagnosticItem("MSQL006", location, ownerDisplay,
+                        $"TVP parameter member '{memberSymbol.Name}' only supports Direction=Input and does not support explicit DbType, Size, Precision, or Scale");
+                    return false;
+                }
                 if (string.IsNullOrWhiteSpace(typeName))
                 {
                     error = new OrmDiagnosticItem("MSQL006", location, ownerDisplay,
@@ -307,6 +325,12 @@ internal static class OrmParameterEmitter
 
             if (inListMatches.Count == 1)
             {
+                if (dir != ParamDirectionKind.Input || hasDbType || hasSize || hasPrec || hasScale || !string.IsNullOrEmpty(typeName))
+                {
+                    error = new OrmDiagnosticItem("MSQL006", location, ownerDisplay,
+                        $"IN-list parameter member '{memberSymbol.Name}' only supports Direction=Input and does not support explicit DbType, Size, Precision, Scale, or TypeName");
+                    return false;
+                }
                 model = new ParamMemberModel(
                     memberSymbol.Name, cleanName, ParamPropertyKind.InList, ScalarKind.Int32, typeDisplay, nonNullFq, isNullVal, isRef, isNullRef,
                     null, null, null, null, null, inListMatches[0], false, 0, false, 0, false, 0, false, 0, false, ParamDirectionKind.Input, false);
@@ -558,16 +582,17 @@ internal static class OrmParameterEmitter
         sb.AppendLine("        {");
         sb.AppendLine("            if (param is null) return;");
         sb.AppendLine($"            var p = ({model.TypeDisplayFq})param;");
+        sb.AppendLine("            int __pidx;");
         foreach (ParamMemberModel m in model.Members)
         {
             if (!m.CanReadBack) continue;
             string pNameLit = SourceGenHelpers.EscapeStringLiteral("@" + m.CleanParamName);
             string target = "p." + EscapeIdent(m.MemberName);
-            sb.AppendLine($"            if (cmd.Parameters.Contains({pNameLit}))");
+            sb.AppendLine($"            if ((__pidx = cmd.Parameters.IndexOf({pNameLit})) >= 0)");
             sb.AppendLine("            {");
             if (m.ScalarKind == ScalarKind.Enum)
             {
-                sb.AppendLine($"                object? __raw = cmd.Parameters[{pNameLit}].Value;");
+                sb.AppendLine("                object? __raw = cmd.Parameters[__pidx].Value;");
                 if (enumHelpers is not null && enumHelpers.TryGetValue(m.NonNullTypeFq, out string? helperName))
                 {
                     sb.AppendLine(m.IsNullableValueType
@@ -584,18 +609,18 @@ internal static class OrmParameterEmitter
             else if (m.ScalarKind == ScalarKind.SqlUdt && !m.IsNullableValueType && !m.IsNullableAnnotatedRef)
             {
                 string udtNull = OrmMaterializerFastEmitter.BuildUdtDbNullExpr(m.NonNullTypeFq, m.UdtNullFallback, "__ur");
-                sb.AppendLine($"                object? __raw = cmd.Parameters[{pNameLit}].Value;");
+                sb.AppendLine("                object? __raw = cmd.Parameters[__pidx].Value;");
                 sb.AppendLine($"                {target} = (__raw is null || __raw is global::System.DBNull) ? {udtNull} : global::Morion.SqlClient.SqlOrmRuntime.ConvertScalar<{m.NonNullTypeFq}>(__raw);");
             }
             else if (m.Coercion != ParamCoercionKind.None)
             {
-                sb.AppendLine($"                object? __raw = cmd.Parameters[{pNameLit}].Value;");
+                sb.AppendLine("                object? __raw = cmd.Parameters[__pidx].Value;");
                 EmitCoercedReadBack(sb, target, m);
             }
             else
             {
                 string bang = m.IsReferenceType && !m.IsNullableAnnotatedRef ? "!" : string.Empty;
-                sb.AppendLine($"                {target} = global::Morion.SqlClient.SqlOrmRuntime.ConvertScalar<{m.TypeDisplayFq}>(cmd.Parameters[{pNameLit}].Value){bang};");
+                sb.AppendLine($"                {target} = global::Morion.SqlClient.SqlOrmRuntime.ConvertScalar<{m.TypeDisplayFq}>(cmd.Parameters[__pidx].Value){bang};");
             }
             sb.AppendLine("            }");
         }
