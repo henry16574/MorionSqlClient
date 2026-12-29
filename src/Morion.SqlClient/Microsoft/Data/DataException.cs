@@ -23,7 +23,7 @@ namespace Microsoft.Data
         private static void TraceException(string trace, Exception e)
         {
             Debug.Assert(e != null, "TraceException: null Exception");
-            if (e != null)
+            if (e != null && SqlClientEventSource.Log.IsAdvancedTraceOn())
             {
                 SqlClientEventSource.Log.TryAdvancedTraceEvent(trace, e.Message);
                 try

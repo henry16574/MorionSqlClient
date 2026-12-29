@@ -22,7 +22,7 @@ namespace Microsoft.Data.SqlClient
         /// <summary>
         /// Executes an ORM-internal query using a 1-slot reusable internal <see cref="SqlDataReader"/>
         /// from <see cref="CachedContexts"/> and <see cref="TdsAsyncReadCompletion"/>.
-        /// Callers must pass the returned reader to <see cref="ReturnOrmInternalReader"/> upon close.
+        /// Callers must pass the returned reader to <see cref="ReturnOrmInternalReader(SqlConnection?, SqlDataReader?)"/> upon close.
         /// </summary>
         internal Task<SqlDataReader> ExecuteOrmReaderFastAsync(CommandBehavior commandBehavior, CancellationToken cancellationToken)
         {
@@ -91,7 +91,7 @@ namespace Microsoft.Data.SqlClient
                 registration.Dispose();
                 activeConnection.RemoveWeakReference(this);
                 ReliablePutStateObject();
-                ReturnOrmInternalReader(activeConnection, reader);
+                ReturnOrmInternalReader(activeConnection, reader, force: true);
                 return Task.FromException<SqlDataReader>(e);
             }
 
@@ -128,7 +128,7 @@ namespace Microsoft.Data.SqlClient
                 activeConnection.RemoveWeakReference(this);
                 _cachedAsyncState?.ResetAsyncState();
                 ReliablePutStateObject();
-                ReturnOrmInternalReader(activeConnection, reader);
+                ReturnOrmInternalReader(activeConnection, reader, force: true);
                 return Task.FromException<SqlDataReader>(e);
             }
         }
@@ -207,7 +207,7 @@ namespace Microsoft.Data.SqlClient
                 registration.Dispose();
                 activeConnection.RemoveWeakReference(this);
                 ReliablePutStateObject();
-                ReturnOrmInternalReader(activeConnection, reader);
+                ReturnOrmInternalReader(activeConnection, reader, force: true);
                 throw;
             }
 
@@ -267,7 +267,7 @@ namespace Microsoft.Data.SqlClient
             activeConnection.RemoveWeakReference(this);
             ReturnCachedAsyncState(activeConnection);
             ReliablePutStateObject();
-            ReturnOrmInternalReader(activeConnection, reader);
+            ReturnOrmInternalReader(activeConnection, reader, force: true);
         }
 
         internal Task<SqlDataReader> CompleteOrmReaderAfterWriteInternalAsync(
@@ -369,7 +369,7 @@ namespace Microsoft.Data.SqlClient
             {
                 _cachedAsyncState?.ResetAsyncState();
                 ReliablePutStateObject();
-                ReturnOrmInternalReader(activeConnection, reader);
+                ReturnOrmInternalReader(activeConnection, reader, force: true);
                 throw;
             }
             finally
@@ -400,7 +400,7 @@ namespace Microsoft.Data.SqlClient
             {
                 _cachedAsyncState?.ResetAsyncState();
                 ReliablePutStateObject();
-                ReturnOrmInternalReader(activeConnection, reader);
+                ReturnOrmInternalReader(activeConnection, reader, force: true);
                 throw;
             }
             finally
@@ -415,9 +415,12 @@ namespace Microsoft.Data.SqlClient
             }
         }
 
-        internal static void ReturnOrmInternalReader(SqlConnection? connection, SqlDataReader? reader)
+        internal static void ReturnOrmInternalReader(SqlConnection? connection, SqlDataReader? reader) =>
+            ReturnOrmInternalReader(connection, reader, force: false);
+
+        internal static void ReturnOrmInternalReader(SqlConnection? connection, SqlDataReader? reader, bool force)
         {
-            if (reader is null || !reader._isInternalPooled || !reader.IsClosed)
+            if (reader is null || !reader._isInternalPooled || (!force && !reader.IsClosed))
             {
                 return;
             }

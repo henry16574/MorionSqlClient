@@ -183,7 +183,6 @@ namespace Microsoft.Data.SqlClient
             if (stateObj is null)
             {
                 _cachedAsyncState?.ResetAsyncState();
-                WriteEndExecuteEvent(success: false, sqlExceptionNumber: null, isSynchronous: false);
                 throw ADP.ClosedConnectionError();
             }
 

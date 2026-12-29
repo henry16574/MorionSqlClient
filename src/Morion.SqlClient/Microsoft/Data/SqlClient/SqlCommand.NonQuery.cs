@@ -411,7 +411,7 @@ namespace Microsoft.Data.SqlClient
                     sqlExceptionNumber = sqlException.Number;
                 }
 
-                CachedAsyncState?.ResetAsyncState();
+                _cachedAsyncState?.ResetAsyncState();
 
                 if (ADP.IsCatchableExceptionType(e))
                 {
@@ -870,22 +870,43 @@ namespace Microsoft.Data.SqlClient
             TaskCompletionSource<object> completion,
             ReconnectGate gate)
         {
-            CancellationTokenSource timeoutCts = new CancellationTokenSource();
+            CancellationTokenSource timeoutCts = null;
+            int timeoutCtsState = 0; // 0 = active, 1 = delay completed & disposed, 2 = caller claimed cancel/dispose
             if (timeout > 0)
             {
+                timeoutCts = new CancellationTokenSource();
                 Task.Delay(TimeSpan.FromSeconds(timeout), timeoutCts.Token)
                     .ContinueWith(
                         task =>
                         {
-                            if (!task.IsCanceled && gate.TrySetTimeout(SQL.CR_ReconnectTimeout()))
+                            try
                             {
-                                Interlocked.CompareExchange(ref _reconnectionCompletionSource, null, completion);
-                                Interlocked.CompareExchange(ref _reconnectionGate, null, gate);
+                                if (!task.IsCanceled && gate.TrySetTimeout(SQL.CR_ReconnectTimeout()))
+                                {
+                                    Interlocked.CompareExchange(ref _reconnectionCompletionSource, null, completion);
+                                    Interlocked.CompareExchange(ref _reconnectionGate, null, gate);
+                                }
+                            }
+                            finally
+                            {
+                                if (Interlocked.CompareExchange(ref timeoutCtsState, 1, 0) == 0)
+                                {
+                                    timeoutCts.Dispose();
+                                }
                             }
                         },
                         cancellationToken: CancellationToken.None,
                         continuationOptions: TaskContinuationOptions.ExecuteSynchronously,
                         scheduler: TaskScheduler.Default);
+            }
+
+            void CancelAndDisposeTimeout()
+            {
+                if (timeoutCts is not null && Interlocked.CompareExchange(ref timeoutCtsState, 2, 0) == 0)
+                {
+                    timeoutCts.Cancel();
+                    timeoutCts.Dispose();
+                }
             }
 
             AsyncHelper.ContinueTask(
@@ -900,15 +921,13 @@ namespace Microsoft.Data.SqlClient
                             Interlocked.CompareExchange(ref _reconnectionCompletionSource, null, completion);
                         }
                         Interlocked.CompareExchange(ref _reconnectionGate, null, gate);
-                        timeoutCts.Cancel();
-                        timeoutCts.Dispose();
+                        CancelAndDisposeTimeout();
                         return;
                     }
 
                     Interlocked.CompareExchange(ref _reconnectionCompletionSource, null, completion);
                     Interlocked.CompareExchange(ref _reconnectionGate, null, gate);
-                    timeoutCts.Cancel();
-                    timeoutCts.Dispose();
+                    CancelAndDisposeTimeout();
 
                     Task subTask = RunExecuteNonQueryTds(
                         methodName,
@@ -937,8 +956,7 @@ namespace Microsoft.Data.SqlClient
                         Interlocked.CompareExchange(ref _reconnectionCompletionSource, null, completion);
                     }
                     Interlocked.CompareExchange(ref _reconnectionGate, null, gate);
-                    timeoutCts.Cancel();
-                    timeoutCts.Dispose();
+                    CancelAndDisposeTimeout();
                 },
                 onCancellation: () =>
                 {
@@ -948,8 +966,7 @@ namespace Microsoft.Data.SqlClient
                         Interlocked.CompareExchange(ref _reconnectionCompletionSource, null, completion);
                     }
                     Interlocked.CompareExchange(ref _reconnectionGate, null, gate);
-                    timeoutCts.Cancel();
-                    timeoutCts.Dispose();
+                    CancelAndDisposeTimeout();
                 });
         }
 

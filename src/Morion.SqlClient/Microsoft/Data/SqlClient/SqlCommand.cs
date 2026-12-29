@@ -908,7 +908,7 @@ namespace Microsoft.Data.SqlClient
                 {
                     // Make sure the connection did not get changed getting the connection and
                     // taking the lock. If it has, the connection has been closed.
-                    if (connection != _activeConnection.InnerConnection as SqlConnectionInternal)
+                    if (connection != _activeConnection?.InnerConnection as SqlConnectionInternal)
                     {
                         return;
                     }
@@ -1491,7 +1491,7 @@ namespace Microsoft.Data.SqlClient
             groupNumber = null; // Out param - initialize value to no value.
             string sproc = name;
 
-            if (sproc != null)
+            if (!string.IsNullOrEmpty(sproc))
             {
                 if (char.IsDigit(sproc[sproc.Length - 1]))
                 {

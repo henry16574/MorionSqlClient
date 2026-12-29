@@ -317,7 +317,13 @@ namespace Microsoft.Data.SqlClient.Internal
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void TryAdvancedTraceBinEvent<T0, T1, T2>(string message, T0 a0, T1 a1, T2 a2) { if (IsAdvancedTraceBinOn()) AdvancedTraceBinSlow(message, a0, a1, a2); }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void TryAdvancedTraceErrorEvent<T0, T1, T2, T3, T4>(string message, T0 a0, T1 a1, T2 a2, T3 a3, T4 a4) { if (IsAdvancedTraceOn()) AdvancedTraceErrorSlow(message, a0, a1, a2, a3, a4); }
+        public void TryAdvancedTraceErrorEvent<T0, T1, T2, T3, T4>(string message, T0 a0, T1 a1, T2 a2, T3 a3, T4 a4)
+        {
+            if (MorionSqlClientLogging.HasLogger && CurrentLogger.IsEnabled(LogLevel.Error))
+            {
+                AdvancedTraceErrorSlow(message, a0, a1, a2, a3, a4);
+            }
+        }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void AdvancedTraceSlow(string message) => MorionSqlClientLogMessages.AdvancedTrace(CurrentLogger, message);

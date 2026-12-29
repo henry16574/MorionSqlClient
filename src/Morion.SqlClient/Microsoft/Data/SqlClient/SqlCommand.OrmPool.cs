@@ -275,6 +275,8 @@ namespace Microsoft.Data.SqlClient
             _statementCompletedEventHandler is null &&
             (_cachedAsyncState is null || !_cachedAsyncState.PendingAsyncOperation);
 
+        private const int MaxRetainedParamListMetadataArrayLength = 64;
+
         internal void ResetForOrmReturn(OrmCommandCache cache)
         {
             _activeConnection = null;
@@ -291,6 +293,17 @@ namespace Microsoft.Data.SqlClient
             _retryLogicProvider = null;
             _updatedRowSource = UpdateRowSource.Both;
             EnableOptimizedParameterBinding = false;
+
+            if (_cachedParamListMetaVersions is { Length: > MaxRetainedParamListMetadataArrayLength })
+            {
+                _cachedParamListMetaVersions = null;
+                _cachedParamList = null;
+            }
+            if (_cachedParamListVectorShapes is { Length: > MaxRetainedParamListMetadataArrayLength })
+            {
+                _cachedParamListVectorShapes = null;
+                _cachedParamList = null;
+            }
 
             _SqlRPC? rpc = _rpcArrayOf1?[0];
             if (rpc is not null)

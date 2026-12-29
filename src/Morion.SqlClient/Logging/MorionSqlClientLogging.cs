@@ -16,7 +16,6 @@ namespace Morion.SqlClient
     {
         private static ILoggerFactory s_loggerFactory = NullLoggerFactory.Instance;
         private static ILogger s_logger = NullLogger.Instance;
-        private static bool s_hasLogger;
 
         /// <summary>
         /// Gets or sets the <see cref="ILoggerFactory"/> used by Morion.SqlClient diagnostics.
@@ -28,17 +27,18 @@ namespace Morion.SqlClient
             set
             {
                 ILoggerFactory effective = value ?? NullLoggerFactory.Instance;
-                bool hasLogger = !ReferenceEquals(effective, NullLoggerFactory.Instance);
+                ILogger logger = ReferenceEquals(effective, NullLoggerFactory.Instance)
+                    ? NullLogger.Instance
+                    : effective.CreateLogger("Microsoft.Data.SqlClient");
                 Volatile.Write(ref s_loggerFactory, effective);
-                Volatile.Write(ref s_logger, effective.CreateLogger("Microsoft.Data.SqlClient"));
-                Volatile.Write(ref s_hasLogger, hasLogger);
+                Volatile.Write(ref s_logger, logger);
             }
         }
 
         internal static bool HasLogger
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => s_hasLogger;
+            get => !ReferenceEquals(Volatile.Read(ref s_logger), NullLogger.Instance);
         }
 
         internal static ILogger Logger

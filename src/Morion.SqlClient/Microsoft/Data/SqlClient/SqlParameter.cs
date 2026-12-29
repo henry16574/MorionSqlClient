@@ -28,7 +28,7 @@ namespace Microsoft.Data.SqlClient
     {
     }
 
-    internal class StreamDataFeed : DataFeed
+    internal sealed class StreamDataFeed : DataFeed
     {
         internal Stream _source;
 
@@ -38,7 +38,7 @@ namespace Microsoft.Data.SqlClient
         }
     }
 
-    internal class TextDataFeed : DataFeed
+    internal sealed class TextDataFeed : DataFeed
     {
         private static UnicodeEncoding s_defaultEncoding;
         internal TextReader _source;
@@ -62,7 +62,7 @@ namespace Microsoft.Data.SqlClient
         }
     }
 
-    internal class XmlDataFeed : DataFeed
+    internal sealed class XmlDataFeed : DataFeed
     {
         internal XmlReader _source;
 

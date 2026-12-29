@@ -163,7 +163,7 @@ namespace Microsoft.Data.SqlClient
                 }
                 catch (OperationCanceledException) when (!batchCompleted)
                 {
-                    CopyBatchesAsyncContinuedOnError(cleanupParser: atRowBoundary && !doneWritten);
+                    CopyBatchesAsyncContinuedOnError(cleanupParser: atRowBoundary && !doneWritten && !_batchDoneSent);
                     throw;
                 }
                 catch when (!batchCompleted)

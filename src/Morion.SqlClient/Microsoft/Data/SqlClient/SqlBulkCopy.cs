@@ -194,6 +194,7 @@ namespace Microsoft.Data.SqlClient
         private int _notifyAfter;
         private int _rowsUntilNotification;
         private bool _insideRowsCopiedEvent;
+        private bool _batchDoneSent;
 
         private object _rowSource;
         private SqlDataReader _sqlDataReaderRowSource;
@@ -1143,6 +1144,7 @@ EXEC {CatalogName}..{TableCollationsStoredProc} N'{SchemaName}.{TableName}';
         private string TryGetOrderHintText(HashSet<string> destColumnNames)
         {
             StringBuilder orderHintText = new StringBuilder("ORDER(");
+            bool appendedAny = false;
 
             foreach (SqlBulkCopyColumnOrderHint orderHint in ColumnOrderHints)
             {
@@ -1154,13 +1156,17 @@ EXEC {CatalogName}..{TableCollationsStoredProc} N'{SchemaName}.{TableName}';
                 }
                 if (!string.IsNullOrEmpty(columnNameArg))
                 {
-                    string columnNameEscaped = SqlServerEscapeHelper.EscapeIdentifier(SqlServerEscapeHelper.EscapeStringAsLiteral(columnNameArg));
+                    string columnNameEscaped = SqlServerEscapeHelper.EscapeIdentifier(columnNameArg);
                     string sortOrderText = orderHint.SortOrder == SortOrder.Descending ? "DESC" : "ASC";
                     orderHintText.Append($"{columnNameEscaped} {sortOrderText}, ");
+                    appendedAny = true;
                 }
             }
 
-            orderHintText.Length -= 2;
+            if (appendedAny)
+            {
+                orderHintText.Length -= 2;
+            }
             orderHintText.Append(")");
             return orderHintText.ToString();
         }
@@ -1874,11 +1880,9 @@ EXEC {CatalogName}..{TableCollationsStoredProc} N'{SchemaName}.{TableName}';
                 return null;
             }
 
-            if (name[0] == '[')
+            if (name.Length >= 2 && name[0] == '[' && name[name.Length - 1] == ']')
             {
-                int l = name.Length;
-                Debug.Assert(name[l - 1] == ']', "Name starts with [ but does not end with ]");
-                name = name.Substring(1, l - 2);
+                name = name.Substring(1, name.Length - 2);
             }
             return name;
         }
@@ -2573,9 +2577,10 @@ EXEC {CatalogName}..{TableCollationsStoredProc} N'{SchemaName}.{TableName}';
                             SqlClientEventSource.Log.TryTraceEvent("SqlBulkCopy.CheckAndRaiseNotification | Info | Rows Copied {0}", _rowsCopied);
 
                             // In case the target connection is closed accidentally.
-                            if (ConnectionState.Open != _connection.State)
+                            SqlConnection conn = _connection;
+                            if (conn == null || ConnectionState.Open != conn.State)
                             {
-                                exception = ADP.OpenConnectionRequired(nameof(CheckAndRaiseNotification), _connection.State);
+                                exception = ADP.OpenConnectionRequired(nameof(CheckAndRaiseNotification), conn?.State ?? ConnectionState.Closed);
                             }
                         }
                         catch (Exception e)
@@ -2608,9 +2613,10 @@ EXEC {CatalogName}..{TableCollationsStoredProc} N'{SchemaName}.{TableName}';
             {
                 exception = OperationAbortedException.Aborted(null);
             }
-            if (_connection.State != ConnectionState.Open)
+            SqlConnection currentConnection = _connection;
+            if (currentConnection == null || currentConnection.State != ConnectionState.Open)
             {
-                throw ADP.OpenConnectionRequired(nameof(WriteToServer), _connection.State);
+                throw ADP.OpenConnectionRequired(nameof(WriteToServer), currentConnection?.State ?? ConnectionState.Closed);
             }
             if (exception != null)
             {
@@ -2618,6 +2624,7 @@ EXEC {CatalogName}..{TableCollationsStoredProc} N'{SchemaName}.{TableName}';
                 Task writeTask = _parser.WriteBulkCopyDone(_stateObj); //We should complete the current batch up to this row.
                 Debug.Assert(writeTask == null, "Task should not pend while doing sync bulk copy");
                 RunParser();
+                _batchDoneSent = true;
                 AbortTransaction();
                 throw exception; //this will be caught and put inside the Task's exception.
             }
@@ -2946,10 +2953,10 @@ EXEC {CatalogName}..{TableCollationsStoredProc} N'{SchemaName}.{TableName}';
         // Takes care of cleaning up the parser, stateObj and transaction when CopyBatchesAsync fails.
         private void CopyBatchesAsyncContinuedOnError(bool cleanupParser)
         {
-            bool parserCleaned = false;
+            bool parserCleaned = _batchDoneSent;
             try
             {
-                if ((cleanupParser) && (_parser != null) && (_stateObj != null))
+                if ((cleanupParser) && !parserCleaned && (_parser != null) && (_stateObj != null))
                 {
                     _parser._asyncWrite = false;
                     Task task = _parser.WriteBulkCopyDone(_stateObj);
@@ -2960,6 +2967,7 @@ EXEC {CatalogName}..{TableCollationsStoredProc} N'{SchemaName}.{TableName}';
             }
             finally
             {
+                _batchDoneSent = false;
                 if (_stateObj != null)
                 {
                     CleanUpStateObject(isCancelRequested: !parserCleaned);
@@ -2973,27 +2981,36 @@ EXEC {CatalogName}..{TableCollationsStoredProc} N'{SchemaName}.{TableName}';
         // Cleans the stateobj. Used in a number of places, specially in  exceptions.
         private void CleanUpStateObject(bool isCancelRequested = true)
         {
-            if (_stateObj != null)
+            TdsParserStateObject stateObj = _stateObj;
+            if (stateObj != null)
             {
-                _parser.Connection.ThreadHasParserLockForClose = true;
+                TdsParser parser = _parser;
+                SqlConnectionInternal conn = parser?.Connection;
+                if (conn != null)
+                {
+                    conn.ThreadHasParserLockForClose = true;
+                }
                 try
                 {
-                    _stateObj.ResetBuffer();
-                    _stateObj.ResetPacketCounters();
+                    stateObj.ResetBuffer();
+                    stateObj.ResetPacketCounters();
                     // If _parser is closed, sending attention will raise debug assertion, so we avoid it (but not calling CancelRequest).
-                    if (isCancelRequested && (_parser.State == TdsParserState.OpenNotLoggedIn || _parser.State == TdsParserState.OpenLoggedIn))
+                    if (isCancelRequested && parser != null && (parser.State == TdsParserState.OpenNotLoggedIn || parser.State == TdsParserState.OpenLoggedIn))
                     {
-                        _stateObj.CancelRequest();
+                        stateObj.CancelRequest();
                     }
-                    _stateObj.SetTimeoutStateStopped();
-                    _stateObj._bulkCopyOpperationInProgress = false;
-                    _stateObj._bulkCopyWriteTimeout = false;
-                    _stateObj.CloseSession();
+                    stateObj.SetTimeoutStateStopped();
+                    stateObj._bulkCopyOpperationInProgress = false;
+                    stateObj._bulkCopyWriteTimeout = false;
+                    stateObj.CloseSession();
                     _stateObj = null;
                 }
                 finally
                 {
-                    _parser.Connection.ThreadHasParserLockForClose = false;
+                    if (conn != null)
+                    {
+                        conn.ThreadHasParserLockForClose = false;
+                    }
                 }
             }
         }
@@ -3049,10 +3066,12 @@ EXEC {CatalogName}..{TableCollationsStoredProc} N'{SchemaName}.{TableName}';
             finally
             {
                 ResetLocalColumnMappings();
+                bool doneAlreadySent = _batchDoneSent;
+                _batchDoneSent = false;
 
                 try
                 {
-                    CleanUpStateObject(isCancelRequested: !completedSuccessfully);
+                    CleanUpStateObject(isCancelRequested: !completedSuccessfully && !doneAlreadySent);
                 }
                 catch (Exception cleanupEx)
                 {
@@ -3097,18 +3116,21 @@ EXEC {CatalogName}..{TableCollationsStoredProc} N'{SchemaName}.{TableName}';
             {
                 if (_isAsyncBulkCopy)
                 {
-                    using CancellationTokenSource timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cts);
-                    if (BulkCopyTimeout > 0)
-                    {
-                        timeoutCts.CancelAfter(TimeSpan.FromSeconds(BulkCopyTimeout));
-                    }
-
                     // @TODO: A failure to reconnect to the server throws an exception indicating
                     //        that the destination table is invalid. Replace this message with a
                     //        more meaningful one.
                     try
                     {
-                        await reconnectTask.WaitAsync(timeoutCts.Token).ConfigureAwait(false);
+                        if (BulkCopyTimeout > 0)
+                        {
+                            using CancellationTokenSource timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cts);
+                            timeoutCts.CancelAfter(TimeSpan.FromSeconds(BulkCopyTimeout));
+                            await reconnectTask.WaitAsync(timeoutCts.Token).ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            await reconnectTask.WaitAsync(cts).ConfigureAwait(false);
+                        }
                     }
                     catch (OperationCanceledException)
                     {
@@ -3235,13 +3257,14 @@ EXEC {CatalogName}..{TableCollationsStoredProc} N'{SchemaName}.{TableName}';
             {
                 if (_isAsyncBulkCopy)
                 {
-                    _connection.RemoveWeakReference(this);
+                    _connection?.RemoveWeakReference(this);
                 }
             }
         }
 
         private void ResetWriteToServerGlobalVariables()
         {
+            _batchDoneSent = false;
             _dbDataReaderRowSource = null;
             _isAsyncBulkCopy = false;
             _operationMetaData = null;

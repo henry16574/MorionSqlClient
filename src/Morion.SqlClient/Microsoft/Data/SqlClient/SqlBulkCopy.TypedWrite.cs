@@ -171,7 +171,7 @@ namespace Microsoft.Data.SqlClient
                         _parser.WriteBulkCopyNullFast(metadata, _stateObj);
                         return true;
                     }
-                    if (!metadata.MetaType.IsLong && s.Length * 2 > metadata.length)
+                    if (!metadata.MetaType.IsLong && s.Length > (metadata.length >> 1))
                     {
                         return false;
                     }

@@ -446,7 +446,7 @@ namespace Microsoft.Data.SqlClient
                     sqlExceptionNumber = sqlException.Number;
                 }
 
-                CachedAsyncState?.ResetAsyncState();
+                _cachedAsyncState?.ResetAsyncState();
 
                 if (ADP.IsCatchableExceptionType(e))
                 {

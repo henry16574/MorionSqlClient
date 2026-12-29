@@ -21,6 +21,6 @@ namespace Microsoft.Data.SqlClient
         }
 
         /// <include file='../../../../../../doc/snippets/Microsoft.Data.SqlClient/SqlRowsCopiedEventArgs.xml' path='docs/members[@name="SqlRowsCopiedEventArgs"]/RowsCopied/*' />
-        public long RowsCopied => unchecked((int)_rowsCopied);
+        public long RowsCopied => _rowsCopied;
     }
 }

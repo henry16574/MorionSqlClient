@@ -10,7 +10,7 @@ using Morion.SqlClient;
 
 namespace Microsoft.Data.SqlClient
 {
-    internal class SqlUdtInfo
+    internal sealed class SqlUdtInfo
     {
         internal readonly Format SerializationFormat;
         internal readonly int MaxByteSize;

@@ -79,6 +79,8 @@ namespace Microsoft.Data.SqlClient
                    _scale == scale &&
                    HasFlag(SqlParameterFlags.HasScale) == hasScale &&
                    _offset == 0 &&
+                   _collation is null &&
+                   _xmlTypeInfo is null &&
                    string.Equals(_typeName, typeName, StringComparison.Ordinal) &&
                    _udtTypeName is null;
         }
@@ -120,8 +122,15 @@ namespace Microsoft.Data.SqlClient
             _xmlTypeInfo = null;
             _sourceColumn = null;
             _sourceVersion = 0;
+            _primitiveKind = ParameterPrimitiveKind.None;
+            _value = null;
+            _sqlBufferReturnValue = null;
+            _coercedValue = null;
+            _valueAsINullable = null;
+            _udtLoadError = null;
+            _actualSize = -1;
             _metadataVersion++;
-            _flags = hasScale ? SqlParameterFlags.HasScale : SqlParameterFlags.None;
+            _flags = SqlParameterFlags.IsNull | (hasScale ? SqlParameterFlags.HasScale : SqlParameterFlags.None);
         }
 
         internal void ReconfigureOrmSlot(

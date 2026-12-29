@@ -22,7 +22,7 @@ namespace Microsoft.Data.SqlClient
 
         private readonly SqlConnection _connection;
         private readonly IsolationLevel _isolationLevel;
-        private bool _isFromApi;
+        private volatile bool _isFromApi;
 
         internal SqlTransaction(
             SqlConnectionInternal internalConnection,

@@ -186,7 +186,19 @@ namespace Microsoft.Data.SqlClient
         {
             try
             {
-                if (!IsZombied && GetServerTransactionLevel() == 0)
+                SqlConnectionInternal innerConnection = _innerConnection;
+                if (innerConnection == null)
+                {
+                    return;
+                }
+
+                if (IsBrokenOrClosed(innerConnection) || innerConnection.Owner is not SqlConnection ownerConnection)
+                {
+                    Zombie();
+                    return;
+                }
+
+                if (GetServerTransactionLevel(ownerConnection) == 0)
                 {
                     // If not zombied, not closed, and not in transaction, zombie.
                     Zombie();
@@ -315,9 +327,9 @@ namespace Microsoft.Data.SqlClient
         ///to do.  An example when it is impossible to determine the level is after a rollback.
         /// </summary>
         /// <returns></returns>
-        private int GetServerTransactionLevel()
+        private int GetServerTransactionLevel(SqlConnection ownerConnection)
         {
-            using (SqlCommand transactionLevelCommand = new SqlCommand("set @out = @@trancount", (SqlConnection)(_innerConnection.Owner)))
+            using (SqlCommand transactionLevelCommand = new SqlCommand("set @out = @@trancount", ownerConnection))
             {
                 transactionLevelCommand.Transaction = Parent;
 
