@@ -2316,7 +2316,14 @@ namespace Microsoft.Data.SqlClient
             Task completionTask = (Task)asyncResult;
             if (!asyncResult.IsCompleted)
             {
-                asyncResult.AsyncWaitHandle.WaitOne();
+                try
+                {
+                    completionTask.GetAwaiter().GetResult();
+                }
+                catch
+                {
+                    // Preserve wait-only contract: callers inspect completionTask afterwards without allocating a kernel WaitHandle.
+                }
             }
 
             if (_stateObj is not null)

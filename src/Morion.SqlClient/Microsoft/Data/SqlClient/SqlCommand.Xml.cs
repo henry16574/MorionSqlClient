@@ -497,7 +497,7 @@ namespace Microsoft.Data.SqlClient
             _pendingCancel = false;
 
             CancellationTokenRegistration registration = cancellationToken.CanBeCanceled
-                ? cancellationToken.Register(callback: s_cancelIgnoreFailure, state: this)
+                ? cancellationToken.UnsafeRegister(callback: s_cancelIgnoreFailure, state: this)
                 : default;
 
             // @TODO: This can be cleaned up to lines if InnerConnection is always SqlInternalConnection

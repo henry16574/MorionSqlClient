@@ -61,7 +61,7 @@ namespace Microsoft.Data.SqlClient
 
             _pendingCancel = false;
             CancellationTokenRegistration registration = cancellationToken.CanBeCanceled
-                ? cancellationToken.Register(s_cancelIgnoreFailure, state: this)
+                ? cancellationToken.UnsafeRegister(s_cancelIgnoreFailure, state: this)
                 : default;
 
             SqlStatistics statistics = SqlStatistics.StartTimer(Statistics);

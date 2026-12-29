@@ -67,7 +67,7 @@ namespace Microsoft.Data.SqlClient
 
             _pendingCancel = false;
             CancellationTokenRegistration registration = cancellationToken.CanBeCanceled
-                ? cancellationToken.Register(s_cancelIgnoreFailure, state: this)
+                ? cancellationToken.UnsafeRegister(s_cancelIgnoreFailure, state: this)
                 : default;
 
             SqlStatistics statistics = SqlStatistics.StartTimer(Statistics);
@@ -144,7 +144,8 @@ namespace Microsoft.Data.SqlClient
                 if (readVt.IsCompletedSuccessfully)
                 {
                     readVt.GetAwaiter().GetResult();
-                    int rows = FinishNonQueryAfterRead(activeConnection, isSimpleBatch, ref asyncCountDecremented);
+                    bool endEventWritten = false;
+                    int rows = FinishNonQueryAfterReadCore(activeConnection, isSimpleBatch, ref asyncCountDecremented, ref endEventWritten);
                     registration.Dispose();
                     activeConnection.RemoveWeakReference(this);
                     return GetCachedIntTask(rows);
@@ -169,6 +170,12 @@ namespace Microsoft.Data.SqlClient
         }
 
         private int FinishNonQueryAfterRead(SqlConnection activeConnection, bool isSimpleBatch, ref bool asyncCountDecremented)
+        {
+            bool endEventWritten = false;
+            return FinishNonQueryAfterReadCore(activeConnection, isSimpleBatch, ref asyncCountDecremented, ref endEventWritten);
+        }
+
+        private int FinishNonQueryAfterReadCore(SqlConnection activeConnection, bool isSimpleBatch, ref bool asyncCountDecremented, ref bool endEventWritten)
         {
             ThrowIfReconnectionHasBeenCanceled();
             if (_activeConnection?.State is not ConnectionState.Open ||
@@ -266,6 +273,7 @@ namespace Microsoft.Data.SqlClient
             finally
             {
                 SqlStatistics.StopTimer(statistics);
+                endEventWritten = true;
                 WriteEndExecuteEvent(success, sqlExceptionNumber, isSynchronous: false);
             }
         }
@@ -325,11 +333,10 @@ namespace Microsoft.Data.SqlClient
                     readVt.GetAwaiter().GetResult();
                 }
 
-                endEventWritten = true;
                 bool decremented = false;
                 try
                 {
-                    return FinishNonQueryAfterRead(activeConnection, isSimpleBatch, ref decremented);
+                    return FinishNonQueryAfterReadCore(activeConnection, isSimpleBatch, ref decremented, ref endEventWritten);
                 }
                 finally
                 {
@@ -375,8 +382,7 @@ namespace Microsoft.Data.SqlClient
             try
             {
                 await readVt.ConfigureAwait(false);
-                endEventWritten = true;
-                return FinishNonQueryAfterRead(activeConnection, isSimpleBatch, ref asyncCountDecremented);
+                return FinishNonQueryAfterReadCore(activeConnection, isSimpleBatch, ref asyncCountDecremented, ref endEventWritten);
             }
             catch (Exception e) when (ADP.IsCatchableExceptionType(e))
             {

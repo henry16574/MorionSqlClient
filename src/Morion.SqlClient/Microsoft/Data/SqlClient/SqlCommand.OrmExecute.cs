@@ -67,7 +67,7 @@ namespace Microsoft.Data.SqlClient
 
             _pendingCancel = false;
             CancellationTokenRegistration registration = cancellationToken.CanBeCanceled
-                ? cancellationToken.Register(s_cancelIgnoreFailure, state: this)
+                ? cancellationToken.UnsafeRegister(s_cancelIgnoreFailure, state: this)
                 : default;
 
             Task? writeTask;
@@ -184,7 +184,7 @@ namespace Microsoft.Data.SqlClient
 
             _pendingCancel = false;
             registration = cancellationToken.CanBeCanceled
-                ? cancellationToken.Register(s_cancelIgnoreFailure, state: this)
+                ? cancellationToken.UnsafeRegister(s_cancelIgnoreFailure, state: this)
                 : default;
 
             try

@@ -46,8 +46,9 @@ namespace Microsoft.Data.SqlClient
         {
             foreach (SqlBulkCopyColumnOrderHint orderHint in InnerList)
             {
-                UnregisterColumnName(orderHint, orderHint.Column);
+                orderHint.NameChanging -= ColumnNameChanging;
             }
+            _columnNames.Clear();
         }
 
         /// <include file='../../../../../../doc/snippets/Microsoft.Data.SqlClient/SqlBulkCopyColumnOrderHintCollection.xml' path='docs/members[@name="SqlBulkCopyColumnOrderHintCollection"]/Contains/*'/>
@@ -70,6 +71,11 @@ namespace Microsoft.Data.SqlClient
             if (columnOrderHint == null)
             {
                 throw new ArgumentNullException(nameof(columnOrderHint));
+            }
+            if (string.IsNullOrEmpty(columnOrderHint.Column) ||
+                columnOrderHint.SortOrder == SortOrder.Unspecified)
+            {
+                throw SQL.BulkLoadInvalidOrderHint();
             }
             RegisterColumnName(columnOrderHint, columnOrderHint.Column);
             InnerList.Insert(index, columnOrderHint);
@@ -100,7 +106,7 @@ namespace Microsoft.Data.SqlClient
             }
             else
             {
-                throw new ArgumentNullException(nameof(orderHint));
+                throw new ArgumentNullException(nameof(value));
             }
         }
 

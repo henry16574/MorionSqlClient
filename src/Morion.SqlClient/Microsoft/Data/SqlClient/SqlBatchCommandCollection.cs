@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Data.Common;
@@ -74,8 +75,27 @@ namespace Microsoft.Data.SqlClient
         /// <include file='../../../../../../doc/snippets/Microsoft.Data.SqlClient/SqlBatchCommandCollection.xml' path='docs/members[@name="SqlBatchCommandCollection"]/CopyTo2/*'/>
         public override void CopyTo(DbBatchCommand[] array, int arrayIndex)
         {
-            SqlBatchCommand[] target = (SqlBatchCommand[])array;
-            CopyTo(target, arrayIndex);
+            if (array is SqlBatchCommand[] target)
+            {
+                CopyTo(target, arrayIndex);
+                return;
+            }
+            if (array is null)
+            {
+                throw new System.ArgumentNullException(nameof(array));
+            }
+            if (arrayIndex < 0)
+            {
+                throw new System.ArgumentOutOfRangeException(nameof(arrayIndex));
+            }
+            if (_list.Count > array.Length - arrayIndex)
+            {
+                throw new ArgumentException(Strings.Arg_ArrayPlusOffTooSmall);
+            }
+            for (int i = 0; i < _list.Count; i++)
+            {
+                array[arrayIndex + i] = _list[i];
+            }
         }
 
         /// <include file='../../../../../../doc/snippets/Microsoft.Data.SqlClient/SqlBatchCommandCollection.xml' path='docs/members[@name="SqlBatchCommandCollection"]/IndexOf2/*'/>

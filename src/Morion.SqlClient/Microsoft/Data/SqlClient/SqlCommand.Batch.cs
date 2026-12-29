@@ -100,15 +100,16 @@ namespace Microsoft.Data.SqlClient
             GetStateObject();
             try
             {
+                SqlParameterCollection parameters = batchCommand.HasParameters ? batchCommand.Parameters : null;
                 if (cmdType is CommandType.StoredProcedure)
                 {
-                    BuildRPC(inSchema: false, batchCommand.Parameters, ref rpc);
+                    BuildRPC(inSchema: false, parameters, ref rpc);
                 }
                 else
                 {
                     // All batch sql statements must be executed inside sp_executesql, including those
                     // without parameters
-                    BuildExecuteSql(batchCommand.CommandBehavior, batchCommand.Parameters, ref rpc);
+                    BuildExecuteSql(batchCommand.CommandBehavior, parameters, ref rpc);
                 }
 
                 _RPCList.Add(rpc);
@@ -200,6 +201,11 @@ namespace Microsoft.Data.SqlClient
         {
             ValidateAsyncCommand();
 
+            if (_activeConnection is null)
+            {
+                throw ADP.ConnectionRequired(method);
+            }
+
             if (_activeConnection.InnerConnection is Connection.SqlConnectionInternal tdsConnection)
             {
                 TdsParser parser = tdsConnection.Parser;
@@ -268,6 +274,8 @@ namespace Microsoft.Data.SqlClient
             _retryLogicProvider = null;
             _statementCompletedEventHandler = null;
             _updatedRowSource = UpdateRowSource.Both;
+            _designTimeInvisible = false;
+            EnableOptimizedParameterBinding = false;
             _transaction = null;
             _activeConnection = null;
         }

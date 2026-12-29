@@ -34,13 +34,7 @@ namespace Microsoft.Data.SqlClient
         public SqlBulkCopyColumnMapping Add(SqlBulkCopyColumnMapping bulkCopyColumnMapping)
         {
             AssertWriteAccess();
-            System.ArgumentNullException.ThrowIfNull(bulkCopyColumnMapping);
-            Debug.Assert(string.IsNullOrEmpty(bulkCopyColumnMapping.SourceColumn) || bulkCopyColumnMapping._internalSourceColumnOrdinal == -1, "BulkLoadAmbiguousSourceColumn");
-            if (((string.IsNullOrEmpty(bulkCopyColumnMapping.SourceColumn)) && (bulkCopyColumnMapping.SourceOrdinal == -1))
-                || ((string.IsNullOrEmpty(bulkCopyColumnMapping.DestinationColumn)) && (bulkCopyColumnMapping.DestinationOrdinal == -1)))
-            {
-                throw SQL.BulkLoadNonMatchingColumnMapping();
-            }
+            ValidateMapping(bulkCopyColumnMapping);
             InnerList.Add(bulkCopyColumnMapping);
             return bulkCopyColumnMapping;
         }
@@ -135,7 +129,19 @@ namespace Microsoft.Data.SqlClient
         public void Insert(int index, SqlBulkCopyColumnMapping value)
         {
             AssertWriteAccess();
+            ValidateMapping(value);
             InnerList.Insert(index, value);
+        }
+
+        private static void ValidateMapping(SqlBulkCopyColumnMapping bulkCopyColumnMapping)
+        {
+            System.ArgumentNullException.ThrowIfNull(bulkCopyColumnMapping);
+            Debug.Assert(string.IsNullOrEmpty(bulkCopyColumnMapping.SourceColumn) || bulkCopyColumnMapping._internalSourceColumnOrdinal == -1, "BulkLoadAmbiguousSourceColumn");
+            if (((string.IsNullOrEmpty(bulkCopyColumnMapping.SourceColumn)) && (bulkCopyColumnMapping.SourceOrdinal == -1))
+                || ((string.IsNullOrEmpty(bulkCopyColumnMapping.DestinationColumn)) && (bulkCopyColumnMapping.DestinationOrdinal == -1)))
+            {
+                throw SQL.BulkLoadNonMatchingColumnMapping();
+            }
         }
 
         /// <include file='../../../../../../doc/snippets/Microsoft.Data.SqlClient/SqlBulkCopyColumnMappingCollection.xml' path='docs/members[@name="SqlBulkCopyColumnMappingCollection"]/Remove/*'/>

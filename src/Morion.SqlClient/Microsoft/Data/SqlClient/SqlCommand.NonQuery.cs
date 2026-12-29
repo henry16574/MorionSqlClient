@@ -661,7 +661,7 @@ namespace Microsoft.Data.SqlClient
                     return source.Task;
                 }
 
-                registration = cancellationToken.Register(callback: s_cancelIgnoreFailure, state: this);
+                registration = cancellationToken.UnsafeRegister(callback: s_cancelIgnoreFailure, state: this);
             }
 
             Task<int> returnedTask = source.Task;
