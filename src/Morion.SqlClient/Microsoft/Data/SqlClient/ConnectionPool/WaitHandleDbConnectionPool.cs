@@ -594,10 +594,23 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                     Debug.Assert(obj != null, "null connection is not expected");
                     SqlClientEventSource.Log.TryPoolerTraceEvent("<prov.DbConnectionPool.CleanupCallback|RES|INFO|CPOOL> {0}, ChangeStacks={1}", Id, obj.ObjectID);
                     Debug.Assert(!obj.IsEmancipated, "pooled object not in pool");
-                    Debug.Assert(obj.CanBePooled, "pooled object is not poolable");
+
+                    if (!IsRunning || !obj.CanBePooled || obj.IsConnectionDoomed)
+                    {
+                        RetireUnpushedObject(obj);
+                        continue;
+                    }
 
                     _stackOld.Push(obj);
                     Interlocked.MemoryBarrier();
+                    if (!IsRunning)
+                    {
+                        while (_stackOld.TryPop(out DbConnectionInternal stranded))
+                        {
+                            RetireUnpushedObject(stranded);
+                        }
+                        break;
+                    }
                     if (Volatile.Read(ref _kernelPoolWaiters) > 0)
                     {
                         ReleasePoolSemaphoreSafe();
@@ -1109,12 +1122,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                         {
                             obj.SetReturnedTime();
                         }
-                        _stackNew.Push(obj);
-                        Interlocked.MemoryBarrier();
-                        if (Volatile.Read(ref _kernelPoolWaiters) > 0)
-                        {
-                            ReleasePoolSemaphoreSafe();
-                        }
+                        PushOrRetireToNewStack(obj);
                     }
                     return true;
                 }
@@ -1738,14 +1746,32 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                 return;
             }
 
-            if (!IsRunning)
+            PushOrRetireToNewStack(obj);
+        }
+
+        private void PushOrRetireToNewStack(DbConnectionInternal obj)
+        {
+            if (!IsRunning || !obj.CanBePooled || obj.IsConnectionDoomed)
             {
                 RetireUnpushedObject(obj);
                 return;
             }
 
             _stackNew.Push(obj);
+            // Single full fence before both IsRunning and _kernelPoolWaiters reads (ARM64 Store-Load ordering).
             Interlocked.MemoryBarrier();
+
+            // Dekker re-check after publishing onto _stackNew so a concurrent Shutdown()
+            // (+ optional Clear()) cannot leave obj stranded on a retired pool.
+            if (!IsRunning)
+            {
+                while (_stackNew.TryPop(out DbConnectionInternal stranded))
+                {
+                    RetireUnpushedObject(stranded);
+                }
+                return;
+            }
+
             if (Volatile.Read(ref _kernelPoolWaiters) > 0)
             {
                 ReleasePoolSemaphoreSafe();

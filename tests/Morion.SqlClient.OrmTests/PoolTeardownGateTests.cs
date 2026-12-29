@@ -319,6 +319,38 @@ public sealed class PoolTeardownGateTests
     }
 
     /// <summary>
+    /// 測試 CleanupCallback 搬移 _stackNew 期間連線遭 Clear 標記為不可池化並配合 Shutdown 時，
+    /// 不得觸發 Debug.Assert 亦不得將連線遺留在 _stackOld，最終應完成卸載。
+    /// </summary>
+    [TestMethod]
+    public void Given_IdleConnectionMarkedDoNotPoolBeforeCleanupAging_When_CleanupCallbackAndShutdownRun_Then_RetiresWithoutAssertOrStranding()
+    {
+        // Arrange
+        var factory = new TestableSqlConnectionFactory();
+        WaitHandleDbConnectionPool pool = CreatePool(factory, maxPoolSize: 2, minPoolSize: 0, idleTimeoutMs: 1000);
+        var owner = new SqlConnection();
+        pool.TryGetConnection(owner, null, TimeoutTimer.StartNew(TimeSpan.FromSeconds(5)), out DbConnectionInternal conn);
+        pool.ReturnInternalConnection(conn, owner);
+        ((FakePooledConnection)conn).MarkDoNotPool();
+        var guard = (PoolPruningGuard)s_pruningGuardField.GetValue(pool)!;
+
+        // Act
+        pool.CleanupCallback(null);
+        bool priorCreateDrained = SpinWait.SpinUntil(() => (int)s_guardStateField.GetValue(guard)! == 0, TimeSpan.FromSeconds(5));
+        pool.Shutdown();
+        bool drained = SpinWait.SpinUntil(() => pool.IsResourcesDisposed, TimeSpan.FromSeconds(5));
+
+        // Assert
+        Assert.IsTrue(priorCreateDrained);
+        Assert.IsTrue(drained);
+        Assert.AreEqual(0, pool.Count);
+        Assert.AreEqual(0, pool.IdleCount);
+        Assert.IsTrue(pool.IsResourcesDisposed);
+        Assert.IsTrue(pool.IsWaitHandlesDisposed);
+        Assert.IsTrue(pool.IsErrorStateDisposed);
+    }
+
+    /// <summary>
     /// 測試已關閉之連線池呼叫 Startup，不得建立或洩漏 _cleanupTimer。
     /// </summary>
     [TestMethod]
@@ -907,6 +939,7 @@ public sealed class PoolTeardownGateTests
         public override string ServerVersion => "16.0.0";
         internal override bool IsTransactionRoot => isTransactionRoot;
         public void MarkDoomed() => DoomThisConnection();
+        public void MarkDoNotPool() => DoNotPoolThisConnection();
         public override DbTransaction BeginTransaction(System.Data.IsolationLevel il) => throw new NotSupportedException();
         public override void EnlistTransaction(Transaction transaction) { }
         internal override void ResetConnection() { }

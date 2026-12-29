@@ -524,18 +524,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                 return;
             }
 
-            if (!IsRunning)
-            {
-                RetireUnpushedObject(popped);
-                return;
-            }
-
-            _stackNew.Push(popped);
-            Interlocked.MemoryBarrier();
-            if (Volatile.Read(ref _kernelPoolWaiters) > 0)
-            {
-                ReleasePoolSemaphoreSafe();
-            }
+            PushOrRetireToNewStack(popped);
         }
 
         private void ProcessDequeuedPendingOpen(PendingGetConnection next)
