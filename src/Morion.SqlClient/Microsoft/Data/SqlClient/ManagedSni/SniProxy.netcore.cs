@@ -19,7 +19,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
     /// <summary>
     /// Managed SNI proxy implementation. Contains many SNI entry points used by SqlClient.
     /// </summary>
-    internal class SniProxy
+    internal sealed class SniProxy
     {
         private const int DefaultSqlServerPort = 1433;
         private const int DefaultSqlServerDacPort = 1434;
@@ -334,7 +334,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         }
     }
 
-    internal class DataSource
+    internal sealed class DataSource
     {
         private const char CommaSeparator = ',';
         private const char SemiColon = ':';
@@ -587,7 +587,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 }
 
                 // If the user explicitly specified a invalid port in the connection string.
-                if (port < 1)
+                if (port is < 1 or > ushort.MaxValue)
                 {
                     ReportSNIError(SniProviders.TCP_PROV);
                     return false;

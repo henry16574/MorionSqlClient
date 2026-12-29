@@ -79,9 +79,12 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 
                 // Drain queued sends and transmit SMUX_FIN within one _sessionLock critical section
                 // so no in-flight SMUX_ACK / highwater advance can flush queued SMUX_DATA after SMUX_FIN.
+                ManualResetEventSlim ackEv;
                 lock (_sessionLock)
                 {
-                    try { _ackEvent?.Set(); } catch (ObjectDisposedException) { }
+                    ackEv = _ackEvent;
+                    _ackEvent = null;
+                    try { ackEv?.Set(); } catch (ObjectDisposedException) { }
                     DrainSendQueueLocked(ref failedSendPackets);
 
                     if (finPacket is not null)
@@ -100,6 +103,11 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     }
                 }
 
+                if (ackEv is not null)
+                {
+                    try { ackEv.Dispose(); } catch (ObjectDisposedException) { }
+                }
+
                 if (returnFinPacket && finPacket is not null)
                 {
                     ReturnPacket(finPacket);
@@ -107,19 +115,27 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 
                 int asyncReceivesToNotify;
                 SniError disposeError = null;
+                ManualResetEventSlim packetEv;
                 lock (_receiveQueueLock)
                 {
                     while (_receivedPacketQueue.Count > 0)
                     {
                         _connection.ReturnPacket(_receivedPacketQueue.Dequeue());
                     }
-                    try { _packetEvent?.Set(); } catch (ObjectDisposedException) { }
+                    packetEv = _packetEvent;
+                    _packetEvent = null;
+                    try { packetEv?.Set(); } catch (ObjectDisposedException) { }
                     asyncReceivesToNotify = _asyncReceives;
                     _asyncReceives = 0;
                     if (asyncReceivesToNotify > 0 || failedSendPackets is not null)
                     {
                         disposeError = Volatile.Read(ref _connectionError) ?? new SniError(SniProviders.SMUX_PROV, 0, SniCommon.ConnNotUsableError, Strings.SNI_ERROR_19);
                     }
+                }
+
+                if (packetEv is not null)
+                {
+                    try { packetEv.Dispose(); } catch (ObjectDisposedException) { }
                 }
 
                 try

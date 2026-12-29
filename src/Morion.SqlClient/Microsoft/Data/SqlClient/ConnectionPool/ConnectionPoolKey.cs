@@ -11,7 +11,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
 {
     // ConnectionPoolKey: Key to connection pool groups for SqlConnection
     //  Connection string, SqlCredential, access token, access token callback, and SSPI context provider are used as a key
-    internal class ConnectionPoolKey : ICloneable
+    internal sealed class ConnectionPoolKey : ICloneable
     {
         private string _connectionString;
         private int _hashValue;

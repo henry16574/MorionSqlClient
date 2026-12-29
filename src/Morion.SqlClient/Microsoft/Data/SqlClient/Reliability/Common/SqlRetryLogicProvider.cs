@@ -14,11 +14,13 @@ using Microsoft.Data.SqlClient.Internal;
 namespace Microsoft.Data.SqlClient
 {
     /// <summary>Applies retry logic on an operation.</summary>
-    internal class SqlRetryLogicProvider : SqlRetryLogicBaseProvider
+    internal sealed class SqlRetryLogicProvider : SqlRetryLogicBaseProvider
     {
         private const string TypeName = nameof(SqlRetryLogicProvider);
+        private const int MaxPooledRetryLogic = 64;
         // keeps free RetryLogic objects
         private readonly ConcurrentBag<SqlRetryLogicBase> _retryLogicPool = new();
+        private int _retryLogicPoolCount;
 
         /// <summary>Creates an instance of this type.</summary>
         public SqlRetryLogicProvider(SqlRetryLogicBase retryLogic)
@@ -35,6 +37,7 @@ namespace Microsoft.Data.SqlClient
             }
             else
             {
+                Interlocked.Decrement(ref _retryLogicPoolCount);
                 retryLogic?.Reset();
             }
             return retryLogic;
@@ -42,9 +45,18 @@ namespace Microsoft.Data.SqlClient
 
         private void RetryLogicPoolAdd(SqlRetryLogicBase retryLogic)
         {
-            if (retryLogic != null)
+            if (retryLogic == null)
+            {
+                return;
+            }
+
+            if (Interlocked.Increment(ref _retryLogicPoolCount) <= MaxPooledRetryLogic)
             {
                 _retryLogicPool.Add(retryLogic);
+            }
+            else
+            {
+                Interlocked.Decrement(ref _retryLogicPoolCount);
             }
         }
 
@@ -219,7 +231,7 @@ namespace Microsoft.Data.SqlClient
                 SqlClientEventSource.Log.TryTraceEvent("<sc.{0}.{1}|ERR|THROW> Exiting retry scope (exceeded the max allowed attempts = {2}).",
                                                        TypeName, nameof(CreateException), retryLogic.NumberOfTries);
             }
-            _retryLogicPool.Add(retryLogic);
+            RetryLogicPoolAdd(retryLogic);
             return result;
         }
 

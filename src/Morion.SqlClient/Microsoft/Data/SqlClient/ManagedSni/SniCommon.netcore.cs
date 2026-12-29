@@ -19,7 +19,7 @@ using Microsoft.Data.SqlClient.Parser;
 
 namespace Microsoft.Data.SqlClient.ManagedSni
 {
-    internal class SniCommon
+    internal sealed class SniCommon
     {
         // Each error number maps to SNI_ERROR_* in String.resx
         internal const int ConnTerminatedError = 2;
@@ -185,6 +185,8 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 
                     // get the chain status from the certificate
                     X509Certificate2 cert2 = serverCert as X509Certificate2;
+                    using X509Certificate2 ownedCert2 = cert2 is null ? new X509Certificate2(serverCert) : null;
+                    cert2 ??= ownedCert2;
                     using X509Chain rebuiltChain = new();
                     rebuiltChain.ChainPolicy.RevocationMode = X509RevocationMode.Offline;
                     StringBuilder chainStatusInformation = new();
@@ -213,6 +215,8 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     }
 
                     X509Certificate2 cert2 = serverCert as X509Certificate2;
+                    using X509Certificate2 ownedCert2 = cert2 is null ? new X509Certificate2(serverCert) : null;
+                    cert2 ??= ownedCert2;
                     if (!cert2.MatchesHostname(serverNameToValidate))
                     {
                         SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniCommon), EventType.ERR, "Connection Id {0}, serverNameToValidate {1}, Target Server name or HNIC does not match the Subject/SAN in Certificate.", args0: connectionId, args1: serverNameToValidate);

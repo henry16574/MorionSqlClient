@@ -14,7 +14,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
     /// <summary>
     /// SNI error
     /// </summary>
-    internal class SniError
+    internal sealed class SniError
     {
         // Error numbers from native SNI implementation
         // This is signed int representation of the error code 0x80090325

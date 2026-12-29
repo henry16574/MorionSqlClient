@@ -271,33 +271,20 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                 return;
             }
 
-            if (ErrorOccurred)
+            if (_errorState.TryGetActiveError(out Exception activeError))
             {
-                Exception activeError = null;
+                Interlocked.Increment(ref _busyPendingWorkers);
                 try
                 {
-                    _errorState.ThrowIfActive();
-                }
-                catch (Exception ex)
-                {
-                    activeError = ex;
-                }
-
-                if (activeError is not null)
-                {
-                    Interlocked.Increment(ref _busyPendingWorkers);
-                    try
+                    if (_pendingOpens.TryDequeue(out PendingGetConnection dequeued) && dequeued.TryClaim())
                     {
-                        if (_pendingOpens.TryDequeue(out PendingGetConnection dequeued) && dequeued.TryClaim())
-                        {
-                            dequeued.Completion.TrySetException(activeError);
-                            dequeued.ReleaseLease();
-                        }
+                        dequeued.Completion.TrySetException(activeError);
+                        dequeued.ReleaseLease();
                     }
-                    finally
-                    {
-                        Interlocked.Decrement(ref _busyPendingWorkers);
-                    }
+                }
+                finally
+                {
+                    Interlocked.Decrement(ref _busyPendingWorkers);
                 }
                 return;
             }

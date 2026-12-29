@@ -48,7 +48,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 }
                 catch (Exception e)
                 {
-                    SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniSslStream), EventType.ERR, "Internal Exception occurred while reading data: {0}", args0: e?.Message);
+                    SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNetworkStream), EventType.ERR, "Internal Exception occurred while reading data: {0}", args0: e?.Message);
                     _readAsyncSemaphore.Release();
                     throw;
                 }
@@ -66,7 +66,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             }
             catch (Exception e)
             {
-                SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniSslStream), EventType.ERR, "Internal Exception occurred while reading data: {0}", args0: e?.Message);
+                SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNetworkStream), EventType.ERR, "Internal Exception occurred while reading data: {0}", args0: e?.Message);
                 throw;
             }
             finally
@@ -85,7 +85,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             }
             catch (Exception e)
             {
-                SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniSslStream), EventType.ERR, "Internal Exception occurred while reading data: {0}", args0: e?.Message);
+                SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNetworkStream), EventType.ERR, "Internal Exception occurred while reading data: {0}", args0: e?.Message);
                 throw;
             }
             finally
@@ -144,7 +144,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 }
                 catch (Exception e)
                 {
-                    SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniSslStream), EventType.ERR, "Internal Exception occurred while reading data: {0}", args0: e?.Message);
+                    SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNetworkStream), EventType.ERR, "Internal Exception occurred while writing data: {0}", args0: e?.Message);
                     _writeAsyncSemaphore.Release();
                     throw;
                 }
@@ -162,7 +162,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             }
             catch (Exception e)
             {
-                SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniSslStream), EventType.ERR, "Internal Exception occurred while reading data: {0}", args0: e?.Message);
+                SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNetworkStream), EventType.ERR, "Internal Exception occurred while writing data: {0}", args0: e?.Message);
                 throw;
             }
             finally
@@ -181,7 +181,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             }
             catch (Exception e)
             {
-                SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniSslStream), EventType.ERR, "Internal Exception occurred while reading data: {0}", args0: e?.Message);
+                SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNetworkStream), EventType.ERR, "Internal Exception occurred while writing data: {0}", args0: e?.Message);
                 throw;
             }
             finally

@@ -35,7 +35,7 @@ namespace Microsoft.Data.ProviderBase
     /// trigger expiration without relying on wall-clock delays.
     /// </para>
     /// </remarks>
-    internal class TimeoutTimer
+    internal sealed class TimeoutTimer
     {
         #region Fields
 

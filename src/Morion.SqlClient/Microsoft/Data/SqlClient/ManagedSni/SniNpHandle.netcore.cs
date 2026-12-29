@@ -86,6 +86,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                         if (!_pipeStream.IsConnected || !_pipeStream.CanWrite || !_pipeStream.CanRead)
                         {
                             SniCommon.ReportSNIError(SniProviders.NP_PROV, 0, SniCommon.ConnOpenFailedError, Strings.SNI_ERROR_40);
+                            CleanupConstructorResources();
                             _status = TdsEnums.SNI_ERROR;
                             SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, Pipe Stream not operational. Error Code 1 Exception = {1}", args0: _connectionId, args1: Strings.SNI_ERROR_1);
                             return;
@@ -96,6 +97,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 catch (TimeoutException te)
                 {
                     SniCommon.ReportSNIError(SniProviders.NP_PROV, SniCommon.ConnOpenFailedError, te);
+                    CleanupConstructorResources();
                     _status = TdsEnums.SNI_ERROR;
                     SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, Connection Timed out. Error Code 1 Exception = {1}", args0: _connectionId, args1: te?.Message);
                     return;
@@ -103,6 +105,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 catch (IOException ioe)
                 {
                     SniCommon.ReportSNIError(SniProviders.NP_PROV, SniCommon.ConnOpenFailedError, ioe);
+                    CleanupConstructorResources();
                     _status = TdsEnums.SNI_ERROR;
                     SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniNpHandle), EventType.ERR, "Connection Id {0}, IO Exception occurred. Error Code 1 Exception = {1}", args0: _connectionId, args1: ioe?.Message);
                     return;
@@ -303,20 +306,22 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             return TrySendAsyncDirectCore(stream, buffer, length, callback, SniProviders.NP_PROV);
         }
 
-        public override SslProtocols ProtocolVersion
+        private void CleanupConstructorResources()
         {
-            get
+            if (_pipeStream != null)
             {
-                try
-                {
-                    return _sslStream.SslProtocol;
-                }
-                catch
-                {
-                    return base.ProtocolVersion;
-                }
+                try { _pipeStream.Dispose(); } catch (ObjectDisposedException) { }
+                _pipeStream = null;
             }
+            if (OperatingSystem.IsWindows())
+            {
+                _win32Transport?.Dispose();
+            }
+            _win32Transport = null;
         }
+
+        public override SslProtocols ProtocolVersion =>
+            _sslStream is { IsAuthenticated: true } sslStream ? sslStream.SslProtocol : base.ProtocolVersion;
 
         public override uint CheckConnection()
         {
@@ -664,7 +669,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 
         public override void DisableSsl()
         {
-            _sslStream.Dispose();
+            _sslStream?.Dispose();
             _sslStream = null;
             _sslOverTdsStream?.Dispose();
             _sslOverTdsStream = null;

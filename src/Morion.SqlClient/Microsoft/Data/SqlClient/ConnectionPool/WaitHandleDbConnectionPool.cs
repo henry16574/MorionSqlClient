@@ -994,7 +994,16 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                     {
                         obj.PostPop(next.Owner);
                     }
-                    obj.ActivateConnection(null, next.Timeout);
+                    Transaction previousTx = ADP.GetCurrentTransaction();
+                    try
+                    {
+                        ADP.SetCurrentTransaction(next.Completion.Task.AsyncState as Transaction);
+                        obj.ActivateConnection(null, next.Timeout);
+                    }
+                    finally
+                    {
+                        ADP.SetCurrentTransaction(previousTx);
+                    }
                 }
                 catch (Exception ex)
                 {

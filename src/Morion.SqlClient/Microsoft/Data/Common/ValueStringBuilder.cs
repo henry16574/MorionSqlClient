@@ -154,10 +154,14 @@ namespace Microsoft.Data.Common
             Append(c);
         }
 
+        internal void GrowForTest(int additionalCapacityBeyondPos) => Grow(additionalCapacityBeyondPos);
+
         [MethodImpl(MethodImplOptions.NoInlining)]
         private void Grow(int additionalCapacityBeyondPos)
         {
-            int newCapacity = (int)Math.Max((uint)(_pos + additionalCapacityBeyondPos), Math.Min((uint)_chars.Length * 2, (uint)Array.MaxLength));
+            ArgumentOutOfRangeException.ThrowIfNegative(additionalCapacityBeyondPos);
+            int required = checked(_pos + additionalCapacityBeyondPos);
+            int newCapacity = (int)Math.Max((uint)required, Math.Min((uint)_chars.Length * 2, (uint)Array.MaxLength));
             char[] poolArray = ArrayPool<char>.Shared.Rent(newCapacity);
             _chars.Slice(0, _pos).CopyTo(poolArray);
 

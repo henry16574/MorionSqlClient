@@ -167,7 +167,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             return requestPacket;
         }
 
-        internal class SsrpResult
+        internal sealed class SsrpResult
         {
             public byte[] ResponsePacket;
             public Exception Error;
@@ -275,7 +275,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                         }
                     default:
                         {
-                            SsrpResult response = SendUDPRequest(ipAddresses, port, requestPacket, true); // allIPsInParallel);
+                            SsrpResult response = SendUDPRequest(ipAddresses, port, requestPacket, allIPsInParallel);
                             if (response != null && response.ResponsePacket != null)
                             {
                                 return response.ResponsePacket;
@@ -310,37 +310,44 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 
             if (allIPsInParallel) // Used for MultiSubnetFailover
             {
-                List<Task<SsrpResult>> tasks = new(ipAddresses.Length);
+                Task<SsrpResult>[] pending = new Task<SsrpResult>[ipAddresses.Length];
                 using CancellationTokenSource cts = new CancellationTokenSource();
                 for (int i = 0; i < ipAddresses.Length; i++)
                 {
                     IPEndPoint endPoint = new IPEndPoint(ipAddresses[i], port);
                     // The caller blocks below, so request workers must not inherit its scheduler.
-                    tasks.Add(Task.Factory.StartNew<SsrpResult>(
-                        () => SendUDPRequest(endPoint, requestPacket),
-                        cts.Token, TaskCreationOptions.None, TaskScheduler.Default));
+                    pending[i] = Task.Factory.StartNew<SsrpResult>(
+                        () => SendUDPRequest(endPoint, requestPacket, cts.Token),
+                        cts.Token, TaskCreationOptions.None, TaskScheduler.Default);
                 }
 
-                List<Task<SsrpResult>> completedTasks = new();
-                while (tasks.Count > 0)
+                int remaining = pending.Length;
+                SsrpResult firstFailure = null;
+                while (remaining > 0)
                 {
-                    int first = Task.WaitAny(tasks.ToArray());
-                    if (tasks[first].Result.ResponsePacket != null)
+                    Task<SsrpResult>[] waitArray = remaining == pending.Length ? pending : pending.AsSpan(0, remaining).ToArray();
+                    int first = Task.WaitAny(waitArray);
+                    Task<SsrpResult> completed = waitArray[first];
+                    if (completed.Status == TaskStatus.RanToCompletion && completed.Result.ResponsePacket != null)
                     {
                         cts.Cancel();
-                        return tasks[first].Result;
+                        return completed.Result;
                     }
-                    else
+
+                    if (firstFailure == null && completed.Status == TaskStatus.RanToCompletion)
                     {
-                        completedTasks.Add(tasks[first]);
-                        tasks.Remove(tasks[first]);
+                        firstFailure = completed.Result;
                     }
+
+                    remaining--;
+                    if (first < remaining)
+                    {
+                        pending[first] = pending[remaining];
+                    }
+                    pending[remaining] = null;
                 }
 
-                Debug.Assert(completedTasks.Count > 0, "completedTasks should never be 0");
-
-                // All tasks failed. Return the error from the first failure.
-                return completedTasks[0].Result;
+                return firstFailure;
             }
             else
             {
@@ -350,7 +357,10 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             }
         }
 
-        internal static SsrpResult SendUDPRequest(IPEndPoint endPoint, byte[] requestPacket)
+        internal static SsrpResult SendUDPRequest(IPEndPoint endPoint, byte[] requestPacket) =>
+            SendUDPRequest(endPoint, requestPacket, CancellationToken.None);
+
+        private static SsrpResult SendUDPRequest(IPEndPoint endPoint, byte[] requestPacket, CancellationToken cancellationToken)
         {
             const int sendTimeOutMs = 1000;
             const int receiveTimeOutMs = 1000;
@@ -361,6 +371,15 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             {
                 using (UdpClient client = new UdpClient(endPoint.AddressFamily))
                 {
+                    // Close the socket if another parallel worker succeeds so this thread unblocks promptly.
+                    using CancellationTokenRegistration cancelReg = cancellationToken.CanBeCanceled
+                        ? cancellationToken.UnsafeRegister(static c => ((UdpClient)c).Dispose(), client)
+                        : default;
+                    if (cancellationToken.IsCancellationRequested)
+                    {
+                        return result;
+                    }
+
                     // This synchronous path must not block a worker needed by async I/O completion.
                     client.Client.SendTimeout = sendTimeOutMs;
                     client.Client.ReceiveTimeout = receiveTimeOutMs;
@@ -371,6 +390,10 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     result.ResponsePacket = client.Receive(ref remoteEndPoint);
                     SqlClientEventSource.Log.TrySNITraceEvent(nameof(SsrpClient), EventType.INFO, "Received Port info from UDP Client.");
                 }
+            }
+            catch (ObjectDisposedException) when (cancellationToken.IsCancellationRequested)
+            {
+                // Winning parallel request canceled this probe.
             }
             catch (SocketException e) when (e.SocketErrorCode == SocketError.TimedOut)
             {
@@ -407,18 +430,30 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             {
                 using (UdpClient clientListener = new UdpClient())
                 {
-                    Task<int> sendTask = clientListener.SendAsync(CLNT_BCAST_EX_Request, CLNT_BCAST_EX_Request.Length, new IPEndPoint(IPAddress.Broadcast, SqlServerBrowserPort));
-                    Task<UdpReceiveResult> receiveTask = null;
+                    clientListener.Client.SendTimeout = FirstTimeoutForCLNT_BCAST_EX;
+                    clientListener.Send(CLNT_BCAST_EX_Request, CLNT_BCAST_EX_Request.Length, new IPEndPoint(IPAddress.Broadcast, SqlServerBrowserPort));
                     SqlClientEventSource.Log.TrySNITraceEvent(nameof(SsrpClient), EventType.INFO, "Waiting for UDP Client to fetch list of instances.");
-                    Stopwatch sw = Stopwatch.StartNew(); //for waiting until 15 sec elapsed
-                    while ((receiveTask = clientListener.ReceiveAsync()).Wait(currentTimeOut) && sw.ElapsedMilliseconds <= ReceiveMAXTimeoutsForCLNT_BCAST_EX && receiveTask != null)
+                    long startTimestamp = Stopwatch.GetTimestamp(); //for waiting until 15 sec elapsed
+                    IPEndPoint remoteEndPoint = null;
+                    while (Stopwatch.GetElapsedTime(startTimestamp).TotalMilliseconds <= ReceiveMAXTimeoutsForCLNT_BCAST_EX)
                     {
+                        clientListener.Client.ReceiveTimeout = currentTimeOut;
+                        byte[] buffer;
+                        try
+                        {
+                            buffer = clientListener.Receive(ref remoteEndPoint);
+                        }
+                        catch (SocketException e) when (e.SocketErrorCode == SocketError.TimedOut)
+                        {
+                            break;
+                        }
+
                         currentTimeOut = ReceiveTimeoutsForCLNT_BCAST_EX;
                         SqlClientEventSource.Log.TrySNITraceEvent(nameof(SsrpClient), EventType.INFO, "Received instnace info from UDP Client.");
-                        if (receiveTask.Result.Buffer.Length >= ServerResponseHeaderSizeForCLNT_BCAST_EX &&
-                            receiveTask.Result.Buffer.Length < ValidResponseSizeForCLNT_BCAST_EX) //discard invalid response
+                        if (buffer.Length >= ServerResponseHeaderSizeForCLNT_BCAST_EX &&
+                            buffer.Length < ValidResponseSizeForCLNT_BCAST_EX) //discard invalid response
                         {
-                            response.Append(Encoding.ASCII.GetString(receiveTask.Result.Buffer, ServerResponseHeaderSizeForCLNT_BCAST_EX, receiveTask.Result.Buffer.Length - ServerResponseHeaderSizeForCLNT_BCAST_EX)); //RESP_DATA(VARIABLE) - 3 (RESP_SIZE + SVR_RESP)
+                            response.Append(Encoding.ASCII.GetString(buffer, ServerResponseHeaderSizeForCLNT_BCAST_EX, buffer.Length - ServerResponseHeaderSizeForCLNT_BCAST_EX)); //RESP_DATA(VARIABLE) - 3 (RESP_SIZE + SVR_RESP)
                         }
                     }
                 }

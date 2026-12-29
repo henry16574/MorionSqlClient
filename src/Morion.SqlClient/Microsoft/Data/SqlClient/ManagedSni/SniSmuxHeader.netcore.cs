@@ -25,7 +25,13 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 
         public bool TryRead(byte[] bytes)
         {
-            SMID = bytes[0];
+            byte smid = bytes[0];
+            if (smid != 83)
+            {
+                length = 0;
+                return false;
+            }
+            SMID = smid;
             flags = bytes[1];
             Span<byte> span = bytes.AsSpan();
             sessionId = BinaryPrimitives.ReadUInt16LittleEndian(span.Slice(2));
@@ -36,7 +42,8 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 return false;
             }
             uint payloadLength = rawLength - SniSmuxHeader.HEADER_LENGTH;
-            if (payloadLength > int.MaxValue)
+            if (payloadLength > int.MaxValue ||
+                (payloadLength != 0 && (flags == (byte)SniSmuxFlags.SMUX_ACK || flags == (byte)SniSmuxFlags.SMUX_FIN)))
             {
                 length = 0;
                 return false;

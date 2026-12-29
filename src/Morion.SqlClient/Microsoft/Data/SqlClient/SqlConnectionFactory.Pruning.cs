@@ -76,7 +76,7 @@ namespace Microsoft.Data.SqlClient
             lock (_factoryLock)
             {
                 Dictionary<ConnectionPoolKey, DbConnectionPoolGroup> connectionPoolGroups = _connectionPoolGroups;
-                Dictionary<ConnectionPoolKey, DbConnectionPoolGroup> newConnectionPoolGroups = new Dictionary<ConnectionPoolKey, DbConnectionPoolGroup>(connectionPoolGroups.Count);
+                Dictionary<ConnectionPoolKey, DbConnectionPoolGroup> newConnectionPoolGroups = null;
 
                 foreach (KeyValuePair<ConnectionPoolKey, DbConnectionPoolGroup> entry in connectionPoolGroups)
                 {
@@ -100,14 +100,34 @@ namespace Microsoft.Data.SqlClient
                                 _warmPoolGroupByConnectionString.TryRemove(
                                     new KeyValuePair<string, DbConnectionPoolGroup>(entry.Key.ConnectionString, entry.Value));
                             }
+
+                            if (newConnectionPoolGroups is null)
+                            {
+                                newConnectionPoolGroups = new Dictionary<ConnectionPoolKey, DbConnectionPoolGroup>(connectionPoolGroups.Count - 1);
+                                foreach (KeyValuePair<ConnectionPoolKey, DbConnectionPoolGroup> prev in connectionPoolGroups)
+                                {
+                                    if (ReferenceEquals(prev.Value, entry.Value))
+                                    {
+                                        break;
+                                    }
+                                    if (prev.Value != null)
+                                    {
+                                        newConnectionPoolGroups.Add(prev.Key, prev.Value);
+                                    }
+                                }
+                            }
                         }
-                        else
+                        else if (newConnectionPoolGroups is not null)
                         {
                             newConnectionPoolGroups.Add(entry.Key, entry.Value);
                         }
                     }
                 }
-                _connectionPoolGroups = newConnectionPoolGroups;
+
+                if (newConnectionPoolGroups is not null)
+                {
+                    _connectionPoolGroups = newConnectionPoolGroups;
+                }
             }
 
             // Everything above may have drained the last of the pending work. If so, park the
@@ -195,8 +215,9 @@ namespace Microsoft.Data.SqlClient
         private void TryGetConnectionCompletedContinuation(Task<DbConnectionInternal> task, object state)
         {
             // Decompose the state into the parameters we want
-            (CancellationTokenSource cts, TaskCompletionSource<DbConnectionInternal> tcs) =
-                (Tuple<CancellationTokenSource, TaskCompletionSource<DbConnectionInternal>>)state;
+            var openState = (NonPooledOpenContinuationState)state;
+            CancellationTokenSource cts = openState.CancellationTokenSource;
+            TaskCompletionSource<DbConnectionInternal> tcs = openState.Completion;
 
             cts.Dispose();
 

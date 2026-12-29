@@ -497,18 +497,26 @@ namespace Microsoft.Data.SqlClient
                         }
 
                         // Set up the timeout (if needed)
-                        if (owningConnection.ConnectionTimeout > 0)
+                        try
                         {
-                            int connectionTimeoutMilliseconds = owningConnection.ConnectionTimeout * 1000;
-                            cancellationTokenSource.CancelAfter(connectionTimeoutMilliseconds);
-                        }
+                            int connectionTimeoutMilliseconds = ResolveNonPooledConnectTimeoutMs(owningConnection.ConnectionTimeout);
+                            if (connectionTimeoutMilliseconds > 0)
+                            {
+                                cancellationTokenSource.CancelAfter(connectionTimeoutMilliseconds);
+                            }
 
-                        // once the task is done, propagate the final results to the original caller
-                        newTask.ContinueWith(
-                            continuationAction: TryGetConnectionCompletedContinuation,
-                            state: Tuple.Create(cancellationTokenSource, retry),
-                            scheduler: TaskScheduler.Default
-                        );
+                            // once the task is done, propagate the final results to the original caller
+                            newTask.ContinueWith(
+                                continuationAction: TryGetConnectionCompletedContinuation,
+                                state: new NonPooledOpenContinuationState(cancellationTokenSource, retry),
+                                scheduler: TaskScheduler.Default
+                            );
+                        }
+                        catch
+                        {
+                            cancellationTokenSource.Dispose();
+                            throw;
+                        }
 
                         return false;
                     }
@@ -562,6 +570,26 @@ namespace Microsoft.Data.SqlClient
         }
         
         #endregion
+
+        internal static int ResolveNonPooledConnectTimeoutMs(int connectionTimeoutSeconds)
+        {
+            if (connectionTimeoutSeconds <= 0)
+            {
+                return 0;
+            }
+
+            return connectionTimeoutSeconds > int.MaxValue / 1000
+                ? int.MaxValue
+                : connectionTimeoutSeconds * 1000;
+        }
+
+        private sealed class NonPooledOpenContinuationState(
+            CancellationTokenSource cancellationTokenSource,
+            TaskCompletionSource<DbConnectionInternal> completion)
+        {
+            internal readonly CancellationTokenSource CancellationTokenSource = cancellationTokenSource;
+            internal readonly TaskCompletionSource<DbConnectionInternal> Completion = completion;
+        }
 
         internal DbConnectionPoolGroupProviderInfo CreateConnectionPoolGroupProviderInfo(
             SqlConnectionOptions connectionOptions) =>

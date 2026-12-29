@@ -1502,6 +1502,12 @@ namespace Microsoft.Data.SqlClient
             }
         }
 
+        private sealed class ReconnectState(SqlConnection connection, int timeout)
+        {
+            internal readonly SqlConnection Connection = connection;
+            internal readonly int Timeout = timeout;
+        }
+
         private async Task ReconnectAsync(int timeout)
         {
             CancellationTokenSource cts = new CancellationTokenSource();
@@ -1649,8 +1655,17 @@ namespace Microsoft.Data.SqlClient
                                             catch (SqlException)
                                             {
                                             }
-                                            // use Task.Factory.StartNew with state overload instead of Task.Run to avoid anonymous closure context capture in method scope and avoid the unneeded allocation
-                                            runningReconnect = Task.Factory.StartNew(state => ReconnectAsync((int)state), timeout, CancellationToken.None, TaskCreationOptions.DenyChildAttach, TaskScheduler.Default).Unwrap();
+                                            // Use a static lambda + state object to avoid closure allocation and int boxing.
+                                            runningReconnect = Task.Factory.StartNew(
+                                                static state =>
+                                                {
+                                                    var args = (ReconnectState)state;
+                                                    return args.Connection.ReconnectAsync(args.Timeout);
+                                                },
+                                                new ReconnectState(this, timeout),
+                                                CancellationToken.None,
+                                                TaskCreationOptions.DenyChildAttach,
+                                                TaskScheduler.Default).Unwrap();
                                             // if current reconnect is not null, somebody already started reconnection task - some kind of race condition
                                             Debug.Assert(_currentReconnectionTask == null, "Duplicate reconnection tasks detected");
                                             _currentReconnectionTask = runningReconnect;
@@ -1913,7 +1928,7 @@ namespace Microsoft.Data.SqlClient
             CancellationTokenRegistration registration = default;
             if (cancellationToken.CanBeCanceled)
             {
-                registration = cancellationToken.Register(s_openAsyncCancel, completion);
+                registration = cancellationToken.UnsafeRegister(s_openAsyncCancel, completion);
             }
 
             try
@@ -1927,7 +1942,6 @@ namespace Microsoft.Data.SqlClient
                     // Handled uniformly below via retryTask.IsFaulted / retryTask.IsCanceled.
                 }
 
-                registration.Dispose();
                 CompletePendingOpenCore(completion.Task, completion, overrides, forceNewConnection);
             }
             finally

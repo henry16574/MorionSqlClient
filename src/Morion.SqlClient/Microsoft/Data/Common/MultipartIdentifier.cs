@@ -9,7 +9,7 @@ using System.Text;
 
 namespace Microsoft.Data.Common
 {
-    internal class MultipartIdentifier
+    internal sealed class MultipartIdentifier
     {
         private const char IdentifierSeparator = '.';
         // The indexes of identifier start and end characters in these strings need to

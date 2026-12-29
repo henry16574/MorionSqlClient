@@ -111,7 +111,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder<>))]
         public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
         {
-            if (!_readAsyncSemaphore.TryWaitSync())
+            if (cancellationToken.IsCancellationRequested || !_readAsyncSemaphore.TryWaitSync())
             {
                 await _readAsyncSemaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
             }
@@ -138,7 +138,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder))]
         public override async ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
         {
-            if (!_writeAsyncSemaphore.TryWaitSync())
+            if (cancellationToken.IsCancellationRequested || !_writeAsyncSemaphore.TryWaitSync())
             {
                 await _writeAsyncSemaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
             }

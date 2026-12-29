@@ -100,20 +100,31 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
         internal bool HasError => _cachedException is not null;
 
         /// <summary>
-        /// Throws the cached error if the pool is currently in the blocking period.
+        /// Retrieves the cached blocking-period error without throwing an exception.
+        /// Clones <see cref="SqlException"/> instances so stack traces are not shared across callers.
         /// </summary>
-        internal void ThrowIfActive()
+        internal bool TryGetActiveError(out Exception? error)
         {
             Exception? cached = _cachedException;
             if (cached is null)
             {
-                return;
+                error = null;
+                return false;
             }
 
-            // Clone SqlExceptions so stack traces are not shared across callers; other
-            // exception types are rethrown as-is.
-            // TODO: Can we create a new exception to wrap the cached exception?
-            throw cached is SqlException sqlEx ? sqlEx.InternalClone() : cached;
+            error = cached is SqlException sqlEx ? sqlEx.InternalClone() : cached;
+            return true;
+        }
+
+        /// <summary>
+        /// Throws the cached error if the pool is currently in the blocking period.
+        /// </summary>
+        internal void ThrowIfActive()
+        {
+            if (TryGetActiveError(out Exception? error))
+            {
+                throw error!;
+            }
         }
 
         /// <summary>

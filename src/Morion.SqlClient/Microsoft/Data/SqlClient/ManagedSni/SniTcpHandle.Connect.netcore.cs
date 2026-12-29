@@ -92,7 +92,10 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         {
             using (SqlClientSNIEventScope.Create(nameof(SniTcpHandle)))
             {
-                SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniTcpHandle), EventType.INFO, "IP preference : {0}", Enum.GetName(typeof(SqlConnectionIPAddressPreference), ipPreference));
+                if (SqlClientEventSource.Log.IsSNITraceEnabled())
+                {
+                    SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniTcpHandle), EventType.INFO, "IP preference : {0}", Enum.GetName(typeof(SqlConnectionIPAddressPreference), ipPreference));
+                }
                 bool isInfiniteTimeout = timeout.IsInfinite;
 
                 IEnumerable<IPAddress> ipAddresses = GetHostAddressesSortedByPreference(serverName, ipPreference);
@@ -138,9 +141,9 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                             // https://github.com/dotnet/SqlClient/issues/826#issuecomment-736224118
                             // Socket.Select is used because it supports timeouts, while Socket.Connect does not
 
-                            List<Socket> checkReadLst;
-                            List<Socket> checkWriteLst;
-                            List<Socket> checkErrorLst;
+                            List<Socket> checkReadLst = new List<Socket>(1);
+                            List<Socket> checkWriteLst = new List<Socket>(1);
+                            List<Socket> checkErrorLst = new List<Socket>(1);
 
                             // Repeating Socket.Select several times if our timeout is greater
                             // than int.MaxValue microseconds because of
@@ -158,9 +161,12 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                                 int socketSelectTimeout =
                                     checked((int)(Math.Min(timeout.MillisecondsRemainingInt, int.MaxValue / 1000) * 1000));
 
-                                checkReadLst = new List<Socket>(1) { socket };
-                                checkWriteLst = new List<Socket>(1) { socket };
-                                checkErrorLst = new List<Socket>(1) { socket };
+                                checkReadLst.Clear();
+                                checkReadLst.Add(socket);
+                                checkWriteLst.Clear();
+                                checkWriteLst.Add(socket);
+                                checkErrorLst.Clear();
+                                checkErrorLst.Add(socket);
 
                                 SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniTcpHandle), EventType.INFO,
                                     "Determining the status of the socket during the remaining timeout of {0} microseconds.",

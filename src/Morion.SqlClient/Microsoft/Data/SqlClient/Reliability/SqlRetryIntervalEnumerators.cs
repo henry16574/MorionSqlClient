@@ -6,7 +6,7 @@ using System;
 
 namespace Microsoft.Data.SqlClient
 {
-    internal class SqlExponentialIntervalEnumerator : SqlRetryIntervalBaseEnumerator
+    internal sealed class SqlExponentialIntervalEnumerator : SqlRetryIntervalBaseEnumerator
     {
         private int internalCounter = 1;
         private readonly int maxRandom;
@@ -57,7 +57,7 @@ namespace Microsoft.Data.SqlClient
         }
     }
 
-    internal class SqlIncrementalIntervalEnumerator : SqlRetryIntervalBaseEnumerator
+    internal sealed class SqlIncrementalIntervalEnumerator : SqlRetryIntervalBaseEnumerator
     {
         private readonly int maxRandom;
         private readonly int minRandom;
@@ -100,7 +100,7 @@ namespace Microsoft.Data.SqlClient
         }
     }
 
-    internal class SqlFixedIntervalEnumerator : SqlRetryIntervalBaseEnumerator
+    internal sealed class SqlFixedIntervalEnumerator : SqlRetryIntervalBaseEnumerator
     {
         private readonly int maxRandom;
         private readonly int minRandom;
@@ -138,7 +138,7 @@ namespace Microsoft.Data.SqlClient
         }
     }
 
-    internal class SqlNoneIntervalEnumerator : SqlRetryIntervalBaseEnumerator
+    internal sealed class SqlNoneIntervalEnumerator : SqlRetryIntervalBaseEnumerator
     {
         protected override TimeSpan GetNextInterval()
         {

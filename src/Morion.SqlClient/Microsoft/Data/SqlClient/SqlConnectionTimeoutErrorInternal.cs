@@ -31,34 +31,41 @@ namespace Microsoft.Data.SqlClient
     }
 
     // DEVNOTE: Class to capture the duration spent in each SqlConnectionTimeoutErrorPhase.
-    internal class SqlConnectionTimeoutPhaseDuration
+    internal sealed class SqlConnectionTimeoutPhaseDuration
     {
-        private Stopwatch _swDuration = new Stopwatch();
+        private long _startTimestamp;
+        private long _elapsedTicks;
+        private bool _isRunning;
 
         internal void StartCapture()
         {
-            Debug.Assert(_swDuration != null, "Time capture stopwatch cannot be null.");
-            _swDuration.Start();
+            if (!_isRunning)
+            {
+                _startTimestamp = Stopwatch.GetTimestamp();
+                _isRunning = true;
+            }
         }
 
         internal void StopCapture()
         {
-            //Debug.Assert(swDuration.IsRunning == true, "The stop operation of the stopwatch cannot be called when it is not running.");
-            if (_swDuration.IsRunning == true)
+            if (_isRunning)
             {
-                _swDuration.Stop();
+                _elapsedTicks += Stopwatch.GetTimestamp() - _startTimestamp;
+                _isRunning = false;
             }
         }
 
         internal long GetMilliSecondDuration()
         {
-            // DEVNOTE: In a phase fails in between a phase, the stop watch may still be running.
-            // Hence the check to verify if the stop watch is running hasn't been added in.
-            return _swDuration.ElapsedMilliseconds;
+            // DEVNOTE: If a phase fails in between a phase, the timer may still be running.
+            long totalTicks = _isRunning
+                ? _elapsedTicks + (Stopwatch.GetTimestamp() - _startTimestamp)
+                : _elapsedTicks;
+            return (long)Stopwatch.GetElapsedTime(0L, totalTicks).TotalMilliseconds;
         }
     }
 
-    internal class SqlConnectionTimeoutErrorInternal
+    internal sealed class SqlConnectionTimeoutErrorInternal
     {
         private SqlConnectionTimeoutPhaseDuration[] _phaseDurations;
         private SqlConnectionTimeoutPhaseDuration[] _originalPhaseDurations;
@@ -67,6 +74,9 @@ namespace Microsoft.Data.SqlClient
         private bool _isFailoverScenario;
 
         internal SqlConnectionTimeoutErrorPhase CurrentPhase => _currentPhase;
+
+        private static long GetDurationMs(SqlConnectionTimeoutPhaseDuration[] durations, SqlConnectionTimeoutErrorPhase phase) =>
+            durations is not null ? (durations[(int)phase]?.GetMilliSecondDuration() ?? 0L) : 0L;
 
         public SqlConnectionTimeoutErrorInternal()
         {
@@ -135,64 +145,64 @@ namespace Microsoft.Data.SqlClient
                 case SqlConnectionTimeoutErrorPhase.PreLoginBegin:
                     errorBuilder = new StringBuilder(SQLMessage.Timeout_PreLogin_Begin());
                     durationString = SQLMessage.Duration_PreLogin_Begin(
-                        _phaseDurations[(int)SqlConnectionTimeoutErrorPhase.PreLoginBegin].GetMilliSecondDuration()
+                        GetDurationMs(_phaseDurations, SqlConnectionTimeoutErrorPhase.PreLoginBegin)
                     );
                     break;
                 case SqlConnectionTimeoutErrorPhase.InitializeConnection:
                     errorBuilder = new StringBuilder(SQLMessage.Timeout_PreLogin_InitializeConnection());
                     durationString = SQLMessage.Duration_PreLogin_Begin(
-                        _phaseDurations[(int)SqlConnectionTimeoutErrorPhase.PreLoginBegin].GetMilliSecondDuration() +
-                        _phaseDurations[(int)SqlConnectionTimeoutErrorPhase.InitializeConnection].GetMilliSecondDuration()
+                        GetDurationMs(_phaseDurations, SqlConnectionTimeoutErrorPhase.PreLoginBegin) +
+                        GetDurationMs(_phaseDurations, SqlConnectionTimeoutErrorPhase.InitializeConnection)
                     );
                     break;
                 case SqlConnectionTimeoutErrorPhase.SendPreLoginHandshake:
                     errorBuilder = new StringBuilder(SQLMessage.Timeout_PreLogin_SendHandshake());
                     durationString = SQLMessage.Duration_PreLoginHandshake(
-                        _phaseDurations[(int)SqlConnectionTimeoutErrorPhase.PreLoginBegin].GetMilliSecondDuration() +
-                        _phaseDurations[(int)SqlConnectionTimeoutErrorPhase.InitializeConnection].GetMilliSecondDuration(),
-                        _phaseDurations[(int)SqlConnectionTimeoutErrorPhase.SendPreLoginHandshake].GetMilliSecondDuration()
+                        GetDurationMs(_phaseDurations, SqlConnectionTimeoutErrorPhase.PreLoginBegin) +
+                        GetDurationMs(_phaseDurations, SqlConnectionTimeoutErrorPhase.InitializeConnection),
+                        GetDurationMs(_phaseDurations, SqlConnectionTimeoutErrorPhase.SendPreLoginHandshake)
                     );
                     break;
                 case SqlConnectionTimeoutErrorPhase.ConsumePreLoginHandshake:
                     errorBuilder = new StringBuilder(SQLMessage.Timeout_PreLogin_ConsumeHandshake());
                     durationString = SQLMessage.Duration_PreLoginHandshake(
-                        _phaseDurations[(int)SqlConnectionTimeoutErrorPhase.PreLoginBegin].GetMilliSecondDuration() +
-                        _phaseDurations[(int)SqlConnectionTimeoutErrorPhase.InitializeConnection].GetMilliSecondDuration(),
-                        _phaseDurations[(int)SqlConnectionTimeoutErrorPhase.SendPreLoginHandshake].GetMilliSecondDuration() +
-                        _phaseDurations[(int)SqlConnectionTimeoutErrorPhase.ConsumePreLoginHandshake].GetMilliSecondDuration()
+                        GetDurationMs(_phaseDurations, SqlConnectionTimeoutErrorPhase.PreLoginBegin) +
+                        GetDurationMs(_phaseDurations, SqlConnectionTimeoutErrorPhase.InitializeConnection),
+                        GetDurationMs(_phaseDurations, SqlConnectionTimeoutErrorPhase.SendPreLoginHandshake) +
+                        GetDurationMs(_phaseDurations, SqlConnectionTimeoutErrorPhase.ConsumePreLoginHandshake)
                     );
                     break;
                 case SqlConnectionTimeoutErrorPhase.LoginBegin:
                     errorBuilder = new StringBuilder(SQLMessage.Timeout_Login_Begin());
                     durationString = SQLMessage.Duration_Login_Begin(
-                        _phaseDurations[(int)SqlConnectionTimeoutErrorPhase.PreLoginBegin].GetMilliSecondDuration() +
-                        _phaseDurations[(int)SqlConnectionTimeoutErrorPhase.InitializeConnection].GetMilliSecondDuration(),
-                        _phaseDurations[(int)SqlConnectionTimeoutErrorPhase.SendPreLoginHandshake].GetMilliSecondDuration() +
-                        _phaseDurations[(int)SqlConnectionTimeoutErrorPhase.ConsumePreLoginHandshake].GetMilliSecondDuration(),
-                        _phaseDurations[(int)SqlConnectionTimeoutErrorPhase.LoginBegin].GetMilliSecondDuration()
+                        GetDurationMs(_phaseDurations, SqlConnectionTimeoutErrorPhase.PreLoginBegin) +
+                        GetDurationMs(_phaseDurations, SqlConnectionTimeoutErrorPhase.InitializeConnection),
+                        GetDurationMs(_phaseDurations, SqlConnectionTimeoutErrorPhase.SendPreLoginHandshake) +
+                        GetDurationMs(_phaseDurations, SqlConnectionTimeoutErrorPhase.ConsumePreLoginHandshake),
+                        GetDurationMs(_phaseDurations, SqlConnectionTimeoutErrorPhase.LoginBegin)
                     );
                     break;
                 case SqlConnectionTimeoutErrorPhase.ProcessConnectionAuth:
                     errorBuilder = new StringBuilder(SQLMessage.Timeout_Login_ProcessConnectionAuth());
                     durationString = SQLMessage.Duration_Login_ProcessConnectionAuth(
-                        _phaseDurations[(int)SqlConnectionTimeoutErrorPhase.PreLoginBegin].GetMilliSecondDuration() +
-                        _phaseDurations[(int)SqlConnectionTimeoutErrorPhase.InitializeConnection].GetMilliSecondDuration(),
-                        _phaseDurations[(int)SqlConnectionTimeoutErrorPhase.SendPreLoginHandshake].GetMilliSecondDuration() +
-                        _phaseDurations[(int)SqlConnectionTimeoutErrorPhase.ConsumePreLoginHandshake].GetMilliSecondDuration(),
-                        _phaseDurations[(int)SqlConnectionTimeoutErrorPhase.LoginBegin].GetMilliSecondDuration(),
-                        _phaseDurations[(int)SqlConnectionTimeoutErrorPhase.ProcessConnectionAuth].GetMilliSecondDuration()
+                        GetDurationMs(_phaseDurations, SqlConnectionTimeoutErrorPhase.PreLoginBegin) +
+                        GetDurationMs(_phaseDurations, SqlConnectionTimeoutErrorPhase.InitializeConnection),
+                        GetDurationMs(_phaseDurations, SqlConnectionTimeoutErrorPhase.SendPreLoginHandshake) +
+                        GetDurationMs(_phaseDurations, SqlConnectionTimeoutErrorPhase.ConsumePreLoginHandshake),
+                        GetDurationMs(_phaseDurations, SqlConnectionTimeoutErrorPhase.LoginBegin),
+                        GetDurationMs(_phaseDurations, SqlConnectionTimeoutErrorPhase.ProcessConnectionAuth)
                     );
                     break;
                 case SqlConnectionTimeoutErrorPhase.PostLogin:
                     errorBuilder = new StringBuilder(SQLMessage.Timeout_PostLogin());
                     durationString = SQLMessage.Duration_PostLogin(
-                        _phaseDurations[(int)SqlConnectionTimeoutErrorPhase.PreLoginBegin].GetMilliSecondDuration() +
-                        _phaseDurations[(int)SqlConnectionTimeoutErrorPhase.InitializeConnection].GetMilliSecondDuration(),
-                        _phaseDurations[(int)SqlConnectionTimeoutErrorPhase.SendPreLoginHandshake].GetMilliSecondDuration() +
-                        _phaseDurations[(int)SqlConnectionTimeoutErrorPhase.ConsumePreLoginHandshake].GetMilliSecondDuration(),
-                        _phaseDurations[(int)SqlConnectionTimeoutErrorPhase.LoginBegin].GetMilliSecondDuration(),
-                        _phaseDurations[(int)SqlConnectionTimeoutErrorPhase.ProcessConnectionAuth].GetMilliSecondDuration(),
-                        _phaseDurations[(int)SqlConnectionTimeoutErrorPhase.PostLogin].GetMilliSecondDuration()
+                        GetDurationMs(_phaseDurations, SqlConnectionTimeoutErrorPhase.PreLoginBegin) +
+                        GetDurationMs(_phaseDurations, SqlConnectionTimeoutErrorPhase.InitializeConnection),
+                        GetDurationMs(_phaseDurations, SqlConnectionTimeoutErrorPhase.SendPreLoginHandshake) +
+                        GetDurationMs(_phaseDurations, SqlConnectionTimeoutErrorPhase.ConsumePreLoginHandshake),
+                        GetDurationMs(_phaseDurations, SqlConnectionTimeoutErrorPhase.LoginBegin),
+                        GetDurationMs(_phaseDurations, SqlConnectionTimeoutErrorPhase.ProcessConnectionAuth),
+                        GetDurationMs(_phaseDurations, SqlConnectionTimeoutErrorPhase.PostLogin)
                     );
                     break;
                 default:
@@ -215,13 +225,13 @@ namespace Microsoft.Data.SqlClient
                 {
                     errorBuilder.Append("  ");
                     errorBuilder.AppendFormat((IFormatProvider)null, SQLMessage.Timeout_RoutingDestination(),
-                        _originalPhaseDurations[(int)SqlConnectionTimeoutErrorPhase.PreLoginBegin].GetMilliSecondDuration() +
-                        _originalPhaseDurations[(int)SqlConnectionTimeoutErrorPhase.InitializeConnection].GetMilliSecondDuration(),
-                        _originalPhaseDurations[(int)SqlConnectionTimeoutErrorPhase.SendPreLoginHandshake].GetMilliSecondDuration() +
-                        _originalPhaseDurations[(int)SqlConnectionTimeoutErrorPhase.ConsumePreLoginHandshake].GetMilliSecondDuration(),
-                        _originalPhaseDurations[(int)SqlConnectionTimeoutErrorPhase.LoginBegin].GetMilliSecondDuration(),
-                        _originalPhaseDurations[(int)SqlConnectionTimeoutErrorPhase.ProcessConnectionAuth].GetMilliSecondDuration(),
-                        _originalPhaseDurations[(int)SqlConnectionTimeoutErrorPhase.PostLogin].GetMilliSecondDuration()
+                        GetDurationMs(_originalPhaseDurations, SqlConnectionTimeoutErrorPhase.PreLoginBegin) +
+                        GetDurationMs(_originalPhaseDurations, SqlConnectionTimeoutErrorPhase.InitializeConnection),
+                        GetDurationMs(_originalPhaseDurations, SqlConnectionTimeoutErrorPhase.SendPreLoginHandshake) +
+                        GetDurationMs(_originalPhaseDurations, SqlConnectionTimeoutErrorPhase.ConsumePreLoginHandshake),
+                        GetDurationMs(_originalPhaseDurations, SqlConnectionTimeoutErrorPhase.LoginBegin),
+                        GetDurationMs(_originalPhaseDurations, SqlConnectionTimeoutErrorPhase.ProcessConnectionAuth),
+                        GetDurationMs(_originalPhaseDurations, SqlConnectionTimeoutErrorPhase.PostLogin)
                     );
                 }
             }

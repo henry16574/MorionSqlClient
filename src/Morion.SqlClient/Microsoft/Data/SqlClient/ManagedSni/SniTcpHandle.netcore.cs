@@ -329,20 +329,8 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             return TrySendAsyncDirectCore(stream, buffer, length, callback, SniProviders.TCP_PROV);
         }
 
-        public override SslProtocols ProtocolVersion
-        {
-            get
-            {
-                try
-                {
-                    return _sslStream.SslProtocol;
-                }
-                catch
-                {
-                    return base.ProtocolVersion;
-                }
-            }
-        }
+        public override SslProtocols ProtocolVersion =>
+            _sslStream is { IsAuthenticated: true } sslStream ? sslStream.SslProtocol : base.ProtocolVersion;
 
         /// <summary>
         /// Constructor
@@ -607,7 +595,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         {
             using (SqlClientSNIEventScope.Create(nameof(SniTcpHandle)))
             {
-                _sslStream.Dispose();
+                _sslStream?.Dispose();
                 _sslStream = null;
                 _sslOverTdsStream?.Dispose();
                 _sslOverTdsStream = null;
