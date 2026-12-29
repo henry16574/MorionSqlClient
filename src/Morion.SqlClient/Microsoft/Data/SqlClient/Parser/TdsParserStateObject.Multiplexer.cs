@@ -41,22 +41,27 @@ namespace Microsoft.Data.SqlClient.Parser
 
                 if (PartialPacketContainsCompletePacket())
                 {
+                    byte[] oldInBuff = _inBuff;
+                    bool canRecycleOld = _snapshot == null || _inBytesRead == 0;
                     Packet partialPacket = _partialPacket;
+                    byte[] partialBuffer = partialPacket.Buffer;
+                    int partialLength = partialPacket.CurrentLength;
                     // the partial packet can contain more than a single packet worth of data so to consume the
                     //  partial packet we must use the CurrentLength not just the RequiredLength and then later
                     //  the multiplexer will split out the complete packet for consumption and maintain the
                     //  additional data
-                    SetBuffer(partialPacket.Buffer, 0, partialPacket.CurrentLength);
                     ClearPartialPacket();
+                    SetBuffer(partialBuffer, 0, partialLength);
+                    if (canRecycleOld)
+                    {
+                        ReturnSpareInBuffer(oldInBuff);
+                    }
                     getDataError = TdsEnums.SNI_SUCCESS;
                     usedPartialPacket = true;
                 }
                 else
                 {
-                    if (_inBytesRead != 0)
-                    {
-                        NewBuffer(_inBuff.Length);
-                    }
+                    PrepareInputBufferForRead();
                     getDataError = GetSniPacket(packet, ref dataSize);
                 }
 
@@ -75,6 +80,7 @@ namespace Microsoft.Data.SqlClient.Parser
         {
             if (LocalAppContextSwitches.UseCompatibilityProcessSni)
             {
+                NormalizeInBufferToPacketSize();
                 if (_inBuff.Length < sliceLength) throw SQL.InvalidInternalPacketSize(StringsHelper.GetString(Strings.SqlMisc_InvalidArraySizeMessage));
                 sliceBuffer.AsSpan(sliceOffset, sliceLength).CopyTo(_inBuff);
                 _lastSuccessfulIOTimer._value = DateTime.UtcNow.Ticks;
@@ -87,9 +93,17 @@ namespace Microsoft.Data.SqlClient.Parser
             }
             if (PartialPacketContainsCompletePacket())
             {
+                byte[] oldInBuff = _inBuff;
+                bool canRecycleOld = _snapshot == null || _inBytesRead == 0;
                 Packet partialPacket = _partialPacket;
-                SetBuffer(partialPacket.Buffer, 0, partialPacket.CurrentLength);
+                byte[] partialBuffer = partialPacket.Buffer;
+                int partialLength = partialPacket.CurrentLength;
                 ClearPartialPacket();
+                SetBuffer(partialBuffer, 0, partialLength);
+                if (canRecycleOld)
+                {
+                    ReturnSpareInBuffer(oldInBuff);
+                }
                 ProcessBufferedSniData(0, usedPartialPacket: true);
                 if (sliceLength > 0)
                 {
@@ -97,39 +111,79 @@ namespace Microsoft.Data.SqlClient.Parser
                 }
                 return;
             }
-            if (_inBytesRead != 0) NewBuffer(_inBuff.Length);
-            if (_inBuff.Length < sliceLength) throw SQL.InvalidInternalPacketSize(StringsHelper.GetString(Strings.SqlMisc_InvalidArraySizeMessage));
+            if (_packetSize < sliceLength) throw SQL.InvalidInternalPacketSize(StringsHelper.GetString(Strings.SqlMisc_InvalidArraySizeMessage));
+            PrepareInputBufferForRead();
             // Always copy synchronously into _inBuff so the lower POH packet buffer never escapes into MultiplexPackets.
             Buffer.BlockCopy(sliceBuffer, sliceOffset, _inBuff, 0, sliceLength);
             ProcessBufferedSniData((uint)sliceLength, usedPartialPacket: false);
         }
 
+        private void PrepareInputBufferForRead()
+        {
+            if (_snapshot == null && _inBuff.Length == _packetSize && !ReferenceEquals(_inBuff, _partialPacket?.Buffer))
+            {
+                _inBytesUsed = 0;
+                _inBytesRead = 0;
+                _bufferEpoch++;
+            }
+            else
+            {
+                bool canRecycleOld = _snapshot == null || _inBytesRead == 0;
+                byte[] oldInBuff = _inBuff;
+                NewBuffer(_packetSize);
+                if (canRecycleOld)
+                {
+                    ReturnSpareInBuffer(oldInBuff);
+                }
+            }
+        }
+
         private void AppendSliceToPartialPacket(byte[] sliceBuffer, int sliceOffset, int sliceLength)
         {
+            ReadOnlySpan<byte> slice = sliceBuffer.AsSpan(sliceOffset, sliceLength);
             Packet partialPacket = _partialPacket;
             if (partialPacket == null)
             {
-                Packet p = new Packet
-                {
-                    Buffer = new byte[Math.Max(_inBuff.Length, sliceLength)],
-                    CurrentLength = sliceLength
-                };
-                sliceBuffer.AsSpan(sliceOffset, sliceLength).CopyTo(p.Buffer.AsSpan(0, sliceLength));
+                byte[] buffer = RentOrAllocateIoBuffer(Math.Max(_packetSize, sliceLength));
+                slice.CopyTo(buffer);
+                Packet p = RentPacket(buffer, sliceLength);
                 SetupRemainderPacket(p);
                 SetPartialPacket(p);
                 return;
             }
 
-            int requiredLength = checked(partialPacket.CurrentLength + sliceLength);
+            int currentLength = partialPacket.CurrentLength;
+            int requiredLength = checked(currentLength + sliceLength);
             if (partialPacket.Buffer.Length < requiredLength)
             {
-                byte[] grown = new byte[ComputeGrownPartialPacketLength(partialPacket.Buffer.Length, requiredLength)];
-                partialPacket.Buffer.AsSpan(0, partialPacket.CurrentLength).CopyTo(grown);
+                int grownLength = ComputeGrownPartialPacketLength(partialPacket.Buffer.Length, requiredLength);
+                byte[] oldBuffer = partialPacket.Buffer;
+                byte[] grown = RentOrAllocateIoBuffer(Math.Max(_packetSize, grownLength));
+                oldBuffer.AsSpan(0, currentLength).CopyTo(grown);
                 partialPacket.Buffer = grown;
+                ReturnSpareInBuffer(oldBuffer);
             }
-            sliceBuffer.AsSpan(sliceOffset, sliceLength).CopyTo(partialPacket.Buffer.AsSpan(partialPacket.CurrentLength, sliceLength));
+            slice.CopyTo(partialPacket.Buffer.AsSpan(currentLength, sliceLength));
             partialPacket.CurrentLength = requiredLength;
             SetupRemainderPacket(partialPacket);
+        }
+
+        private void EnsurePartialPacketCapacity(Packet partialPacket, int requiredLength)
+        {
+            byte[] oldBuffer = partialPacket.Buffer;
+            if (oldBuffer != null && oldBuffer.Length >= requiredLength)
+            {
+                return;
+            }
+
+            int currentLength = partialPacket.CurrentLength;
+            byte[] grown = RentOrAllocateIoBuffer(Math.Max(_packetSize, requiredLength));
+            if (oldBuffer != null && currentLength > 0)
+            {
+                oldBuffer.AsSpan(0, currentLength).CopyTo(grown);
+            }
+            partialPacket.Buffer = grown;
+            ReturnSpareInBuffer(oldBuffer);
         }
 
         internal static int ComputeGrownPartialPacketLength(int currentBufferLength, int requiredLength)
@@ -166,11 +220,12 @@ namespace Microsoft.Data.SqlClient.Parser
                     {
                         if (recurse && appended)
                         {
-                            NewBuffer(_inBuff.Length);
+                            NewBuffer(_packetSize);
                             appended = false;
                         }
+                        byte[] inputBuff = _inBuff;
                         MultiplexPackets(
-                            _inBuff, _inBytesUsed, _inBytesRead,
+                            inputBuff, _inBytesUsed, _inBytesRead,
                             PartialPacket,
                             out int newDataOffset,
                             out int newDataLength,
@@ -180,34 +235,57 @@ namespace Microsoft.Data.SqlClient.Parser
                             out bool remainderPacketProduced,
                             out recurse
                         );
-                        bool bufferIsPartialCompleted = false;
 
+                        // Step 1: Detach completed partial packet before installing remainder or recycling buffers.
+                        byte[] completedBuf = null;
+                        int completedLen = 0;
                         if (consumePartialPacket)
                         {
-                            Debug.Assert(PartialPacket != null && PartialPacket.RequiredLength == PartialPacket.CurrentLength);
-                            if (_snapshot != null) { _snapshot.AppendPacketData(PartialPacket.Buffer, PartialPacket.RequiredLength); NewBuffer(_inBuff.Length); appended = true; }
-                            else { SetBuffer(PartialPacket.Buffer, 0, PartialPacket.RequiredLength); }
-                            bufferIsPartialCompleted = true;
+                            Packet partialPacket = _partialPacket;
+                            Debug.Assert(partialPacket != null && partialPacket.RequiredLength == partialPacket.CurrentLength);
+                            completedBuf = partialPacket.Buffer;
+                            completedLen = partialPacket.RequiredLength;
                             ClearPartialPacket();
                         }
 
-                        if (consumeInputDirectly)
+                        // Step 2: Install remainderPacket BEFORE NewBuffer / ReturnSpareInBuffer so inputBuff aliasing is visible.
+                        if (remainderPacketProduced)
+                        {
+                            SetPartialPacket(remainderPacket);
+                        }
+
+                        // Step 3: Commit _inBuff / _snapshot state and return unused buffers safely.
+                        if (consumePartialPacket)
+                        {
+                            SetBuffer(completedBuf, 0, completedLen);
+                            if (_snapshot != null)
+                            {
+                                _snapshot.AppendPacketData(_inBuff, _inBytesRead);
+                                appended = true;
+                            }
+                            ReturnSpareInBuffer(inputBuff);
+                        }
+                        else if (consumeInputDirectly)
                         {
                             if (dataSize != newDataLength || 0 != newDataOffset) SetBuffer(_inBuff, newDataOffset, newDataLength);
                             if (_snapshot != null) { _snapshot.AppendPacketData(_inBuff, _inBytesRead); appended = true; }
                             else { SetBuffer(_inBuff, 0, _inBytesRead); }
-                            bufferIsPartialCompleted = true;
                         }
-                        else if (!bufferIsPartialCompleted)
+                        else if (!ReferenceEquals(_inBuff, _partialPacket?.Buffer) && _inBuff.Length == _packetSize)
                         {
-                            NewBuffer(_inBuff.Length);
+                            SetBuffer(_inBuff, 0, 0);
+                        }
+                        else
+                        {
+                            byte[] oldInBuff = _inBuff;
+                            NewBuffer(_packetSize);
+                            ReturnSpareInBuffer(oldInBuff);
                         }
 
-                        if (remainderPacketProduced)
+                        // Step 4: Append at most one packet per callback so StateSnapshot.AssertCurrent() holds after MoveNext().
+                        if (appended && recurse)
                         {
-                            SetPartialPacket(remainderPacket);
-                            if (appended && recurse) recurse = false;
-                            if (!bufferIsPartialCompleted) NewBuffer(_inBuff.Length);
+                            recurse = false;
                         }
 
                     } while (recurse && _snapshot != null);
@@ -224,6 +302,9 @@ namespace Microsoft.Data.SqlClient.Parser
         {
             if (_partialPacket != null && packet != null)
             {
+                byte[] buf = packet.DetachBufferAndDispose();
+                ReturnPacket(packet);
+                ReturnSpareInBuffer(buf);
                 throw new InvalidOperationException(StringsHelper.GetString(Strings.SQL_Multiplexer_PartialPacketNotNull));
             }
             _partialPacket = packet;
@@ -233,12 +314,11 @@ namespace Microsoft.Data.SqlClient.Parser
         {
             Packet partialPacket = _partialPacket;
             _partialPacket = null;
-#if DEBUG
             if (partialPacket != null)
             {
-                partialPacket.Dispose();
+                partialPacket.DetachBufferAndDispose();
+                ReturnPacket(partialPacket);
             }
-#endif
         }
 
         // this check is used in two places that must be identical so it is
@@ -249,7 +329,7 @@ namespace Microsoft.Data.SqlClient.Parser
             return partialPacket != null && partialPacket.ContainsCompletePacket;
         }
 
-        private static void MultiplexPackets(
+        private void MultiplexPackets(
             byte[] dataBuffer, int dataOffset, int dataLength,
             Packet partialPacket,
             out int newDataOffset,
@@ -284,6 +364,7 @@ namespace Microsoft.Data.SqlClient.Parser
                     if (headerBytesNeeded > 0)
                     {
                         int headerBytesAvailable = Math.Min(data.Length, headerBytesNeeded);
+                        EnsurePartialPacketCapacity(partialPacket, partialPacket.CurrentLength + headerBytesAvailable);
 
                         Span<byte> headerTarget = partialPacket.Buffer.AsSpan(partialPacket.CurrentLength, headerBytesAvailable);
                         ReadOnlySpan<byte> headerSource = data.Slice(0, headerBytesAvailable);
@@ -308,6 +389,7 @@ namespace Microsoft.Data.SqlClient.Parser
 
                         int payloadBytesNeeded = partialPacket.DataLength - (partialPacket.CurrentLength - TdsEnums.HEADER_LEN);
                         int payloadBytesAvailable = Math.Min(data.Length, payloadBytesNeeded);
+                        EnsurePartialPacketCapacity(partialPacket, partialPacket.RequiredLength);
 
                         ReadOnlySpan<byte> payloadSource = data.Slice(0, payloadBytesAvailable);
                         Span<byte> payloadTarget = partialPacket.Buffer.AsSpan(partialPacket.CurrentLength, payloadBytesAvailable);
@@ -339,11 +421,7 @@ namespace Microsoft.Data.SqlClient.Parser
 
                         partialPacket.CurrentLength = partialPacket.RequiredLength;
 
-                        remainderPacket = new Packet
-                        {
-                            Buffer = new byte[dataBuffer.Length],
-                            CurrentLength = remainderLength
-                        };
+                        remainderPacket = RentPacket(RentOrAllocateIoBuffer(Math.Max(_packetSize, remainderLength)), remainderLength);
                         remainderPacket.SetCreatedBy(1);
 
                         ReadOnlySpan<byte> remainderSource = partialPacket.Buffer.AsSpan(TdsEnums.HEADER_LEN + partialPacket.DataLength, remainderLength);
@@ -418,11 +496,7 @@ namespace Microsoft.Data.SqlClient.Parser
                             // so we can't tell the caller to directly consume the packet in the
                             // input buffer, we need to construct a new remainder packet and then
                             // tell them to consume it
-                            remainderPacket = new Packet
-                            {
-                                Buffer = dataBuffer,
-                                CurrentLength = data.Length
-                            };
+                            remainderPacket = RentPacket(dataBuffer, data.Length);
                             remainderPacket.SetCreatedBy(2);
                             createdRemainderPacket = true;
                             recurse = SetupRemainderPacket(remainderPacket);
@@ -431,12 +505,7 @@ namespace Microsoft.Data.SqlClient.Parser
                     else if (data.Length < TdsEnums.HEADER_LEN + packetDataLength)
                     {
                         // an incomplete packet so create a remainder packet to pass back
-                        remainderPacket = new Packet
-                        {
-                            Buffer = dataBuffer,
-                            DataLength = packetDataLength,
-                            CurrentLength = data.Length
-                        };
+                        remainderPacket = RentPacket(dataBuffer, data.Length, packetDataLength);
                         remainderPacket.SetCreatedBy(3);
                         createdRemainderPacket = true;
                         recurse = SetupRemainderPacket(remainderPacket);
@@ -451,15 +520,18 @@ namespace Microsoft.Data.SqlClient.Parser
                             // we are already telling the caller to consume the partial packet so we
                             // can't tell them it to also consume the data in the buffer directly
                             // so create a remainder packet and pass it back.
-                            remainderPacket = new Packet
+                            Debug.Assert(dataOffset == 0);
+                            if (dataOffset == 0)
                             {
-                                Buffer = new byte[dataBuffer.Length],
-                                CurrentLength = data.Length
-                            };
+                                remainderPacket = RentPacket(dataBuffer, data.Length);
+                            }
+                            else
+                            {
+                                byte[] remainderBuffer = RentOrAllocateIoBuffer(Math.Max(_packetSize, data.Length));
+                                data.CopyTo(remainderBuffer);
+                                remainderPacket = RentPacket(remainderBuffer, data.Length);
+                            }
                             remainderPacket.SetCreatedBy(4);
-                            ReadOnlySpan<byte> remainderSource = data;
-                            Span<byte> remainderTarget = remainderPacket.Buffer.AsSpan(0, remainderPacket.CurrentLength);
-                            remainderSource.CopyTo(remainderTarget);
 
                             createdRemainderPacket = true;
 
@@ -469,11 +541,7 @@ namespace Microsoft.Data.SqlClient.Parser
                         {
                             newDataLength = TdsEnums.HEADER_LEN + packetDataLength;
                             int remainderLength = data.Length - (TdsEnums.HEADER_LEN + packetDataLength);
-                            remainderPacket = new Packet
-                            {
-                                Buffer = new byte[dataBuffer.Length],
-                                CurrentLength = remainderLength
-                            };
+                            remainderPacket = RentPacket(RentOrAllocateIoBuffer(Math.Max(_packetSize, remainderLength)), remainderLength);
                             remainderPacket.SetCreatedBy(5);
 
                             ReadOnlySpan<byte> remainderSource = data.Slice(TdsEnums.HEADER_LEN + packetDataLength);
@@ -500,11 +568,7 @@ namespace Microsoft.Data.SqlClient.Parser
                     // in both cases we can't tell the caller to directly consume the packet
                     // in the input buffer, we need to construct a new remainder packet with
                     // the incomplete data and let the caller deal with it
-                    remainderPacket = new Packet
-                    {
-                        Buffer = dataBuffer,
-                        CurrentLength = data.Length
-                    };
+                    remainderPacket = RentPacket(dataBuffer, data.Length);
                     remainderPacket.SetCreatedBy(6);
                     createdRemainderPacket = true;
                     recurse = SetupRemainderPacket(remainderPacket);
@@ -550,6 +614,7 @@ namespace Microsoft.Data.SqlClient.Parser
             }
             else
             {
+                NormalizeInBufferToPacketSize();
                 uint dataSize = 0;
                 uint getDataError = SniPacketGetData(packet, _inBuff, ref dataSize);
 

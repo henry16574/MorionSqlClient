@@ -131,9 +131,31 @@ namespace Microsoft.Data.SqlClient.Parser
         [Conditional("DEBUG")]
         internal void SetCreatedBy(int creator) => SetCreatedByImpl(creator);
 
+        internal void ResetForReuse(byte[] buffer, int currentLength, int dataLength = UnknownDataLength)
+        {
+            ResetDebugStateImpl();
+            _buffer = buffer;
+            _totalLength = currentLength;
+            _dataLength = dataLength;
+        }
+
+        internal byte[] DetachBufferAndDispose()
+        {
+            byte[] buffer = _buffer;
+            _buffer = null;
+            _totalLength = 0;
+            _dataLength = UnknownDataLength;
+            DisposeImpl();
+            return buffer;
+        }
+
         partial void SetCreatedByImpl(int creator);
 
         partial void CheckDisposedImpl();
+
+        partial void ResetDebugStateImpl();
+
+        partial void DisposeImpl();
 
         public static void ThrowDisposed()
         {
@@ -182,6 +204,18 @@ namespace Microsoft.Data.SqlClient.Parser
             {
                 ThrowDisposed();
             }
+        }
+
+        partial void ResetDebugStateImpl()
+        {
+            _createdBy = 0;
+            _disposed = false;
+        }
+
+        partial void DisposeImpl()
+        {
+            _createdBy = 0;
+            _disposed = true;
         }
     }
 #endif

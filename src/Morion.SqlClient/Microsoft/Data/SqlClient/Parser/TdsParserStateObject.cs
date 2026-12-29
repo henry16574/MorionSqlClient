@@ -133,9 +133,12 @@ namespace Microsoft.Data.SqlClient.Parser
         internal int _inBytesPacket;
         private int _bufferEpoch;
 
+        private int _packetSize;
         private const int MaxSpareInBuffers = 4;
         private byte[][] _spareInBuffers;
         private int _spareInBufferCount;
+        private Packet _sparePacket0;
+        private Packet _sparePacket1;
 
         private const int MaxSpareOutBuffers = 8;
         private ObjectPool<byte[]> _spareOutBuffers;
@@ -391,10 +394,10 @@ namespace Microsoft.Data.SqlClient.Parser
             Debug.Assert(_parser._physicalStateObj._inBuff != null, "no in buffer?");
             Debug.Assert(_parser._physicalStateObj._outBuff != null, "no out buffer?");
             Debug.Assert(_parser._physicalStateObj._outBuff.Length ==
-                         _parser._physicalStateObj._inBuff.Length, "Unexpected unequal buffers.");
+                         _parser._physicalStateObj._packetSize, "Unexpected unequal buffers.");
 
-            // Determine packet size based on physical connection buffer lengths.
-            SetPacketSize(_parser._physicalStateObj._outBuff.Length);
+            // Determine packet size based on physical connection packet size.
+            SetPacketSize(_parser._physicalStateObj._packetSize);
 
             CreateSessionHandle(physicalConnection, async);
 
@@ -1184,6 +1187,19 @@ namespace Microsoft.Data.SqlClient.Parser
             }
 
             Volatile.Write(ref _spareBuffersDisposed, true);
+            Packet partial = Interlocked.Exchange(ref _partialPacket, null);
+            if (partial != null)
+            {
+                byte[] partialBuffer = partial.DetachBufferAndDispose();
+                if (partialBuffer != null &&
+                    !ReferenceEquals(partialBuffer, _inBuff) &&
+                    (_snapshot == null || !_snapshot.ContainsBuffer(partialBuffer)))
+                {
+                    Array.Clear(partialBuffer, 0, partialBuffer.Length);
+                }
+            }
+            _sparePacket0 = null;
+            _sparePacket1 = null;
             ClearSpareInBuffers();
             ClearSpareOutBuffers(0);
         }
@@ -1588,14 +1604,75 @@ namespace Microsoft.Data.SqlClient.Parser
             return AllocateIoBuffer(size);
         }
 
+        private byte[] RentOrAllocateIoBuffer(int minSize)
+        {
+            return minSize <= _packetSize ? RentSpareInBuffer(_packetSize) : AllocateIoBuffer(minSize);
+        }
+
+        private Packet RentPacket(byte[] buffer, int currentLength, int dataLength = Packet.UnknownDataLength)
+        {
+            Packet packet = _sparePacket0;
+            if (packet != null)
+            {
+                _sparePacket0 = null;
+                packet.ResetForReuse(buffer, currentLength, dataLength);
+                return packet;
+            }
+
+            packet = _sparePacket1;
+            if (packet != null)
+            {
+                _sparePacket1 = null;
+                packet.ResetForReuse(buffer, currentLength, dataLength);
+                return packet;
+            }
+
+            packet = new Packet();
+            packet.ResetForReuse(buffer, currentLength, dataLength);
+            return packet;
+        }
+
+        private void ReturnPacket(Packet packet)
+        {
+            if (packet == null ||
+                Volatile.Read(ref _spareBuffersDisposed) ||
+                ReferenceEquals(packet, _partialPacket))
+            {
+                return;
+            }
+
+            if (_sparePacket0 == null)
+            {
+                _sparePacket0 = packet;
+            }
+            else if (_sparePacket1 == null && !ReferenceEquals(_sparePacket0, packet))
+            {
+                _sparePacket1 = packet;
+            }
+        }
+
+        private void NormalizeInBufferToPacketSize()
+        {
+            if (_inBuff.Length != _packetSize)
+            {
+                byte[] oldInBuff = _inBuff;
+                bool canRecycleOld = _snapshot == null || _inBytesRead == 0;
+                NewBuffer(_packetSize);
+                if (canRecycleOld)
+                {
+                    ReturnSpareInBuffer(oldInBuff);
+                }
+            }
+        }
+
         internal void ReturnSpareInBuffer(byte[] buffer)
         {
             if (buffer == null ||
                 Volatile.Read(ref _spareBuffersDisposed) ||
-                _inBuff == null ||
-                buffer.Length != _inBuff.Length ||
+                buffer.Length != _packetSize ||
                 ReferenceEquals(buffer, _inBuff) ||
-                ReferenceEquals(buffer, PartialPacket?.Buffer))
+                ReferenceEquals(buffer, _partialPacket?.Buffer) ||
+                (_snapshot != null && _snapshot.ContainsBuffer(buffer)))
             {
                 return;
             }
@@ -1833,7 +1910,7 @@ namespace Microsoft.Data.SqlClient.Parser
             }
             Debug.Assert(size >= 1, "Cannot set packet size to less than 1.");
             Debug.Assert((_outBuff == null && _inBuff == null) ||
-                          (_outBuff.Length == _inBuff.Length),
+                          (_outBuff.Length == _packetSize),
                           "Buffers are not in consistent state");
             Debug.Assert((_outBuff == null && _inBuff == null) ||
                           this == _parser._physicalStateObj,
@@ -1850,8 +1927,9 @@ namespace Microsoft.Data.SqlClient.Parser
             SqlClientEventSource.Log.TryTraceEvent("{0}.{1} | Info | State Object Id {2}, Setting packet size to {3}",
                 nameof(TdsParserStateObject), nameof(SetPacketSize), _objectID, size);
 
-            if (_inBuff == null || _inBuff.Length != size)
-            { // We only check _inBuff, since two buffers should be consistent.
+            if (_inBuff == null || _packetSize != size || _inBuff.Length != size)
+            {
+                _packetSize = size;
                 ClearSpareInBuffers();
                 ClearSpareOutBuffers(size);
                 // Allocate or re-allocate _inBuff.
@@ -1889,7 +1967,10 @@ namespace Microsoft.Data.SqlClient.Parser
                 }
 
                 // Always re-allocate _outBuff - assert is above to verify state.
-                _outBuff = AllocateIoBuffer(size);
+                if (_outBuff == null || _outBuff.Length != size)
+                {
+                    _outBuff = AllocateIoBuffer(size);
+                }
                 _outBytesUsed = _outputHeaderLen;
 
                 AssertValidState();
@@ -1901,7 +1982,7 @@ namespace Microsoft.Data.SqlClient.Parser
 
         internal int GetPacketSize()
         {
-            return _inBuff.Length;
+            return _packetSize;
         }
 
         ///////////////////////////////////////
@@ -4545,7 +4626,7 @@ namespace Microsoft.Data.SqlClient.Parser
                 }
 
                 // previous buffer is in snapshot
-                NewBuffer(_inBuff.Length);
+                NewBuffer(_packetSize);
                 result = TdsOperationStatus.NeedMoreData;
             }
 
@@ -4697,6 +4778,10 @@ namespace Microsoft.Data.SqlClient.Parser
 
                 if (readFromNetwork)
                 {
+                    if (useDirectRead)
+                    {
+                        NormalizeInBufferToPacketSize();
+                    }
                     error = TdsEnums.SNI_UNINITIALIZED;
                     readPacket = useDirectRead
                         ? ReadSyncOverAsyncDirectWithError(_inBuff.AsSpan(), GetTimeoutRemaining(), out directBytesRead, out error)
@@ -5313,6 +5398,7 @@ namespace Microsoft.Data.SqlClient.Parser
                             useDirectRead = LocalAppContextSwitches.UseCompatibilityProcessSni && !_parser.MARSOn && SupportsDirectIo;
                             if (useDirectRead)
                             {
+                                NormalizeInBufferToPacketSize();
                                 error = ReadAsyncDirect(handle, _inBuff, out directBytesRead);
                             }
                             else
@@ -5501,6 +5587,7 @@ namespace Microsoft.Data.SqlClient.Parser
                             useDirectRead = LocalAppContextSwitches.UseCompatibilityProcessSni && !_parser.MARSOn && SupportsDirectIo;
                             if (useDirectRead)
                             {
+                                NormalizeInBufferToPacketSize();
                                 error = ReadAsyncDirect(handle, _inBuff, out directBytesRead);
                             }
                             else
@@ -6693,6 +6780,23 @@ namespace Microsoft.Data.SqlClient.Parser
 #endif
             public bool ContinueEnabled => _continueRequested && !LocalAppContextSwitches.UseCompatibilityAsyncBehaviour;
             internal bool HasNoStorage => _storage == null;
+            internal bool ContainsBuffer(byte[] buffer)
+            {
+                if (buffer == null)
+                {
+                    return false;
+                }
+
+                for (PacketData current = _firstPacket; current != null; current = current.NextPacket)
+                {
+                    if (ReferenceEquals(current.Buffer, buffer))
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
             internal bool CanAdvanceToCurrentPacket => CanAdvanceToCurrentPacketCore(allowSamePacket: false);
             internal bool CanAdvanceToCurrentPacketCore(bool allowSamePacket) =>
                 _firstPacket != null &&
