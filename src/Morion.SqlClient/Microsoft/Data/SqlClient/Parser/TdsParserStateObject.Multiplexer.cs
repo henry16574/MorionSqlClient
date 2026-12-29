@@ -77,7 +77,8 @@ namespace Microsoft.Data.SqlClient.Parser
             ReadOnlySpan<byte> slice = sliceBuffer.AsSpan(sliceOffset, sliceLength);
             if (LocalAppContextSwitches.UseCompatibilityProcessSni)
             {
-                if (_packetSize < sliceLength) throw SQL.InvalidInternalPacketSize(StringsHelper.GetString(Strings.SqlMisc_InvalidArraySizeMessage));
+                int compatMaxSliceLength = CanReuseCurrentInBufferForRead() ? _inBuff.Length : _packetSize;
+                if (compatMaxSliceLength < sliceLength) throw SQL.InvalidInternalPacketSize(StringsHelper.GetString(Strings.SqlMisc_InvalidArraySizeMessage));
                 PrepareInputBufferForRead();
                 slice.CopyTo(_inBuff);
                 _lastSuccessfulIOTimer._value = DateTime.UtcNow.Ticks;
@@ -104,18 +105,24 @@ namespace Microsoft.Data.SqlClient.Parser
                 }
                 return;
             }
-            if (_packetSize < sliceLength) throw SQL.InvalidInternalPacketSize(StringsHelper.GetString(Strings.SqlMisc_InvalidArraySizeMessage));
+            int maxSliceLength = CanReuseCurrentInBufferForRead() ? _inBuff.Length : _packetSize;
+            if (maxSliceLength < sliceLength) throw SQL.InvalidInternalPacketSize(StringsHelper.GetString(Strings.SqlMisc_InvalidArraySizeMessage));
             PrepareInputBufferForRead();
             // Always copy synchronously into _inBuff so the lower POH packet buffer never escapes into MultiplexPackets.
             slice.CopyTo(_inBuff);
             ProcessBufferedSniData((uint)sliceLength, usedPartialPacket: false);
         }
 
+        private bool CanReuseCurrentInBufferForRead()
+        {
+            return (_inBuff.Length == _packetSize || (_inBuff.Length < _packetSize && _inBytesRead == 0)) &&
+                   !ReferenceEquals(_inBuff, _partialPacket?.Buffer) &&
+                   (_snapshot == null || (_inBytesRead == 0 && !_snapshot.ContainsBuffer(_inBuff)));
+        }
+
         private void PrepareInputBufferForRead()
         {
-            if (_inBuff.Length == _packetSize &&
-                !ReferenceEquals(_inBuff, _partialPacket?.Buffer) &&
-                (_snapshot == null || (_inBytesRead == 0 && !_snapshot.ContainsBuffer(_inBuff))))
+            if (CanReuseCurrentInBufferForRead())
             {
                 _inBytesUsed = 0;
                 _inBytesRead = 0;

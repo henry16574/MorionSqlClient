@@ -649,10 +649,7 @@ public sealed class MultiplexerBufferPoolingTests
             isPoh = IsPohPinnedBuffer(stateObj.CurrentInBuffer);
             resultBytes = stateObj.CurrentInBuffer.AsSpan(0, stateObj._inBytesRead).ToArray();
         }
-        finally
-        {
-            stateObj.DisposeCounters();
-        }
+        finally { stateObj.DisposeCounters(); }
 
         // Assert
         Assert.IsTrue(isPoh);
@@ -692,10 +689,7 @@ public sealed class MultiplexerBufferPoolingTests
             replayedBytes = stateObj.CurrentInBuffer.AsSpan(0, replayedLen).ToArray();
             stateObj.ResetSnapshot();
         }
-        finally
-        {
-            stateObj.DisposeCounters();
-        }
+        finally { stateObj.DisposeCounters(); }
 
         // Assert
         Assert.IsFalse(p0InPool);
@@ -722,10 +716,7 @@ public sealed class MultiplexerBufferPoolingTests
             containedInPool = SpareInBuffersContain(stateObj, zeroReadBuffer);
             stateObj.ResetSnapshot();
         }
-        finally
-        {
-            stateObj.DisposeCounters();
-        }
+        finally { stateObj.DisposeCounters(); }
 
         // Assert
         Assert.IsFalse(containedInPool);
@@ -764,10 +755,7 @@ public sealed class MultiplexerBufferPoolingTests
             consumedBytes = stateObj.CurrentInBuffer.AsSpan(0, bytesRead).ToArray();
             recycledOldInBuff = SpareInBuffersContain(stateObj, beforeCallInBuff);
         }
-        finally
-        {
-            stateObj.DisposeCounters();
-        }
+        finally { stateObj.DisposeCounters(); }
 
         // Assert
         Assert.AreEqual(p2.Length, bytesRead);
@@ -802,10 +790,7 @@ public sealed class MultiplexerBufferPoolingTests
             }
             allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         }
-        finally
-        {
-            stateObj.DisposeCounters();
-        }
+        finally { stateObj.DisposeCounters(); }
 
         // Assert
         Assert.AreEqual(0L, allocated);
@@ -967,6 +952,25 @@ public sealed class MultiplexerBufferPoolingTests
         Assert.AreSame(next, packet.Buffer);
         Assert.AreEqual(20, packet.CurrentLength);
         Assert.AreEqual(12, packet.DataLength);
+    }
+
+    /// <summary>驗證當外部明確設定較小未讀 _inBuff（如測試 Probe）且切片超過其長度時，ProcessSniSlice 仍會拋出 ArgumentOutOfRangeException 而不覆寫為 _packetSize。</summary>
+    [TestMethod]
+    public void Given_ExplicitSmallUnusedInBuff_When_ProcessSniSliceExceedsInBuffLength_Then_ThrowsArgumentOutOfRangeException()
+    {
+        // Arrange
+        var parser = new TdsParser(MARS: false, fAsynchronous: false);
+        TdsParserStateObject stateObj = parser._physicalStateObj;
+        byte[] smallBuf = new byte[4];
+        stateObj.SetBuffer(smallBuf, 0, 0);
+        byte[] slice = new byte[16];
+
+        // Act
+        Action act = () => stateObj.ProcessSniSlice(slice, 0, slice.Length);
+
+        // Assert
+        try { Assert.ThrowsException<ArgumentOutOfRangeException>(act); Assert.AreSame(smallBuf, stateObj.CurrentInBuffer); }
+        finally { stateObj.DisposeCounters(); }
     }
 
 #if DEBUG
