@@ -490,6 +490,9 @@ public sealed class SniPoolAuditCycle2Tests
         public override uint SendAsync(SniPacket packet) => TdsEnums.SNI_SUCCESS;
         public override void SetAsyncCallbacks(SniAsyncCallback receiveCallback, SniAsyncCallback sendCallback) { }
         public override void SetBufferSize(int bufferSize) { }
+#if DEBUG
+        public override void KillConnection() { }
+#endif
     }
 
     private sealed class TrackingConnectionInternal : DbConnectionInternal
