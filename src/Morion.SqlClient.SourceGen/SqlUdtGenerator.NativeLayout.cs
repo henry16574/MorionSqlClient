@@ -211,8 +211,13 @@ public sealed partial class SqlUdtGenerator
                 int childAlign;
                 if (TryMapPrimitive(field.Type, out string? rMethod, out string? wCast, out int size))
                 {
+                    if (size > int.MaxValue - totalBytes)
+                    {
+                        error = $"Format.Native UDT '{structType.ToDisplayString()}' exceeds maximum supported native payload size.";
+                        return false;
+                    }
                     result.Add(new NativeFieldInfo(EquatableArray<NativeFieldStep>.FromList(chain), rMethod!, wCast!, size));
-                    totalBytes = checked(totalBytes + size);
+                    totalBytes += size;
                     fieldLayoutBytes = size;
                     childAlign = size;
                 }
@@ -236,7 +241,12 @@ public sealed partial class SqlUdtGenerator
                         return false;
                     }
                     result.AddRange(sub);
-                    totalBytes = checked(totalBytes + subBytes);
+                    if (subBytes > int.MaxValue - totalBytes)
+                    {
+                        error = $"Format.Native UDT '{structType.ToDisplayString()}' exceeds maximum supported native payload size.";
+                        return false;
+                    }
+                    totalBytes += subBytes;
                     fieldLayoutBytes = subLayoutSpan;
                     childAlign = subAlign;
                 }
@@ -268,8 +278,22 @@ public sealed partial class SqlUdtGenerator
                 else
                 {
                     int rem = seqOffset % fieldAlign;
-                    if (rem != 0) seqOffset = checked(seqOffset + (fieldAlign - rem));
-                    seqOffset = checked(seqOffset + fieldLayoutBytes);
+                    if (rem != 0)
+                    {
+                        int pad = fieldAlign - rem;
+                        if (pad > int.MaxValue - seqOffset)
+                        {
+                            error = $"Format.Native UDT '{structType.ToDisplayString()}' exceeds maximum supported native layout size.";
+                            return false;
+                        }
+                        seqOffset += pad;
+                    }
+                    if (fieldLayoutBytes > int.MaxValue - seqOffset)
+                    {
+                        error = $"Format.Native UDT '{structType.ToDisplayString()}' exceeds maximum supported native layout size.";
+                        return false;
+                    }
+                    seqOffset += fieldLayoutBytes;
                 }
             }
 
@@ -284,7 +308,16 @@ public sealed partial class SqlUdtGenerator
                 else if (structAlign > 1)
                 {
                     int rem = span % structAlign;
-                    if (rem != 0) span += structAlign - rem;
+                    if (rem != 0)
+                    {
+                        int pad = structAlign - rem;
+                        if (pad > int.MaxValue - span)
+                        {
+                            error = $"Format.Native UDT '{structType.ToDisplayString()}' exceeds maximum supported native layout size.";
+                            return false;
+                        }
+                        span += pad;
+                    }
                 }
                 layoutSpanBytes = Math.Max(1, span);
             }
@@ -293,7 +326,16 @@ public sealed partial class SqlUdtGenerator
                 if (structAlign > 1)
                 {
                     int rem = seqOffset % structAlign;
-                    if (rem != 0) seqOffset += structAlign - rem;
+                    if (rem != 0)
+                    {
+                        int pad = structAlign - rem;
+                        if (pad > int.MaxValue - seqOffset)
+                        {
+                            error = $"Format.Native UDT '{structType.ToDisplayString()}' exceeds maximum supported native layout size.";
+                            return false;
+                        }
+                        seqOffset += pad;
+                    }
                 }
                 if (declaredLayoutSize > seqOffset) seqOffset = declaredLayoutSize;
                 layoutSpanBytes = Math.Max(1, seqOffset);

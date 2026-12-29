@@ -189,6 +189,10 @@ internal static class SourceGenHelpers
         int end = metadataName.Length;
         for (INamedTypeSymbol? cur = typeSymbol; cur is not null; cur = cur.ContainingType)
         {
+            if (cur.Arity != 0)
+            {
+                return false;
+            }
             string part = cur.Name;
             if (part.Length == 0 || end < part.Length)
             {

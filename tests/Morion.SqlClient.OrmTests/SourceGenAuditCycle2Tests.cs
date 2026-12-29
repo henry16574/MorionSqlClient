@@ -456,6 +456,122 @@ public sealed class SourceGenAuditCycle2Tests
         Assert.IsTrue(genDiags.Any(d => d.Id == "MSQL001"), string.Join("; ", genDiags));
     }
 
+    /// <summary>
+    /// 驗證同名泛型屬性不會被 MatchesMetadataName 誤判為非泛型中繼資料名稱（Cycle 2E 反面邊界測試）。
+    /// </summary>
+    [TestMethod]
+    public void Given_GenericAttributeWithMatchingName_When_SqlUdtGeneratorRuns_Then_DoesNotMatchNonGenericFieldOffset()
+    {
+        // Arrange
+        const string source = """
+            using System;
+            using System.Runtime.InteropServices;
+            using Microsoft.SqlServer.Server;
+            using Morion.SqlClient;
+
+            namespace System.Runtime.InteropServices
+            {
+                [AttributeUsage(AttributeTargets.Field)]
+                public sealed class FieldOffsetAttribute<T> : Attribute
+                {
+                    public FieldOffsetAttribute(int offset) { }
+                }
+            }
+
+            namespace Sample
+            {
+                [SqlUdt(Format = Format.Native)]
+                [StructLayout(LayoutKind.Explicit)]
+                public struct GenericAttrUdt
+                {
+                    [FieldOffset<int>(0)]
+                    public int X;
+                }
+            }
+            """;
+
+        // Act
+        var (_, genDiags, _) = RunGenerators(new[] { UdtGenType }, source, "Cycle2EGenericAttrUdtAsm");
+
+        // Assert
+        Assert.IsTrue(
+            genDiags.Any(d => d.Id == "MSQL001" && d.GetMessage().Contains("must specify [FieldOffset]", StringComparison.Ordinal)),
+            string.Join("; ", genDiags));
+    }
+
+    /// <summary>
+    /// 驗證循序巢狀 Format.Native UDT 之配置偏移總和超過 int.MaxValue 時，回報 MSQL001 而非拋出 OverflowException（Cycle 2E 反面邊界測試）。
+    /// </summary>
+    [TestMethod]
+    public void Given_SequentialLayoutSpanOverflow_When_SqlUdtGeneratorRuns_Then_ReportsMsql001WithoutOverflowException()
+    {
+        // Arrange
+        const string source = """
+            using System.Runtime.InteropServices;
+            using Microsoft.SqlServer.Server;
+            using Morion.SqlClient;
+
+            namespace Sample;
+
+            [StructLayout(LayoutKind.Explicit)]
+            public struct HugeSpanLeaf
+            {
+                [FieldOffset(1500000000)]
+                public byte X;
+            }
+
+            [SqlUdt(Format = Format.Native)]
+            public struct SeqOverflowUdt
+            {
+                public HugeSpanLeaf A;
+                public HugeSpanLeaf B;
+            }
+            """;
+
+        // Act
+        var (_, genDiags, _) = RunGenerators(new[] { UdtGenType }, source, "Cycle2ESeqOverflowUdtAsm");
+
+        // Assert
+        Assert.IsTrue(
+            genDiags.Any(d => d.Id == "MSQL001" && d.GetMessage().Contains("exceeds maximum supported native layout size", StringComparison.Ordinal)),
+            string.Join("; ", genDiags));
+    }
+
+    /// <summary>
+    /// 驗證顯式配置 Format.Native UDT 之尾端對齊填充超過 int.MaxValue 時，回報 MSQL001 而非發生負值回捲（Cycle 2E 反面邊界測試）。
+    /// </summary>
+    [TestMethod]
+    public void Given_ExplicitTrailingPaddingOverflow_When_SqlUdtGeneratorRuns_Then_ReportsMsql001WithoutOverflow()
+    {
+        // Arrange
+        const string source = """
+            using System.Runtime.InteropServices;
+            using Microsoft.SqlServer.Server;
+            using Morion.SqlClient;
+
+            namespace Sample;
+
+            [SqlUdt(Format = Format.Native)]
+            [StructLayout(LayoutKind.Explicit)]
+            public struct ExplicitAlignOverflowUdt
+            {
+                [FieldOffset(0)]
+                public int A;
+
+                [FieldOffset(int.MaxValue - 1)]
+                public byte B;
+            }
+            """;
+
+        // Act
+        var (_, genDiags, _) = RunGenerators(new[] { UdtGenType }, source, "Cycle2EExplicitOverflowUdtAsm");
+
+        // Assert
+        Assert.IsTrue(
+            genDiags.Any(d => d.Id == "MSQL001" && d.GetMessage().Contains("exceeds maximum supported native layout size", StringComparison.Ordinal)),
+            string.Join("; ", genDiags));
+    }
+
     #endregion
 
     #region #7 雙次增量快取命中驗證（Cached / Unchanged）
