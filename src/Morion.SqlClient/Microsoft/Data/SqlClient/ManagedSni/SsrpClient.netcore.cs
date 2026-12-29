@@ -311,43 +311,60 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             if (allIPsInParallel) // Used for MultiSubnetFailover
             {
                 Task<SsrpResult>[] pending = new Task<SsrpResult>[ipAddresses.Length];
-                using CancellationTokenSource cts = new CancellationTokenSource();
-                for (int i = 0; i < ipAddresses.Length; i++)
+                var ctsOwner = new ParallelCtsOwner(ipAddresses.Length + 1);
+                try
                 {
-                    IPEndPoint endPoint = new IPEndPoint(ipAddresses[i], port);
-                    // The caller blocks below, so request workers must not inherit its scheduler.
-                    pending[i] = Task.Factory.StartNew<SsrpResult>(
-                        () => SendUDPRequest(endPoint, requestPacket, cts.Token),
-                        cts.Token, TaskCreationOptions.None, TaskScheduler.Default);
-                }
+                    for (int i = 0; i < ipAddresses.Length; i++)
+                    {
+                        IPEndPoint endPoint = new IPEndPoint(ipAddresses[i], port);
+                        // Always execute the delegate (CancellationToken.None) so each worker deterministically releases its CTS ref.
+                        pending[i] = Task.Factory.StartNew<SsrpResult>(
+                            () =>
+                            {
+                                try
+                                {
+                                    return SendUDPRequest(endPoint, requestPacket, ctsOwner.Token);
+                                }
+                                finally
+                                {
+                                    ctsOwner.Release();
+                                }
+                            },
+                            CancellationToken.None, TaskCreationOptions.None, TaskScheduler.Default);
+                    }
 
-                int remaining = pending.Length;
-                SsrpResult firstFailure = null;
-                while (remaining > 0)
+                    int remaining = pending.Length;
+                    SsrpResult firstFailure = null;
+                    while (remaining > 0)
+                    {
+                        Task<SsrpResult>[] waitArray = remaining == pending.Length ? pending : pending.AsSpan(0, remaining).ToArray();
+                        int first = Task.WaitAny(waitArray);
+                        Task<SsrpResult> completed = waitArray[first];
+                        if (completed.Status == TaskStatus.RanToCompletion && completed.Result.ResponsePacket != null)
+                        {
+                            ctsOwner.Cancel();
+                            return completed.Result;
+                        }
+
+                        if (firstFailure == null && completed.Status == TaskStatus.RanToCompletion)
+                        {
+                            firstFailure = completed.Result;
+                        }
+
+                        remaining--;
+                        if (first < remaining)
+                        {
+                            pending[first] = pending[remaining];
+                        }
+                        pending[remaining] = null;
+                    }
+
+                    return firstFailure;
+                }
+                finally
                 {
-                    Task<SsrpResult>[] waitArray = remaining == pending.Length ? pending : pending.AsSpan(0, remaining).ToArray();
-                    int first = Task.WaitAny(waitArray);
-                    Task<SsrpResult> completed = waitArray[first];
-                    if (completed.Status == TaskStatus.RanToCompletion && completed.Result.ResponsePacket != null)
-                    {
-                        cts.Cancel();
-                        return completed.Result;
-                    }
-
-                    if (firstFailure == null && completed.Status == TaskStatus.RanToCompletion)
-                    {
-                        firstFailure = completed.Result;
-                    }
-
-                    remaining--;
-                    if (first < remaining)
-                    {
-                        pending[first] = pending[remaining];
-                    }
-                    pending[remaining] = null;
+                    ctsOwner.Release();
                 }
-
-                return firstFailure;
             }
             else
             {
@@ -357,15 +374,46 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             }
         }
 
+        private sealed class ParallelCtsOwner(int initialRefCount)
+        {
+            private readonly CancellationTokenSource _cts = new();
+            private int _refCount = initialRefCount;
+
+            internal CancellationToken Token => _cts.Token;
+
+            internal void Cancel()
+            {
+                try
+                {
+                    _cts.Cancel();
+                }
+                catch (ObjectDisposedException)
+                {
+                }
+            }
+
+            internal void Release()
+            {
+                if (Interlocked.Decrement(ref _refCount) == 0)
+                {
+                    _cts.Dispose();
+                }
+            }
+        }
+
         internal static SsrpResult SendUDPRequest(IPEndPoint endPoint, byte[] requestPacket) =>
             SendUDPRequest(endPoint, requestPacket, CancellationToken.None);
 
-        private static SsrpResult SendUDPRequest(IPEndPoint endPoint, byte[] requestPacket, CancellationToken cancellationToken)
+        internal static SsrpResult SendUDPRequest(IPEndPoint endPoint, byte[] requestPacket, CancellationToken cancellationToken)
         {
             const int sendTimeOutMs = 1000;
             const int receiveTimeOutMs = 1000;
 
             SsrpResult result = new();
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return result;
+            }
 
             try
             {
@@ -394,6 +442,10 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             catch (ObjectDisposedException) when (cancellationToken.IsCancellationRequested)
             {
                 // Winning parallel request canceled this probe.
+            }
+            catch (SocketException) when (cancellationToken.IsCancellationRequested)
+            {
+                // Winning parallel request closed this socket mid-Receive (Winsock Interrupted/OperationAborted/NotSocket).
             }
             catch (SocketException e) when (e.SocketErrorCode == SocketError.TimedOut)
             {

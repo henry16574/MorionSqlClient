@@ -25,6 +25,12 @@ namespace Microsoft.Data.SqlClient.ManagedSni
 
         public bool TryRead(byte[] bytes)
         {
+            if (bytes is null || bytes.Length < HEADER_LENGTH)
+            {
+                length = 0;
+                return false;
+            }
+
             byte smid = bytes[0];
             if (smid != 83)
             {

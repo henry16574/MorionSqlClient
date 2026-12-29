@@ -128,6 +128,51 @@ public sealed class SniPoolAuditCycle1Tests
     }
 
     /// <summary>
+    /// 測試 SMUX 標頭為 null 時 TryRead 應安全回傳 false 且維持 0 bytes 配置（反面測試）。
+    /// </summary>
+    [TestMethod]
+    public void Given_NullSmuxHeaderBuffer_When_TryRead_Then_ReturnsFalseWithZeroAllocation()
+    {
+        // Arrange
+        var parsed = new SniSmuxHeader();
+        _ = parsed.TryRead(null); // JIT Warm-up
+        long before = GC.GetAllocatedBytesForCurrentThread();
+
+        // Act
+        bool ok = parsed.TryRead(null);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        // Assert
+        Assert.IsFalse(ok);
+        Assert.AreEqual(0L, allocated);
+        Assert.AreEqual(0u, parsed.length);
+    }
+
+    /// <summary>
+    /// 測試 SMUX 標頭長度不足 16 bytes（0 或 15 bytes）時 TryRead 應回傳 false 且維持 0 bytes 配置（反面測試）。
+    /// </summary>
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(15)]
+    public void Given_ShortSmuxHeaderBuffer_When_TryRead_Then_ReturnsFalseWithZeroAllocation(int byteLength)
+    {
+        // Arrange
+        byte[] bytes = byteLength == 0 ? [] : new byte[byteLength];
+        var parsed = new SniSmuxHeader();
+        _ = parsed.TryRead(bytes); // JIT Warm-up
+        long before = GC.GetAllocatedBytesForCurrentThread();
+
+        // Act
+        bool ok = parsed.TryRead(bytes);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        // Assert
+        Assert.IsFalse(ok);
+        Assert.AreEqual(0L, allocated);
+        Assert.AreEqual(0u, parsed.length);
+    }
+
+    /// <summary>
     /// 測試 SMUX_FIN 帶有非零 payload 長度時應被拒絕，防止串流框架永久失步（反面測試）。
     /// </summary>
     [TestMethod]
@@ -505,6 +550,26 @@ public sealed class SniPoolAuditCycle1Tests
         // Assert
         Assert.IsNull(packetEventField.GetValue(handle));
         Assert.IsNull(ackEventField.GetValue(handle));
+    }
+
+    /// <summary>
+    /// 測試 SsrpClient.SendUDPRequest 收到已取消權杖時應立即返回無錯誤空結果且不擲出例外（反面測試）。
+    /// </summary>
+    [TestMethod]
+    public void Given_PreCanceledToken_When_SsrpClientSendUDPRequest_Then_ReturnsEmptyResultWithoutError()
+    {
+        // Arrange
+        var ep = new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 1);
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+
+        // Act
+        SsrpClient.SsrpResult result = SsrpClient.SendUDPRequest(ep, [0x04, 0x00], cts.Token);
+
+        // Assert
+        Assert.IsNotNull(result);
+        Assert.IsNull(result.ResponsePacket);
+        Assert.IsNull(result.Error);
     }
 
     /// <summary>
