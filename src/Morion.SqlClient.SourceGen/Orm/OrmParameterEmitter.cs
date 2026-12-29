@@ -77,7 +77,7 @@ internal static class OrmParameterEmitter
             {
                 IFieldSymbol elem = tupleNamed.TupleElements[i];
                 string accessName = $"Item{i + 1}";
-                if (!TryAnalyzeParamMember(elem, elem.Name, elem.Type, false, false, compilation, location, nonNullDisplay, out ParamMemberModel? pm, out error))
+                if (!TryAnalyzeParamMember(elem, elem.Name, elem.Type, false, true, compilation, location, nonNullDisplay, out ParamMemberModel? pm, out error))
                     return null;
                 members.Add(pm! with { MemberName = accessName });
             }

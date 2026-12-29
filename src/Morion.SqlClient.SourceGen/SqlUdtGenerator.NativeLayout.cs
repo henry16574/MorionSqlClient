@@ -212,7 +212,7 @@ public sealed partial class SqlUdtGenerator
                 if (TryMapPrimitive(field.Type, out string? rMethod, out string? wCast, out int size))
                 {
                     result.Add(new NativeFieldInfo(EquatableArray<NativeFieldStep>.FromList(chain), rMethod!, wCast!, size));
-                    totalBytes += size;
+                    totalBytes = checked(totalBytes + size);
                     fieldLayoutBytes = size;
                     childAlign = size;
                 }
@@ -236,7 +236,7 @@ public sealed partial class SqlUdtGenerator
                         return false;
                     }
                     result.AddRange(sub);
-                    totalBytes += subBytes;
+                    totalBytes = checked(totalBytes + subBytes);
                     fieldLayoutBytes = subLayoutSpan;
                     childAlign = subAlign;
                 }
@@ -268,8 +268,8 @@ public sealed partial class SqlUdtGenerator
                 else
                 {
                     int rem = seqOffset % fieldAlign;
-                    if (rem != 0) seqOffset += fieldAlign - rem;
-                    seqOffset += fieldLayoutBytes;
+                    if (rem != 0) seqOffset = checked(seqOffset + (fieldAlign - rem));
+                    seqOffset = checked(seqOffset + fieldLayoutBytes);
                 }
             }
 

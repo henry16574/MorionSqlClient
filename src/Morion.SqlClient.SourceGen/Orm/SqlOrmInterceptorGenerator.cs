@@ -390,8 +390,9 @@ public sealed class SqlOrmInterceptorGenerator : IIncrementalGenerator
             sb.AppendLine("                __orm_reader = __orm_cmd.ExecuteReader();");
             string rbDel = cs.ParamType?.Kind == ParamBindingKind.DynamicParameters ? "global::Morion.SqlClient.SqlOrmRuntime.ReadBackDynamicParameters"
                 : (OrmParameterEmitter.NeedsReadBack(cs.ParamType) ? $"ReadBack_P{paramIdx!.Value}" : "null");
+            string effParamExpr = rbDel == "null" ? "null" : (paramVar ?? "null");
             string tvpArg = hasTvp ? "__orm_tvpReaders" : "null";
-            sb.AppendLine($"                var __orm_grid = global::Morion.SqlClient.SqlOrmRuntime.CreateGridReader(__orm_cmd, __orm_reader, __orm_closeConn, {paramVar ?? "null"}, {rbDel}, {tvpArg});");
+            sb.AppendLine($"                var __orm_grid = global::Morion.SqlClient.SqlOrmRuntime.CreateGridReader(__orm_cmd, __orm_reader, __orm_closeConn, {effParamExpr}, {rbDel}, {tvpArg});");
             sb.AppendLine("                __orm_transferred = true;\n                return __orm_grid;");
         }
         else
@@ -402,7 +403,7 @@ public sealed class SqlOrmInterceptorGenerator : IIncrementalGenerator
         string tvpDispose = hasTvp ? " global::Morion.SqlClient.SqlOrmRuntime.DisposeTvpReaders(__orm_tvpReaders);" : "";
         sb.AppendLine("            }\n            finally\n            {");
         sb.AppendLine(cs.Kind == CallKind.QueryMultiple
-            ? $"                if (!__orm_transferred) {{ __orm_reader?.Dispose(); global::Morion.SqlClient.SqlOrmRuntime.ReturnCommand({connVar}, __orm_cmd);{tvpDispose} if (__orm_closeConn) {connVar}.Close(); }}"
+            ? $"                if (!__orm_transferred) {{ try {{ __orm_reader?.Dispose(); }} finally {{ global::Morion.SqlClient.SqlOrmRuntime.ReturnCommand({connVar}, __orm_cmd);{tvpDispose} if (__orm_closeConn) {connVar}.Close(); }} }}"
             : $"                global::Morion.SqlClient.SqlOrmRuntime.ReturnCommand({connVar}, __orm_cmd);{tvpDispose} if (__orm_closeConn) {connVar}.Close();");
         sb.AppendLine("            }");
     }

@@ -326,12 +326,6 @@ internal static class OrmAsyncEmitter
             return $", static (__r) => (__r is null || __r is global::System.DBNull) ? {fallback} : ConvertScalar_{enumHelper}(__r)";
         }
 
-        if (cs.ResultType!.Scalar is { Kind: ScalarKind.SqlUdt, IsNullableValueType: false, IsNullableAnnotatedRef: false, UdtNullFallback: UdtNullFallbackKind.StaticNullMember } udtSc)
-        {
-            string elemFq = cs.ElementTypeDisplay ?? cs.InnerReturnTypeDisplay!;
-            return $", static (__r) => (__r is null || __r is global::System.DBNull) ? {udtSc.NonNullTypeFq}.Null : global::Morion.SqlClient.SqlOrmRuntime.ConvertScalar<{elemFq}>(__r)";
-        }
-
         return string.Empty;
     }
 

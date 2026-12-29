@@ -484,11 +484,25 @@ public sealed partial class SqlRowSourceGenerator
         {
             sb.AppendLine($"{ind}    private static byte[] SerializeUdtBytes<TUdt>(TUdt value)");
             sb.AppendLine($"{ind}    {{");
+            sb.AppendLine($"{ind}        if (global::Morion.SqlClient.SqlUdtRegistry.TryGetTyped<TUdt>(out var typedReg) && typedReg is not null)");
+            sb.AppendLine($"{ind}        {{");
+            sb.AppendLine($"{ind}            int initCap = typedReg.Untyped.MaxByteSize > 0 ? typedReg.Untyped.MaxByteSize : 64;");
+            sb.AppendLine($"{ind}            var ms = global::Morion.SqlClient.SqlUdtReusableCodecs.RentWriteStream(initCap);");
+            sb.AppendLine($"{ind}            try");
+            sb.AppendLine($"{ind}            {{");
+            sb.AppendLine($"{ind}                typedReg.SerializeToStream(ms, in value);");
+            sb.AppendLine($"{ind}                return ms.ToArray();");
+            sb.AppendLine($"{ind}            }}");
+            sb.AppendLine($"{ind}            finally");
+            sb.AppendLine($"{ind}            {{");
+            sb.AppendLine($"{ind}                global::Morion.SqlClient.SqlUdtReusableCodecs.ReturnWriteStream(ms);");
+            sb.AppendLine($"{ind}            }}");
+            sb.AppendLine($"{ind}        }}");
             sb.AppendLine($"{ind}        var reg = global::Morion.SqlClient.SqlUdtRegistry.GetRequired<TUdt>();");
             sb.AppendLine($"{ind}        if (reg.SerializeToBytes is not null) return reg.SerializeToBytes(value!);");
-            sb.AppendLine($"{ind}        using var ms = new global::System.IO.MemoryStream();");
-            sb.AppendLine($"{ind}        reg.Serialize(ms, value!);");
-            sb.AppendLine($"{ind}        return ms.ToArray();");
+            sb.AppendLine($"{ind}        using var fallbackMs = new global::System.IO.MemoryStream();");
+            sb.AppendLine($"{ind}        reg.Serialize(fallbackMs, value!);");
+            sb.AppendLine($"{ind}        return fallbackMs.ToArray();");
             sb.AppendLine($"{ind}    }}");
         }
     }

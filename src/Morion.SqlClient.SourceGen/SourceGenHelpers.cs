@@ -158,7 +158,7 @@ internal static class SourceGenHelpers
     {
         foreach (AttributeData attr in symbol.GetAttributes())
         {
-            if (attr.AttributeClass?.ToDisplayString() == metadataName)
+            if (MatchesMetadataName(attr.AttributeClass, metadataName))
             {
                 return true;
             }
@@ -170,12 +170,70 @@ internal static class SourceGenHelpers
     {
         foreach (AttributeData attr in symbol.GetAttributes())
         {
-            if (attr.AttributeClass?.ToDisplayString() == metadataName)
+            if (MatchesMetadataName(attr.AttributeClass, metadataName))
             {
                 return attr;
             }
         }
         return null;
+    }
+
+    private static bool MatchesMetadataName(INamedTypeSymbol? typeSymbol, string metadataName)
+    {
+        if (typeSymbol is null)
+        {
+            return false;
+        }
+
+        // Walk containing types and namespaces backwards to match metadataName without allocating ToDisplayString().
+        int end = metadataName.Length;
+        for (INamedTypeSymbol? cur = typeSymbol; cur is not null; cur = cur.ContainingType)
+        {
+            string part = cur.Name;
+            if (part.Length == 0 || end < part.Length)
+            {
+                return false;
+            }
+            int start = end - part.Length;
+            if (string.CompareOrdinal(metadataName, start, part, 0, part.Length) != 0)
+            {
+                return false;
+            }
+            if (cur.ContainingType is not null)
+            {
+                if (start == 0 || metadataName[start - 1] != '.')
+                {
+                    return false;
+                }
+                end = start - 1;
+            }
+            else
+            {
+                end = start;
+            }
+        }
+
+        for (INamespaceSymbol? ns = typeSymbol.ContainingNamespace; ns is not null && !ns.IsGlobalNamespace; ns = ns.ContainingNamespace)
+        {
+            if (end == 0 || metadataName[end - 1] != '.')
+            {
+                return false;
+            }
+            end--;
+            string nsPart = ns.Name;
+            if (nsPart.Length == 0 || end < nsPart.Length)
+            {
+                return false;
+            }
+            int start = end - nsPart.Length;
+            if (string.CompareOrdinal(metadataName, start, nsPart, 0, nsPart.Length) != 0)
+            {
+                return false;
+            }
+            end = start;
+        }
+
+        return end == 0;
     }
 
     internal static bool TryReadMetadataStructLayout(
