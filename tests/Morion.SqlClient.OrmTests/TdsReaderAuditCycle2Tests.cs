@@ -14,6 +14,7 @@ using System.Threading.Tasks;
 using Microsoft.Data.SqlClient;
 using Microsoft.Data.SqlClient.Connection;
 using Microsoft.Data.SqlClient.Parser;
+using Microsoft.Data.SqlClient.Parser.Tokens;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Morion.SqlClient.OrmTests;
@@ -47,6 +48,15 @@ public sealed class TdsReaderAuditCycle2Tests
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_currentTask")]
     private static extern ref Task? GetTextReaderCurrentTask(SqlSequentialTextReader textReader);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_metaData")]
+    private static extern ref TdsColumnMetadataToken? GetReaderMetaData(SqlDataReader reader);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_stateObj")]
+    private static extern ref TdsParserStateObject? GetReaderStateObj(SqlDataReader reader);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "WillHaveEnoughData")]
+    private static extern bool CallWillHaveEnoughData(SqlDataReader reader, int targetColumn, bool headerOnly);
 
     private static (SqlDataReader Reader, SqlConnectionInternal InternalConn, SqlBuffer[] Buffers) CreateReaderWithPooledBuffers()
     {
@@ -425,6 +435,98 @@ public sealed class TdsReaderAuditCycle2Tests
 
         // Assert
         Assert.IsTrue(isSealed, $"{target.Name} 應標記為 sealed。");
+    }
+
+    #endregion
+
+    #region PLP WillHaveEnoughData 快速路徑回歸
+
+    /// <summary>
+    /// 測試已完整讀取完畢的 PLP 欄位（_columnDataBytesRemaining、_longlen、_longlenleft 皆為 0）在具備足夠緩衝位元組時，WillHaveEnoughData 應回傳 true 以走同步零配置快路徑。
+    /// </summary>
+    [TestMethod]
+    public void Given_FullyConsumedPlpColumnWithZeroRemainingAndZeroLongLen_When_WillHaveEnoughDataCalled_Then_ReturnsTrue()
+    {
+        // Arrange
+        var parser = new TdsParser(MARS: false, fAsynchronous: false);
+        TdsParserStateObject stateObj = parser._physicalStateObj;
+        byte[] buffer = new byte[16];
+        stateObj.SetBuffer(buffer, 0, buffer.Length);
+        stateObj._inBytesPacket = buffer.Length;
+        stateObj._longlen = 0;
+        stateObj._longlenleft = 0;
+        var metadata = new TdsColumnMetadataToken(1);
+        metadata[0].MetaType = MetaType.MetaMaxVarBinary;
+        var reader = new SqlDataReader(command: null, CommandBehavior.SequentialAccess)
+        {
+            _sharedState = new SqlDataReader.SharedState
+            {
+                _dataReady = true,
+                _nextColumnHeaderToRead = 1,
+                _nextColumnDataToRead = 0,
+                _columnDataBytesRemaining = 0L,
+            },
+        };
+        GetReaderMetaData(reader) = metadata;
+        GetReaderStateObj(reader) = stateObj;
+        bool hasEnough;
+
+        // Act
+        try
+        {
+            hasEnough = CallWillHaveEnoughData(reader, 0, false);
+        }
+        finally
+        {
+            stateObj.DisposeCounters();
+        }
+
+        // Assert
+        Assert.IsTrue(hasEnough);
+    }
+
+    /// <summary>
+    /// 測試尚未讀取完畢的 PLP 欄位（_longlenleft 非 0）即使 _columnDataBytesRemaining 為 0，WillHaveEnoughData 仍應回傳 false 防止同步路徑誤讀網路封包。
+    /// </summary>
+    [TestMethod]
+    public void Given_UnconsumedPlpColumnWithNonZeroLongLen_When_WillHaveEnoughDataCalled_Then_ReturnsFalse()
+    {
+        // Arrange
+        var parser = new TdsParser(MARS: false, fAsynchronous: false);
+        TdsParserStateObject stateObj = parser._physicalStateObj;
+        byte[] buffer = new byte[64];
+        stateObj.SetBuffer(buffer, 0, buffer.Length);
+        stateObj._inBytesPacket = buffer.Length;
+        stateObj._longlen = 16;
+        stateObj._longlenleft = 16;
+        var metadata = new TdsColumnMetadataToken(1);
+        metadata[0].MetaType = MetaType.MetaMaxVarBinary;
+        var reader = new SqlDataReader(command: null, CommandBehavior.SequentialAccess)
+        {
+            _sharedState = new SqlDataReader.SharedState
+            {
+                _dataReady = true,
+                _nextColumnHeaderToRead = 1,
+                _nextColumnDataToRead = 0,
+                _columnDataBytesRemaining = 0L,
+            },
+        };
+        GetReaderMetaData(reader) = metadata;
+        GetReaderStateObj(reader) = stateObj;
+        bool hasEnough;
+
+        // Act
+        try
+        {
+            hasEnough = CallWillHaveEnoughData(reader, 0, false);
+        }
+        finally
+        {
+            stateObj.DisposeCounters();
+        }
+
+        // Assert
+        Assert.IsFalse(hasEnough);
     }
 
     #endregion

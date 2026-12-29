@@ -3910,7 +3910,9 @@ namespace Microsoft.Data.SqlClient
 
             if ((targetColumn >= _sharedState._nextColumnDataToRead) && (_sharedState._nextColumnDataToRead < _sharedState._nextColumnHeaderToRead))
             {
-                if (_sharedState._columnDataBytesRemaining < 0 || _metaData[_sharedState._nextColumnDataToRead].MetaType.IsPlp)
+                if (_sharedState._columnDataBytesRemaining < 0 ||
+                    (_metaData[_sharedState._nextColumnDataToRead].MetaType.IsPlp &&
+                     (_sharedState._columnDataBytesRemaining != 0 || _stateObj._longlen != 0 || _stateObj._longlenleft != 0)))
                 {
                     return false;
                 }
