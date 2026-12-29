@@ -28,6 +28,8 @@ namespace Morion.SqlClient.OrmTests;
 [TestClass]
 public sealed class CmdBulkTxAuditCycle2Tests
 {
+    private static readonly MethodInfo s_finishNonQueryAfterReadCoreMethod =
+        typeof(SqlCommand).GetMethod("FinishNonQueryAfterReadCore", BindingFlags.Instance | BindingFlags.NonPublic)!;
     private static readonly MethodInfo s_completeNonQueryAfterReadAsyncMethod =
         typeof(SqlCommand).GetMethod("CompleteNonQueryAfterReadAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
     private static readonly MethodInfo s_completeNonQueryAfterWriteAsyncMethod =
@@ -106,6 +108,39 @@ public sealed class CmdBulkTxAuditCycle2Tests
         // Assert
         await Assert.ThrowsExceptionAsync<NullReferenceException>(awaitTask);
         logger.Received(1).Log(
+            LogLevel.Debug,
+            Arg.Is<EventId>(static e => e.Id == 2),
+            Arg.Any<object>(),
+            Arg.Any<Exception?>(),
+            Arg.Any<Func<object, Exception?, string>>());
+    }
+
+    /// <summary>
+    /// 測試 FinishNonQueryAfterReadCore 在早期失敗（連線未開啟／stateObj 為 null）時維持 endEventWritten 為 false，
+    /// 交由外層 catch 發出恰好一次 EndExecute 事件而不重複輸出（回歸測試）。
+    /// </summary>
+    [TestMethod]
+    public void Given_EarlyFailure_When_FinishNonQueryAfterReadCoreCalled_Then_LeavesEndEventWrittenFalse()
+    {
+        // Arrange
+        ILogger logger = Substitute.For<ILogger>();
+        logger.IsEnabled(LogLevel.Debug).Returns(true);
+        ILoggerFactory factory = Substitute.For<ILoggerFactory>();
+        factory.CreateLogger("Microsoft.Data.SqlClient").Returns(logger);
+        MorionSqlClientLogging.LoggerFactory = factory;
+
+        using var cmd = new SqlCommand("SELECT 1");
+        using var conn = new SqlConnection();
+        object?[] args = [conn, true, false, false];
+
+        // Act
+        Action act = () => s_finishNonQueryAfterReadCoreMethod.Invoke(cmd, args);
+
+        // Assert
+        TargetInvocationException tie = Assert.ThrowsException<TargetInvocationException>(act);
+        Assert.IsInstanceOfType<InvalidOperationException>(tie.InnerException);
+        Assert.IsFalse((bool)args[3]!);
+        logger.DidNotReceive().Log(
             LogLevel.Debug,
             Arg.Is<EventId>(static e => e.Id == 2),
             Arg.Any<object>(),

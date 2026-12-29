@@ -136,6 +136,7 @@ namespace Microsoft.Data.SqlClient
             }
 
             bool asyncCountDecremented = false;
+            bool endEventWritten = false;
             try
             {
                 CachedAsyncState.SetActiveConnectionAndResult(null, nameof(EndExecuteNonQuery), _activeConnection);
@@ -144,7 +145,6 @@ namespace Microsoft.Data.SqlClient
                 if (readVt.IsCompletedSuccessfully)
                 {
                     readVt.GetAwaiter().GetResult();
-                    bool endEventWritten = false;
                     int rows = FinishNonQueryAfterReadCore(activeConnection, isSimpleBatch, ref asyncCountDecremented, ref endEventWritten);
                     registration.Dispose();
                     activeConnection.RemoveWeakReference(this);
@@ -162,7 +162,10 @@ namespace Microsoft.Data.SqlClient
                 _asyncReadStagePending = false;
                 _cachedAsyncState?.ResetAsyncState();
                 ReliablePutStateObject();
-                WriteEndExecuteEvent(success: false, (e as SqlException)?.Number, isSynchronous: false);
+                if (!endEventWritten)
+                {
+                    WriteEndExecuteEvent(success: false, (e as SqlException)?.Number, isSynchronous: false);
+                }
                 registration.Dispose();
                 activeConnection.RemoveWeakReference(this);
                 return Task.FromException<int>(e);
