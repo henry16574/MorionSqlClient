@@ -1649,15 +1649,6 @@ namespace Microsoft.Data.SqlClient
                         scheduler: TaskScheduler.Default);
             }
 
-            void CancelAndDisposeTimeout()
-            {
-                if (timeoutCts is not null && Interlocked.CompareExchange(ref timeoutCtsState, 2, 0) == 0)
-                {
-                    timeoutCts.Cancel();
-                    timeoutCts.Dispose();
-                }
-            }
-
             // @TODO: With an object to pass around we can use the state-based version
             AsyncHelper.ContinueTask(
                 reconnectTask,
@@ -1671,13 +1662,13 @@ namespace Microsoft.Data.SqlClient
                             Interlocked.CompareExchange(ref _reconnectionCompletionSource, null, completion);
                         }
                         Interlocked.CompareExchange(ref _reconnectionGate, null, gate);
-                        CancelAndDisposeTimeout();
+                        CancelAndDisposeTimeout(timeoutCts, ref timeoutCtsState);
                         return;
                     }
 
                     Interlocked.CompareExchange(ref _reconnectionCompletionSource, null, completion);
                     Interlocked.CompareExchange(ref _reconnectionGate, null, gate);
-                    CancelAndDisposeTimeout();
+                    CancelAndDisposeTimeout(timeoutCts, ref timeoutCtsState);
 
                     RunExecuteReaderTds(
                         cmdBehavior,
@@ -1711,7 +1702,7 @@ namespace Microsoft.Data.SqlClient
                         Interlocked.CompareExchange(ref _reconnectionCompletionSource, null, completion);
                     }
                     Interlocked.CompareExchange(ref _reconnectionGate, null, gate);
-                    CancelAndDisposeTimeout();
+                    CancelAndDisposeTimeout(timeoutCts, ref timeoutCtsState);
                 },
                 onCancellation: () =>
                 {
@@ -1721,8 +1712,17 @@ namespace Microsoft.Data.SqlClient
                         Interlocked.CompareExchange(ref _reconnectionCompletionSource, null, completion);
                     }
                     Interlocked.CompareExchange(ref _reconnectionGate, null, gate);
-                    CancelAndDisposeTimeout();
+                    CancelAndDisposeTimeout(timeoutCts, ref timeoutCtsState);
                 });
+        }
+
+        private static void CancelAndDisposeTimeout(CancellationTokenSource timeoutCts, ref int timeoutCtsState)
+        {
+            if (timeoutCts is not null && Interlocked.CompareExchange(ref timeoutCtsState, 2, 0) == 0)
+            {
+                timeoutCts.Cancel();
+                timeoutCts.Dispose();
+            }
         }
 
         private SqlDataReader RunExecuteReaderWithRetry(

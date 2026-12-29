@@ -45,8 +45,6 @@ public sealed class CmdBulkTxAuditCycle1Tests
         typeof(SqlBulkCopy).GetMethod("CopyBatchesAsyncContinuedOnError", BindingFlags.Instance | BindingFlags.NonPublic)!;
     private static readonly MethodInfo s_bulkCleanUpStateObjectMethod =
         typeof(SqlBulkCopy).GetMethod("CleanUpStateObject", BindingFlags.Instance | BindingFlags.NonPublic)!;
-    private static readonly MethodInfo s_bulkTryWriteTypedColumnMethod =
-        typeof(SqlBulkCopy).GetMethod("TryWriteTypedColumn", BindingFlags.Instance | BindingFlags.NonPublic)!;
     private static readonly MethodInfo s_cmdUnquoteProcedureNameMethod =
         typeof(SqlCommand).GetMethod("UnquoteProcedureName", BindingFlags.Static | BindingFlags.NonPublic)!;
     private static readonly FieldInfo s_cmdCachedAsyncStateField =
@@ -333,6 +331,35 @@ public sealed class CmdBulkTxAuditCycle1Tests
         Assert.IsNull(s_bulkStateObjField.GetValue(bulk));
     }
 
+    /// <summary>供 TryWriteTypedColumn 零配置熱路徑測試使用之無 Proxy 輕量 stub。</summary>
+    private sealed class StubNVarCharRowSource(string value) : ISqlTypedRowSource
+    {
+        public int FieldCount => 1;
+        public string GetColumnName(int ordinal) => "Name";
+        public SqlDbType GetColumnSqlDbType(int ordinal) => SqlDbType.NVarChar;
+        public int GetColumnMaxLength(int ordinal) => 5;
+        public byte GetColumnPrecision(int ordinal) => 0;
+        public byte GetColumnScale(int ordinal) => 0;
+        public bool GetColumnAllowDbNull(int ordinal) => true;
+        public Type GetColumnFieldType(int ordinal) => typeof(string);
+        public bool ReadRow() => false;
+        public bool IsNull(int ordinal) => false;
+        public bool GetBooleanDirect(int ordinal) => false;
+        public byte GetByteDirect(int ordinal) => 0;
+        public short GetInt16Direct(int ordinal) => 0;
+        public int GetInt32Direct(int ordinal) => 0;
+        public long GetInt64Direct(int ordinal) => 0;
+        public float GetFloatDirect(int ordinal) => 0;
+        public double GetDoubleDirect(int ordinal) => 0;
+        public decimal GetDecimalDirect(int ordinal) => 0;
+        public string GetStringDirect(int ordinal) => value;
+        public Guid GetGuidDirect(int ordinal) => Guid.Empty;
+        public DateTime GetDateTimeDirect(int ordinal) => default;
+        public DateTimeOffset GetDateTimeOffsetDirect(int ordinal) => default;
+        public TimeSpan GetTimeSpanDirect(int ordinal) => default;
+        public byte[] GetBytesDirect(int ordinal) => [];
+    }
+
     /// <summary>
     /// 測試 TryWriteTypedColumn 在非 MAX NVarChar 超長字串邊界以位元右移比較避免整數溢位並達成 0B 配置（#8）
     /// </summary>
@@ -351,27 +378,19 @@ public sealed class CmdBulkTxAuditCycle1Tests
         };
         List<_ColumnMapping> mappings = [new _ColumnMapping(0, meta)];
         s_bulkSortedMappingsField.SetValue(bulk, mappings);
-        ISqlTypedRowSource source = Substitute.For<ISqlTypedRowSource>();
-        source.IsNull(0).Returns(false);
-        source.GetColumnSqlDbType(0).Returns(SqlDbType.NVarChar);
-        source.GetStringDirect(0).Returns("abc");
+        StubNVarCharRowSource source = new("abc");
+        _ = bulk.TryWriteTypedColumn(source, 0, out _); // JIT Warm-up
 
-        Func<ISqlTypedRowSource, int, (bool, ValueTask<bool>)> invoke =
-            (src, col) =>
-            {
-                object?[] invokeArgs = [src, col, default(ValueTask<bool>)];
-                bool handled = (bool)s_bulkTryWriteTypedColumnMethod.Invoke(bulk, invokeArgs)!;
-                return (handled, (ValueTask<bool>)invokeArgs[2]!);
-            };
-        // Warm-up
-        _ = invoke(source, 0);
+        long before = GC.GetAllocatedBytesForCurrentThread();
 
         // Act
-        (bool ok, ValueTask<bool> pending) = invoke(source, 0);
+        bool ok = bulk.TryWriteTypedColumn(source, 0, out ValueTask<bool> pending);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 
         // Assert
         Assert.IsFalse(ok);
         Assert.IsTrue(pending.IsCompletedSuccessfully);
+        Assert.AreEqual(0L, allocated, "TryWriteTypedColumn 邊界返回路徑 Warm-up 後必須為 0 B 配置。");
     }
 
     /// <summary>
@@ -532,14 +551,25 @@ public sealed class CmdBulkTxAuditCycle1Tests
     public void Given_LoggingDisabled_When_ExceptionBuilderInvalidOffsetLength_Then_SkipsTraceAndReturnsArgumentException()
     {
         // Arrange
-        MorionSqlClientLogging.LoggerFactory = NullLoggerFactory.Instance;
+        ILogger logger = Substitute.For<ILogger>();
+        logger.IsEnabled(LogLevel.Trace).Returns(false);
+        ILoggerFactory factory = Substitute.For<ILoggerFactory>();
+        factory.CreateLogger("Microsoft.Data.SqlClient").Returns(logger);
+        MorionSqlClientLogging.LoggerFactory = factory;
         _ = ExceptionBuilder.InvalidOffsetLength(); // Warm-up
+        logger.ClearReceivedCalls();
 
         // Act
         Exception ex = ExceptionBuilder.InvalidOffsetLength();
 
         // Assert
         Assert.IsInstanceOfType<ArgumentException>(ex);
+        logger.DidNotReceive().Log(
+            Arg.Any<LogLevel>(),
+            Arg.Any<EventId>(),
+            Arg.Any<object>(),
+            Arg.Any<Exception?>(),
+            Arg.Any<Func<object, Exception?, string>>());
     }
 
     /// <summary>

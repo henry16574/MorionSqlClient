@@ -23,7 +23,7 @@ namespace Microsoft.Data.SqlClient
         /// matches the destination SQL Server column type. Returns <see langword="false"/> to fall back
         /// to the general conversion path when a type coercion or non-standard column is encountered.
         /// </summary>
-        private bool TryWriteTypedColumn(
+        internal bool TryWriteTypedColumn(
             ISqlTypedRowSource typed,
             int col,
             out ValueTask<bool> pendingWrite)

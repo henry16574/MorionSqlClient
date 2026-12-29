@@ -900,15 +900,6 @@ namespace Microsoft.Data.SqlClient
                         scheduler: TaskScheduler.Default);
             }
 
-            void CancelAndDisposeTimeout()
-            {
-                if (timeoutCts is not null && Interlocked.CompareExchange(ref timeoutCtsState, 2, 0) == 0)
-                {
-                    timeoutCts.Cancel();
-                    timeoutCts.Dispose();
-                }
-            }
-
             AsyncHelper.ContinueTask(
                 reconnectTask,
                 completion,
@@ -921,13 +912,13 @@ namespace Microsoft.Data.SqlClient
                             Interlocked.CompareExchange(ref _reconnectionCompletionSource, null, completion);
                         }
                         Interlocked.CompareExchange(ref _reconnectionGate, null, gate);
-                        CancelAndDisposeTimeout();
+                        CancelAndDisposeTimeout(timeoutCts, ref timeoutCtsState);
                         return;
                     }
 
                     Interlocked.CompareExchange(ref _reconnectionCompletionSource, null, completion);
                     Interlocked.CompareExchange(ref _reconnectionGate, null, gate);
-                    CancelAndDisposeTimeout();
+                    CancelAndDisposeTimeout(timeoutCts, ref timeoutCtsState);
 
                     Task subTask = RunExecuteNonQueryTds(
                         methodName,
@@ -956,7 +947,7 @@ namespace Microsoft.Data.SqlClient
                         Interlocked.CompareExchange(ref _reconnectionCompletionSource, null, completion);
                     }
                     Interlocked.CompareExchange(ref _reconnectionGate, null, gate);
-                    CancelAndDisposeTimeout();
+                    CancelAndDisposeTimeout(timeoutCts, ref timeoutCtsState);
                 },
                 onCancellation: () =>
                 {
@@ -966,7 +957,7 @@ namespace Microsoft.Data.SqlClient
                         Interlocked.CompareExchange(ref _reconnectionCompletionSource, null, completion);
                     }
                     Interlocked.CompareExchange(ref _reconnectionGate, null, gate);
-                    CancelAndDisposeTimeout();
+                    CancelAndDisposeTimeout(timeoutCts, ref timeoutCtsState);
                 });
         }
 
