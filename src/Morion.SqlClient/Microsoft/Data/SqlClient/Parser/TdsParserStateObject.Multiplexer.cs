@@ -123,7 +123,10 @@ namespace Microsoft.Data.SqlClient.Parser
             int requiredLength = checked(partialPacket.CurrentLength + sliceLength);
             if (partialPacket.Buffer.Length < requiredLength)
             {
-                byte[] grown = new byte[Math.Max(partialPacket.Buffer.Length * 2, requiredLength)];
+                int doubled = partialPacket.Buffer.Length <= int.MaxValue / 2
+                    ? partialPacket.Buffer.Length * 2
+                    : int.MaxValue;
+                byte[] grown = new byte[Math.Max(doubled, requiredLength)];
                 partialPacket.Buffer.AsSpan(0, partialPacket.CurrentLength).CopyTo(grown);
                 partialPacket.Buffer = grown;
             }

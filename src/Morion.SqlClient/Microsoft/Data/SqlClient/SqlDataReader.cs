@@ -3392,7 +3392,23 @@ namespace Microsoft.Data.SqlClient
                 throw SQL.PendingBeginXXXExists();
             }
 
-            _fastReadPendingRowBuffer = false;
+            if (_fastReadPendingRowBuffer)
+            {
+                _fastReadPendingRowBuffer = false;
+                if (!_isClosed && _metaData != null && _sharedState != null && _sharedState._dataReady)
+                {
+                    if (!IsCommandBehavior(CommandBehavior.SequentialAccess))
+                    {
+                        SetTimeout(_defaultTimeoutMilliseconds);
+                        if (TryReadColumn(_metaData.Length - 1, setTimeout: false) != TdsOperationStatus.Done)
+                        {
+                            throw SQL.SynchronousCallMayNotPend();
+                        }
+                    }
+                    return true;
+                }
+            }
+
             bool more;
 
             Debug.Assert(_stateObj == null || _stateObj._syncOverAsync, "Should not attempt pends in a synchronous call");
@@ -4821,7 +4837,7 @@ namespace Microsoft.Data.SqlClient
                 // Register first to catch any already expired tokens to be able to trigger cancellation event.
                 if (cancellationToken.CanBeCanceled)
                 {
-                    registrationHolder.Set(cancellationToken.Register(SqlCommand.s_cancelIgnoreFailure, _command));
+                    registrationHolder.Set(cancellationToken.UnsafeRegister(SqlCommand.s_cancelIgnoreFailure, _command));
                 }
 
                 // If user's token is canceled, return a canceled task

@@ -203,16 +203,18 @@ namespace Microsoft.Data.SqlClient.Parser
         }
 
 
-        internal int ActiveSessionsCount => _cachedCount - _freeStateObjectCount;
+        internal int ActiveSessionsCount => Volatile.Read(ref _cachedCount) - Volatile.Read(ref _freeStateObjectCount);
 
         internal string TraceString()
         {
+            int free = Volatile.Read(ref _freeStateObjectCount);
+            int cached = Volatile.Read(ref _cachedCount);
             return string.Format(/*IFormatProvider*/ null,
                         "(ObjID={0}, free={1}, cached={2}, total={3})",
                         _objectID,
-                        _freeStateObjects == null ? "(null)" : _freeStateObjectCount.ToString((IFormatProvider)null),
-                        _cachedCount,
-                        _cache.Count);
+                        _freeStateObjects == null ? "(null)" : free.ToString((IFormatProvider)null),
+                        cached,
+                        cached);
         }
     }
 }

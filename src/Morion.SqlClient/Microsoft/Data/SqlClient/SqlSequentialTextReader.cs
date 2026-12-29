@@ -400,11 +400,18 @@ namespace Microsoft.Data.SqlClient
             _peekedChar = -1;
             _pendingChar = -1;
 
-            // Wait for pending task
+            // Wait for pending task without allocating a kernel WaitHandle.
             Task currentTask = _currentTask;
             if (currentTask != null)
             {
-                ((IAsyncResult)currentTask).AsyncWaitHandle.WaitOne();
+                try
+                {
+                    currentTask.GetAwaiter().GetResult();
+                }
+                catch
+                {
+                    // Preserve wait-only semantics: caller observes errors via the pending ReadAsync task.
+                }
             }
         }
 
@@ -656,6 +663,14 @@ namespace Microsoft.Data.SqlClient
 
         public override int GetMaxByteCount(int charCount)
         {
+            if (charCount < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(charCount));
+            }
+            if (charCount > int.MaxValue / 2)
+            {
+                throw new ArgumentOutOfRangeException(nameof(charCount));
+            }
             // SQL Server never sends a BOM, so we can assume that its 2 bytes per char
             return charCount * 2;
         }

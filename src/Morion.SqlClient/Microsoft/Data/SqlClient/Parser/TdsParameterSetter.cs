@@ -9,7 +9,7 @@ namespace Microsoft.Data.SqlClient.Parser;
 
 // Simple Getter/Setter for structured parameters to allow using common ValueUtilsSmi code.
 //  This is a stand-in to having a true SmiRequestExecutor class for TDS.
-internal class TdsParameterSetter : SmiTypedGetterSetter
+internal sealed class TdsParameterSetter : SmiTypedGetterSetter
 {
     #region Private fields
 

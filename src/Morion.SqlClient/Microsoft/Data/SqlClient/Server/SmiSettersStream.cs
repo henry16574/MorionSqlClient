@@ -8,7 +8,7 @@ using Microsoft.Data.Common;
 
 namespace Microsoft.Data.SqlClient.Server
 {
-    internal class SmiSettersStream : Stream
+    internal sealed class SmiSettersStream : Stream
     {
         private ITypedSettersV3 _setters;
         private int _ordinal;

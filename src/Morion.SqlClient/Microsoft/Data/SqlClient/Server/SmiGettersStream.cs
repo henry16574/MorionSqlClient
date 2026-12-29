@@ -7,7 +7,7 @@ using System.IO;
 
 namespace Microsoft.Data.SqlClient.Server
 {
-    internal class SmiGettersStream : Stream
+    internal sealed class SmiGettersStream : Stream
     {
         private ITypedGettersV3 _getters;
         private int _ordinal;

@@ -355,10 +355,12 @@ namespace Microsoft.Data.SqlClient.Parser
                         break;
                     }
 
-                    if (pendingRead is not null)
+                    if (pendingRead is null)
                     {
-                        await pendingRead.ConfigureAwait(false);
+                        throw new InvalidOperationException("Async transaction request pended without a network read completion task.");
                     }
+
+                    await pendingRead.ConfigureAwait(false);
                     replaying = true;
                 }
 

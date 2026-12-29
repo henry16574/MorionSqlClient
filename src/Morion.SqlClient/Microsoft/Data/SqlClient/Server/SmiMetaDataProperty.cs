@@ -21,7 +21,7 @@ namespace Microsoft.Data.SqlClient.Server
     }
 
     // Simple collection for properties.  Could extend to IDictionary support if needed in future.
-    internal class SmiMetaDataPropertyCollection
+    internal sealed class SmiMetaDataPropertyCollection
     {
         private const int SelectorCount = 3;  // number of elements in SmiPropertySelector
 
@@ -84,7 +84,7 @@ namespace Microsoft.Data.SqlClient.Server
     }
 
     // Property defining a list of column ordinals that define a unique key
-    internal class SmiUniqueKeyProperty : SmiMetaDataProperty
+    internal sealed class SmiUniqueKeyProperty : SmiMetaDataProperty
     {
         private readonly IList<bool> _columns;
 
@@ -143,7 +143,7 @@ namespace Microsoft.Data.SqlClient.Server
     }
 
     // Property defining a sort order for a set of columns (by ordinal and ASC/DESC).
-    internal class SmiOrderProperty : SmiMetaDataProperty
+    internal sealed class SmiOrderProperty : SmiMetaDataProperty
     {
         internal struct SmiColumnOrder
         {
@@ -213,7 +213,7 @@ namespace Microsoft.Data.SqlClient.Server
     }
 
     // property defining inheritance relationship(s)
-    internal class SmiDefaultFieldsProperty : SmiMetaDataProperty
+    internal sealed class SmiDefaultFieldsProperty : SmiMetaDataProperty
     {
         #region private fields
 

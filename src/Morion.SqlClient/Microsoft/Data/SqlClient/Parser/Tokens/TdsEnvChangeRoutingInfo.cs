@@ -9,7 +9,7 @@ namespace Microsoft.Data.SqlClient.Parser.Tokens;
 /// information is included within an SQLENVCHANGE token when the type is ENV_ROUTING or
 /// ENV_ENHANCEDROUTING.
 /// </summary>
-internal class TdsEnvChangeRoutingInfo
+internal sealed class TdsEnvChangeRoutingInfo
 {
     internal TdsEnvChangeRoutingInfo(byte protocol, ushort port, string serverName, string databaseName = null)
     {

@@ -3265,6 +3265,17 @@ namespace Microsoft.Data.SqlClient.Parser
         // This is in its own method to avoid always allocating the lambda in TryRun
         private static void TryRunSetupSpinWaitContinuation(TdsParserStateObject stateObj) => SpinWait.SpinUntil(() => !stateObj._attentionSending);
 
+        internal static void ReturnEnvChangeList(SqlEnvChange head, SqlEnvChange unlinked = null)
+        {
+            while (head != null)
+            {
+                SqlEnvChange current = head;
+                head = head._next;
+                current.ReturnToPool();
+            }
+            unlinked?.ReturnToPool();
+        }
+
         private TdsOperationStatus TryProcessEnvChange(int tokenLength, TdsParserStateObject stateObj, out SqlEnvChange sqlEnvChange)
         {
             // There could be multiple environment change messages following this token.
@@ -3272,28 +3283,34 @@ namespace Microsoft.Data.SqlClient.Parser
             int processedLength = 0;
             SqlEnvChange head = null;
             SqlEnvChange tail = null;
+            SqlEnvChange unlinked = null;
+            bool completed = false;
 
             sqlEnvChange = null;
 
-            while (tokenLength > processedLength)
+            try
             {
-                SqlEnvChange env = SqlEnvChange.Rent();
-                TdsOperationStatus result = stateObj.TryReadByte(out env._type);
-                if (result != TdsOperationStatus.Done)
+                while (tokenLength > processedLength)
                 {
-                    return result;
-                }
+                    SqlEnvChange env = SqlEnvChange.Rent();
+                    unlinked = env;
+                    TdsOperationStatus result = stateObj.TryReadByte(out env._type);
+                    if (result != TdsOperationStatus.Done)
+                    {
+                        return result;
+                    }
 
-                if (head is null)
-                {
-                    head = env;
-                    tail = env;
-                }
-                else
-                {
-                    tail._next = env;
-                    tail = env;
-                }
+                    if (head is null)
+                    {
+                        head = env;
+                        tail = env;
+                    }
+                    else
+                    {
+                        tail._next = env;
+                        tail = env;
+                    }
+                    unlinked = null;
 
                 switch (env._type)
                 {
@@ -3604,8 +3621,17 @@ namespace Microsoft.Data.SqlClient.Parser
                 processedLength += env._length;
             }
 
-            sqlEnvChange = head;
-            return TdsOperationStatus.Done;
+                sqlEnvChange = head;
+                completed = true;
+                return TdsOperationStatus.Done;
+            }
+            finally
+            {
+                if (!completed)
+                {
+                    ReturnEnvChangeList(head, unlinked);
+                }
+            }
         }
 
         /// <summary>
@@ -10837,7 +10863,7 @@ namespace Microsoft.Data.SqlClient.Parser
 
         // temporary-results structure used only by WriteTvpOrderUnique
         //  use class to avoid List<T>'s per-struct-instantiated memory costs.
-        private class TdsOrderUnique
+        private sealed class TdsOrderUnique
         {
             internal short ColumnOrdinal;
             internal byte Flags;

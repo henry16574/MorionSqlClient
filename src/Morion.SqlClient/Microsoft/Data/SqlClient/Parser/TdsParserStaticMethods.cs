@@ -296,7 +296,16 @@ namespace Microsoft.Data.SqlClient.Parser
             {
                 return timeout;
             }
-            long remaining = ADP.TimerRemainingSeconds(start + ADP.TimerFromSeconds(timeout));
+            long deadline;
+            try
+            {
+                deadline = checked(start + ADP.TimerFromSeconds(timeout));
+            }
+            catch (OverflowException)
+            {
+                return timeout;
+            }
+            long remaining = ADP.TimerRemainingSeconds(deadline);
             if (remaining <= 0)
             {
                 return 1;

@@ -230,7 +230,7 @@ namespace Microsoft.Data.SqlClient.Parser
         internal ValueTask<bool> WriteBulkCopyNStringFastAsync(string value, TdsTypeInfo metadata, TdsParserStateObject stateObj)
         {
             MetaType mt = metadata.MetaType;
-            int byteLen = value.Length * 2;
+            int byteLen = checked(value.Length * 2);
             if (mt.IsLong)
             {
                 if (mt.SqlDbType == SqlDbType.NVarChar)

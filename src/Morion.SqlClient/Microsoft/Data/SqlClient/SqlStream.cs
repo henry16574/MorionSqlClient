@@ -495,8 +495,8 @@ namespace Microsoft.Data.SqlClient
 
         public void Close()
         {
-            ((IDisposable)_xmlWriter).Dispose();
-            ((IDisposable)_xmlReader).Dispose();
+            _xmlWriter?.Dispose();
+            _xmlReader?.Dispose();
             _reader = null;
             _xmlReader = null;
             _xmlWriter = null;

@@ -1008,7 +1008,7 @@ namespace Microsoft.Data.SqlClient.Server
     //  Adds Query-specific attributes.
     //  Sealed since we don't need to extend it for now.
     //  Maps to full COLMETADATA + COLINFO + TABNAME tokens on TDS.
-    internal class SmiQueryMetaData : SmiStorageMetaData
+    internal sealed class SmiQueryMetaData : SmiStorageMetaData
     {
         private readonly SqlBoolean _isExpression;
         private readonly SqlBoolean _isAliased;

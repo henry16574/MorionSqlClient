@@ -112,6 +112,8 @@ namespace Microsoft.Data.SqlClient
             }
             else
             {
+                CancellationTokenSource combinedTokenSource = null;
+                bool combinedTokenOwnedByContinuation = false;
                 try
                 {
                     Task original = Interlocked.CompareExchange<Task>(ref _currentTask, completion.Task, null);
@@ -122,7 +124,6 @@ namespace Microsoft.Data.SqlClient
                     else
                     {
                         // Set up a combined cancellation token for both the user's and our disposal tokens
-                        CancellationTokenSource combinedTokenSource;
                         if (!cancellationToken.CanBeCanceled)
                         {
                             // Users token is not cancellable - just use ours
@@ -144,10 +145,10 @@ namespace Microsoft.Data.SqlClient
 
                         if (getBytesTask == null)
                         {
-                            _currentTask = null;
+                            Interlocked.CompareExchange(ref _currentTask, null, completion.Task);
                             if (cancellationToken.IsCancellationRequested)
                             {
-                                completion.SetCanceled();
+                                completion.SetCanceled(cancellationToken);
                             }
                             else if (!CanRead)
                             {
@@ -157,17 +158,14 @@ namespace Microsoft.Data.SqlClient
                             {
                                 completion.SetResult(bytesRead);
                             }
-
-                            if (combinedTokenSource != _disposalTokenSource)
-                            {
-                                combinedTokenSource.Dispose();
-                            }
                         }
                         else
                         {
+                            combinedTokenOwnedByContinuation = true;
+                            CancellationTokenSource ctsForContinuation = combinedTokenSource;
                             getBytesTask.ContinueWith((t) =>
                             {
-                                _currentTask = null;
+                                Interlocked.CompareExchange(ref _currentTask, null, completion.Task);
                                 // If we completed, but _reader is null (i.e. the stream is closed), then report cancellation
                                 if ((t.Status == TaskStatus.RanToCompletion) && (CanRead))
                                 {
@@ -189,14 +187,18 @@ namespace Microsoft.Data.SqlClient
                                 {
                                     completion.SetException(ADP.ExceptionWithStackTrace(ADP.ObjectDisposed(this)));
                                 }
+                                else if (cancellationToken.IsCancellationRequested)
+                                {
+                                    completion.SetCanceled(cancellationToken);
+                                }
                                 else
                                 {
                                     completion.SetCanceled();
                                 }
 
-                                if (combinedTokenSource != _disposalTokenSource)
+                                if (ctsForContinuation != _disposalTokenSource)
                                 {
-                                    combinedTokenSource.Dispose();
+                                    ctsForContinuation.Dispose();
                                 }
                             }, TaskScheduler.Default);
                         }
@@ -208,6 +210,13 @@ namespace Microsoft.Data.SqlClient
                     completion.TrySetException(ex);
                     Interlocked.CompareExchange(ref _currentTask, null, completion.Task);
                     throw;
+                }
+                finally
+                {
+                    if (!combinedTokenOwnedByContinuation && combinedTokenSource != null && combinedTokenSource != _disposalTokenSource)
+                    {
+                        combinedTokenSource.Dispose();
+                    }
                 }
             }
 
@@ -247,11 +256,18 @@ namespace Microsoft.Data.SqlClient
             _disposalTokenSource.Cancel();
             _reader = null;
 
-            // Wait for pending task
+            // Wait for pending task without allocating a kernel WaitHandle.
             Task currentTask = _currentTask;
             if (currentTask != null)
             {
-                ((IAsyncResult)currentTask).AsyncWaitHandle.WaitOne();
+                try
+                {
+                    currentTask.GetAwaiter().GetResult();
+                }
+                catch
+                {
+                    // Preserve wait-only semantics: caller observes errors via the pending ReadAsync task.
+                }
             }
         }
 

@@ -16,7 +16,7 @@ namespace Microsoft.Data.SqlClient.Parser
     // TdsValueSetter handles writing a single value out to a TDS stream
     //   This class can easily be extended to handle multiple versions of TDS by sub-classing and virtualizing
     //   methods that have different formats or are not supported in one or the other version.
-    internal class TdsValueSetter
+    internal sealed class TdsValueSetter
     {
         #region Private fields
 

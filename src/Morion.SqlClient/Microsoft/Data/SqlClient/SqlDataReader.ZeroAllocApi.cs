@@ -67,29 +67,36 @@ namespace Microsoft.Data.SqlClient
                 throw ADP.NegativeParameter(nameof(dataOffset));
             }
 
-            if (TryPreparePhysicalColumn(ordinal, out SqlBuffer? buf) &&
-                buf.VariantInternalStorageType == SqlBuffer.StorageType.String)
+            if (TryPreparePhysicalColumn(ordinal, out SqlBuffer? buf))
             {
-                if (buf.IsNull)
+                if (buf.VariantInternalStorageType == SqlBuffer.StorageType.String)
+                {
+                    if (buf.IsNull)
+                    {
+                        throw new System.Data.SqlTypes.SqlNullValueException();
+                    }
+
+                    string s = buf.String;
+                    if (dataOffset > int.MaxValue)
+                    {
+                        throw ADP.InvalidSourceBufferIndex(s.Length, dataOffset, nameof(dataOffset));
+                    }
+
+                    if (dataOffset >= s.Length || buffer.IsEmpty)
+                    {
+                        return 0;
+                    }
+
+                    int start = (int)dataOffset;
+                    int count = Math.Min(s.Length - start, buffer.Length);
+                    s.AsSpan(start, count).CopyTo(buffer);
+                    return count;
+                }
+
+                if (buf.IsNull && _metaData != null && (uint)ordinal < (uint)_metaData.Length && _metaData[ordinal].MetaType.IsCharType)
                 {
                     throw new System.Data.SqlTypes.SqlNullValueException();
                 }
-
-                string s = buf.String;
-                if (dataOffset > int.MaxValue)
-                {
-                    throw ADP.InvalidSourceBufferIndex(s.Length, dataOffset, nameof(dataOffset));
-                }
-
-                if (dataOffset >= s.Length || buffer.IsEmpty)
-                {
-                    return 0;
-                }
-
-                int start = (int)dataOffset;
-                int count = Math.Min(s.Length - start, buffer.Length);
-                s.AsSpan(start, count).CopyTo(buffer);
-                return count;
             }
 
             if (buffer.IsEmpty)

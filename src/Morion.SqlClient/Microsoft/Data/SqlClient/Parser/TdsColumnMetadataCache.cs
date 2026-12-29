@@ -12,7 +12,7 @@ using Microsoft.Data.SqlClient.Parser.Tokens;
 namespace Microsoft.Data.SqlClient.Parser
 {
     /// <summary>
-    /// Bounded 8-entry MRU cache of immutable <see cref="TdsColumnMetadataToken"/> instances
+    /// Bounded 32-entry MRU cache of immutable <see cref="TdsColumnMetadataToken"/> instances
     /// keyed directly on raw contiguous <c>SQLCOLMETADATA</c> TDS wire bytes plus active
     /// parser codepage/LCID state.
     /// </summary>
@@ -26,6 +26,7 @@ namespace Microsoft.Data.SqlClient.Parser
             internal readonly int ColumnCount;
             internal readonly int DefaultCodePage;
             internal readonly int DefaultLcid;
+            internal readonly uint WirePrefix;
             internal readonly byte[] WireBytes;
             internal readonly TdsColumnMetadataToken Metadata;
 
@@ -33,12 +34,14 @@ namespace Microsoft.Data.SqlClient.Parser
                 int columnCount,
                 int defaultCodePage,
                 int defaultLcid,
+                uint wirePrefix,
                 byte[] wireBytes,
                 TdsColumnMetadataToken metadata)
             {
                 ColumnCount = columnCount;
                 DefaultCodePage = defaultCodePage;
                 DefaultLcid = defaultLcid;
+                WirePrefix = wirePrefix;
                 WireBytes = wireBytes;
                 Metadata = metadata;
             }
@@ -47,6 +50,20 @@ namespace Microsoft.Data.SqlClient.Parser
         private readonly Entry?[] _entries = new Entry?[MaxEntries];
         private readonly Lock _lock = new();
         private int _count;
+
+        private static uint ReadWirePrefix(ReadOnlySpan<byte> wireBytes)
+        {
+            if (wireBytes.Length >= 4)
+            {
+                return System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(wireBytes);
+            }
+            uint prefix = 0;
+            for (int i = 0; i < wireBytes.Length; i++)
+            {
+                prefix |= (uint)wireBytes[i] << (i * 8);
+            }
+            return prefix;
+        }
 
         internal bool TryLookup(
             int columnCount,
@@ -63,6 +80,8 @@ namespace Microsoft.Data.SqlClient.Parser
                 return false;
             }
 
+            uint availablePrefix = ReadWirePrefix(availableWireBytes);
+
             lock (_lock)
             {
                 for (int i = 0; i < _count; i++)
@@ -71,6 +90,7 @@ namespace Microsoft.Data.SqlClient.Parser
                     byte[] wire = entry.WireBytes;
                     if (entry.ColumnCount == columnCount &&
                         availableWireBytes.Length >= wire.Length &&
+                        (wire.Length < 4 || entry.WirePrefix == availablePrefix) &&
                         entry.DefaultCodePage == defaultCodePage &&
                         entry.DefaultLcid == defaultLcid &&
                         availableWireBytes.Slice(0, wire.Length).SequenceEqual(wire))
@@ -106,6 +126,7 @@ namespace Microsoft.Data.SqlClient.Parser
 
             metadata.EnsureVisibleColumnsInitialized();
             metadata.MarkCachedImmutable();
+            uint wirePrefix = ReadWirePrefix(wireBytes);
 
             lock (_lock)
             {
@@ -113,6 +134,7 @@ namespace Microsoft.Data.SqlClient.Parser
                 {
                     Entry existing = _entries[i]!;
                     if (existing.ColumnCount == columnCount &&
+                        existing.WirePrefix == wirePrefix &&
                         existing.DefaultCodePage == defaultCodePage &&
                         existing.DefaultLcid == defaultLcid &&
                         wireBytes.SequenceEqual(existing.WireBytes))
@@ -129,6 +151,7 @@ namespace Microsoft.Data.SqlClient.Parser
                     columnCount,
                     defaultCodePage,
                     defaultLcid,
+                    wirePrefix,
                     wireBytes.ToArray(),
                     metadata);
 

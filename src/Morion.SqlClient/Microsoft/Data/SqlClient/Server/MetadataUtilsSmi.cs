@@ -3,6 +3,9 @@
 // See the LICENSE file in the project root for more information.
 
 using System;
+#if NET
+using System.Collections.Frozen;
+#endif
 using System.Collections.Generic;
 using System.Data;
 using System.Data.Common;
@@ -87,7 +90,11 @@ namespace Microsoft.Data.SqlClient.Server
         /// Dictionary to map from clr type object to ExtendedClrTypeCodeMap enum.
         /// This dictionary should only be accessed from DetermineExtendedTypeCode and class ctor for setup.
         /// </summary>
+#if NET
+        private static readonly FrozenDictionary<Type, ExtendedClrTypeCode> s_typeToExtendedTypeCodeMap = CreateTypeToExtendedTypeCodeMap().ToFrozenDictionary();
+#else
         private static readonly Dictionary<Type, ExtendedClrTypeCode> s_typeToExtendedTypeCodeMap = CreateTypeToExtendedTypeCodeMap();
+#endif
 
         private static Dictionary<Type, ExtendedClrTypeCode> CreateTypeToExtendedTypeCodeMap()
         {

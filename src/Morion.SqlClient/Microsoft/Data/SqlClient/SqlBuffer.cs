@@ -1317,9 +1317,19 @@ namespace Microsoft.Data.SqlClient
                     return false;
                 }
                 Span<float> destFloats = MemoryMarshal.Cast<T, float>(destination);
-                for (int i = 0, pos = 0; i < elemCount; i++, pos += 2)
+#if NET
+                if (BitConverter.IsLittleEndian)
                 {
-                    destFloats[i] = Float16Converter.ToSingle(BinaryPrimitives.ReadUInt16LittleEndian(body.Slice(pos)));
+                    ReadOnlySpan<Half> srcHalfs = MemoryMarshal.Cast<byte, Half>(body);
+                    SqlVector<float>.WidenHalfSpanToSingle(srcHalfs, destFloats);
+                }
+                else
+#endif
+                {
+                    for (int i = 0, pos = 0; i < elemCount; i++, pos += 2)
+                    {
+                        destFloats[i] = Float16Converter.ToSingle(BinaryPrimitives.ReadUInt16LittleEndian(body.Slice(pos)));
+                    }
                 }
                 elementsWritten = elemCount;
                 return true;
