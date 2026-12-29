@@ -94,7 +94,7 @@ public sealed class OrmFastPathAndUnbufferedTests
         };
 
         // Assert
-        await Assert.ThrowsExceptionAsync<OperationCanceledException>(act);
+        await Assert.ThrowsExceptionAsync<TaskCanceledException>(act);
     }
 
     /// <summary>驗證透過 WithCancellation 串接不同權杖並於串流中途取消時應拋出 OperationCanceledException 且釋放資源。</summary>
@@ -120,7 +120,7 @@ public sealed class OrmFastPathAndUnbufferedTests
         };
 
         // Assert
-        await Assert.ThrowsExceptionAsync<OperationCanceledException>(act);
+        await Assert.ThrowsExceptionAsync<TaskCanceledException>(act);
         Assert.AreEqual(1, count);
     }
 
