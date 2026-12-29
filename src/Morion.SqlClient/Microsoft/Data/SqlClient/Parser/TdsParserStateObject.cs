@@ -1656,12 +1656,8 @@ namespace Microsoft.Data.SqlClient.Parser
             if (_inBuff.Length != _packetSize)
             {
                 byte[] oldInBuff = _inBuff;
-                bool canRecycleOld = _snapshot == null || _inBytesRead == 0;
                 NewBuffer(_packetSize);
-                if (canRecycleOld)
-                {
-                    ReturnSpareInBuffer(oldInBuff);
-                }
+                ReturnSpareInBuffer(oldInBuff);
             }
         }
 
@@ -1927,11 +1923,28 @@ namespace Microsoft.Data.SqlClient.Parser
             SqlClientEventSource.Log.TryTraceEvent("{0}.{1} | Info | State Object Id {2}, Setting packet size to {3}",
                 nameof(TdsParserStateObject), nameof(SetPacketSize), _objectID, size);
 
-            if (_inBuff == null || _packetSize != size || _inBuff.Length != size)
+            bool packetSizeChanged = _outBuff == null || _packetSize != size;
+            if (packetSizeChanged || _inBuff == null || _inBuff.Length != size)
             {
-                _packetSize = size;
-                ClearSpareInBuffers();
-                ClearSpareOutBuffers(size);
+                // Validate bounds BEFORE mutating _packetSize or clearing spare pools.
+                int remainingData = 0;
+                if (_inBuff != null && size != _inBuff.Length && _inBytesRead > _inBytesUsed)
+                {
+                    remainingData = _inBytesRead - _inBytesUsed;
+                    if (remainingData > _inBuff.Length - _inBytesUsed || size < remainingData)
+                    {
+                        string errormessage = StringsHelper.GetString(Strings.SQL_InvalidInternalPacketSize) + ' ' + _inBuff.Length + ", " + _inBytesUsed + ", " + remainingData + ", " + size;
+                        throw SQL.InvalidInternalPacketSize(errormessage);
+                    }
+                }
+
+                if (packetSizeChanged)
+                {
+                    _packetSize = size;
+                    ClearSpareInBuffers();
+                    ClearSpareOutBuffers(size);
+                }
+
                 // Allocate or re-allocate _inBuff.
                 if (_inBuff == null)
                 {
@@ -1940,41 +1953,46 @@ namespace Microsoft.Data.SqlClient.Parser
                 else if (size != _inBuff.Length)
                 {
                     // If new size is other than existing...
-                    if (_inBytesRead > _inBytesUsed)
+                    if (remainingData > 0)
                     {
                         // if we still have data left in the buffer we must keep that array reference and then copy into new one
                         byte[] temp = _inBuff;
-
-                        // copy remainder of unused data
-                        int remainingData = _inBytesRead - _inBytesUsed;
-                        if ((temp.Length < _inBytesUsed + remainingData) || (size < remainingData))
-                        {
-                            string errormessage = StringsHelper.GetString(Strings.SQL_InvalidInternalPacketSize) + ' ' + temp.Length + ", " + _inBytesUsed + ", " + remainingData + ", " + size;
-                            throw SQL.InvalidInternalPacketSize(errormessage);
-                        }
-
-                        byte[] inBuff = AllocateIoBuffer(size);
+                        byte[] inBuff = packetSizeChanged ? AllocateIoBuffer(size) : RentSpareInBuffer(size);
                         Buffer.BlockCopy(temp, _inBytesUsed, inBuff, 0, remainingData);
                         SetBuffer(inBuff, 0, remainingData);
+                        if (!packetSizeChanged)
+                        {
+                            ReturnSpareInBuffer(temp);
+                        }
 
                         AssertValidState();
                     }
                     else
                     {
-                        // buffer is empty - just create the new one that is double the size of the old one
+                        // buffer is empty - switch to a buffer of the target size
+                        byte[] temp = _inBuff;
                         NewBuffer(size);
+                        if (!packetSizeChanged)
+                        {
+                            ReturnSpareInBuffer(temp);
+                        }
                     }
                 }
 
-                // Always re-allocate _outBuff - assert is above to verify state.
-                if (_outBuff == null || _outBuff.Length != size)
+                if (packetSizeChanged)
                 {
-                    _outBuff = AllocateIoBuffer(size);
+                    // Always re-allocate _outBuff - assert is above to verify state.
+                    if (_outBuff == null || _outBuff.Length != size)
+                    {
+                        _outBuff = AllocateIoBuffer(size);
+                    }
+                    _outBytesUsed = _outputHeaderLen;
+
+                    AssertValidState();
+                    return true;
                 }
-                _outBytesUsed = _outputHeaderLen;
 
                 AssertValidState();
-                return true;
             }
 
             return false;

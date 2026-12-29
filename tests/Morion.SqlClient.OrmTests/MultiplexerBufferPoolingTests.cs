@@ -48,11 +48,9 @@ public sealed class MultiplexerBufferPoolingTests
 
     private sealed class ProbeMuxStateObject : TdsParserStateObject
     {
-        public ProbeMuxStateObject(TdsParser parser) : base(parser)
-        {
-            SniContext = SniContext.Snix_Read;
-        }
-
+        private byte[] _nextPacketData = Array.Empty<byte>();
+        public ProbeMuxStateObject(TdsParser parser) : base(parser) => SniContext = SniContext.Snix_Read;
+        public void SetNextPacketData(byte[] data) => _nextPacketData = data;
         internal override uint Status => TdsEnums.SNI_SUCCESS;
         internal override Guid? SessionId => Guid.Empty;
         internal override SessionHandle SessionHandle => default;
@@ -86,15 +84,11 @@ public sealed class MultiplexerBufferPoolingTests
         internal override void DisposePacketCache() { }
         internal override SniErrorDetails GetErrorDetails() => throw new InvalidOperationException("probe-error");
         protected override void FreeGcHandle(int remaining, bool release) { }
-        internal override void CreatePhysicalSNIHandle(string serverName, TimeoutTimer timeout, out byte[] instanceName, out ResolvedServerSpn resolvedSpn, bool flushCache, bool async, bool fParallel, TransparentNetworkResolutionState transparentNetworkResolutionState, int totalTimeout, SqlConnectionIPAddressPreference iPAddressPreference, string cachedFQDN, ref SQLDNSInfo pendingDNSInfo, string serverSPN, bool isIntegratedSecurity, bool tlsFirst, string hostNameInCertificate, string serverCertificateFilename)
-        {
-            instanceName = Array.Empty<byte>();
-            resolvedSpn = default;
-        }
-
+        internal override void CreatePhysicalSNIHandle(string serverName, TimeoutTimer timeout, out byte[] instanceName, out ResolvedServerSpn resolvedSpn, bool flushCache, bool async, bool fParallel, TransparentNetworkResolutionState transparentNetworkResolutionState, int totalTimeout, SqlConnectionIPAddressPreference iPAddressPreference, string cachedFQDN, ref SQLDNSInfo pendingDNSInfo, string serverSPN, bool isIntegratedSecurity, bool tlsFirst, string hostNameInCertificate, string serverCertificateFilename) { instanceName = Array.Empty<byte>(); resolvedSpn = default; }
         protected override uint SniPacketGetData(PacketHandle packet, byte[] _inBuff, ref uint dataSize)
         {
-            dataSize = 0;
+            _nextPacketData.AsSpan().CopyTo(_inBuff);
+            dataSize = (uint)_nextPacketData.Length;
             return TdsEnums.SNI_SUCCESS;
         }
     }
@@ -160,9 +154,7 @@ public sealed class MultiplexerBufferPoolingTests
 
     #region MultiplexPackets CreatedBy(1..6) 與 POH 固定緩衝驗證
 
-    /// <summary>
-    /// 驗證當 _partialPacket 內含完整封包加尾端殘留資料時（CreatedBy 1），多工器會以 POH 固定緩衝建立剩餘封包。
-    /// </summary>
+    /// <summary>驗證當 _partialPacket 內含完整封包加尾端殘留資料時（CreatedBy 1），多工器會以 POH 固定緩衝建立剩餘封包。</summary>
     [TestMethod]
     public void Given_CompletePartialPacketWithTail_When_ProcessSniSliceSplitsRemainder_Then_CreatesPohPinnedRemainderBuffer()
     {
@@ -172,18 +164,25 @@ public sealed class MultiplexerBufferPoolingTests
         byte[] p1 = CreateTdsPacket(0x04, 0x00, 1, 8, 0x11);
         byte[] p2 = CreateTdsPacket(0x04, 0x01, 2, 8, 0x22);
         byte[] combined = Concat(p1, p2);
-        s_partialPacketField.SetValue(stateObj, new Packet { Buffer = combined, CurrentLength = combined.Length, DataLength = 8 });
+        // 保持 DataLength 為 UnknownDataLength，強制走 MultiplexPackets 的 CreatedBy(1) 分支
+        s_partialPacketField.SetValue(stateObj, new Packet { Buffer = combined, CurrentLength = combined.Length, DataLength = Packet.UnknownDataLength });
 
         // Act
         Packet? remainder;
         bool isPoh = false;
         byte[]? tailBytes = null;
+#if DEBUG
+        int createdBy = 0;
+#endif
         try
         {
             stateObj.ProcessSniSlice(Array.Empty<byte>(), 0, 0);
             remainder = stateObj.PartialPacket;
             if (remainder != null)
             {
+#if DEBUG
+                createdBy = remainder.CreatedBy;
+#endif
                 isPoh = IsPohPinnedBuffer(remainder.Buffer);
                 tailBytes = remainder.Buffer.AsSpan(0, remainder.CurrentLength).ToArray();
             }
@@ -195,14 +194,15 @@ public sealed class MultiplexerBufferPoolingTests
 
         // Assert
         Assert.IsNotNull(remainder);
+#if DEBUG
+        Assert.AreEqual(1, createdBy);
+#endif
         Assert.IsTrue(isPoh);
         Assert.AreEqual(p1.Length, stateObj._inBytesRead);
         CollectionAssert.AreEqual(p2, tailBytes);
     }
 
-    /// <summary>
-    /// 驗證當輸入切片補齊前一個未完封包並剛好攜帶另一個完整封包時（CreatedBy 2），剩餘封包直接重用 POH 輸入緩衝。
-    /// </summary>
+    /// <summary>驗證當輸入切片補齊前一個未完封包並剛好攜帶另一個完整封包時（CreatedBy 2），剩餘封包直接重用 POH 輸入緩衝。</summary>
     [TestMethod]
     public void Given_PartialHeader_When_SliceCompletesPartialAndContainsExactNextPacket_Then_ReusesPohInputBufferForRemainder()
     {
@@ -221,12 +221,18 @@ public sealed class MultiplexerBufferPoolingTests
         bool reusedInput = false;
         bool isPoh = false;
         byte[]? tailBytes = null;
+#if DEBUG
+        int createdBy = 0;
+#endif
         try
         {
             stateObj.ProcessSniSlice(suffixPlusP2, 0, suffixPlusP2.Length);
             remainder = stateObj.PartialPacket;
             if (remainder != null)
             {
+#if DEBUG
+                createdBy = remainder.CreatedBy;
+#endif
                 reusedInput = ReferenceEquals(remainder.Buffer, inputBefore);
                 isPoh = IsPohPinnedBuffer(remainder.Buffer);
                 tailBytes = remainder.Buffer.AsSpan(0, remainder.CurrentLength).ToArray();
@@ -239,15 +245,16 @@ public sealed class MultiplexerBufferPoolingTests
 
         // Assert
         Assert.IsNotNull(remainder);
+#if DEBUG
+        Assert.AreEqual(2, createdBy);
+#endif
         Assert.IsTrue(reusedInput);
         Assert.IsTrue(isPoh);
         Assert.AreEqual(p1.Length, stateObj._inBytesRead);
         CollectionAssert.AreEqual(p2, tailBytes);
     }
 
-    /// <summary>
-    /// 驗證當輸入切片含有標頭但酬載不完整時（CreatedBy 3），剩餘封包直接重用 POH 輸入緩衝且保留已讀長度。
-    /// </summary>
+    /// <summary>驗證當輸入切片含有標頭但酬載不完整時（CreatedBy 3），剩餘封包直接重用 POH 輸入緩衝且保留已讀長度。</summary>
     [TestMethod]
     public void Given_EmptyState_When_ProcessSniSliceReceivesIncompletePayload_Then_StoresPohPinnedPartialPacket()
     {
@@ -264,12 +271,18 @@ public sealed class MultiplexerBufferPoolingTests
         bool isPoh = false;
         int currentLen = 0;
         int dataLen = 0;
+#if DEBUG
+        int createdBy = 0;
+#endif
         try
         {
             stateObj.ProcessSniSlice(partial, 0, partial.Length);
             remainder = stateObj.PartialPacket;
             if (remainder != null)
             {
+#if DEBUG
+                createdBy = remainder.CreatedBy;
+#endif
                 reusedInput = ReferenceEquals(remainder.Buffer, inputBefore);
                 isPoh = IsPohPinnedBuffer(remainder.Buffer);
                 currentLen = remainder.CurrentLength;
@@ -283,15 +296,16 @@ public sealed class MultiplexerBufferPoolingTests
 
         // Assert
         Assert.IsNotNull(remainder);
+#if DEBUG
+        Assert.AreEqual(3, createdBy);
+#endif
         Assert.IsTrue(reusedInput);
         Assert.IsTrue(isPoh);
         Assert.AreEqual(partial.Length, currentLen);
         Assert.AreEqual(32, dataLen);
     }
 
-    /// <summary>
-    /// 驗證當輸入切片補齊前封包後仍帶有一個完整封包加第三個封包前綴時（CreatedBy 4），零複製重用 POH 輸入緩衝。
-    /// </summary>
+    /// <summary>驗證當輸入切片補齊前封包後仍帶有一個完整封包加第三個封包前綴時（CreatedBy 4），零複製重用 POH 輸入緩衝。</summary>
     [TestMethod]
     public void Given_PartialPacket_When_SliceCompletesPartialWithTwoTrailingFragments_Then_ReusesPohInputBufferZeroCopy()
     {
@@ -311,12 +325,18 @@ public sealed class MultiplexerBufferPoolingTests
         bool reusedInput = false;
         bool isPoh = false;
         byte[]? tailBytes = null;
+#if DEBUG
+        int createdBy = 0;
+#endif
         try
         {
             stateObj.ProcessSniSlice(slice, 0, slice.Length);
             remainder = stateObj.PartialPacket;
             if (remainder != null)
             {
+#if DEBUG
+                createdBy = remainder.CreatedBy;
+#endif
                 reusedInput = ReferenceEquals(remainder.Buffer, inputBefore);
                 isPoh = IsPohPinnedBuffer(remainder.Buffer);
                 tailBytes = remainder.Buffer.AsSpan(0, remainder.CurrentLength).ToArray();
@@ -329,15 +349,16 @@ public sealed class MultiplexerBufferPoolingTests
 
         // Assert
         Assert.IsNotNull(remainder);
+#if DEBUG
+        Assert.AreEqual(4, createdBy);
+#endif
         Assert.IsTrue(reusedInput);
         Assert.IsTrue(isPoh);
         Assert.AreEqual(p1.Length, stateObj._inBytesRead);
         CollectionAssert.AreEqual(Concat(p2, p3Prefix), tailBytes);
     }
 
-    /// <summary>
-    /// 驗證當單一切片同時包含完整封包與後續封包資料時（CreatedBy 5），直接消費首封包並以獨立 POH 緩衝保留尾端。
-    /// </summary>
+    /// <summary>驗證當單一切片同時包含完整封包與後續封包資料時（CreatedBy 5），直接消費首封包並以獨立 POH 緩衝保留尾端。</summary>
     [TestMethod]
     public void Given_EmptyState_When_ProcessSniSliceReceivesCoalescedPackets_Then_ConsumesFirstAndSplitsToSeparatePohBuffer()
     {
@@ -354,12 +375,18 @@ public sealed class MultiplexerBufferPoolingTests
         bool separateBuffer = false;
         bool isPoh = false;
         byte[]? tailBytes = null;
+#if DEBUG
+        int createdBy = 0;
+#endif
         try
         {
             stateObj.ProcessSniSlice(combined, 0, combined.Length);
             remainder = stateObj.PartialPacket;
             if (remainder != null)
             {
+#if DEBUG
+                createdBy = remainder.CreatedBy;
+#endif
                 separateBuffer = !ReferenceEquals(remainder.Buffer, inputBefore);
                 isPoh = IsPohPinnedBuffer(remainder.Buffer);
                 tailBytes = remainder.Buffer.AsSpan(0, remainder.CurrentLength).ToArray();
@@ -372,15 +399,16 @@ public sealed class MultiplexerBufferPoolingTests
 
         // Assert
         Assert.IsNotNull(remainder);
+#if DEBUG
+        Assert.AreEqual(5, createdBy);
+#endif
         Assert.IsTrue(separateBuffer);
         Assert.IsTrue(isPoh);
         Assert.AreEqual(p1.Length, stateObj._inBytesRead);
         CollectionAssert.AreEqual(p2, tailBytes);
     }
 
-    /// <summary>
-    /// 驗證當輸入切片少於 8 位元組 TDS 標頭時（CreatedBy 6），剩餘封包直接重用 POH 輸入緩衝。
-    /// </summary>
+    /// <summary>驗證當輸入切片少於 8 位元組 TDS 標頭時（CreatedBy 6），剩餘封包直接重用 POH 輸入緩衝。</summary>
     [TestMethod]
     public void Given_EmptyState_When_ProcessSniSliceReceivesShortHeader_Then_StoresShortFragmentInPohBuffer()
     {
@@ -395,12 +423,18 @@ public sealed class MultiplexerBufferPoolingTests
         bool reusedInput = false;
         bool isPoh = false;
         byte[]? storedBytes = null;
+#if DEBUG
+        int createdBy = 0;
+#endif
         try
         {
             stateObj.ProcessSniSlice(shortFragment, 0, shortFragment.Length);
             remainder = stateObj.PartialPacket;
             if (remainder != null)
             {
+#if DEBUG
+                createdBy = remainder.CreatedBy;
+#endif
                 reusedInput = ReferenceEquals(remainder.Buffer, inputBefore);
                 isPoh = IsPohPinnedBuffer(remainder.Buffer);
                 storedBytes = remainder.Buffer.AsSpan(0, remainder.CurrentLength).ToArray();
@@ -413,6 +447,9 @@ public sealed class MultiplexerBufferPoolingTests
 
         // Assert
         Assert.IsNotNull(remainder);
+#if DEBUG
+        Assert.AreEqual(6, createdBy);
+#endif
         Assert.IsTrue(reusedInput);
         Assert.IsTrue(isPoh);
         CollectionAssert.AreEqual(shortFragment, storedBytes);
@@ -422,9 +459,7 @@ public sealed class MultiplexerBufferPoolingTests
 
     #region 穩態零配置與雙槽 Packet 回收驗證
 
-    /// <summary>
-    /// 驗證暖機後連續處理單一完整封包之 ProcessSniSlice 在穩態下配置為 0 位元組。
-    /// </summary>
+    /// <summary>驗證暖機後連續處理單一完整封包之 ProcessSniSlice 在穩態下配置為 0 位元組。</summary>
     [TestMethod]
     public void Given_WarmedStateObject_When_ProcessSniSliceHandlesSingleCompletePackets_Then_AllocatesZeroBytes()
     {
@@ -456,9 +491,7 @@ public sealed class MultiplexerBufferPoolingTests
         Assert.AreEqual(packet.Length, stateObj._inBytesRead);
     }
 
-    /// <summary>
-    /// 驗證暖機後反覆執行兩封包拆分與續讀（CreatedBy 5）在穩態下配置為 0 位元組且回收同一 Packet 實例。
-    /// </summary>
+    /// <summary>驗證暖機後反覆執行兩封包拆分與續讀（CreatedBy 5）在穩態下配置為 0 位元組且回收同一 Packet 實例。</summary>
     [TestMethod]
     public void Given_WarmedStateObject_When_ProcessSniSliceSplitsAndConsumesCoalescedPackets_Then_AllocatesZeroBytesAndRecyclesPacket()
     {
@@ -499,9 +532,7 @@ public sealed class MultiplexerBufferPoolingTests
         Assert.IsTrue(recycledSamePacket);
     }
 
-    /// <summary>
-    /// 驗證暖機後反覆執行跨切片組裝與尾端續接（CreatedBy 3 與 4）在穩態下配置為 0 位元組。
-    /// </summary>
+    /// <summary>驗證暖機後反覆執行跨切片組裝與尾端續接（CreatedBy 3 與 4）在穩態下配置為 0 位元組。</summary>
     [TestMethod]
     public void Given_WarmedStateObject_When_ProcessSniSliceReassemblesPartialWithTrailingFragments_Then_AllocatesZeroBytes()
     {
@@ -552,9 +583,7 @@ public sealed class MultiplexerBufferPoolingTests
 
     #region _packetSize 不變式、超大擴容回收與小於需求緩衝保護
 
-    /// <summary>
-    /// 驗證當 AppendSliceToPartialPacket 將 _partialPacket 緩衝擴容超過 _packetSize 後，GetPacketSize() 維持原值且後續讀取會回收為標準大小並捨棄超大緩衝。
-    /// </summary>
+    /// <summary>驗證當 AppendSliceToPartialPacket 將 _partialPacket 緩衝擴容超過 _packetSize 後，GetPacketSize() 維持原值且後續讀取會回收為標準大小並捨棄超大緩衝。</summary>
     [TestMethod]
     public void Given_OversizedPartialPacket_When_ConsumedAndNextPacketProcessed_Then_PacketSizeRemainsConstantAndOversizedBufferNotPooled()
     {
@@ -599,9 +628,7 @@ public sealed class MultiplexerBufferPoolingTests
         Assert.IsFalse(oversizedInPool);
     }
 
-    /// <summary>
-    /// 驗證當既有 _partialPacket.Buffer 小於封包實際需求長度時，MultiplexPackets 會安全擴容為 POH 緩衝而不拋出 ArgumentOutOfRangeException。
-    /// </summary>
+    /// <summary>驗證當既有 _partialPacket.Buffer 小於封包實際需求長度時，MultiplexPackets 會安全擴容為 POH 緩衝而不拋出 ArgumentOutOfRangeException。</summary>
     [TestMethod]
     public void Given_UndersizedPartialPacketBuffer_When_RemainingPayloadArrives_Then_GrowsSafelyToPohBufferAndCompletesPacket()
     {
@@ -637,9 +664,7 @@ public sealed class MultiplexerBufferPoolingTests
 
     #region StateSnapshot 重播、MD5 與緩衝歸還防護
 
-    /// <summary>
-    /// 驗證在 _snapshot 啟用狀態下執行多封包拆分與重播時，所有緩衝區皆受 ContainsBuffer 防護且不違反 DEBUG MD5 雜湊。
-    /// </summary>
+    /// <summary>驗證在 _snapshot 啟用狀態下執行多封包拆分與重播時，所有緩衝區皆受 ContainsBuffer 防護且不違反 DEBUG MD5 雜湊。</summary>
     [TestMethod]
     public void Given_ActiveSnapshot_When_ProcessSniSliceReceivesCoalescedPacketsAndReplays_Then_SnapshotProtectsBuffersAndMatchesData()
     {
@@ -678,9 +703,7 @@ public sealed class MultiplexerBufferPoolingTests
         CollectionAssert.AreEqual(p0, replayedBytes);
     }
 
-    /// <summary>
-    /// 驗證當 _snapshot 持有 _inBytesRead 為 0 的空緩衝時，ReturnSpareInBuffer 會拒絕將該緩衝回收到備用池。
-    /// </summary>
+    /// <summary>驗證當 _snapshot 持有 _inBytesRead 為 0 的空緩衝時，ReturnSpareInBuffer 會拒絕將該緩衝回收到備用池。</summary>
     [TestMethod]
     public void Given_SnapshotContainingZeroByteBuffer_When_ReturnSpareInBufferCalled_Then_BufferIsNotPooled()
     {
@@ -713,9 +736,7 @@ public sealed class MultiplexerBufferPoolingTests
 
     #region ProcessSniPacket 交接與相容模式正規化
 
-    /// <summary>
-    /// 驗證透過 ProcessSniPacket 消費已完成之 _partialPacket 時，會正確交接緩衝區並將舊 _inBuff 歸還至備用池。
-    /// </summary>
+    /// <summary>驗證透過 ProcessSniPacket 消費已完成之 _partialPacket 時，會正確交接緩衝區並將舊 _inBuff 歸還至備用池。</summary>
     [TestMethod]
     public void Given_CompletePartialPacket_When_ProcessSniPacketCalled_Then_ConsumesPartialAndRecyclesPreviousInBuffer()
     {
@@ -756,13 +777,100 @@ public sealed class MultiplexerBufferPoolingTests
         Assert.IsTrue(IsPohPinnedBuffer(partialInBuff));
     }
 
+    /// <summary>驗證暖機後透過 ProcessSniPacket 處理合併與拆分封包在穩態下配置為 0 位元組。</summary>
+    [TestMethod]
+    public void Given_WarmedProbeStateObject_When_ProcessSniPacketHandlesCoalescedPackets_Then_AllocatesZeroBytes()
+    {
+        // Arrange
+        var parser = new TdsParser(MARS: false, fAsynchronous: false);
+        var stateObj = new ProbeMuxStateObject(parser);
+        byte[] p1 = CreateTdsPacket(0x04, 0x00, 1, 24, 0xC1);
+        byte[] p2 = CreateTdsPacket(0x04, 0x01, 2, 24, 0xC2);
+        stateObj.SetNextPacketData(Concat(p1, p2));
+        stateObj.ProcessSniPacket(default, error: 0);
+        stateObj.ProcessSniPacket(default, error: 0);
+
+        // Act
+        long allocated;
+        try
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 32; i++)
+            {
+                stateObj.ProcessSniPacket(default, error: 0);
+                stateObj.ProcessSniPacket(default, error: 0);
+            }
+            allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        }
+        finally
+        {
+            stateObj.DisposeCounters();
+        }
+
+        // Assert
+        Assert.AreEqual(0L, allocated);
+        Assert.AreEqual(p2.Length, stateObj._inBytesRead);
+    }
+
+    /// <summary>驗證 SetPacketSize 遇剩餘未讀資料大於目標大小時，會在修改 _packetSize 與清空備用池前拋出例外。</summary>
+    [TestMethod]
+    public void Given_UnreadDataLargerThanTargetSize_When_SetPacketSizeCalled_Then_ThrowsWithoutCorruptingPacketSizeOrPool()
+    {
+        // Arrange
+        var parser = new TdsParser(MARS: false, fAsynchronous: false);
+        TdsParserStateObject stateObj = parser._physicalStateObj;
+        int originalPacketSize = stateObj.GetPacketSize();
+        byte[] extra = GC.AllocateUninitializedArray<byte>(originalPacketSize, pinned: true);
+        stateObj.ReturnSpareInBuffer(extra);
+        stateObj.SetBuffer(CreateTdsPacket(0x04, 0x01, 1, 600, 0xD2), 0, 608);
+        int spareCountBefore = GetSpareInBufferCount(stateObj);
+
+        // Act
+        Action act = () => stateObj.SetPacketSize(512);
+
+        // Assert
+        try
+        {
+            Assert.ThrowsException<ArgumentOutOfRangeException>(act);
+            Assert.AreEqual(originalPacketSize, stateObj.GetPacketSize());
+            Assert.AreEqual(spareCountBefore, GetSpareInBufferCount(stateObj));
+        }
+        finally { stateObj.DisposeCounters(); }
+    }
+
+    /// <summary>驗證當 _inBuff 暫時超長但 _packetSize 未變時，呼叫 SetPacketSize 會正規化 _inBuff、保留備用池並回傳 false。</summary>
+    [TestMethod]
+    public void Given_OversizedInBuffWithUnchangedPacketSize_When_SetPacketSizeCalled_Then_ReturnsFalseAndPreservesSparePool()
+    {
+        // Arrange
+        var parser = new TdsParser(MARS: false, fAsynchronous: false);
+        TdsParserStateObject stateObj = parser._physicalStateObj;
+        int originalPacketSize = stateObj.GetPacketSize();
+        byte[] pooled = GC.AllocateUninitializedArray<byte>(originalPacketSize, pinned: true);
+        stateObj.ReturnSpareInBuffer(pooled);
+        stateObj.SetBuffer(GC.AllocateUninitializedArray<byte>(originalPacketSize + 512, pinned: true), 0, 0);
+
+        // Act
+        bool changed;
+        int inBuffLen;
+        try
+        {
+            changed = stateObj.SetPacketSize(originalPacketSize);
+            inBuffLen = stateObj.CurrentInBuffer.Length;
+        }
+        finally { stateObj.DisposeCounters(); }
+
+        // Assert
+        Assert.IsFalse(changed);
+        Assert.AreEqual(originalPacketSize, inBuffLen);
+        Assert.AreSame(pooled, stateObj.CurrentInBuffer);
+    }
+
     #endregion
 
     #region 生命週期清理、DEBUG 釋放守衛與例外安全
 
-    /// <summary>
-    /// 驗證 DisposeCounters 會清除 _partialPacket、雙槽 Packet 池並將殘留的 _partialPacket.Buffer 清零。
-    /// </summary>
+    /// <summary>驗證 DisposeCounters 會清除 _partialPacket、雙槽 Packet 池並將殘留的 _partialPacket.Buffer 清零。</summary>
     [TestMethod]
     public void Given_ActivePartialPacketAndPooledPackets_When_DisposeCountersCalled_Then_ClearsPoolsAndZerosBuffer()
     {
@@ -789,9 +897,7 @@ public sealed class MultiplexerBufferPoolingTests
         Assert.IsTrue(heldPartialBuffer.AsSpan(0, p2.Length).IndexOfAnyExcept((byte)0) < 0);
     }
 
-    /// <summary>
-    /// 驗證當 AppendSliceToPartialPacket 收到越界參數時，會在租借任何 Packet 或緩衝區前直接拋出 ArgumentOutOfRangeException。
-    /// </summary>
+    /// <summary>驗證當 AppendSliceToPartialPacket 收到越界參數時，會在租借任何 Packet 或緩衝區前直接拋出 ArgumentOutOfRangeException。</summary>
     [TestMethod]
     public void Given_OutOfRangeSliceArguments_When_AppendSliceToPartialPacketCalled_Then_ThrowsBeforeAllocatingOrSettingPartialPacket()
     {
@@ -803,31 +909,16 @@ public sealed class MultiplexerBufferPoolingTests
         // Act
         Action act = () =>
         {
-            try
-            {
-                s_appendSliceMethod.Invoke(stateObj, new object[] { smallSource, 2, 10 });
-            }
-            catch (TargetInvocationException ex) when (ex.InnerException != null)
-            {
-                throw ex.InnerException;
-            }
+            try { s_appendSliceMethod.Invoke(stateObj, new object[] { smallSource, 2, 10 }); }
+            catch (TargetInvocationException ex) when (ex.InnerException != null) { throw ex.InnerException; }
         };
 
         // Assert
-        try
-        {
-            Assert.ThrowsException<ArgumentOutOfRangeException>(act);
-            Assert.IsNull(stateObj.PartialPacket);
-        }
-        finally
-        {
-            stateObj.DisposeCounters();
-        }
+        try { Assert.ThrowsException<ArgumentOutOfRangeException>(act); Assert.IsNull(stateObj.PartialPacket); }
+        finally { stateObj.DisposeCounters(); }
     }
 
-    /// <summary>
-    /// 驗證當 _partialPacket 已有實例時呼叫 SetPartialPacket 會拋出 InvalidOperationException 並安全卸載傳入封包之緩衝。
-    /// </summary>
+    /// <summary>驗證當 _partialPacket 已有實例時呼叫 SetPartialPacket 會拋出 InvalidOperationException 並安全卸載傳入封包之緩衝。</summary>
     [TestMethod]
     public void Given_ExistingPartialPacket_When_SetPartialPacketReceivesSecondPacket_Then_ThrowsAndDetachesSecondPacket()
     {
@@ -843,14 +934,8 @@ public sealed class MultiplexerBufferPoolingTests
         // Act
         Action act = () =>
         {
-            try
-            {
-                s_setPartialPacketMethod.Invoke(stateObj, new object[] { second });
-            }
-            catch (TargetInvocationException ex) when (ex.InnerException != null)
-            {
-                throw ex.InnerException;
-            }
+            try { s_setPartialPacketMethod.Invoke(stateObj, new object[] { second }); }
+            catch (TargetInvocationException ex) when (ex.InnerException != null) { throw ex.InnerException; }
         };
 
         // Assert
@@ -860,15 +945,10 @@ public sealed class MultiplexerBufferPoolingTests
             Assert.AreSame(existing, stateObj.PartialPacket);
             Assert.IsTrue(SpareInBuffersContain(stateObj, secondBuf));
         }
-        finally
-        {
-            stateObj.DisposeCounters();
-        }
+        finally { stateObj.DisposeCounters(); }
     }
 
-    /// <summary>
-    /// 驗證 Packet.DetachBufferAndDispose 會回傳並解除原始緩衝參照，且於再次呼叫 ResetForReuse 後可安全重用。
-    /// </summary>
+    /// <summary>驗證 Packet.DetachBufferAndDispose 會回傳並解除原始緩衝參照，且於再次呼叫 ResetForReuse 後可安全重用。</summary>
     [TestMethod]
     public void Given_DetachedPacket_When_ResetForReuseCalled_Then_RestoresStateAndAllowsAccess()
     {
@@ -890,9 +970,7 @@ public sealed class MultiplexerBufferPoolingTests
     }
 
 #if DEBUG
-    /// <summary>
-    /// 驗證在 DEBUG 組態下對已執行 DetachBufferAndDispose 的 Packet 存取屬性時會觸發 ObjectDisposedException。
-    /// </summary>
+    /// <summary>驗證在 DEBUG 組態下對已執行 DetachBufferAndDispose 的 Packet 存取屬性時會觸發 ObjectDisposedException。</summary>
     [TestMethod]
     public void Given_DetachedPacketInDebug_When_CurrentLengthAccessed_Then_ThrowsObjectDisposedException()
     {

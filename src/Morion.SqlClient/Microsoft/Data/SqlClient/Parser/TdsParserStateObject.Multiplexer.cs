@@ -42,7 +42,6 @@ namespace Microsoft.Data.SqlClient.Parser
                 if (PartialPacketContainsCompletePacket())
                 {
                     byte[] oldInBuff = _inBuff;
-                    bool canRecycleOld = _snapshot == null || _inBytesRead == 0;
                     Packet partialPacket = _partialPacket;
                     byte[] partialBuffer = partialPacket.Buffer;
                     int partialLength = partialPacket.CurrentLength;
@@ -52,10 +51,7 @@ namespace Microsoft.Data.SqlClient.Parser
                     //  additional data
                     ClearPartialPacket();
                     SetBuffer(partialBuffer, 0, partialLength);
-                    if (canRecycleOld)
-                    {
-                        ReturnSpareInBuffer(oldInBuff);
-                    }
+                    ReturnSpareInBuffer(oldInBuff);
                     getDataError = TdsEnums.SNI_SUCCESS;
                     usedPartialPacket = true;
                 }
@@ -78,11 +74,12 @@ namespace Microsoft.Data.SqlClient.Parser
 
         internal void ProcessSniSlice(byte[] sliceBuffer, int sliceOffset, int sliceLength)
         {
+            ReadOnlySpan<byte> slice = sliceBuffer.AsSpan(sliceOffset, sliceLength);
             if (LocalAppContextSwitches.UseCompatibilityProcessSni)
             {
-                NormalizeInBufferToPacketSize();
-                if (_inBuff.Length < sliceLength) throw SQL.InvalidInternalPacketSize(StringsHelper.GetString(Strings.SqlMisc_InvalidArraySizeMessage));
-                sliceBuffer.AsSpan(sliceOffset, sliceLength).CopyTo(_inBuff);
+                if (_packetSize < sliceLength) throw SQL.InvalidInternalPacketSize(StringsHelper.GetString(Strings.SqlMisc_InvalidArraySizeMessage));
+                PrepareInputBufferForRead();
+                slice.CopyTo(_inBuff);
                 _lastSuccessfulIOTimer._value = DateTime.UtcNow.Ticks;
                 _inBytesRead = sliceLength;
                 _inBytesUsed = 0;
@@ -94,16 +91,12 @@ namespace Microsoft.Data.SqlClient.Parser
             if (PartialPacketContainsCompletePacket())
             {
                 byte[] oldInBuff = _inBuff;
-                bool canRecycleOld = _snapshot == null || _inBytesRead == 0;
                 Packet partialPacket = _partialPacket;
                 byte[] partialBuffer = partialPacket.Buffer;
                 int partialLength = partialPacket.CurrentLength;
                 ClearPartialPacket();
                 SetBuffer(partialBuffer, 0, partialLength);
-                if (canRecycleOld)
-                {
-                    ReturnSpareInBuffer(oldInBuff);
-                }
+                ReturnSpareInBuffer(oldInBuff);
                 ProcessBufferedSniData(0, usedPartialPacket: true);
                 if (sliceLength > 0)
                 {
@@ -114,28 +107,25 @@ namespace Microsoft.Data.SqlClient.Parser
             if (_packetSize < sliceLength) throw SQL.InvalidInternalPacketSize(StringsHelper.GetString(Strings.SqlMisc_InvalidArraySizeMessage));
             PrepareInputBufferForRead();
             // Always copy synchronously into _inBuff so the lower POH packet buffer never escapes into MultiplexPackets.
-            Buffer.BlockCopy(sliceBuffer, sliceOffset, _inBuff, 0, sliceLength);
+            slice.CopyTo(_inBuff);
             ProcessBufferedSniData((uint)sliceLength, usedPartialPacket: false);
         }
 
         private void PrepareInputBufferForRead()
         {
-            if (_snapshot == null && _inBuff.Length == _packetSize && !ReferenceEquals(_inBuff, _partialPacket?.Buffer))
+            if (_inBuff.Length == _packetSize &&
+                !ReferenceEquals(_inBuff, _partialPacket?.Buffer) &&
+                (_snapshot == null || (_inBytesRead == 0 && !_snapshot.ContainsBuffer(_inBuff))))
             {
                 _inBytesUsed = 0;
                 _inBytesRead = 0;
                 _bufferEpoch++;
+                return;
             }
-            else
-            {
-                bool canRecycleOld = _snapshot == null || _inBytesRead == 0;
-                byte[] oldInBuff = _inBuff;
-                NewBuffer(_packetSize);
-                if (canRecycleOld)
-                {
-                    ReturnSpareInBuffer(oldInBuff);
-                }
-            }
+
+            byte[] oldInBuff = _inBuff;
+            NewBuffer(_packetSize);
+            ReturnSpareInBuffer(oldInBuff);
         }
 
         private void AppendSliceToPartialPacket(byte[] sliceBuffer, int sliceOffset, int sliceLength)
@@ -614,7 +604,7 @@ namespace Microsoft.Data.SqlClient.Parser
             }
             else
             {
-                NormalizeInBufferToPacketSize();
+                PrepareInputBufferForRead();
                 uint dataSize = 0;
                 uint getDataError = SniPacketGetData(packet, _inBuff, ref dataSize);
 
