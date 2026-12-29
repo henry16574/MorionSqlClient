@@ -31,6 +31,9 @@ public sealed class PoolTeardownGateTests
     private static readonly FieldInfo s_pruningGuardField =
         typeof(WaitHandleDbConnectionPool).GetField("_pruningGuard", BindingFlags.Instance | BindingFlags.NonPublic)!;
 
+    private static readonly FieldInfo s_guardStateField =
+        typeof(PoolPruningGuard).GetField("_state", BindingFlags.Instance | BindingFlags.NonPublic)!;
+
     private static readonly FieldInfo s_pendingOpensField =
         typeof(WaitHandleDbConnectionPool).GetField("_pendingOpens", BindingFlags.Instance | BindingFlags.NonPublic)!;
 
@@ -292,6 +295,9 @@ public sealed class PoolTeardownGateTests
         pool.TryGetConnection(owner, taskCompletionSource: null, TimeoutTimer.StartNew(TimeSpan.FromSeconds(5)), out DbConnectionInternal conn);
         pool.ReturnInternalConnection(conn, owner);
         pool.CleanupCallback(null);
+        // Wait for the PoolCreateRequest queued synchronously by the aging sweep above to release its lease.
+        var guard = (PoolPruningGuard)s_pruningGuardField.GetValue(pool)!;
+        bool priorCreateDrained = SpinWait.SpinUntil(() => (int)s_guardStateField.GetValue(guard)! == 0, TimeSpan.FromSeconds(5));
         Task cleanupTask = Task.Run(() => pool.CleanupCallback(null));
         bool entered = disposeEntered.Wait(TimeSpan.FromSeconds(5));
 
@@ -300,11 +306,14 @@ public sealed class PoolTeardownGateTests
         bool disposedDuringCleanup = pool.IsResourcesDisposed;
         releaseDispose.Set();
         bool finished = cleanupTask.Wait(TimeSpan.FromSeconds(5));
+        bool drained = SpinWait.SpinUntil(() => pool.IsResourcesDisposed, TimeSpan.FromSeconds(5));
 
         // Assert
+        Assert.IsTrue(priorCreateDrained);
         Assert.IsTrue(entered);
         Assert.IsTrue(finished);
         Assert.IsFalse(disposedDuringCleanup);
+        Assert.IsTrue(drained);
         Assert.IsTrue(pool.IsResourcesDisposed);
         Assert.IsTrue(pool.IsWaitHandlesDisposed);
     }
