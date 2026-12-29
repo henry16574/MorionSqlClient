@@ -833,6 +833,133 @@ public sealed class SourceGenAuditCycle1Tests
 
     #endregion
 
+    /// <summary>
+    /// 驗證 SqlVector 參數標註空白 TypeName（"   "）時應回報 MSQL006（反面測試）。
+    /// </summary>
+    [TestMethod]
+    public void Given_VectorParameterWithWhitespaceTypeName_When_OrmGeneratorRuns_Then_ReportsMSQL006()
+    {
+        // Arrange
+        const string source = """
+            using Microsoft.Data.SqlClient;
+            using Microsoft.Data.SqlTypes;
+            using Morion.SqlClient;
+
+            namespace ParamDiagWsSample;
+
+            public sealed class VecWsParams
+            {
+                [SqlParam(TypeName = "   ")]
+                public SqlVector<float> Embedding { get; set; }
+            }
+
+            public static class Caller
+            {
+                public static int Exec(SqlConnection c, VecWsParams p) => c.Execute("SELECT @Embedding", p);
+            }
+            """;
+
+        // Act
+        (_, ImmutableArray<Diagnostic> diags, _) = RunGenerators(
+            new[] { "Morion.SqlClient.SourceGen.Orm.SqlOrmInterceptorGenerator" },
+            source,
+            "VecWsTypeNameAsm");
+
+        // Assert
+        Assert.IsTrue(diags.Any(static d => d.Id == "MSQL006"), $"Expected MSQL006, got: {string.Join("; ", diags.Select(static d => d.ToString()))}");
+    }
+
+    /// <summary>
+    /// 驗證 IN-list 參數標註空白 TypeName（"   "）時應回報 MSQL006（反面測試）。
+    /// </summary>
+    [TestMethod]
+    public void Given_InListParameterWithWhitespaceTypeName_When_OrmGeneratorRuns_Then_ReportsMSQL006()
+    {
+        // Arrange
+        const string source = """
+            using System.Collections.Generic;
+            using Microsoft.Data.SqlClient;
+            using Morion.SqlClient;
+
+            namespace ParamDiagWsSample;
+
+            public sealed class InListWsParams
+            {
+                [SqlParam(TypeName = "   ")]
+                public List<int> Ids { get; set; } = new();
+            }
+
+            public static class Caller
+            {
+                public static int Exec(SqlConnection c, InListWsParams p) => c.Execute("SELECT 1 WHERE 1 IN @Ids", p);
+            }
+            """;
+
+        // Act
+        (_, ImmutableArray<Diagnostic> diags, _) = RunGenerators(
+            new[] { "Morion.SqlClient.SourceGen.Orm.SqlOrmInterceptorGenerator" },
+            source,
+            "InListWsTypeNameAsm");
+
+        // Assert
+        Assert.IsTrue(diags.Any(static d => d.Id == "MSQL006"), $"Expected MSQL006, got: {string.Join("; ", diags.Select(static d => d.ToString()))}");
+    }
+
+    /// <summary>
+    /// 驗證兩個 [SqlConnectionKeywordMap] 標記型別無論語法樹順序為何，ConnectionStringKeywordGenerator 皆確定性選取相同輸出（正面測試）。
+    /// </summary>
+    [TestMethod]
+    public void Given_TwoKeywordMapTargetsInReversedOrder_When_ConnectionStringKeywordGeneratorRuns_Then_ProducesIdenticalOutput()
+    {
+        // Arrange
+        const string targetA = """
+            namespace Microsoft.Data.SqlClient
+            {
+                [Microsoft.Data.Common.ConnectionString.SqlConnectionKeywordMap]
+                public sealed partial class SqlConnectionStringBuilder
+                {
+                    internal enum Keywords { DataSource = 0, KeywordsCount = 1 }
+                }
+            }
+            """;
+        const string targetB = """
+            namespace Microsoft.Data.SqlClient
+            {
+                [Microsoft.Data.Common.ConnectionString.SqlConnectionKeywordMap]
+                internal sealed partial class AKwTarget { }
+            }
+            """;
+        const string shared = """
+            using System;
+            namespace Microsoft.Data.Common.ConnectionString
+            {
+                [AttributeUsage(AttributeTargets.Class)]
+                internal sealed class SqlConnectionKeywordMapAttribute : Attribute { }
+                internal static class DbConnectionStringKeywords { internal const string DataSource = "Data Source"; }
+                internal static class DbConnectionStringSynonyms { internal const string Server = "server"; }
+            }
+            """;
+        string genName = "Morion.SqlClient.SourceGen.ConnectionStringKeywordGenerator";
+        ISourceGenerator gen1 = CreateGenerator(genName).AsSourceGenerator();
+        ISourceGenerator gen2 = CreateGenerator(genName).AsSourceGenerator();
+        SyntaxTree tShared = CSharpSyntaxTree.ParseText(shared, s_parseOptions, path: "Shared.cs");
+        SyntaxTree tA = CSharpSyntaxTree.ParseText(targetA, s_parseOptions, path: "A.cs");
+        SyntaxTree tB = CSharpSyntaxTree.ParseText(targetB, s_parseOptions, path: "B.cs");
+        var opts = new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable);
+        var c1 = CSharpCompilation.Create("KwOrd1", new[] { tShared, tA, tB }, s_references, opts);
+        var c2 = CSharpCompilation.Create("KwOrd2", new[] { tShared, tB, tA }, s_references, opts);
+
+        // Act
+        GeneratorDriverRunResult r1 = CSharpGeneratorDriver.Create(new[] { gen1 }, parseOptions: s_parseOptions).RunGenerators(c1).GetRunResult();
+        GeneratorDriverRunResult r2 = CSharpGeneratorDriver.Create(new[] { gen2 }, parseOptions: s_parseOptions).RunGenerators(c2).GetRunResult();
+
+        // Assert
+        Assert.AreEqual(2, r1.Results[0].GeneratedSources.Length);
+        Assert.AreEqual(2, r2.Results[0].GeneratedSources.Length);
+        Assert.AreEqual(r1.Results[0].GeneratedSources[0].SourceText.ToString(), r2.Results[0].GeneratedSources[0].SourceText.ToString());
+        Assert.AreEqual(r1.Results[0].GeneratedSources[1].SourceText.ToString(), r2.Results[0].GeneratedSources[1].SourceText.ToString());
+    }
+
     #region 修改後產生器之雙次增量快取驗證
 
     /// <summary>

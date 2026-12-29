@@ -150,7 +150,7 @@ internal static class OrmParameterEmitter
     {
         model = null; error = null;
         string cleanName = defaultName.TrimStart('@');
-        bool hasDbType = false, hasSize = false, hasPrec = false, hasScale = false, hasDir = false;
+        bool hasDbType = false, hasSize = false, hasPrec = false, hasScale = false, hasDir = false, hasTypeName = false;
         int dbType = 0, size = 0; byte prec = 0, scale = 0;
         ParamDirectionKind dir = ParamDirectionKind.Input;
         string? typeName = null;
@@ -170,7 +170,13 @@ internal static class OrmParameterEmitter
                     case "Precision": if (kv.Value.Value is byte pr) { hasPrec = true; prec = pr; } break;
                     case "Scale": if (kv.Value.Value is byte sc) { hasScale = true; scale = sc; } break;
                     case "Direction": if (kv.Value.Value is int dr) { hasDir = true; dir = (ParamDirectionKind)dr; } break;
-                    case "TypeName": if (kv.Value.Value is string tn && !string.IsNullOrWhiteSpace(tn)) typeName = tn; break;
+                    case "TypeName":
+                        if (kv.Value.Value is string tn)
+                        {
+                            hasTypeName = true;
+                            if (!string.IsNullOrWhiteSpace(tn)) typeName = tn;
+                        }
+                        break;
                 }
             }
         }
@@ -209,7 +215,7 @@ internal static class OrmParameterEmitter
                 ScalarKind.Enum => hasDbType ? ParamPropertyKind.TypedExplicit : ParamPropertyKind.Enum,
                 _ => hasDbType ? ParamPropertyKind.TypedExplicit : ParamPropertyKind.Scalar
             };
-            if (pKind == ParamPropertyKind.Vector && (hasDbType || hasSize || hasPrec || hasScale || !string.IsNullOrEmpty(typeName)))
+            if (pKind == ParamPropertyKind.Vector && (hasDbType || hasSize || hasPrec || hasScale || hasTypeName || !string.IsNullOrWhiteSpace(typeName)))
             {
                 error = new OrmDiagnosticItem("MSQL006", location, ownerDisplay,
                     $"vector parameter member '{memberSymbol.Name}' does not support explicit DbType, Size, Precision, Scale, or TypeName");
@@ -325,7 +331,7 @@ internal static class OrmParameterEmitter
 
             if (inListMatches.Count == 1)
             {
-                if (dir != ParamDirectionKind.Input || hasDbType || hasSize || hasPrec || hasScale || !string.IsNullOrEmpty(typeName))
+                if (dir != ParamDirectionKind.Input || hasDbType || hasSize || hasPrec || hasScale || hasTypeName || !string.IsNullOrWhiteSpace(typeName))
                 {
                     error = new OrmDiagnosticItem("MSQL006", location, ownerDisplay,
                         $"IN-list parameter member '{memberSymbol.Name}' only supports Direction=Input and does not support explicit DbType, Size, Precision, Scale, or TypeName");

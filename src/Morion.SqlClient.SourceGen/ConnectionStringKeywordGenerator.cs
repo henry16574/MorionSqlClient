@@ -15,6 +15,8 @@ public sealed class ConnectionStringKeywordGenerator : IIncrementalGenerator
 
     private sealed record KeywordEntry(string EnumName, string KeywordFieldName, string CanonicalLiteral, EquatableArray<string> SynonymFieldNames, bool EmitBuilder = true);
 
+    private sealed record KeywordModel(string TargetTypeFq, EquatableArray<KeywordEntry> Entries);
+
     private static readonly Dictionary<string, string> s_aliasToKeywordField = new(StringComparer.OrdinalIgnoreCase)
     {
         ["App"] = "ApplicationName",
@@ -43,30 +45,36 @@ public sealed class ConnectionStringKeywordGenerator : IIncrementalGenerator
         var entries = context.SyntaxProvider.ForAttributeWithMetadataName(
             MarkerAttr,
             static (_, _) => true,
-            static (ctx, _) => CollectEntries(ctx.SemanticModel.Compilation));
+            static (ctx, _) => CollectEntries(ctx.TargetSymbol as INamedTypeSymbol, ctx.SemanticModel.Compilation));
 
         context.RegisterSourceOutput(entries.Collect(), static (spc, models) =>
         {
-            foreach (EquatableArray<KeywordEntry> model in models)
+            KeywordModel? chosen = null;
+            foreach (KeywordModel? model in models)
             {
-                if (model.IsEmpty) continue;
-                EmitBuilderKeywords(spc, model);
-                EmitOptionsKeywords(spc, model);
-                return;
+                if (model is null || model.Entries.IsEmpty) continue;
+                if (chosen is null || string.CompareOrdinal(model.TargetTypeFq, chosen.TargetTypeFq) < 0)
+                {
+                    chosen = model;
+                }
             }
+            if (chosen is null) return;
+            EmitBuilderKeywords(spc, chosen.Entries);
+            EmitOptionsKeywords(spc, chosen.Entries);
         });
     }
 
-    private static EquatableArray<KeywordEntry> CollectEntries(Compilation compilation)
+    private static KeywordModel? CollectEntries(INamedTypeSymbol? targetSymbol, Compilation compilation)
     {
+        if (targetSymbol is null) return null;
         INamedTypeSymbol? builderType = compilation.GetTypeByMetadataName("Microsoft.Data.SqlClient.SqlConnectionStringBuilder");
         INamedTypeSymbol? keywordsType = compilation.GetTypeByMetadataName("Microsoft.Data.Common.ConnectionString.DbConnectionStringKeywords");
         INamedTypeSymbol? synonymsType = compilation.GetTypeByMetadataName("Microsoft.Data.Common.ConnectionString.DbConnectionStringSynonyms");
         if (builderType is null || keywordsType is null || synonymsType is null)
-            return EquatableArray<KeywordEntry>.Empty;
+            return null;
 
         INamedTypeSymbol? keywordsEnum = builderType.GetTypeMembers("Keywords").FirstOrDefault();
-        if (keywordsEnum is null) return EquatableArray<KeywordEntry>.Empty;
+        if (keywordsEnum is null) return null;
 
         var keywordFields = keywordsType.GetMembers().OfType<IFieldSymbol>()
             .Where(f => f.IsConst && f.ConstantValue is string)
@@ -120,7 +128,9 @@ public sealed class ConnectionStringKeywordGenerator : IIncrementalGenerator
             result.Add(new KeywordEntry(extraKw, kwField.Name, literal, synArr, EmitBuilder: false));
         }
 
-        return EquatableArray<KeywordEntry>.FromList(result);
+        return new KeywordModel(
+            targetSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+            EquatableArray<KeywordEntry>.FromList(result));
     }
 
     private static void EmitBuilderKeywords(SourceProductionContext spc, EquatableArray<KeywordEntry> entries)
