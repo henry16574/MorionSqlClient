@@ -500,7 +500,43 @@ namespace Morion.SqlClient
         private static Action<SqlCommand, object?>? WrapGridReadBack<TParam>(Action<SqlCommand, TParam>? readBack) =>
             readBack is null ? null
             : readBack is Action<SqlCommand, object?> direct ? direct
-            : (cmd, p) => readBack(cmd, (TParam)p!);
+            : GridReadBackWrapper<TParam>.Wrap(readBack);
+
+        private static class GridReadBackWrapper<TParam>
+        {
+            private sealed class CachedEntry
+            {
+                internal readonly Action<SqlCommand, TParam> Source;
+                internal readonly Action<SqlCommand, object?> Wrapped;
+
+                internal CachedEntry(Action<SqlCommand, TParam> source, Action<SqlCommand, object?> wrapped)
+                {
+                    Source = source;
+                    Wrapped = wrapped;
+                }
+            }
+
+            private static CachedEntry? s_last;
+
+            internal static Action<SqlCommand, object?> Wrap(Action<SqlCommand, TParam> readBack)
+            {
+                CachedEntry? cached = Volatile.Read(ref s_last);
+                if (cached is not null && ReferenceEquals(cached.Source, readBack))
+                {
+                    return cached.Wrapped;
+                }
+
+                return WrapSlow(readBack);
+            }
+
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            private static Action<SqlCommand, object?> WrapSlow(Action<SqlCommand, TParam> readBack)
+            {
+                Action<SqlCommand, object?> wrapped = (cmd, p) => readBack(cmd, (TParam)p!);
+                Volatile.Write(ref s_last, new CachedEntry(readBack, wrapped));
+                return wrapped;
+            }
+        }
 
         private static void CleanupQueryResources(SqlConnection connection, SqlCommand cmd, SqlDataReader? reader, bool closeConn, List<DbDataReader>? tvpReaders)
         {
@@ -550,7 +586,12 @@ namespace Morion.SqlClient
                 }
                 else if (count == buf.Length)
                 {
-                    T[] grown = ArrayPool<T>.Shared.Rent(buf.Length * 2);
+                    int newCapacity = buf.Length > (Array.MaxLength / 2) ? Array.MaxLength : buf.Length * 2;
+                    if (newCapacity <= count)
+                    {
+                        newCapacity = checked(count + 1);
+                    }
+                    T[] grown = ArrayPool<T>.Shared.Rent(newCapacity);
                     Array.Copy(buf, grown, count);
                     ArrayPool<T>.Shared.Return(buf, clearArray: RuntimeHelpers.IsReferenceOrContainsReferences<T>());
                     _buffer = buf = grown;

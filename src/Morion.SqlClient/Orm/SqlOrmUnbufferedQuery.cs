@@ -138,7 +138,7 @@ namespace Morion.SqlClient
             if (_effectiveCt.IsCancellationRequested)
             {
                 _faulted = true;
-                _effectiveCt.ThrowIfCancellationRequested();
+                return ValueTask.FromCanceled<bool>(_effectiveCt);
             }
 
             if (_started)
@@ -460,7 +460,7 @@ namespace Morion.SqlClient
             if (_effectiveCt.IsCancellationRequested)
             {
                 _faulted = true;
-                _effectiveCt.ThrowIfCancellationRequested();
+                return ValueTask.FromCanceled<bool>(_effectiveCt);
             }
 
             if (_started)

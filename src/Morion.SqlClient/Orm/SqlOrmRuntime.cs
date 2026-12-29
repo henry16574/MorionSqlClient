@@ -181,10 +181,10 @@ namespace Morion.SqlClient
 
         /// <summary>Adds a typed <see cref="char"/> parameter.</summary>
         public static SqlParameter AddParam(SqlCommand cmd, string name, char value, ParameterDirection dir = ParameterDirection.Input)
-        { SqlParameter p = AddSimpleParam(cmd, name, SqlDbType.NChar, value.ToString(), dir); p.Size = 1; return p; }
+        { SqlParameter p = AddSimpleParam(cmd, name, SqlDbType.NChar, SqlParameter.GetCachedAsciiCharString(value), dir); p.Size = 1; return p; }
         /// <summary>Adds a typed nullable <see cref="char"/> parameter.</summary>
         public static SqlParameter AddParam(SqlCommand cmd, string name, char? value, ParameterDirection dir = ParameterDirection.Input)
-        { SqlParameter p = AddSimpleParam(cmd, name, SqlDbType.NChar, value.HasValue ? value.Value.ToString() : DBNull.Value, dir); p.Size = 1; return p; }
+        { SqlParameter p = AddSimpleParam(cmd, name, SqlDbType.NChar, value.HasValue ? SqlParameter.GetCachedAsciiCharString(value.Value) : DBNull.Value, dir); p.Size = 1; return p; }
         /// <summary>Adds a typed <see cref="Guid"/> parameter.</summary>
         public static SqlParameter AddParam(SqlCommand cmd, string name, Guid value, ParameterDirection dir = ParameterDirection.Input) => AddSimpleParam(cmd, name, SqlDbType.UniqueIdentifier, value, dir);
         /// <summary>Adds a typed nullable <see cref="Guid"/> parameter.</summary>
@@ -243,6 +243,8 @@ namespace Morion.SqlClient
                 else if (dir == ParameterDirection.Input && p.Value is string s && dbType == SqlDbType.NVarChar) p.Size = s.Length > 4000 ? -1 : 4000;
                 else if (dir == ParameterDirection.Input && p.Value is string s2 && dbType == SqlDbType.VarChar) p.Size = s2.Length > 8000 ? -1 : 8000;
                 else if (dir == ParameterDirection.Input && p.Value is byte[] b && dbType == SqlDbType.VarBinary) p.Size = b.Length > 8000 ? -1 : 8000;
+                else if (dir == ParameterDirection.Input && p.Value == DBNull.Value && dbType == SqlDbType.NVarChar) p.Size = 4000;
+                else if (dir == ParameterDirection.Input && p.Value == DBNull.Value && dbType is SqlDbType.VarChar or SqlDbType.VarBinary) p.Size = 8000;
                 else if (dir != ParameterDirection.Input && NeedsExplicitOutputSize(dbType)) p.Size = -1;
             }
             if (precision > 0) p.Precision = precision;
@@ -711,7 +713,7 @@ namespace Morion.SqlClient
         {
             if (value is null) return dbType == SqlDbType.Structured ? null : DBNull.Value;
             if (value is DBNull) return DBNull.Value;
-            if (value is char c) return c.ToString();
+            if (value is char c) return SqlParameter.GetCachedAsciiCharString(c);
             if (value is sbyte sb) return (short)sb;
             if (value is ushort us) return (int)us;
             if (value is uint ui) return (long)ui;

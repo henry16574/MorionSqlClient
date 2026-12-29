@@ -804,7 +804,7 @@ namespace Morion.SqlClient
                             ValueTask disposeVt = reader.DisposeAsync();
                             if (!disposeVt.IsCompletedSuccessfully)
                             {
-                                await disposeVt.AsTask().ConfigureAwait(false);
+                                await disposeVt.ConfigureAwait(false);
                             }
                         }
                         finally

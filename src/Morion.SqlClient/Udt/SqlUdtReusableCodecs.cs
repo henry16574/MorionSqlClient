@@ -37,8 +37,18 @@ namespace Morion.SqlClient
 
         public static void WriteBinary<T>(ref T value, BinaryWriter writer) where T : IBinarySerialize
         {
-            value.Write(writer);
-            if (writer is ReusableBinaryWriter rbw)
+            ReusableBinaryWriter? rbw = writer as ReusableBinaryWriter;
+            try
+            {
+                value.Write(writer);
+            }
+            catch
+            {
+                rbw?.MarkFaulted();
+                throw;
+            }
+
+            if (rbw is not null)
             {
                 if (!rbw.IsPoisoned)
                 {
@@ -96,7 +106,7 @@ namespace Morion.SqlClient
             if (writer is ReusableBinaryWriter rbw)
             {
                 bool healthy = !rbw.IsPoisoned;
-                if (healthy && !rbw.IsFlushed)
+                if (healthy && !rbw.IsFlushed && !rbw.IsFaulted)
                 {
                     try
                     {
@@ -270,6 +280,7 @@ namespace Morion.SqlClient
             private readonly Encoder? _encoder;
             internal bool IsPoisoned { get; private set; }
             internal bool IsFlushed { get; private set; }
+            internal bool IsFaulted { get; private set; }
 
             private ReusableBinaryWriter(Stream output, TrackingUtf8Encoding encoding)
                 : base(output, encoding, leaveOpen: true)
@@ -284,15 +295,19 @@ namespace Morion.SqlClient
                 _encoder?.Reset();
                 OutStream = output;
                 IsFlushed = false;
+                IsFaulted = false;
             }
 
             internal void MarkFlushed() => IsFlushed = true;
+
+            internal void MarkFaulted() => IsFaulted = true;
 
             internal void Release()
             {
                 _encoder?.Reset();
                 OutStream = Stream.Null;
                 IsFlushed = false;
+                IsFaulted = false;
             }
 
             protected override void Dispose(bool disposing)
@@ -576,8 +591,8 @@ namespace Morion.SqlClient
                     return;
                 }
 
-                int rentedSize = _buffer.Length > (int.MaxValue / 2)
-                    ? required
+                int rentedSize = _buffer.Length > (Array.MaxLength / 2)
+                    ? (required <= Array.MaxLength ? Array.MaxLength : required)
                     : Math.Max(required, _buffer.Length * 2);
                 byte[] rented = ArrayPool<byte>.Shared.Rent(rentedSize);
                 if (_len > 0)
@@ -609,13 +624,23 @@ namespace Morion.SqlClient
             public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
             public override long Seek(long offset, SeekOrigin origin)
             {
-                long next = origin switch
+                long next;
+                switch (origin)
                 {
-                    SeekOrigin.Begin => offset,
-                    SeekOrigin.Current => _pos + offset,
-                    SeekOrigin.End => _len + offset,
-                    _ => throw new ArgumentOutOfRangeException(nameof(origin)),
-                };
+                    case SeekOrigin.Begin:
+                        next = offset;
+                        break;
+                    case SeekOrigin.Current:
+                        if (offset > 0 && _pos > long.MaxValue - offset) throw new IOException("Stream was too long.");
+                        next = _pos + offset;
+                        break;
+                    case SeekOrigin.End:
+                        if (offset > 0 && _len > long.MaxValue - offset) throw new IOException("Stream was too long.");
+                        next = _len + offset;
+                        break;
+                    default:
+                        throw new ArgumentOutOfRangeException(nameof(origin));
+                }
                 if (next < 0) throw new IOException("Seek before beginning of stream.");
                 if (next > int.MaxValue) throw new IOException("Stream was too long.");
                 _pos = (int)next;

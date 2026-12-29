@@ -548,17 +548,57 @@ namespace Morion.SqlClient
             {
                 if (!string.IsNullOrEmpty(schemaName))
                 {
-                    string canonical = FormatCanonicalTwoPart(schemaName.AsSpan(), typeName.AsSpan());
-                    if (TryGetByName(canonical, out registration))
+                    ReadOnlySpan<char> schemaSpan = schemaName.AsSpan();
+                    ReadOnlySpan<char> typeSpan = typeName.AsSpan();
+                    int maxLen = (schemaSpan.Length + typeSpan.Length) * 2 + 5;
+                    char[]? rented = null;
+                    Span<char> buf = maxLen <= 512 ? stackalloc char[512] : (rented = ArrayPool<char>.Shared.Rent(maxLen));
+                    try
                     {
-                        return true;
+                        int w = WriteBracketEscaped(schemaSpan, buf);
+                        buf[w++] = '.';
+                        w += WriteBracketEscaped(typeSpan, buf.Slice(w));
+                        if (TryGetByName(buf.Slice(0, w), out registration))
+                        {
+                            return true;
+                        }
+                    }
+                    finally
+                    {
+                        if (rented is not null)
+                        {
+                            ArrayPool<char>.Shared.Return(rented, clearArray: false);
+                        }
                     }
                 }
 
-                string single = typeName.AsSpan().IndexOfAny(s_specialSqlNameChars) >= 0
-                    ? FormatBracketQuoted(typeName.AsSpan())
-                    : typeName;
-                if (TryGetByName(single, out SqlUdtRegistration? candidate))
+                ReadOnlySpan<char> singleSpan = typeName.AsSpan();
+                bool found;
+                SqlUdtRegistration? candidate;
+                if (singleSpan.IndexOfAny(s_specialSqlNameChars) >= 0)
+                {
+                    int maxLen = singleSpan.Length * 2 + 2;
+                    char[]? rented = null;
+                    Span<char> buf = maxLen <= 512 ? stackalloc char[512] : (rented = ArrayPool<char>.Shared.Rent(maxLen));
+                    try
+                    {
+                        int w = WriteBracketEscaped(singleSpan, buf);
+                        found = TryGetByName(buf.Slice(0, w), out candidate);
+                    }
+                    finally
+                    {
+                        if (rented is not null)
+                        {
+                            ArrayPool<char>.Shared.Return(rented, clearArray: false);
+                        }
+                    }
+                }
+                else
+                {
+                    found = TryGetByName(singleSpan, out candidate);
+                }
+
+                if (found)
                 {
                     // When a schema was explicitly provided, only fall back to schema-less registrations
                     // so cross-schema lookups never match a UDT registered under a different schema.
@@ -758,8 +798,7 @@ namespace Morion.SqlClient
                     }
                 }
 
-                if (!isAssemblyQualified &&
-                    fullOrSqlName.IndexOfAny('[', '"') < 0 &&
+                if (fullOrSqlName.IndexOfAny('[', '"') < 0 &&
                     sqlShortLookup.TryGetValue(fullOrSqlName, out SqlUdtRegistration? dottedCandidate) &&
                     dottedCandidate.NormalizedSqlSchema is null)
                 {
