@@ -18,7 +18,7 @@ namespace Microsoft.Data.SqlClient
     //      but to properly stream the value, we can't ask the IEnumerable for these objects again
     //      when it's time to send the actual values.
 
-    internal class ParameterPeekAheadValue
+    internal sealed class ParameterPeekAheadValue
     {
         // Peekahead for IEnumerable<SqlDataRecord>
         internal IEnumerator<SqlDataRecord> Enumerator;

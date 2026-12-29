@@ -440,6 +440,7 @@ namespace Microsoft.Data.SqlClient.Parser
                     Volatile.Write(ref cancelState.Completed, 1);
                 }
 
+                stateObj.ClearReadCompletion();
                 stateObj._networkPacketTaskSource = null;
                 if (snapshotSet)
                 {

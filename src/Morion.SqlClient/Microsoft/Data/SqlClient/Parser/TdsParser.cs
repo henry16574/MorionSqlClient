@@ -8214,7 +8214,7 @@ namespace Microsoft.Data.SqlClient.Parser
             Encoding.Unicode.GetBytes(source, sourceOffset, charLength, dest, destOffset);
         }
 
-        private static ReadOnlySpan<char> ExtractJsonCharSpan(object value, int offset, int maxCharCount)
+        internal static ReadOnlySpan<char> ExtractJsonCharSpan(object value, int offset, int maxCharCount)
         {
             if (offset < 0)
             {
@@ -8229,7 +8229,9 @@ namespace Microsoft.Data.SqlClient.Parser
             {
                 string s => s.AsSpan(),
                 SqlString sqlStr => sqlStr.Value.AsSpan(),
-                SqlChars sqlChars => (sqlChars.Buffer ?? sqlChars.Value).AsSpan(0, checked((int)sqlChars.Length)),
+                SqlChars sqlChars => sqlChars.IsNull
+                    ? ReadOnlySpan<char>.Empty
+                    : (sqlChars.Buffer ?? sqlChars.Value).AsSpan(0, checked((int)sqlChars.Length)),
                 char[] charArr => charArr.AsSpan(),
                 Microsoft.Data.SqlTypes.SqlJson sqlJson => sqlJson.Value.AsSpan(),
                 _ => value.ToString().AsSpan()
@@ -12656,6 +12658,8 @@ namespace Microsoft.Data.SqlClient.Parser
             return TryReadPlpUnicodeChars(ref buff, offst, len, stateObj, out totalCharsRead, supportRentedBuff, ref rentedBuff, 0, false);
         }
 
+        internal const int MaxPooledPlpCharBufferLength = 1 << 20; // 1M chars (2 MiB), matching ArrayPool<char>.Shared practical max bucket.
+
         // Reads the requested number of chars from a plp data stream, or the entire data if
         // requested length is -1 or larger than the actual length of data. First call to this method
         //  should be preceeded by a call to ReadPlpLength or ReadDataLength.
@@ -12699,14 +12703,15 @@ namespace Microsoft.Data.SqlClient.Parser
             if (buff == null && stateObj._longlen != TdsEnums.SQL_PLP_UNKNOWNLEN && stateObj._longlen < (int.MaxValue >> 1))
             {
                 int stateLen = (int)stateObj._longlen >> 1;
-                if (supportRentedBuff && stateLen < 1073741824) // 1 Gib
+                int targetLen = Math.Min(stateLen, len);
+                if (supportRentedBuff && targetLen <= MaxPooledPlpCharBufferLength)
                 {
-                    buff = ArrayPool<char>.Shared.Rent(Math.Min(stateLen, len));
+                    buff = ArrayPool<char>.Shared.Rent(targetLen);
                     rentedBuff = true;
                 }
                 else
                 {
-                    buff = new char[Math.Min(stateLen, len)];
+                    buff = new char[targetLen];
                     rentedBuff = false;
                 }
             }
@@ -12742,13 +12747,14 @@ namespace Microsoft.Data.SqlClient.Parser
                 if (!partialReadInProgress)
                 {
                     charsRead = (int)Math.Min((stateObj._longlenleft + 1) >> 1, (ulong)charsLeft);
-                    if ((buff == null) || (buff.Length < (offst + charsRead)))
+                    int requiredLen = checked(offst + charsRead);
+                    if ((buff == null) || (buff.Length < requiredLen))
                     {
                         char[] newbuf;
                         bool returnRentedBufferAfterCopy = rentedBuff;
-                        if (supportRentedBuff && (offst + charsRead) < 1073741824) // 1 Gib
+                        if (supportRentedBuff && requiredLen <= MaxPooledPlpCharBufferLength)
                         {
-                            newbuf = ArrayPool<char>.Shared.Rent(offst + charsRead);
+                            newbuf = ArrayPool<char>.Shared.Rent(requiredLen);
                             rentedBuff = true;
                         }
                         else
@@ -12756,7 +12762,7 @@ namespace Microsoft.Data.SqlClient.Parser
                             // grow by an arbitrary number of packets to avoid needing to reallocate
                             //  the newbuf on each loop iteration of long packet sequences which causes
                             //  a performance problem as we spend large amounts of time copying and in gc
-                            newbuf = new char[offst + charsRead + (stateObj.GetPacketSize() * 8)];
+                            newbuf = new char[checked(requiredLen + (stateObj.GetPacketSize() * 8))];
                             rentedBuff = false;
                         }
 

@@ -11,7 +11,7 @@ using Microsoft.Data.SqlClient.Parser.Tokens;
 
 namespace Microsoft.Data.SqlClient
 {
-    internal class SqlDbColumn : DbColumn
+    internal sealed class SqlDbColumn : DbColumn
     {
         private readonly TdsColumnMetadata _metadata;
 

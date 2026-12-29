@@ -71,19 +71,25 @@ namespace Microsoft.Data.SqlClient
             _newValue = null;
             if (_newBinValue != null)
             {
-                Array.Clear(_newBinValue, 0, _newBinValue.Length);
                 if (_newBinRented)
                 {
-                    ArrayPool<byte>.Shared.Return(_newBinValue);
+                    ArrayPool<byte>.Shared.Return(_newBinValue, clearArray: true);
+                }
+                else
+                {
+                    Array.Clear(_newBinValue, 0, _newBinValue.Length);
                 }
                 _newBinValue = null;
             }
             if (_oldBinValue != null)
             {
-                Array.Clear(_oldBinValue, 0, _oldBinValue.Length);
                 if (_oldBinRented)
                 {
-                    ArrayPool<byte>.Shared.Return(_oldBinValue);
+                    ArrayPool<byte>.Shared.Return(_oldBinValue, clearArray: true);
+                }
+                else
+                {
+                    Array.Clear(_oldBinValue, 0, _oldBinValue.Length);
                 }
                 _oldBinValue = null;
             }

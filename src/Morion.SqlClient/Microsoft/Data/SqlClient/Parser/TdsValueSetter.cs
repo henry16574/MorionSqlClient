@@ -7,6 +7,7 @@ using System.Buffers.Binary;
 using System.Data;
 using System.Data.SqlTypes;
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 using Microsoft.Data.Common;
 using Microsoft.Data.SqlClient.Server;
@@ -345,6 +346,14 @@ namespace Microsoft.Data.SqlClient.Parser
 #endif
         }
 
+        internal static void EnsureSqlVariantAnsiLength(int byteLength)
+        {
+            if ((uint)byteLength > TdsEnums.TYPE_SIZE_LIMIT)
+            {
+                throw ADP.Argument(StringsHelper.GetString(Strings.ADP_InvalidDataLength2, byteLength.ToString(CultureInfo.InvariantCulture)));
+            }
+        }
+
         // valid for character types: Char, VarChar, Text, NChar, NVarChar, NText
         internal void SetString(string value, int offset, int length)
         {
@@ -400,6 +409,7 @@ namespace Microsoft.Data.SqlClient.Parser
                     try
                     {
                         int written = encoding.GetBytes(slice, bytes);
+                        EnsureSqlVariantAnsiLength(written);
                         _stateObj.Parser.WriteSqlVariantHeader(9 + written, TdsEnums.SQLBIGVARCHAR, 7, _stateObj);
                         _stateObj.Parser.WriteUnsignedInt(collation._info, _stateObj); // propbytes: collation.Info
                         _stateObj.WriteByte(collation._sortId); // propbytes: collation.SortId

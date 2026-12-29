@@ -124,23 +124,37 @@ namespace Microsoft.Data.SqlClient
                     else
                     {
                         // Set up a combined cancellation token for both the user's and our disposal tokens
-                        if (!cancellationToken.CanBeCanceled)
+                        CancellationToken disposalToken;
+                        CancellationToken effectiveToken;
+                        try
                         {
-                            // Users token is not cancellable - just use ours
-                            combinedTokenSource = _disposalTokenSource;
+                            disposalToken = _disposalTokenSource.Token;
+                            if (!cancellationToken.CanBeCanceled)
+                            {
+                                // Users token is not cancellable - just use ours
+                                combinedTokenSource = _disposalTokenSource;
+                                effectiveToken = disposalToken;
+                            }
+                            else
+                            {
+                                // Setup registrations from user and disposal token to cancel the combined token
+                                combinedTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, disposalToken);
+                                effectiveToken = combinedTokenSource.Token;
+                            }
                         }
-                        else
+                        catch (ObjectDisposedException)
                         {
-                            // Setup registrations from user and disposal token to cancel the combined token
-                            combinedTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _disposalTokenSource.Token);
+                            Interlocked.CompareExchange(ref _currentTask, null, completion.Task);
+                            completion.SetException(ADP.ExceptionWithStackTrace(ADP.ObjectDisposed(this)));
+                            return completion.Task;
                         }
 
                         int bytesRead = 0;
                         Task<int> getBytesTask = null;
                         SqlDataReader reader = _reader;
-                        if ((reader != null) && (!cancellationToken.IsCancellationRequested) && (!_disposalTokenSource.Token.IsCancellationRequested))
+                        if ((reader != null) && (!cancellationToken.IsCancellationRequested) && (!disposalToken.IsCancellationRequested))
                         {
-                            getBytesTask = reader.GetBytesAsync(_columnIndex, buffer, offset, count, _readTimeout, combinedTokenSource.Token, out bytesRead);
+                            getBytesTask = reader.GetBytesAsync(_columnIndex, buffer, offset, count, _readTimeout, effectiveToken, out bytesRead);
                         }
 
                         if (getBytesTask == null)
@@ -206,10 +220,12 @@ namespace Microsoft.Data.SqlClient
                 }
                 catch (Exception ex)
                 {
-                    // In case of any errors, ensure that the completion is completed and the task is set back to null if we switched it
-                    completion.TrySetException(ex);
+                    // In case of any errors, return the faulted task rather than rethrowing so completion.Task is never unobserved.
+                    Exception reported = (ex is ObjectDisposedException && !CanRead)
+                        ? ADP.ExceptionWithStackTrace(ADP.ObjectDisposed(this))
+                        : ex;
+                    completion.TrySetException(reported);
                     Interlocked.CompareExchange(ref _currentTask, null, completion.Task);
-                    throw;
                 }
                 finally
                 {

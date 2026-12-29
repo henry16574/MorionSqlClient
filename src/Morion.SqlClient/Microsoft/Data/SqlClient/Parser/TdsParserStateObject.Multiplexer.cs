@@ -123,16 +123,26 @@ namespace Microsoft.Data.SqlClient.Parser
             int requiredLength = checked(partialPacket.CurrentLength + sliceLength);
             if (partialPacket.Buffer.Length < requiredLength)
             {
-                int doubled = partialPacket.Buffer.Length <= int.MaxValue / 2
-                    ? partialPacket.Buffer.Length * 2
-                    : int.MaxValue;
-                byte[] grown = new byte[Math.Max(doubled, requiredLength)];
+                byte[] grown = new byte[ComputeGrownPartialPacketLength(partialPacket.Buffer.Length, requiredLength)];
                 partialPacket.Buffer.AsSpan(0, partialPacket.CurrentLength).CopyTo(grown);
                 partialPacket.Buffer = grown;
             }
             sliceBuffer.AsSpan(sliceOffset, sliceLength).CopyTo(partialPacket.Buffer.AsSpan(partialPacket.CurrentLength, sliceLength));
             partialPacket.CurrentLength = requiredLength;
             SetupRemainderPacket(partialPacket);
+        }
+
+        internal static int ComputeGrownPartialPacketLength(int currentBufferLength, int requiredLength)
+        {
+            if (requiredLength > Array.MaxLength)
+            {
+                throw new OutOfMemoryException(StringsHelper.GetString(Strings.SqlMisc_InvalidArraySizeMessage));
+            }
+
+            int doubled = currentBufferLength <= Array.MaxLength / 2
+                ? currentBufferLength * 2
+                : Array.MaxLength;
+            return Math.Max(doubled, requiredLength);
         }
 
         private void ProcessBufferedSniData(uint dataSize, bool usedPartialPacket)

@@ -232,8 +232,26 @@ namespace Microsoft.Data.SqlClient
                                 SqlDataReader reader = _reader;
                                 if (reader != null)
                                 {
-                                    Task<int> getBytesTask = reader.GetBytesAsync(_columnIndex, byteBuffer, byteBufferUsed, bytesToRead, Timeout.Infinite, _disposalTokenSource.Token, out int bytesRead);
-                                    if (getBytesTask == null)
+                                    CancellationToken disposalToken;
+                                    try
+                                    {
+                                        disposalToken = _disposalTokenSource.Token;
+                                    }
+                                    catch (ObjectDisposedException)
+                                    {
+                                        closedBeforeRead = true;
+                                        disposalToken = CancellationToken.None;
+                                    }
+
+                                    int bytesRead = 0;
+                                    Task<int> getBytesTask = closedBeforeRead
+                                        ? null
+                                        : reader.GetBytesAsync(_columnIndex, byteBuffer, byteBufferUsed, bytesToRead, Timeout.Infinite, disposalToken, out bytesRead);
+                                    if (closedBeforeRead)
+                                    {
+                                        // Disposed concurrently before issuing GetBytesAsync.
+                                    }
+                                    else if (getBytesTask == null)
                                     {
                                         byteBufferUsed += bytesRead;
                                     }
@@ -347,10 +365,12 @@ namespace Microsoft.Data.SqlClient
                 }
                 catch (Exception ex)
                 {
-                    // In case of any errors, ensure that the completion is completed and the task is set back to null if we switched it
-                    completion.TrySetException(ex);
+                    // In case of any errors, return the faulted task rather than rethrowing so completion.Task is never unobserved.
+                    Exception reported = (ex is ObjectDisposedException && IsClosed)
+                        ? ADP.ExceptionWithStackTrace(ADP.ObjectDisposed(this))
+                        : ex;
+                    completion.TrySetException(reported);
                     Interlocked.CompareExchange(ref _currentTask, null, completion.Task);
-                    throw;
                 }
             }
 

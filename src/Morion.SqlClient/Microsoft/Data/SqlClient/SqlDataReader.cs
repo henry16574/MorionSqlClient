@@ -44,7 +44,7 @@ namespace Microsoft.Data.SqlClient
             Done,               // after consuming the value (GetValue -> GetValueInternal)
         }
 
-        internal class SharedState
+        internal sealed class SharedState
         { // parameters needed to execute cleanup from parser
             internal int _nextColumnHeaderToRead;
             internal int _nextColumnDataToRead;
@@ -116,6 +116,7 @@ namespace Microsoft.Data.SqlClient
 
         internal void ResetForInternalReuse(SqlCommand command, CommandBehavior behavior)
         {
+            ReturnBufferArray(canPool: true);
             _command = command;
             _commandBehavior = behavior;
             if (command != null)
@@ -143,8 +144,6 @@ namespace Microsoft.Data.SqlClient
             _hasRows = false;
             _altRowStatus = ALTROWSTATUS.Null;
             _recordsAffected = -1;
-            ReturnColumnScratch();
-            _data = null;
             _streamingXml = null;
             _metaData = null;
             _altMetaDataSetCollection = null;
@@ -885,14 +884,14 @@ namespace Microsoft.Data.SqlClient
                         {
                             try
                             {
-                                // Wait for the task to complete
-                                ((IAsyncResult)currentTask).AsyncWaitHandle.WaitOne();
+                                // Wait for the task to complete without allocating a kernel WaitHandle
+                                WaitWithoutAllocatingHandle(currentTask);
 
                                 // Ensure that we've finished reading any pending data
                                 var networkPacketTaskSource = stateObj?._networkPacketTaskSource;
                                 if (networkPacketTaskSource != null)
                                 {
-                                    ((IAsyncResult)networkPacketTaskSource.Task).AsyncWaitHandle.WaitOne();
+                                    WaitWithoutAllocatingHandle(networkPacketTaskSource.Task);
                                 }
                             }
                             catch (Exception)
@@ -4180,6 +4179,18 @@ namespace Microsoft.Data.SqlClient
             }
         }
 
+        internal static void WaitWithoutAllocatingHandle(Task task)
+        {
+            try
+            {
+                task.GetAwaiter().GetResult();
+            }
+            catch
+            {
+                // Preserve AsyncWaitHandle.WaitOne() wait-only semantics: caller observes exceptions via the task itself.
+            }
+        }
+
         private void ClearMetaData()
         {
             _metaData = null;
@@ -4411,7 +4422,7 @@ namespace Microsoft.Data.SqlClient
                     {
                         return Task.FromCanceled<bool>(cancellationToken);
                     }
-                    registrationHolder.Set(cancellationToken.Register(SqlCommand.s_cancelIgnoreFailure, _command));
+                    registrationHolder.Set(cancellationToken.UnsafeRegister(SqlCommand.s_cancelIgnoreFailure, _command));
                 }
 
                 TdsParserStateObject stateObj = _stateObj;
@@ -5114,7 +5125,7 @@ namespace Microsoft.Data.SqlClient
                         // Setup cancellations
                         if (cancellationToken.CanBeCanceled)
                         {
-                            registrationHolder.Set(cancellationToken.Register(SqlCommand.s_cancelIgnoreFailure, _command));
+                            registrationHolder.Set(cancellationToken.UnsafeRegister(SqlCommand.s_cancelIgnoreFailure, _command));
                         }
 
                         IsDBNullAsyncCallContext context = null;
@@ -5267,7 +5278,7 @@ namespace Microsoft.Data.SqlClient
                     // from Register or PrepareAsyncInvocation never strands an uncompleted source.Task.
                     if (cancellationToken.CanBeCanceled)
                     {
-                        registrationHolder.Set(cancellationToken.Register(SqlCommand.s_cancelIgnoreFailure, _command));
+                        registrationHolder.Set(cancellationToken.UnsafeRegister(SqlCommand.s_cancelIgnoreFailure, _command));
                     }
 
                     // Check if cancellation due to close is requested
