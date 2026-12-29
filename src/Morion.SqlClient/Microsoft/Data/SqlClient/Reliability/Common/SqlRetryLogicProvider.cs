@@ -69,7 +69,7 @@ namespace Microsoft.Data.SqlClient
             }
 
             SqlRetryLogicBase retryLogic = null;
-            var exceptions = new List<Exception>();
+            List<Exception> exceptions = null;
             bool wasInTransaction = WasInTransaction(sender);
         retry:
             try
@@ -83,6 +83,7 @@ namespace Microsoft.Data.SqlClient
                 if (!wasInTransaction && RetryLogic.RetryCondition(sender) && RetryLogic.TransientPredicate(e))
                 {
                     retryLogic ??= GetRetryLogic();
+                    exceptions ??= new List<Exception>();
                     SqlClientEventSource.Log.TryTraceEvent("<sc.{0}.Execute<TResult>|INFO> Found an action eligible for the retry policy (retried attempts = {1}).",
                                                            TypeName, retryLogic.Current);
                     exceptions.Add(e);
@@ -116,7 +117,7 @@ namespace Microsoft.Data.SqlClient
             }
 
             SqlRetryLogicBase retryLogic = null;
-            var exceptions = new List<Exception>();
+            List<Exception> exceptions = null;
             bool wasInTransaction = WasInTransaction(sender);
         retry:
             try
@@ -130,6 +131,7 @@ namespace Microsoft.Data.SqlClient
                 if (!wasInTransaction && RetryLogic.RetryCondition(sender) && RetryLogic.TransientPredicate(e))
                 {
                     retryLogic ??= GetRetryLogic();
+                    exceptions ??= new List<Exception>();
                     SqlClientEventSource.Log.TryTraceEvent("<sc.{0}.ExecuteAsync<TResult>|INFO> Found an action eligible for the retry policy (retried attempts = {1}).",
                                                            TypeName, retryLogic.Current);
                     exceptions.Add(e);
@@ -163,7 +165,7 @@ namespace Microsoft.Data.SqlClient
             }
 
             SqlRetryLogicBase retryLogic = null;
-            var exceptions = new List<Exception>();
+            List<Exception> exceptions = null;
             bool wasInTransaction = WasInTransaction(sender);
         retry:
             try
@@ -176,6 +178,7 @@ namespace Microsoft.Data.SqlClient
                 if (!wasInTransaction && RetryLogic.RetryCondition(sender) && RetryLogic.TransientPredicate(e))
                 {
                     retryLogic ??= GetRetryLogic();
+                    exceptions ??= new List<Exception>();
                     SqlClientEventSource.Log.TryTraceEvent("<sc.{0}.ExecuteAsync|INFO> Found an action eligible for the retry policy (retried attempts = {1}).",
                                                            TypeName, retryLogic.Current);
                     exceptions.Add(e);

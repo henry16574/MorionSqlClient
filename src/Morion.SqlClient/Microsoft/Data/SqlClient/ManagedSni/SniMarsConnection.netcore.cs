@@ -282,9 +282,10 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             SniError transportError = SniLoadHandle.LastError;
             try
             {
+                bool hasCompletion = packet is null || packet.HasAsyncIOCompletionCallback;
                 for (int i = 0; i < sessions.Length; i++)
                 {
-                    if (packet.HasAsyncIOCompletionCallback)
+                    if (hasCompletion)
                     {
                         try
                         {
@@ -308,8 +309,11 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             finally
             {
                 SniLoadHandle.LastError = transportError;
-                Debug.Assert(!packet.IsInvalid, "packet was returned by MarsConnection child, child sessions should not release the packet");
-                ReturnPacket(packet);
+                if (packet is not null)
+                {
+                    Debug.Assert(!packet.IsInvalid, "packet was returned by MarsConnection child, child sessions should not release the packet");
+                    ReturnPacket(packet);
+                }
             }
         }
 
@@ -525,15 +529,27 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                                 currentSession.HandleReceiveDirectSlice(sliceBuffer, sliceOffset, sliceLength, highwater);
                                 sliceBuffer = null;
                             }
-                            else
+                            else if (currentSession is not null)
                             {
-                                currentSession.HandleReceiveComplete(currentPacket, highwater);
+                                SniPacket packetToDeliver = currentPacket;
+                                currentPacket = null;
+                                currentSession.HandleReceiveComplete(packetToDeliver, highwater);
+                            }
+                            else if (currentPacket is not null)
+                            {
+                                ReturnPacket(currentPacket);
+                                currentPacket = null;
                             }
                             SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsConnection), EventType.INFO, "SMUX_DATA | MARS Session Id {0}, Current Session completed receiving Data", args0: _lowerHandle?.ConnectionId);
                         }
                         catch (Exception e)
                         {
                             sliceBuffer = null;
+                            if (currentPacket is not null)
+                            {
+                                ReturnPacket(currentPacket);
+                                currentPacket = null;
+                            }
                             SqlClientEventSource.Log.TrySNITraceEvent(nameof(SniMarsConnection), EventType.ERR, "SMUX_DATA | MARS Session Id {0}, Exception occurred: {1}", args0: _lowerHandle?.ConnectionId, args1: e?.Message);
                             SniCommon.ReportSNIError(SniProviders.SMUX_PROV, SniCommon.InternalExceptionError, e);
                         }

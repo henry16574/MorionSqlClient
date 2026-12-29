@@ -101,7 +101,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     break;
             }
 
-            if (isIntegratedSecurity)
+            if (isIntegratedSecurity && sniHandle is not null)
             {
                 try
                 {

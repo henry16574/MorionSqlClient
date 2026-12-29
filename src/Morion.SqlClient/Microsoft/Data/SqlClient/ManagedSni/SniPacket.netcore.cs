@@ -405,7 +405,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
             ConfiguredValueTaskAwaitable<int>.ConfiguredValueTaskAwaiter awaiter;
             try
             {
-                ValueTask<int> vt = stream.ReadAsync(_data.AsMemory(0, _dataCapacity), CancellationToken.None);
+                ValueTask<int> vt = stream.ReadAsync(_data.AsMemory(_headerLength, _dataCapacity), CancellationToken.None);
                 if (vt.IsCompletedSuccessfully)
                 {
                     int bytesRead = vt.Result;

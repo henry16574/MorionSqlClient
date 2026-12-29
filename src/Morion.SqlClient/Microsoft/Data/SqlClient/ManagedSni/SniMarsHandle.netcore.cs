@@ -746,75 +746,89 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 _connection.ReturnPacket(packet);
                 return;
             }
-            using (SqlClientSNIEventScope.Create(nameof(SniMarsHandle)))
+            bool packetOwned = false;
+            try
             {
-                SniPacket firstDone = null;
-                uint firstStatus = TdsEnums.SNI_SUCCESS;
-                List<(SniPacket Packet, uint Status)> extraDone = null;
-                bool deliveredAsync = false;
-                bool disposedInsideLock = false;
-
-                lock (_sessionLock)
+                using (SqlClientSNIEventScope.Create(nameof(SniMarsHandle)))
                 {
-                    if (Volatile.Read(ref _disposed) != 0)
-                    {
-                        disposedInsideLock = true;
-                    }
-                    else
-                    {
-                        if (unchecked((int)(highwater - _sendHighwater)) > 0)
-                        {
-                            _sendHighwater = highwater;
-                            SendPendingPacketsLocked(ref firstDone, ref firstStatus, ref extraDone);
-                        }
+                    SniPacket firstDone = null;
+                    uint firstStatus = TdsEnums.SNI_SUCCESS;
+                    List<(SniPacket Packet, uint Status)> extraDone = null;
+                    bool deliveredAsync = false;
+                    bool disposedInsideLock = false;
 
-                        lock (_receiveQueueLock)
+                    lock (_sessionLock)
+                    {
+                        if (Volatile.Read(ref _disposed) != 0)
                         {
-                            if (Volatile.Read(ref _disposed) != 0)
+                            disposedInsideLock = true;
+                        }
+                        else
+                        {
+                            if (unchecked((int)(highwater - _sendHighwater)) > 0)
                             {
-                                disposedInsideLock = true;
+                                _sendHighwater = highwater;
+                                SendPendingPacketsLocked(ref firstDone, ref firstStatus, ref extraDone);
                             }
-                            else if (_asyncReceives == 0)
+
+                            lock (_receiveQueueLock)
                             {
-                                _receivedPacketQueue.Enqueue(packet);
-                                _packetEvent?.Set();
+                                if (Volatile.Read(ref _disposed) != 0)
+                                {
+                                    disposedInsideLock = true;
+                                }
+                                else if (_asyncReceives == 0)
+                                {
+                                    _receivedPacketQueue.Enqueue(packet);
+                                    packetOwned = true;
+                                    _packetEvent?.Set();
+                                }
+                                else
+                                {
+                                    _asyncReceives--;
+                                    _receiveHighwater++;
+                                    deliveredAsync = true;
+                                    packetOwned = true;
+                                }
                             }
-                            else
+                        }
+                    }
+
+                    if (disposedInsideLock)
+                    {
+                        packetOwned = true;
+                        _connection.ReturnPacket(packet);
+                        CompleteSyncDrainedPackets(firstDone, firstStatus, extraDone);
+                        return;
+                    }
+
+                    try
+                    {
+                        CompleteSyncDrainedPackets(firstDone, firstStatus, extraDone);
+                    }
+                    finally
+                    {
+                        if (deliveredAsync)
+                        {
+                            try
                             {
-                                _asyncReceives--;
-                                _receiveHighwater++;
-                                deliveredAsync = true;
+                                Debug.Assert(_callbackObject != null);
+                                ((TdsParserStateObject)_callbackObject).ReadAsyncCallback(PacketHandle.FromManagedPacket(packet), 0);
+                            }
+                            finally
+                            {
+                                _connection.ReturnPacket(packet);
+                                SendAckIfNecessary();
                             }
                         }
                     }
                 }
-
-                if (disposedInsideLock)
+            }
+            finally
+            {
+                if (!packetOwned)
                 {
                     _connection.ReturnPacket(packet);
-                    CompleteSyncDrainedPackets(firstDone, firstStatus, extraDone);
-                    return;
-                }
-
-                try
-                {
-                    CompleteSyncDrainedPackets(firstDone, firstStatus, extraDone);
-                }
-                finally
-                {
-                    if (deliveredAsync)
-                    {
-                        try
-                        {
-                            Debug.Assert(_callbackObject != null);
-                            ((TdsParserStateObject)_callbackObject).ReadAsyncCallback(PacketHandle.FromManagedPacket(packet), 0);
-                        }
-                        finally
-                        {
-                            _connection.ReturnPacket(packet);
-                            SendAckIfNecessary();
-                        }
-                    }
                 }
             }
         }

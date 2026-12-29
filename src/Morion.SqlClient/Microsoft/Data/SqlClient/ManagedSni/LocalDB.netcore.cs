@@ -124,7 +124,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 }
             }
 
-            return string.Format(CultureInfo.CurrentCulture, "{0} (0x{1:X}).", Strings.LocalDB_UnobtainableMessage, hResult);
+            return string.Format(CultureInfo.CurrentCulture, "{0} (0x{1:X}).", Strings.LocalDB_UnobtainableMessage, hrCode);
         }
 
         private unsafe string GetConnectionString(string localDbInstance)

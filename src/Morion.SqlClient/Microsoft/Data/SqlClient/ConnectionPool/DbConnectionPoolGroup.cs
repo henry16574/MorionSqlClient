@@ -99,7 +99,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
             }
         }
 
-        internal bool IsDisabled => (PoolGroupStateDisabled == _state);
+        internal bool IsDisabled => (PoolGroupStateDisabled == Volatile.Read(ref _state));
 
         internal int ObjectID { get; } = Interlocked.Increment(ref s_objectTypeCount);
 
@@ -266,7 +266,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
 
             if (PoolGroupStateIdle == _state)
             {
-                _state = PoolGroupStateActive;
+                Volatile.Write(ref _state, PoolGroupStateActive);
                 SqlClientEventSource.Log.TryTraceEvent("<prov.DbConnectionPoolGroup.ClearInternal|RES|INFO|CPOOL> {0}, Active", ObjectID);
             }
             return (PoolGroupStateActive == _state);
@@ -323,12 +323,12 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                 {
                     if (PoolGroupStateActive == _state)
                     {
-                        _state = PoolGroupStateIdle;
+                        Volatile.Write(ref _state, PoolGroupStateIdle);
                         SqlClientEventSource.Log.TryTraceEvent("<prov.DbConnectionPoolGroup.ClearInternal|RES|INFO|CPOOL> {0}, Idle", ObjectID);
                     }
                     else if (PoolGroupStateIdle == _state)
                     {
-                        _state = PoolGroupStateDisabled;
+                        Volatile.Write(ref _state, PoolGroupStateDisabled);
                         SqlClientEventSource.Log.TryTraceEvent("<prov.DbConnectionPoolGroup.ReadyToRemove|RES|INFO|CPOOL> {0}, Disabled", ObjectID);
                     }
                 }

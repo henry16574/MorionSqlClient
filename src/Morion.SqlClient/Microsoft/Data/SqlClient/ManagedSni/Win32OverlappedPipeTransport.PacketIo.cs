@@ -61,9 +61,24 @@ internal sealed unsafe partial class Win32OverlappedPipeTransport
 
         // Caller guarantees packet.IsPinnedBuffer (POH allocation), so no GCHandle.Pin() is needed.
         byte* ptr = (byte*)Unsafe.AsPointer(ref MemoryMarshal.GetArrayDataReference(buffer));
-        _packetReadPending = packet;
-        _packetReadCallback = callback;
-        NativeOverlapped* ov = AllocateZeroedOverlapped(preAlloc);
+        NativeOverlapped* ov = null;
+        try
+        {
+            _packetReadPending = packet;
+            _packetReadCallback = callback;
+            ov = AllocateZeroedOverlapped(preAlloc);
+        }
+        catch
+        {
+            _packetReadPending = null;
+            _packetReadCallback = null;
+            if (ov != null)
+            {
+                _boundHandle.FreeNativeOverlapped(ov);
+            }
+            ReleaseRef();
+            throw;
+        }
         IoResult res = IssueIo(isRead: true, ptr, maxRead, ov, out int read, out int err, out Exception? ex);
         if (res == IoResult.Pending)
         {

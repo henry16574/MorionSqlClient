@@ -2845,7 +2845,7 @@ namespace Microsoft.Data.SqlClient.Connection
         }
 
         // Thrown when an authentication provider violates the expected API contract.
-        private class ProviderApiViolationException : SqlAuthenticationProviderException
+        private sealed class ProviderApiViolationException : SqlAuthenticationProviderException
         {
             public ProviderApiViolationException(string message, Exception causedBy)
                 : base(message, causedBy)

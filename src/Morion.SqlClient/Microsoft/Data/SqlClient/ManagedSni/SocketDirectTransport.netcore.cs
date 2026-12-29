@@ -112,6 +112,12 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                     _lastReceiveTimeout = desiredTimeout;
                 }
 
+                if (maxRead <= 0 || maxRead > destination.Length)
+                {
+                    SniLoadHandle.LastError = new SniError(SniProviders.TCP_PROV, 0, SniCommon.InvalidParameterError, Strings.SNI_ERROR_5);
+                    return TdsEnums.SNI_ERROR;
+                }
+
                 bytesRead = _socket.Receive(destination.Slice(0, maxRead), SocketFlags.None);
                 if (bytesRead == 0)
                 {
