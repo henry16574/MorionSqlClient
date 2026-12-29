@@ -327,7 +327,7 @@ public sealed class SniPoolAuditCycle1Tests
     {
         // Arrange
         var err = new SqlConnectionTimeoutErrorInternal();
-        err.SetAndBeginPhase(SqlConnectionTimeoutErrorPhase.PreLoginBegin);
+        err.SetAndBeginPhase(SqlConnectionTimeoutErrorPhase.PostLogin);
         err.SetInternalSourceType(SqlConnectionInternalSourceType.RoutingDestination);
 
         // Act
