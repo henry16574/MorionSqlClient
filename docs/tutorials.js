@@ -3,7 +3,7 @@
 
   const I18N = {
     en: {
-      pageTitle: "Tutorials & Migration — Morion SqlClient v1.0.2",
+      pageTitle: "Tutorials & Migration — Morion SqlClient v1.0.3",
       "nav.overview": "Overview",
       "nav.tutorials": "Tutorials",
       "nav.benchmarks": "Benchmarks",
@@ -11,13 +11,13 @@
       "nav.searchPlaceholder": "Search Dapper, DataTable, UDT...",
       "hero.eyebrow": "CODE-FIRST TUTORIALS · SQLCLIENT & DAPPER MIGRATION GUIDE",
       "hero.title": "Tutorials & Migration Guide",
-      "hero.subtitle": "Concise, verified C# examples for Morion SqlClient v1.0.2, plus a searchable Microsoft.Data.SqlClient / Dapper mapping table and Before/After NativeAOT migration recipes.",
+      "hero.subtitle": "Concise, verified C# examples for Morion SqlClient v1.0.3, plus a searchable Microsoft.Data.SqlClient / Dapper mapping table and Before/After NativeAOT migration recipes.",
       "jump.quickstart": "Quick-Start Tutorials (6)",
       "jump.mapping": "SqlClient & Dapper API Map",
       "jump.recipes": "Before / After Recipes (6)",
       "jump.checklist": "AOT Checklist & Boundaries",
       "qs.title": "A. Quick-Start Tutorials",
-      "qs.subtitle": "Six concise, code-first lessons verified directly against Morion SqlClient v1.0.2 public APIs.",
+      "qs.subtitle": "Six concise, code-first lessons verified directly against Morion SqlClient v1.0.3 public APIs.",
       "map.title": "B1. Official SqlClient / Dapper → Morion SqlClient Mapping",
       "map.subtitle": "Search any official Microsoft.Data.SqlClient or Dapper pattern to find its zero-reflection Morion equivalent.",
       "map.searchPlaceholder": "Filter Dapper, DataTable, JSON...",
@@ -45,7 +45,7 @@
       "footer.readmeZh": "README (繁體中文)"
     },
     "zh-TW": {
-      pageTitle: "教學與遷移指南 — Morion SqlClient v1.0.2",
+      pageTitle: "教學與遷移指南 — Morion SqlClient v1.0.3",
       "nav.overview": "總覽首頁",
       "nav.tutorials": "教學與遷移",
       "nav.benchmarks": "效能基準",
@@ -53,13 +53,13 @@
       "nav.searchPlaceholder": "搜尋 Dapper、DataTable、UDT...",
       "hero.eyebrow": "程式優先教學 · SQLCLIENT 與 DAPPER 遷移指南",
       "hero.title": "教學與遷移指南",
-      "hero.subtitle": "涵蓋 Morion SqlClient v1.0.2 實戰範例、可搜尋的 Microsoft.Data.SqlClient／Dapper 對照表，以及 Before／After NativeAOT 遷移對比。",
+      "hero.subtitle": "涵蓋 Morion SqlClient v1.0.3 實戰範例、可搜尋的 Microsoft.Data.SqlClient／Dapper 對照表，以及 Before／After NativeAOT 遷移對比。",
       "jump.quickstart": "快速實戰教學 (6)",
       "jump.mapping": "SqlClient / Dapper API 對照表",
       "jump.recipes": "Before / After 遷移範例 (6)",
       "jump.checklist": "AOT 檢查清單與邊界",
       "qs.title": "A. 快速實戰教學",
-      "qs.subtitle": "六篇經 Morion SqlClient v1.0.2 實機與 NativeAOT 驗證之精簡 C# 教學。",
+      "qs.subtitle": "六篇經 Morion SqlClient v1.0.3 實機與 NativeAOT 驗證之精簡 C# 教學。",
       "map.title": "B1. 官方 SqlClient / Dapper → Morion SqlClient API 對照",
       "map.subtitle": "搜尋任一 Microsoft.Data.SqlClient 或 Dapper 用法，快速找到零反射 Morion 對應 API。",
       "map.searchPlaceholder": "篩選 Dapper、DataTable、JSON...",
@@ -167,7 +167,7 @@ finally
     ArrayPool<TickRow>.Shared.Return(poolBuf);
 }
 
-// 2) Zero-alloc streaming callback & fused aggregation (W9: 3.23x faster, -99.1% alloc)
+// 2) Zero-alloc streaming callback & fused aggregation (W9: 3.28x faster, -98.9% alloc)
 double sum = await conn.QueryAggregateAsync<TickRow, double>(
     "SELECT Id, Price FROM dbo.Ticks;",
     seed: 0.0,
@@ -188,7 +188,7 @@ double sum = await conn.QueryAggregateAsync<TickRow, double>(
       titleEn: "Zero-Reflection SqlBulkCopy & TVP via [SqlRowSource]",
       titleZh: "透過 [SqlRowSource] 達成零反射 SqlBulkCopy 與 TVP",
       sumEn: "Replace DataTable and manual DbDataReader boilerplate with compile-time generated strongly typed readers.",
-      sumZh: "以編譯期產生的強型別 DbDataReader 取代 DataTable 與手寫樣板，兼具 1.78× 速度與 -99.8% 配置。",
+      sumZh: "以編譯期產生的強型別 DbDataReader 取代 DataTable 與手寫樣板，兼具 1.69× 速度與 -99.8% 配置。",
       chips: ["[SqlRowSource]", "[SqlColumn]", "SqlBulkCopy", "SqlDbType.Structured"],
       code: `using System.Data;
 using Microsoft.Data.SqlClient;
@@ -203,7 +203,7 @@ public sealed class StagingOrderRow
     [SqlColumnIgnore] public string TransientNote { get; set; } = "";
 }
 
-// 1) Zero-reflection SqlBulkCopy (26.2 KB vs 14.4 MB for 20k rows)
+// 1) Zero-reflection SqlBulkCopy (27.6 KB vs 14.4 MB for 20k rows)
 using (var bulk = new SqlBulkCopy(conn) { BatchSize = 5000 })
 {
     await bulk.WriteToServerAsync(rows);
@@ -371,7 +371,7 @@ procParams.Clear(); // Reset count & retain capacity for next request`,
     { cat: "orm", catEn: "Micro-ORM", catZh: "Micro-ORM", legacy: "Dapper QueryAsync → ToList()", morion: "conn.QueryInto(Span<T>) / QueryIntoAsync(Memory<T>)", ns: "Morion.SqlClient", noteEn: "Zero-allocation write into caller/ArrayPool buffer; ValueTask<int> single-consumption.", noteZh: "零配置直寫呼叫端／ArrayPool 緩衝；遵循 ValueTask<int> 單次消費。" },
     { cat: "orm", catEn: "Micro-ORM", catZh: "Micro-ORM", legacy: "Dapper DynamicParameters", morion: "SqlDynamicParameters(capacity)", ns: "Morion.SqlClient", noteEn: "Pre-sized, Clear() reusable, concurrent read-only input safe, AddJson/AddVector helpers.", noteZh: "可預配容量與 Clear() 複用，純輸入並發安全，內建 AddJson/AddVector。" },
     { cat: "orm", catEn: "Micro-ORM", catZh: "Micro-ORM", legacy: "Dapper QueryMultipleAsync", morion: "conn.QueryMultipleAsync(...) -> SqlGridReader", ns: "Morion.SqlClient", noteEn: "Compile-time intercepted multi-result reader.", noteZh: "編譯期攔截多結果集讀取器。" },
-    { cat: "bulk", catEn: "BulkCopy & TVP", catZh: "BulkCopy 與 TVP", legacy: "SqlBulkCopy.WriteToServerAsync(DataTable)", morion: "[SqlRowSource] + bulk.WriteToServerAsync(rows)", ns: "Morion.SqlClient", noteEn: "DataTable removed for AOT; SourceGen DbDataReader is 1.78× faster & -99.8% alloc.", noteZh: "為 AOT 移除 DataTable；SourceGen 強型別快 1.78× 且配置降 99.8%。" },
+    { cat: "bulk", catEn: "BulkCopy & TVP", catZh: "BulkCopy 與 TVP", legacy: "SqlBulkCopy.WriteToServerAsync(DataTable)", morion: "[SqlRowSource] + bulk.WriteToServerAsync(rows)", ns: "Morion.SqlClient", noteEn: "DataTable removed for AOT; SourceGen DbDataReader is 1.69× faster & -99.8% alloc.", noteZh: "為 AOT 移除 DataTable；SourceGen 強型別快 1.69× 且配置降 99.8%。" },
     { cat: "bulk", catEn: "BulkCopy & TVP", catZh: "BulkCopy 與 TVP", legacy: "SqlDbType.Structured + DataTable", morion: "[SqlRowSource] + rows.ToSqlDataReader()", ns: "Morion.SqlClient", noteEn: "Zero-reflection TVP streaming; match column order via [SqlColumn(Order = n)].", noteZh: "零反射 TVP 串流；以 [SqlColumn(Order = n)] 對齊欄位順序。" },
     { cat: "udt", catEn: "UDT", catZh: "UDT", legacy: "Runtime reflection [SqlUserDefinedType]", morion: "[SqlUdt] / [SqlUserDefinedType] + SqlUdtRegistry", ns: "Morion.SqlClient", noteEn: "Auto-registered via [ModuleInitializer]; re-entrant codecs + 0 B bracketed lookup.", noteZh: "透過 [ModuleInitializer] 自動註冊；支援重入與 0 B 方括號查找。" },
     { cat: "sql2025", catEn: "SQL 2025", catZh: "SQL 2025", legacy: "reader.GetFieldValue<SqlJson>(i)", morion: "reader.TryGetJsonUtf8Span(i, out span)", ns: "Morion.SqlClient", noteEn: "Zero-alloc UTF-8 span into Utf8JsonReader; GetJsonUtf8Memory for async.", noteZh: "零配置取得 UTF-8 Span 直餵 Utf8JsonReader；非同步用 GetJsonUtf8Memory。" },
@@ -407,7 +407,7 @@ using Morion.SqlClient;
 [SqlMap]
 public sealed record UserRow(int Id, string Name);
 
-// Compile-time [InterceptsLocation] — 0 reflection, 2.35x faster streaming
+// Compile-time [InterceptsLocation] — 0 reflection, 1.79x faster streaming (3.69x raw DataReader)
 List<UserRow> users = await conn.QueryAsync<UserRow>(
     "SELECT Id, Name FROM dbo.Users WHERE Active = @active;",
     new { active = true });`
@@ -438,7 +438,7 @@ public sealed class OrderRow
 }
 
 using var bulk = new SqlBulkCopy(conn) { BatchSize = 5000 };
-await bulk.WriteToServerAsync(rows); // 26.2 KB alloc (-99.8%), 1.78x faster`
+await bulk.WriteToServerAsync(rows); // 27.6 KB alloc (-99.8%), 1.69x faster`
     },
     {
       id: "queryinto",
@@ -452,7 +452,7 @@ await bulk.WriteToServerAsync(rows); // 26.2 KB alloc (-99.8%), 1.78x faster`
 List<MetricRow> rows = await conn.QueryAsync<MetricRow>(
     "SELECT TOP (128) Id, Score FROM dbo.Metrics;");
 double sum = rows.Sum(x => x.Score);`,
-      after: `// Zero-alloc fused stream fold (W9: 3.23x faster, -99.1% alloc)
+      after: `// Zero-alloc fused stream fold (W9: 3.28x faster, -98.9% alloc)
 double sum = await conn.QueryAggregateAsync<MetricRow, double>(
     "SELECT TOP (128) Id, Score FROM dbo.Metrics;",
     seed: 0.0,
@@ -478,7 +478,7 @@ while (await reader.ReadAsync())
     SqlVector<float> vec = reader.GetSqlVector<float>(1);
     ReadOnlyMemory<float> mem = vec.Memory;
 }`,
-      after: `// Reuses single caller buffer (128.3 KB across 100 rows in W8: -99.6%)
+      after: `// Reuses single caller buffer (130.8 KB across 100 rows in W8: -99.6%)
 float[] vecBuf = ArrayPool<float>.Shared.Rent(1536);
 try
 {
@@ -501,7 +501,7 @@ finally { ArrayPool<float>.Shared.Return(vecBuf); }`
       before: `// Relies on runtime reflection / Type.GetType assembly loading (breaks under AOT trimming)
 [SqlUserDefinedType(Format.UserDefined, MaxByteSize = 64)]
 public struct GeoCoord : IBinarySerialize { /* ... */ }`,
-      after: `// SourceGen emits [ModuleInitializer] registration + typed serializer (14.74M ops/s)
+      after: `// SourceGen emits [ModuleInitializer] registration + typed serializer (13.87M ops/s)
 [SqlUdt(SqlName = "dbo.GeoCoordUdt", Format = Format.UserDefined, MaxByteSize = 64)]
 public struct GeoCoord : IBinarySerialize
 {

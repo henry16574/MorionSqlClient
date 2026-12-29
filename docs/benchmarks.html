@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Benchmarks &amp; Verification — Morion SqlClient v1.0.2</title>
+  <title>Benchmarks &amp; Verification — Morion SqlClient v1.0.3</title>
   <meta name="description" content="Reproducible Latin-Square benchmarks comparing Morion.SqlClient (NativeAOT &amp; JIT) against official Microsoft.Data.SqlClient 7.1.2 across cold start, micro-benchmarks, real-world concurrency, SQL Server 2025 JSON/VECTOR, and 50k Mono8 media streaming." />
   <link rel="icon" type="image/svg+xml" href="assets/morion_sqlclient_icon.svg" />
   <link rel="alternate icon" type="image/png" href="assets/morion_sqlclient_icon_256.png" />
@@ -19,7 +19,7 @@
       <a id="brandHomeLink" class="brand" href="index.html" aria-label="Morion SqlClient Home">
         <img src="assets/morion_sqlclient_icon_128.png" alt="Morion SqlClient Logo" class="brand-icon" width="34" height="34" />
         <span class="brand-text">Morion SqlClient</span>
-        <span class="badge-version">v1.0.2</span>
+        <span class="badge-version">v1.0.3</span>
       </a>
 
       <nav class="nav-links" aria-label="Primary Navigation">
@@ -70,20 +70,20 @@
 
         <div class="kpi-strip bench-kpi-strip" id="kpiStrip">
           <div class="kpi-card glass-subtle">
-            <strong class="kpi-val" id="kpiSpeedVal">1.09× – 7.08×</strong>
+            <strong class="kpi-val" id="kpiSpeedVal">1.03× – 7.35×</strong>
             <span class="kpi-lbl" data-i18n="kpi.speed">NativeAOT vs Official 7.1.2</span>
           </div>
           <div class="kpi-card glass-subtle">
-            <strong class="kpi-val kpi-pass" id="kpiAllocVal">-44% to -100%</strong>
+            <strong class="kpi-val kpi-pass" id="kpiAllocVal">-19% to -100%</strong>
             <span class="kpi-lbl" data-i18n="kpi.alloc">Managed Allocation Saved</span>
           </div>
           <div class="kpi-card glass-subtle">
-            <strong class="kpi-val kpi-pass" id="kpiTestsVal">1,109 / 1,109 PASS</strong>
-            <span class="kpi-lbl" data-i18n="kpi.tests">1,080 Orm + 29 Oracle · 16/16 AOT</span>
+            <strong class="kpi-val kpi-pass" id="kpiTestsVal">1,398 / 1,398 PASS</strong>
+            <span class="kpi-lbl" data-i18n="kpi.tests">1,369 Orm + 29 Oracle · 16/16 AOT</span>
           </div>
           <a href="#repro" class="kpi-card glass-subtle kpi-link">
-            <strong class="kpi-val">-57.5% Peak WS</strong>
-            <span class="kpi-lbl" data-i18n="kpi.ws">44.94 MB vs 105.67 MB</span>
+            <strong class="kpi-val">-57.9% Peak WS</strong>
+            <span class="kpi-lbl" data-i18n="kpi.ws">44.31 MB vs 105.13 MB</span>
           </a>
         </div>
 
@@ -220,7 +220,7 @@
       <div class="footer-brand">
         <img src="assets/morion_sqlclient_icon_128.png" alt="Morion SqlClient Icon" width="28" height="28" class="footer-ico" />
         <div>
-          <strong>Morion SqlClient v1.0.2</strong>
+          <strong>Morion SqlClient v1.0.3</strong>
           <div class="footer-muted" data-i18n="footer.copy">Copyright (c) 2026 Morion Contributors · MITNC-1.0 License</div>
         </div>
       </div>

@@ -32,16 +32,16 @@
 
 ---
 
-## NuGet 套件列表（`v1.0.2`）
+## NuGet 套件列表（`v1.0.3`）
 
-正式發行套件統一採用 **`1.0.2`** 版本與 **MIT + NO CLAUDE 授權條款（`MITNC-1.0`）**。
+正式發行套件統一採用 **`1.0.3`** 版本與 **MIT + NO CLAUDE 授權條款（`MITNC-1.0`）**。
 
-| 套件名稱 | 目標框架 (TFM) | `unsafe` | DLL 大小 | 核心職責簡述 | 安裝指令 (`v1.0.2`) |
+| 套件名稱 | 目標框架 (TFM) | `unsafe` | DLL 大小 | 核心職責簡述 | 安裝指令 (`v1.0.3`) |
 | :--- | :--- | :--- | ---: | :--- | :--- |
-| **[`Morion.SqlClient`](https://www.nuget.org/packages/Morion.SqlClient/)** | `net10.0` | `true` | `1.68 MB` | 純託管 SNI ADO.NET SQL Server 驅動程式（`Microsoft.Data.SqlClient`）、內建零反射 Interceptor Micro-ORM（`Morion.SqlClient`）、SQL Server 2025 `JSON`/`VECTOR`（含 SIMD `SqlVector<Half>` 展寬）與 `buildTransitive/Morion.SqlClient.props`（自動配置 `InterceptorsNamespaces`）；僅相依 `Microsoft.Extensions.Logging.Abstractions` | `dotnet add package Morion.SqlClient --version 1.0.2` |
-| **`Morion.SqlClient.SourceGen`** *（隨套件內附）* | `netstandard2.0` | `false` | `344 KB` | 編譯期 Roslyn 增量原始碼產生器（`[InterceptsLocation]` Micro-ORM 綁定與材質化、融合 `QueryInto`/`QueryAggregateAsync` 路徑、`[SqlRowSource]` 強型別讀取器、`[SqlUdt]` `[ModuleInitializer]` 註冊、`FrozenDictionary` 連線字串關鍵字與 `MSQL001`–`006` 診斷） | *（隨 `Morion.SqlClient` 內附）* |
+| **[`Morion.SqlClient`](https://www.nuget.org/packages/Morion.SqlClient/)** | `net10.0` | `true` | `1.70 MB` | 純託管 SNI ADO.NET SQL Server 驅動程式（`Microsoft.Data.SqlClient`）、內建零反射 Interceptor Micro-ORM（`Morion.SqlClient`）、SQL Server 2025 `JSON`/`VECTOR`（含 SIMD `SqlVector<Half>` 展寬）與 `buildTransitive/Morion.SqlClient.props`（自動配置 `InterceptorsNamespaces`）；僅相依 `Microsoft.Extensions.Logging.Abstractions` | `dotnet add package Morion.SqlClient --version 1.0.3` |
+| **`Morion.SqlClient.SourceGen`** *（隨套件內附）* | `netstandard2.0` | `false` | `349 KB` | 編譯期 Roslyn 增量原始碼產生器（`[InterceptsLocation]` Micro-ORM 綁定與材質化、融合 `QueryInto`/`QueryAggregateAsync` 路徑、`[SqlRowSource]` 強型別讀取器、`[SqlUdt]` `[ModuleInitializer]` 註冊、`FrozenDictionary` 連線字串關鍵字與 `MSQL001`–`006` 診斷） | *（隨 `Morion.SqlClient` 內附）* |
 
-> **Release DLL 與 NativeAOT 產物體積：** 核心 `Morion.SqlClient.dll` 僅 **1.68 MB**（`1,761,280 bytes`；`7` 個命名空間、`109` 個公開型別、`1,268` 個公開成員），**0 個原生 SNI 動態庫**；隨套件內附之編譯期分析器 `Morion.SqlClient.SourceGen.dll` 為 `344 KB`（`352,256 bytes`）。`win-x64` 獨立 NativeAOT 發佈（`TrimMode=full`）產出單一 **14.46 MB**（`15,158,272` bytes）`.exe`（`Bench.Aot`；`AotSmoke` 為 `14.50 MB`，已含完整 .NET 10 執行時期）。
+> **Release DLL 與 NativeAOT 產物體積：** 核心 `Morion.SqlClient.dll` 僅 **1.70 MB**（`1,779,200 bytes`；`7` 個命名空間、`109` 個公開型別、`1,268` 個公開成員），**0 個原生 SNI 動態庫**；隨套件內附之編譯期分析器 `Morion.SqlClient.SourceGen.dll` 為 `349 KB`（`357,376 bytes`）。`win-x64` 獨立 NativeAOT 發佈（`TrimMode=full`）產出單一 **14.52 MB**（`15,221,760` bytes）`.exe`（`Bench.Aot`；`AotSmoke` 為 `14.56 MB` / `15,268,864` bytes，已含完整 .NET 10 執行時期）。
 
 ---
 
@@ -64,10 +64,10 @@
 | 環境／驗證套件 | 狀態 |
 | :--- | :--- |
 | **Windows（`win-x64` Release 建置）** | 已驗證 — 全方案 8 個專案建置 0 警告（`IsAotCompatible=true`、Trim／AOT／SingleFile 分析器、`TreatWarningsAsErrors=true`）。 |
-| **NativeAOT 實機煙霧（`Morion.SqlClient.AotSmoke`）** | 已驗證 — 以單一 `win-x64` `PublishAot=true` + `TrimMode=full` `.exe` 執行 `16 / 16` 通過（`14.50 MB`、`Exit 0`，`0` IL 警告，Serilog `4.3.0` 輸出 `3,833` 筆驅動事件）。 |
-| **單元、SourceGen 與實機整合（`Morion.SqlClient.OrmTests`）** | 已驗證 — `1,080 / 1,080` 通過（`0` 失敗、`0` 跳過；涵蓋 ORM 材質化、Roslyn `CSharpGeneratorDriver` 與 5 大產生器增量快取、`MSQL003`–`006`、零 GC／池化與 `QueryInto(Span/Memory)` 熱路徑、融合非同步 `OUTPUT`/`ReturnValue` 回讀、溢位與中途取消復原、零配置緩衝 `DisposeAsync` 快路徑、可重入 UDT 編解碼器與方括號查表、`SqlVector<Half>` 65,536 組合 SIMD 位元級等價、TLS 加密資訊、Always Encrypted 關鍵字拒絕、跨平台執行期檢查、傳輸層、Pass 1–5 回歸測試與高並發壓測）。 |
+| **NativeAOT 實機煙霧（`Morion.SqlClient.AotSmoke`）** | 已驗證 — 以單一 `win-x64` `PublishAot=true` + `TrimMode=full` `.exe` 執行 `16 / 16` 通過（`14.56 MB`、`Exit 0`，`0` IL 警告，Serilog `4.3.0` 輸出 `3,826` 筆驅動事件）。 |
+| **單元、SourceGen 與實機整合（`Morion.SqlClient.OrmTests`）** | 已驗證 — `1,369 / 1,369` 通過（`0` 失敗、`0` 跳過；涵蓋 ORM 材質化、Roslyn `CSharpGeneratorDriver` 與 5 大產生器增量快取、`MSQL003`–`006`、零 GC／池化與 `QueryInto(Span/Memory)` 熱路徑、融合非同步 `OUTPUT`/`ReturnValue` 回讀、溢位與中途取消復原、零配置緩衝 `DisposeAsync` 快路徑、可重入 UDT 編解碼器與方括號查表、`SqlVector<Half>` 65,536 組合 SIMD 位元級等價、TLS 加密資訊、Always Encrypted 關鍵字拒絕、跨平台執行期檢查、傳輸層、雙輪輪換稽核回歸測試含 PLP `WillHaveEnoughData` 快徑修復、引用計數安全連線池銷毀閘門、POH 釘選多工緩衝池與 `Packet` 回收及高並發壓測）。 |
 | **雙盲對照測試（`Morion.SqlClient.OracleTests`）** | 已驗證 — `29 / 29` 通過（`0` 失敗；同處理程序內以 `extern alias` 與官方 `Microsoft.Data.SqlClient 7.1.2` 雙盲比對）。 |
-| **雙驅動端對端展示（`Morion.SqlClient.FullFeatureDemo`）** | 已驗證 — `12 / 12` 套件、`82 / 82` `[MATCH]`、`0` `[DIFF]`（Serilog 輸出 `5,010` 筆事件）。 |
+| **雙驅動端對端展示（`Morion.SqlClient.FullFeatureDemo`）** | 已驗證 — `12 / 12` 套件、`82 / 82` `[MATCH]`、`0` `[DIFF]`（Serilog 輸出 `5,007` 筆事件）。 |
 | **Linux（`linux-x64`、WSL Ubuntu 24.04、`.NET 10.0.405`、OpenSSL 3.0.13、`clang` 18.1.3）** | 已完成完整 NativeAOT 與 SQL Server 2022 Express／2025 LocalDB（`17.0.4025.3`）TCP+TLS 橋接實機驗證 — 全方案 8 專案建置 `0` 警告；**NativeAOT ELF 發佈（`PublishAot=true`、`TrimMode=full`）`0` IL 警告**：`AotSmoke`（`15,395,864` bytes / `14.68 MiB`、`0` 個原生 SNI `.so`、實機執行 `16 / 16` 通過 / `978 ms`、Serilog `3,451` 筆驅動事件）與 `Bench.Aot`（`15,579,768` bytes / `14.86 MiB`）；`OrmTests`：`427` 通過、`1` 略過（`NonTlsLocalDbConnectionString` 因 TCP 協商 TLS 而觸發閘門）、`0` 失敗（修正後非連線回歸：`289` 通過、`140` 略過、`0` 失敗，總計 `429`）；`OracleTests`：`19 / 19` 通過（非連線：`11` 通過、`8` 略過、`0` 失敗）；`FullFeatureDemo`（Linux JIT 對照官方 `7.1.2`）：`12 / 12` 套件、`82 / 82` `[MATCH]`、`0` `[DIFF]`（Serilog `4,539` 筆事件）。macOS 尚未驗證。 |
 | **Android（`net10.0-android`、API 36、`android-x64` & `android-arm64`）** | 已透過 `./scripts/test-android.sh` 與 KVM Android 16（API 36）`x86_64` 模擬器完成實機驗證 — **AOT＋全裁剪（`RunAOTCompilation=true`、`TrimMode=full`）`0` 警告、`0` 個原生 SNI `.so`**：`android-x64` APK `7,472,883` bytes（`7.13 MiB`）、`android-arm64` APK `7,198,631` bytes（`6.86 MiB`，`libaot-Morion.SqlClient.dll.so` 僅 `385,072` bytes）。實機 `Morion.SqlClient.AndroidSmoke`：**`18 / 18` 情境通過**（`5,016 ms`，含冷啟動 `6,917 ms`），涵蓋 Android `SslStream.JavaProxy` TLS（`Mode=Full`、`Protocol=Tls12`、`Cipher=49200`）、未信任憑證拒絕、Always Encrypted 拒絕、連線池、MARS、BulkCopy、TVP、`SqlXml`、SQL 2025 `JSON`/`VECTOR`、UDT、Serilog（`3,565` 筆事件）與 Micro-ORM Interceptors。（已修復 `SniCommon.CaptureNegotiatedTlsParameters` 以於 Android 交握完成後補擷取 `NegotiatedCipherSuite` 與 `SslProtocol`。） |
 
@@ -207,34 +207,34 @@ if (await reader.ReadAsync())
 
 | 工作負載 | NativeAOT 中位數 | Official 中位數 | 加速比 | NativeAOT 配置 | Official 配置 | 配置變化 |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 冷啟動 `Open` + `SELECT 1` (27 次) | **68.06 ms** | 278.45 ms | **4.09x** | **22.41 MB** *(WS)* | 47.23 MB *(WS)* | **-52.6%** |
-| `ConnStrBuilder.Parse` (20,000x) | **9.68 ms** | 68.60 ms | **7.08x** | **5,625.4 KB** | 80,937.9 KB | **-93.0%** |
-| Pooled `Open` + `SELECT 1` (500x) | **42.12 ms** | 64.57 ms | **1.53x** | **325.7 KB** | 2,192.8 KB | **-85.1%** |
-| Parameterized PointLookup (500x) | **25.90 ms** | 40.04 ms | **1.55x** | **241.7 KB** | 1,589.0 KB | **-84.8%** |
-| `SqlDataReader` Stream (100k 列) | **33.00 ms** | 132.15 ms | **4.00x** | **8,257.7 KB** | 14,843.0 KB | **-44.4%** |
-| `SqlBatch` 10-Cmds (1,000 cmds) | **6.79 ms** | 11.36 ms | **1.67x** | **353.8 KB** | 1,756.0 KB | **-79.9%** |
-| `SqlBulkCopy` 20k 列 | **34.52 / 34.28 ms** | 62.75 / 47.40 ms | **1.82x / 1.38x** | **26.9 / 27.0 KB** | 14,419.2 / 16,425.0 KB | **-99.8% / -99.8%** |
-| TVP `SqlDataRecord` (10k 列) | **17.02 ms** | 21.92 ms | **1.29x** | **36.2 KB** | 885.3 KB | **-95.9%** |
-| SQL 2025 `JSON` + `VECTOR(3)` (200x) | **19.82 ms** *(JIT 28.96)* | 32.39 ms | **1.63x** *(JIT 1.12x)* | **117.1 KB** | 604.6 KB | **-80.6%** |
-| SourceGen UDT Roundtrip (100k, `14.04M ops/s`) | **7.12 ms** | N/A | — | **1.5 KB** | N/A | — |
-| ORM PointLookup / Stream | **19.16 / 33.65 ms** | 40.79 / 59.36 ms | **2.13x / 1.76x** | **198.7 / 14,504.9 KB** | 1,757.3 / 21,093.3 KB | **-88.7% / -31.2%** |
-| Peak Working Set (`B1`–`B10b`) | **44.94 MB** | 105.67 MB | — | **44.94 MB** | 105.67 MB | **-57.5%** |
+| 冷啟動 `Open` + `SELECT 1` (27 次) | **71.20 ms** | 280.27 ms | **3.94x** | **21.75 MB** *(WS)* | 46.67 MB *(WS)* | **-53.4%** |
+| `ConnStrBuilder.Parse` (20,000x) | **9.39 ms** | 69.04 ms | **7.35x** | **5,625.4 KB** | 80,937.9 KB | **-93.0%** |
+| Pooled `Open` + `SELECT 1` (500x) | **35.66 ms** | 69.52 ms | **1.95x** | **329.6 KB** | 2,192.8 KB | **-85.0%** |
+| Parameterized PointLookup (500x) | **21.41 ms** | 45.15 ms | **2.11x** | **249.5 KB** | 1,589.0 KB | **-84.3%** |
+| `SqlDataReader` Stream (100k 列) | **32.19 ms** | 118.72 ms | **3.69x** | **8,259.0 KB** | 14,843.0 KB | **-44.4%** |
+| `SqlBatch` 10-Cmds (1,000 cmds) | **7.57 ms** | 13.17 ms | **1.74x** | **355.4 KB** | 1,756.0 KB | **-79.8%** |
+| `SqlBulkCopy` 20k 列 | **34.09 / 33.94 ms** | 57.53 / 47.75 ms | **1.69x / 1.41x** | **27.6 / 27.2 KB** | 14,422.7 / 16,438.1 KB | **-99.8% / -99.8%** |
+| TVP `SqlDataRecord` (10k 列) | **17.08 ms** | 21.67 ms | **1.27x** | **36.7 KB** | 885.3 KB | **-95.9%** |
+| SQL 2025 `JSON` + `VECTOR(3)` (200x) | **15.66 ms** *(JIT 13.19)* | 21.06 ms | **1.35x** *(JIT 1.60x)* | **120.2 KB** | 604.6 KB | **-80.1%** |
+| SourceGen UDT Roundtrip (100k, `13.87M ops/s`) | **7.21 ms** | N/A | — | **1.5 KB** | N/A | — |
+| ORM PointLookup / Stream | **31.16 / 36.25 ms** | 46.00 / 64.96 ms | **1.48x / 1.79x** | **198.7 / 14,506.0 KB** | 1,757.3 / 21,093.3 KB | **-88.7% / -31.2%** |
+| Peak Working Set (`B1`–`B10b`) | **44.31 MB** | 105.13 MB | — | **44.31 MB** | 105.13 MB | **-57.9%** |
 
 ### 真實使用情境摘要（`W1a`–`W9` 與 Mono8 50k，3×3 Latin-Square 中位數）
 
 | 實戰場景 | NativeAOT 耗時 | Official 耗時 | 加速比 | NativeAOT 配置 | Official 配置 | 配置變化 | 尾端延遲／記憶體 |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
-| `W1a` 連線池飽和 (`32×25`, `Max=16`) | **4.66 ms** | 10.27 ms | **2.21x** | **1,351.4 KB** | 4,228.3 KB | **-68.0%** | P99 **319 µs** vs 892 µs (**2.80x**), P99.9 **389 µs** vs 1,602 µs |
-| `W1b` 連線池冷突發 (`64×25`, `Max=64`) | **21.85 ms** | 38.51 ms | **1.76x** | **6,740.8 KB** | 8,575.2 KB | **-21.4%** | P99 **5,150 µs** vs 30,105 µs (**5.85x**) |
-| `W2` TCP+TLS Mandatory (`16×25`) | **5.66 ms** | 14.28 ms | **2.52x** | **647.5 KB** | 2,557.1 KB | **-74.7%** | P99 **488 µs** vs 6,002 µs (**12.30x**), P99.9 **619 µs** vs 8,676 µs |
-| `W3` 32 併發非同步交易 (`480 tx`, 80/20) | **13.69 ms** | 29.69 ms | **2.17x** | **1,427.6 KB** | 2,874.2 KB | **-50.3%** | P99 **2,068 µs** vs 13,378 µs (**6.47x**) |
-| `W4` `SqlBatch` (`50 cmds × 20`) | **69.31 ms** | 90.75 ms | **1.31x** | **880.0 KB** | 1,596.8 KB | **-44.9%** | P50 **3,520 µs** vs 4,624 µs |
-| `W5` 主從多結果集 `QueryMultipleAsync` (200x) | **23.52 ms** | 30.37 ms | **1.29x** | **276.6 KB** | 1,090.3 KB | **-74.6%** | P50 **115 µs** vs 139 µs |
-| `W6` 動態 `IN @Ids` `10/100/200` (150q) | **97.17 ms** | 105.47 ms | **1.09x** | **2,657.1 KB** | 7,075.1 KB | **-62.4%** | P50 **485 µs** vs 547 µs |
-| `W7` MARS `4×Reader + Scalar` (80 ops) | **15.80 ms** *(JIT 16.36)* | 15.24 ms | **0.96x** *(JIT 0.93x)* | **7,520.9 KB** | 13,974.3 KB | **-46.2%** | P99 **1,187 µs** vs 1,112 µs, Peak WS **49.81 MB** vs 85.36 MB |
-| `W8` SQL 2025 2KB JSON + `VECTOR(1536)` (100x) | **52.32 ms** | 79.12 ms | **1.51x** | **132.3 KB** | 33,489.2 KB | **-99.6%** | P50 **486 µs** vs 742 µs, Peak WS **52.28 MB** vs 111.15 MB |
-| `W9` `readonly record struct` 100k 聚合 (20x) | **19.15 ms** | 61.79 ms | **3.23x** | **11.9 KB** | 1,257.0 KB | **-99.1%** | P99 **1,356 µs** vs 3,949 µs, Peak WS **52.28 MB** vs 111.15 MB (**-53.0%**) |
-| `M1`/`M2`/`M3` 50k Mono8 灰階圖 (`3,125 MiB`) | **4.15 / 30.02 / 1.23 s** *(JIT 4.06 / 28.12 / 1.31)* | 4.27 / 27.72 / 1.25 s | **1.03x / 0.92x / 1.02x** | **0.4 / 0.0 / 0.8 MB** | 139.7 / 6.1 / 4.3 MB | **-99.7% / -100% / -81.4%** | Peak WS **25.13 MB** vs 106.79 MB (**-76.5%**) |
+| `W1a` 連線池飽和 (`32×25`, `Max=16`) | **4.09 ms** | 9.80 ms | **2.40x** | **1,372.3 KB** | 4,229.8 KB | **-67.6%** | P99 **295 µs** vs 769 µs (**2.61x**), P99.9 **394 µs** vs 1,337 µs |
+| `W1b` 連線池冷突發 (`64×25`, `Max=64`) | **21.38 ms** | 40.75 ms | **1.91x** | **6,966.9 KB** | 8,574.1 KB | **-18.7%** | P99 **5,033 µs** vs 29,576 µs (**5.88x**) |
+| `W2` TCP+TLS Mandatory (`16×25`) | **6.51 ms** *(JIT 6.87)* | 17.84 ms | **2.74x** *(JIT 2.60x)* | **691.1 KB** *(JIT 606.8)* | 2,557.3 KB | **-73.0%** *(JIT -76.3%)* | P99 **416 µs** vs 6,339 µs (**15.24x**), P99.9 **588 µs** vs 10,894 µs |
+| `W3` 32 併發非同步交易 (`480 tx`, 80/20) | **13.19 ms** | 19.25 ms | **1.46x** | **1,450.3 KB** | 2,953.3 KB | **-50.9%** | P99 **1,779 µs** vs 10,619 µs (**5.97x**) |
+| `W4` `SqlBatch` (`50 cmds × 20`) | 96.72 ms *(JIT **68.72**)* | 88.17 ms | 0.91x *(JIT **1.28x**)* | **880.0 KB** | 1,596.8 KB | **-44.9%** | P50 4,534 µs *(JIT **3,647**)* vs 4,491 µs |
+| `W5` 主從多結果集 `QueryMultipleAsync` (200x) | **26.23 ms** | 29.54 ms | **1.13x** | **275.0 KB** | 1,090.3 KB | **-74.8%** | P50 **126 µs** vs 145 µs |
+| `W6` 動態 `IN @Ids` `10/100/200` (150q) | **99.75 ms** | 104.32 ms | **1.05x** | **2,667.3 KB** | 7,074.8 KB | **-62.3%** | P50 **490 µs** vs 559 µs |
+| `W7` MARS `4×Reader + Scalar` (80 ops) | **17.59 ms** *(JIT 18.49)* | 17.80 ms | **1.01x** *(JIT 0.96x)* | **7,537.0 KB** | 13,969.1 KB | **-46.0%** | P99 1,322 µs vs 1,225 µs, Peak WS **48.96 MB** vs 83.11 MB |
+| `W8` SQL 2025 2KB JSON + `VECTOR(1536)` (100x) | **41.06 ms** | 68.52 ms | **1.67x** | **130.8 KB** | 33,489.3 KB | **-99.6%** | P50 **388 µs** vs 638 µs, Peak WS **51.43 MB** vs 110.06 MB |
+| `W9` `readonly record struct` 100k 聚合 (20x) | **16.29 ms** | 53.48 ms | **3.28x** | **14.1 KB** *(JIT 7.1)* | 1,257.0 KB | **-98.9%** *(JIT -99.4%)* | P99 **1,061 µs** vs 3,192 µs, Peak WS **51.43 MB** vs 110.22 MB (**-53.3%**) |
+| `M1`/`M2`/`M3` 50k Mono8 灰階圖 (`3,125 MiB`) | **3.94 / 26.85 / 1.20 s** *(JIT 5.27 / 31.66 / 1.31)* | 5.06 / 27.72 / 1.55 s | **1.29x / 1.03x / 1.30x** | **0.4 / 0.0 / 0.8 MB** | 142.1 / 6.1 / 4.3 MB | **-99.7% / -100.0% / -81.4%** | Peak WS **24.54 MB** vs 106.29 MB (**-76.9%**) |
 
 > 完整 `P50` / `P95` / `P99` / `P99.9` 尾端延遲、穩態零強制 GC 遙測、ThreadPool 統計與原始紀錄檔請參閱[基準測試與驗證明細](docs/BENCHMARKS_AND_TESTS.zh-TW.md)。
 
@@ -250,7 +250,7 @@ dotnet build .\MorionSqlClient.sln -c Release --nologo
 dotnet publish .\samples\Morion.SqlClient.AotSmoke\Morion.SqlClient.AotSmoke.csproj -c Release -r win-x64
 .\samples\Morion.SqlClient.AotSmoke\bin\Release\net10.0\win-x64\publish\Morion.SqlClient.AotSmoke.exe
 
-# 執行 Micro-ORM / SourceGen / 實機整合測試（1,080 項）與雙盲對照測試（29 項）
+# 執行 Micro-ORM / SourceGen / 實機整合測試（1,369 項）與雙盲對照測試（29 項）
 dotnet test .\tests\Morion.SqlClient.OrmTests\Morion.SqlClient.OrmTests.csproj -c Release --nologo
 dotnet test .\tests\Morion.SqlClient.OracleTests\Morion.SqlClient.OracleTests.csproj -c Release --nologo
 
