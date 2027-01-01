@@ -389,13 +389,13 @@ internal static class Mono8TileBench
             2 => _cur.Height,
             3 => _cur.PixelHash,
             4 => _cur.PixelData,
-            _ => throw new IndexOutOfRangeException(),
+            _ => throw new ArgumentOutOfRangeException(nameof(ordinal)),
         };
         public override int GetValues(object[] values) { for (int i = 0; i < 5; i++) values[i] = GetValue(i); return 5; }
         public override string GetName(int ordinal) => ordinal switch
         {
             0 => "TileId", 1 => "Width", 2 => "Height", 3 => "PixelHash", 4 => "PixelData",
-            _ => throw new IndexOutOfRangeException(),
+            _ => throw new ArgumentOutOfRangeException(nameof(ordinal)),
         };
         public override int GetOrdinal(string name) => name.ToLowerInvariant() switch
         {
@@ -406,12 +406,12 @@ internal static class Mono8TileBench
         public override Type GetFieldType(int ordinal) => ordinal switch
         {
             0 => typeof(int), 1 => typeof(short), 2 => typeof(short), 3 => typeof(long), 4 => typeof(byte[]),
-            _ => throw new IndexOutOfRangeException(),
+            _ => throw new ArgumentOutOfRangeException(nameof(ordinal)),
         };
         public override string GetDataTypeName(int ordinal) => ordinal switch
         {
             0 => "int", 1 => "smallint", 2 => "smallint", 3 => "bigint", 4 => "varbinary",
-            _ => throw new IndexOutOfRangeException(),
+            _ => throw new ArgumentOutOfRangeException(nameof(ordinal)),
         };
         public override bool GetBoolean(int i) => (bool)GetValue(i);
         public override byte GetByte(int i) => (byte)GetValue(i);

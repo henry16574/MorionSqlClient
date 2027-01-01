@@ -13,9 +13,9 @@ public sealed class ConnectionStringKeywordGenerator : IIncrementalGenerator
 {
     private const string MarkerAttr = "Microsoft.Data.Common.ConnectionString.SqlConnectionKeywordMapAttribute";
 
-    private sealed record KeywordEntry(string EnumName, string KeywordFieldName, string CanonicalLiteral, EquatableArray<string> SynonymFieldNames, bool EmitBuilder = true);
+    private readonly record struct KeywordEntry(string EnumName, string KeywordFieldName, string CanonicalLiteral, EquatableArray<string> SynonymFieldNames, bool EmitBuilder = true);
 
-    private sealed record KeywordModel(string TargetTypeFq, EquatableArray<KeywordEntry> Entries);
+    private readonly record struct KeywordModel(string TargetTypeFq, EquatableArray<KeywordEntry> Entries);
 
     private static readonly Dictionary<string, string> s_aliasToKeywordField = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -50,17 +50,17 @@ public sealed class ConnectionStringKeywordGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(entries.Collect(), static (spc, models) =>
         {
             KeywordModel? chosen = null;
-            foreach (KeywordModel? model in models)
+            foreach (KeywordModel? candidate in models)
             {
-                if (model is null || model.Entries.IsEmpty) continue;
-                if (chosen is null || string.CompareOrdinal(model.TargetTypeFq, chosen.TargetTypeFq) < 0)
+                if (candidate is not { } model || model.Entries.IsEmpty) continue;
+                if (chosen is not { } prev || string.CompareOrdinal(model.TargetTypeFq, prev.TargetTypeFq) < 0)
                 {
                     chosen = model;
                 }
             }
-            if (chosen is null) return;
-            EmitBuilderKeywords(spc, chosen.Entries);
-            EmitOptionsKeywords(spc, chosen.Entries);
+            if (chosen is not { } selected) return;
+            EmitBuilderKeywords(spc, selected.Entries);
+            EmitOptionsKeywords(spc, selected.Entries);
         });
     }
 

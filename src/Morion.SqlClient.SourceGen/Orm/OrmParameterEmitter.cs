@@ -65,7 +65,7 @@ internal static class OrmParameterEmitter
             {
                 if (!TryAnalyzeParamMember(prop, prop.Name, prop.Type, false, false, compilation, location, display, out ParamMemberModel? pm, out error))
                     return null;
-                members.Add(pm!);
+                members.Add(pm!.Value);
             }
             return new ParamTypeModel("anon:" + display, ParamBindingKind.AnonymousType, display, OrmTypeAnalyzer.MakeSafeTypeKey("anon_" + display), false, EquatableArray<ParamMemberModel>.FromList(members));
         }
@@ -79,7 +79,7 @@ internal static class OrmParameterEmitter
                 string accessName = $"Item{i + 1}";
                 if (!TryAnalyzeParamMember(elem, elem.Name, elem.Type, false, true, compilation, location, nonNullDisplay, out ParamMemberModel? pm, out error))
                     return null;
-                members.Add(pm! with { MemberName = accessName });
+                members.Add(pm!.Value with { MemberName = accessName });
             }
             return new ParamTypeModel("tuple:" + nonNullDisplay, ParamBindingKind.ValueTuple, nonNullDisplay, OrmTypeAnalyzer.MakeSafeTypeKey("tuple_" + nonNullDisplay), true, EquatableArray<ParamMemberModel>.FromList(members));
         }
@@ -135,12 +135,12 @@ internal static class OrmParameterEmitter
                 if (!TryAnalyzeParamMember(member, member.Name, memberType, writable, objNamed.IsValueType, compilation, location, nonNullDisplay, out ParamMemberModel? pm, out error))
                     return null;
                 if (!objMembers.ContainsKey(member.Name)) order.Add(member.Name);
-                objMembers[member.Name] = pm!;
+                objMembers[member.Name] = pm!.Value;
             }
         }
 
         var finalList = new List<ParamMemberModel>(order.Count);
-        foreach (string k in order) if (objMembers.TryGetValue(k, out ParamMemberModel? pm)) finalList.Add(pm);
+        foreach (string k in order) if (objMembers.TryGetValue(k, out ParamMemberModel pm)) finalList.Add(pm);
         return new ParamTypeModel(nonNullDisplay, ParamBindingKind.Object, nonNullDisplay, OrmTypeAnalyzer.MakeSafeTypeKey(nonNullDisplay), objNamed.IsValueType, EquatableArray<ParamMemberModel>.FromList(finalList));
     }
 
@@ -206,9 +206,9 @@ internal static class OrmParameterEmitter
         bool isRef = !memberType.IsValueType;
         bool isNullRef = isRef && memberType.NullableAnnotation == NullableAnnotation.Annotated;
 
-        if (OrmTypeAnalyzer.TryAnalyzeScalar(memberType, out ResultScalarModel? scalar, compilation: compilation))
+        if (OrmTypeAnalyzer.TryAnalyzeScalar(memberType, out ResultScalarModel? scalarOpt, compilation: compilation) && scalarOpt is { } scalar)
         {
-            ParamPropertyKind pKind = scalar!.Kind switch
+            ParamPropertyKind pKind = scalar.Kind switch
             {
                 ScalarKind.SqlVectorFloat or ScalarKind.SqlVectorHalf => ParamPropertyKind.Vector,
                 ScalarKind.SqlUdt => ParamPropertyKind.Udt,
@@ -350,28 +350,28 @@ internal static class OrmParameterEmitter
     }
 
     internal static bool NeedsReadBack(ParamTypeModel? model)
-        => model is not null && model.Members.Any(static m => m.CanReadBack);
+        => model is { } pm && pm.Members.Any(static m => m.CanReadBack);
 
     internal static bool HasTvp(ParamTypeModel? model)
-        => model is not null && model.Members.Any(static m => m.Kind == ParamPropertyKind.Tvp);
+        => model is { } pm && pm.Members.Any(static m => m.Kind == ParamPropertyKind.Tvp);
 
     internal static string? BuildBindStatement(string? paramVar, ParamTypeModel? pt, int? paramIdx)
-        => paramVar is null || pt is null ? null : pt.Kind switch
+        => paramVar is null || pt is not { } p ? null : p.Kind switch
         {
             ParamBindingKind.DynamicParameters => $"global::Morion.SqlClient.SqlOrmRuntime.BindDynamicParameters(__orm_cmd, {paramVar});",
             ParamBindingKind.SingleSqlParameter => $"global::Morion.SqlClient.SqlOrmRuntime.BindSingleSqlParameter(__orm_cmd, {paramVar});",
             ParamBindingKind.SqlParametersEnumerable => $"global::Morion.SqlClient.SqlOrmRuntime.BindSqlParameters(__orm_cmd, {paramVar});",
             ParamBindingKind.Dictionary => $"global::Morion.SqlClient.SqlOrmRuntime.BindDictionary(__orm_cmd, {paramVar});",
-            ParamBindingKind.AnonymousType or ParamBindingKind.ValueTuple or ParamBindingKind.Object => HasTvp(pt)
+            ParamBindingKind.AnonymousType or ParamBindingKind.ValueTuple or ParamBindingKind.Object => HasTvp(p)
                 ? $"if ({paramVar} is not null) Bind_P{paramIdx!.Value}(__orm_cmd, {paramVar}, ref __orm_tvpReaders); else global::Morion.SqlClient.SqlOrmRuntime.TrimParameters(__orm_cmd, 0);"
                 : $"if ({paramVar} is not null) Bind_P{paramIdx!.Value}(__orm_cmd, {paramVar}); else global::Morion.SqlClient.SqlOrmRuntime.TrimParameters(__orm_cmd, 0);",
             _ => null
         };
 
     internal static string BuildReadBackStatement(string? paramVar, ParamTypeModel? pt, int? paramIdx)
-        => paramVar is null || pt is null ? string.Empty
-        : pt.Kind == ParamBindingKind.DynamicParameters ? $"global::Morion.SqlClient.SqlOrmRuntime.ReadBackDynamicParameters(__orm_cmd, {paramVar});"
-        : NeedsReadBack(pt) ? $"if ({paramVar} is not null) ReadBack_P{paramIdx!.Value}(__orm_cmd, {paramVar});"
+        => paramVar is null || pt is not { } p ? string.Empty
+        : p.Kind == ParamBindingKind.DynamicParameters ? $"global::Morion.SqlClient.SqlOrmRuntime.ReadBackDynamicParameters(__orm_cmd, {paramVar});"
+        : NeedsReadBack(p) ? $"if ({paramVar} is not null) ReadBack_P{paramIdx!.Value}(__orm_cmd, {paramVar});"
         : string.Empty;
 
     internal static void EmitHelpers(

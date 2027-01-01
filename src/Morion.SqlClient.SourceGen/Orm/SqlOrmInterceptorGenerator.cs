@@ -28,7 +28,7 @@ public sealed class SqlOrmInterceptorGenerator : IIncrementalGenerator
         "ReadSingle", "ReadSingleAsync", "ReadSingleOrDefault", "ReadSingleOrDefaultAsync"
     };
 
-    private sealed record InterceptorGroupKey(
+    private readonly record struct InterceptorGroupKey(
         string MethodName, CallKind Kind, bool IsAsync, bool IsGridReader, bool HasCancellationToken,
         string ReturnTypeDisplay, string? ElementTypeDisplay, string? AuxTypeDisplay, string? InnerReturnTypeDisplay,
         bool ReturnDefaultNeedsBang, EquatableArray<OrmParameterSignature> SignatureParams,
@@ -73,7 +73,8 @@ public sealed class SqlOrmInterceptorGenerator : IIncrementalGenerator
 
         IMethodSymbol methodSymbol = invOp.TargetMethod;
         INamedTypeSymbol? containingType = methodSymbol.ContainingType;
-        if (containingType is null || containingType.ContainingNamespace?.ToDisplayString() != "Morion.SqlClient")
+        if (containingType is null || containingType.ContainingType is not null || containingType.Arity != 0 ||
+            !SourceGenHelpers.MatchesNamespace(containingType.ContainingNamespace, "Morion.SqlClient"))
             return null;
 
         bool isGridReader = containingType.Name == "SqlGridReader";
@@ -171,11 +172,11 @@ public sealed class SqlOrmInterceptorGenerator : IIncrementalGenerator
     private static void EmitInterceptors(SourceProductionContext spc, ImmutableArray<CallSiteOutcome?> outcomes)
     {
         var valid = new List<CallSiteModel>();
-        foreach (CallSiteOutcome? item in outcomes)
+        foreach (CallSiteOutcome? outcome in outcomes)
         {
-            if (item is null) continue;
-            if (item.Diagnostic is not null) { OrmDiagnostics.Report(spc, item.Diagnostic); continue; }
-            if (item.CallSite is not null) valid.Add(item.CallSite);
+            if (outcome is not { } item) continue;
+            if (item.Diagnostic is { } diag) { OrmDiagnostics.Report(spc, diag); continue; }
+            if (item.CallSite is { } site) valid.Add(site);
         }
         if (valid.Count == 0) return;
 
@@ -316,10 +317,10 @@ public sealed class SqlOrmInterceptorGenerator : IIncrementalGenerator
         }
         sb.AppendLine(")\n        {");
 
-        int? resIdx = cs.ResultType is not null ? resMap[cs.ResultType.DedupKey].Index : null;
-        int? paramIdx = cs.ParamType is not null && paramMap.TryGetValue(cs.ParamType.DedupKey, out var pe) ? pe.Index : null;
-        string? matName = cs.ResultType is not null && OrmAsyncEmitter.NeedsMaterializerAdapter(cs)
-            ? matNameMap[(cs.ResultType.DedupKey, cs.ElementTypeDisplay ?? cs.ResultType.TypeDisplayFq)]
+        int? resIdx = cs.ResultType is { } rt0 ? resMap[rt0.DedupKey].Index : null;
+        int? paramIdx = cs.ParamType is { } pt0 && paramMap.TryGetValue(pt0.DedupKey, out var pe) ? pe.Index : null;
+        string? matName = cs.ResultType is { } rt1 && OrmAsyncEmitter.NeedsMaterializerAdapter(cs)
+            ? matNameMap[(rt1.DedupKey, cs.ElementTypeDisplay ?? rt1.TypeDisplayFq)]
             : null;
 
         if (cs.IsAsync)
@@ -378,9 +379,9 @@ public sealed class SqlOrmInterceptorGenerator : IIncrementalGenerator
         {
             sb.AppendLine("                object? __orm_raw = __orm_cmd.ExecuteScalar();");
             if (!string.IsNullOrEmpty(readBackStmt)) sb.AppendLine($"                {readBackStmt}");
-            if (cs.ResultType!.Scalar is { Kind: ScalarKind.Enum } esc)
+            if (cs.ResultType!.Value.Scalar is { Kind: ScalarKind.Enum } esc)
                 sb.AppendLine($"                return (__orm_raw is null || __orm_raw is global::System.DBNull) ? {(esc.IsNullableValueType ? $"({esc.NonNullTypeFq}?)null" : "default")} : ConvertScalar_{enumHelpers[esc.NonNullTypeFq]}(__orm_raw);");
-            else if (cs.ResultType!.Scalar is { Kind: ScalarKind.SqlUdt, IsNullableValueType: false, IsNullableAnnotatedRef: false } udtSc)
+            else if (cs.ResultType!.Value.Scalar is { Kind: ScalarKind.SqlUdt, IsNullableValueType: false, IsNullableAnnotatedRef: false } udtSc)
                 sb.AppendLine($"                return (__orm_raw is null || __orm_raw is global::System.DBNull) ? {OrmMaterializerFastEmitter.BuildUdtDbNullExpr(udtSc.NonNullTypeFq, udtSc.UdtNullFallback, "__orm_ur")} : global::Morion.SqlClient.SqlOrmRuntime.ConvertScalar<{cs.InnerReturnTypeDisplay}>(__orm_raw){(cs.ReturnDefaultNeedsBang ? "!" : "")};");
             else
                 sb.AppendLine($"                return global::Morion.SqlClient.SqlOrmRuntime.ConvertScalar<{cs.InnerReturnTypeDisplay}>(__orm_raw){(cs.ReturnDefaultNeedsBang ? "!" : "")};");
@@ -411,7 +412,7 @@ public sealed class SqlOrmInterceptorGenerator : IIncrementalGenerator
     private static void EmitSyncGridReaderBody(StringBuilder sb, CallSiteModel cs, int resIdx)
     {
         string gridVar = cs.SignatureParams[0].Name;
-        string elemFq = cs.ElementTypeDisplay ?? cs.ResultType!.TypeDisplayFq;
+        string elemFq = cs.ElementTypeDisplay ?? cs.ResultType!.Value.TypeDisplayFq;
         string falseAction = cs.Kind switch
         {
             CallKind.GridRead => $"return new global::System.Collections.Generic.List<{elemFq}>();",
@@ -428,7 +429,8 @@ public sealed class SqlOrmInterceptorGenerator : IIncrementalGenerator
         if (!SymbolEqualityComparer.Default.Equals(targetMethod.ContainingAssembly, compilation.Assembly)) return false;
         INamedTypeSymbol? type = enclosing?.ContainingType ?? enclosing as INamedTypeSymbol;
         for (INamedTypeSymbol? cur = type; cur is not null; cur = cur.ContainingType)
-            if (cur.ContainingNamespace?.ToDisplayString() == "Morion.SqlClient" && cur.Name is "MorionSqlExtensions" or "SqlGridReader") return true;
+            if (cur.ContainingType is null && cur.Arity == 0 && cur.Name is "MorionSqlExtensions" or "SqlGridReader" &&
+                SourceGenHelpers.MatchesNamespace(cur.ContainingNamespace, "Morion.SqlClient")) return true;
         return false;
     }
 
@@ -458,9 +460,9 @@ public sealed class SqlOrmInterceptorGenerator : IIncrementalGenerator
         {
             if (cur is IAnonymousFunctionOperation &&
                 cur.Parent is IConversionOperation conv &&
-                conv.Type is INamedTypeSymbol nt &&
-                nt.ContainingNamespace?.ToDisplayString() == "System.Linq.Expressions" &&
-                nt.Name is "Expression" or "LambdaExpression")
+                conv.Type is INamedTypeSymbol { TypeKind: TypeKind.Class, ContainingType: null } nt &&
+                ((nt.Name == "Expression" && nt.Arity is 0 or 1) || (nt.Name == "LambdaExpression" && nt.Arity == 0)) &&
+                SourceGenHelpers.MatchesNamespace(nt.ContainingNamespace, "System.Linq.Expressions"))
             {
                 return true;
             }

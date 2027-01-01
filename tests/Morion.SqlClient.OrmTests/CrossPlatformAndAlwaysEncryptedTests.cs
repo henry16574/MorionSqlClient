@@ -144,9 +144,11 @@ public sealed class CrossPlatformAndAlwaysEncryptedTests
         // Arrange
         string expectedOs = OperatingSystem.IsWindows()
             ? "Windows"
-            : OperatingSystem.IsLinux()
-                ? "Linux"
-                : string.Empty;
+            : OperatingSystem.IsAndroid()
+                ? "Android"
+                : OperatingSystem.IsLinux()
+                    ? "Linux"
+                    : string.Empty;
 
         // Act
         string value = UserAgent.Value;

@@ -3,7 +3,7 @@ using Morion.SqlClient.SourceGen;
 
 namespace Morion.SqlClient.SourceGen.Orm;
 
-internal sealed record OrmDiagnosticItem(
+internal readonly record struct OrmDiagnosticItem(
     string Id,
     LocationInfo Location,
     string Arg0,

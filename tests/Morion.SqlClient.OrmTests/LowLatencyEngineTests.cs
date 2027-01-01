@@ -17,7 +17,7 @@ namespace Morion.SqlClient.OrmTests;
 /// 驗證 OPT-10 低延遲引擎最佳化（黏性逾時計時器、非 MARS 單槽追蹤、非 async 快速命令入口與直接非同步讀取）。
 /// </summary>
 [TestClass]
-public class LowLatencyEngineTests
+public sealed class LowLatencyEngineTests
 {
     #region OPT-10A 黏性逾時計時器測試
 

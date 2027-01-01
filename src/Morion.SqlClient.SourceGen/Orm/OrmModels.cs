@@ -118,18 +118,18 @@ internal enum UdtNullFallbackKind : byte
     RegistryReferenceINullable = 3
 }
 
-internal sealed record InterceptLocationModel(
+internal readonly record struct InterceptLocationModel(
     int Version,
     string Data,
     string DisplayLocation);
 
-internal sealed record OrmParameterSignature(
+internal readonly record struct OrmParameterSignature(
     string TypeDisplay,
     string Name,
     bool IsThis,
     string RefModifier);
 
-internal sealed record ResultScalarModel(
+internal readonly record struct ResultScalarModel(
     ScalarKind Kind,
     string NonNullTypeFq,
     bool IsNullableValueType,
@@ -139,7 +139,7 @@ internal sealed record ResultScalarModel(
     bool IsObliviousRef = false,
     UdtNullFallbackKind UdtNullFallback = UdtNullFallbackKind.Default);
 
-internal sealed record ResultMemberModel(
+internal readonly record struct ResultMemberModel(
     string MemberName,
     string ColumnName,
     bool IsField,
@@ -148,7 +148,7 @@ internal sealed record ResultMemberModel(
     string TypeDisplayFq,
     ResultScalarModel Scalar);
 
-internal sealed record CtorParamModel(
+internal readonly record struct CtorParamModel(
     string ParamName,
     string ColumnName,
     string TypeDisplayFq,
@@ -157,7 +157,7 @@ internal sealed record CtorParamModel(
     string? DefaultValueExpr,
     bool IsIgnored);
 
-internal sealed record ResultTypeModel(
+internal readonly record struct ResultTypeModel(
     string DedupKey,
     string TypeDisplayFq,
     string SafeTypeName,
@@ -170,7 +170,7 @@ internal sealed record ResultTypeModel(
     bool IsValueType,
     string? ConstructTypeDisplayFq = null);
 
-internal sealed record ParamMemberModel(
+internal readonly record struct ParamMemberModel(
     string MemberName,
     string CleanParamName,
     ParamPropertyKind Kind,
@@ -200,7 +200,7 @@ internal sealed record ParamMemberModel(
     ParamCoercionKind Coercion = ParamCoercionKind.None,
     UdtNullFallbackKind UdtNullFallback = UdtNullFallbackKind.Default);
 
-internal sealed record ParamTypeModel(
+internal readonly record struct ParamTypeModel(
     string DedupKey,
     ParamBindingKind Kind,
     string TypeDisplayFq,
@@ -208,7 +208,7 @@ internal sealed record ParamTypeModel(
     bool IsValueType,
     EquatableArray<ParamMemberModel> Members);
 
-internal sealed record CallSiteModel(
+internal readonly record struct CallSiteModel(
     string MethodName,
     CallKind Kind,
     bool IsAsync,
@@ -224,11 +224,11 @@ internal sealed record CallSiteModel(
     ResultTypeModel? ResultType,
     ParamTypeModel? ParamType);
 
-internal sealed record CallSiteOutcome(
+internal readonly record struct CallSiteOutcome(
     CallSiteModel? CallSite,
     OrmDiagnosticItem? Diagnostic);
 
-internal sealed record MapperRegistrationModel(
+internal readonly record struct MapperRegistrationModel(
     ResultTypeModel? ResultType,
     bool IsFromSqlMap,
     OrmDiagnosticItem? Diagnostic);

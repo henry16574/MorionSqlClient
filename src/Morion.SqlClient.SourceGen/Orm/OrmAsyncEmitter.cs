@@ -49,10 +49,11 @@ internal static class OrmAsyncEmitter
 
     internal static void EmitAsyncGridReaderBody(StringBuilder sb, CallSiteModel cs, int resIdx, string matName)
     {
+        ResultTypeModel rtGrid = cs.ResultType!.Value;
         string gridVar = cs.SignatureParams[0].Name;
         string ctVar = FindCtName(cs.SignatureParams) ?? "default";
-        string elemFq = cs.ElementTypeDisplay ?? cs.ResultType!.TypeDisplayFq;
-        string ordType = cs.ResultType!.Kind == ResultShapeKind.Object
+        string elemFq = cs.ElementTypeDisplay ?? rtGrid.TypeDisplayFq;
+        string ordType = rtGrid.Kind == ResultShapeKind.Object
             ? $"Ordinals_R{resIdx}"
             : "global::Morion.SqlClient.SqlOrmNoOrdinals";
 
@@ -124,8 +125,9 @@ internal static class OrmAsyncEmitter
 
         if (cs.Kind == CallKind.QueryUnbuffered)
         {
-            string elemFq = cs.ElementTypeDisplay ?? cs.ResultType!.TypeDisplayFq;
-            string ordType = cs.ResultType!.Kind == ResultShapeKind.Object
+            ResultTypeModel rtUnbuf = cs.ResultType!.Value;
+            string elemFq = cs.ElementTypeDisplay ?? rtUnbuf.TypeDisplayFq;
+            string ordType = rtUnbuf.Kind == ResultShapeKind.Object
                 ? $"Ordinals_R{resIdx!.Value}"
                 : "global::Morion.SqlClient.SqlOrmNoOrdinals";
             string bindDel = ResolveUnbufBindDelegate(paramVar, cs.ParamType, paramIdx);
@@ -205,7 +207,7 @@ internal static class OrmAsyncEmitter
             string elemFq = cs.ElementTypeDisplay ?? cs.InnerReturnTypeDisplay!;
             string convTail = BuildScalarConverterArg(cs, enumHelpers);
             execExpr = $"__orm_cmd.ExecuteScalarAsync({ctVar})";
-            if (cs.ResultType!.Scalar is { Kind: ScalarKind.SqlUdt, IsNullableValueType: false, IsNullableAnnotatedRef: false, UdtNullFallback: UdtNullFallbackKind.StaticNullMember } udtSc)
+            if (cs.ResultType!.Value.Scalar is { Kind: ScalarKind.SqlUdt, IsNullableValueType: false, IsNullableAnnotatedRef: false, UdtNullFallback: UdtNullFallbackKind.StaticNullMember } udtSc)
             {
                 string rawOrNull = $"(__orm_task.Result is null || __orm_task.Result is global::System.DBNull ? (object){udtSc.NonNullTypeFq}.Null : __orm_task.Result)";
                 sb.AppendLine($"                if ({connVar}.State != global::System.Data.ConnectionState.Open)");
@@ -233,8 +235,9 @@ internal static class OrmAsyncEmitter
         }
         else
         {
-            string elemFq = cs.ElementTypeDisplay ?? cs.ResultType!.TypeDisplayFq;
-            string ordType = cs.ResultType!.Kind == ResultShapeKind.Object
+            ResultTypeModel rtQuery = cs.ResultType!.Value;
+            string elemFq = cs.ElementTypeDisplay ?? rtQuery.TypeDisplayFq;
+            string ordType = rtQuery.Kind == ResultShapeKind.Object
                 ? $"Ordinals_R{resIdx!.Value}"
                 : "global::Morion.SqlClient.SqlOrmNoOrdinals";
             string behavior = cs.Kind is CallKind.QueryFirst or CallKind.QueryFirstOrDefault
@@ -319,7 +322,7 @@ internal static class OrmAsyncEmitter
 
     private static string BuildScalarConverterArg(CallSiteModel cs, Dictionary<string, string> enumHelpers)
     {
-        if (cs.ResultType!.Scalar is { Kind: ScalarKind.Enum } esc)
+        if (cs.ResultType!.Value.Scalar is { Kind: ScalarKind.Enum } esc)
         {
             string enumHelper = enumHelpers[esc.NonNullTypeFq];
             string fallback = esc.IsNullableValueType ? $"({esc.NonNullTypeFq}?)null" : $"default({esc.NonNullTypeFq})";
@@ -330,13 +333,13 @@ internal static class OrmAsyncEmitter
     }
 
     private static string ResolveReadBackDelegate(string? paramVar, ParamTypeModel? pt, int? paramIdx)
-        => paramVar is null || pt is null ? "null"
-        : pt.Kind == ParamBindingKind.DynamicParameters ? "global::Morion.SqlClient.SqlOrmRuntime.ReadBackDynamicParameters"
-        : OrmParameterEmitter.NeedsReadBack(pt) ? $"ReadBack_P{paramIdx!.Value}"
+        => paramVar is null || pt is not { } p ? "null"
+        : p.Kind == ParamBindingKind.DynamicParameters ? "global::Morion.SqlClient.SqlOrmRuntime.ReadBackDynamicParameters"
+        : OrmParameterEmitter.NeedsReadBack(p) ? $"ReadBack_P{paramIdx!.Value}"
         : "null";
 
     private static string ResolveUnbufBindDelegate(string? paramVar, ParamTypeModel? pt, int? paramIdx)
-        => paramVar is null || pt is null ? "null" : pt.Kind switch
+        => paramVar is null || pt is not { } p ? "null" : p.Kind switch
         {
             ParamBindingKind.DynamicParameters => "BindWrap_Dynamic",
             ParamBindingKind.SingleSqlParameter => "BindWrap_SingleSqlParam",

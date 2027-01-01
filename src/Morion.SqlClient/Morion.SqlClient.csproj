@@ -16,6 +16,8 @@
     <EnableAotAnalyzer>true</EnableAotAnalyzer>
     <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Preserve upstream ADO.NET / Microsoft.Data.SqlClient public API surface while enforcing strict .editorconfig hard-error analyzers -->
+    <AnalysisLevel>latest</AnalysisLevel>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591;CS1570;CS1571;CS1572;CS1573;CS1574;CS1580;CS1581;CS1584;CS1587;CS1589;CS1590;CS1592;CS1734;CS1735</NoWarn>
     <DefineConstants>$(DefineConstants);NET</DefineConstants>
@@ -37,6 +39,9 @@
     </AssemblyAttribute>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
       <_Parameter1>Morion.SqlClient.OrmTests</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>Morion.SqlClient.Benchmarks</_Parameter1>
     </AssemblyAttribute>
   </ItemGroup>
 

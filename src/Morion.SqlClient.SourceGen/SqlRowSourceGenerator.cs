@@ -37,7 +37,7 @@ public sealed partial class SqlRowSourceGenerator : IIncrementalGenerator
         SqlCharsValue = 2
     }
 
-    private sealed record ColumnInfo(
+    private readonly record struct ColumnInfo(
         string MemberName,
         string ColumnName,
         int Order,
@@ -59,7 +59,7 @@ public sealed partial class SqlRowSourceGenerator : IIncrementalGenerator
         RowNullCheckKind NullCheck,
         RowUnwrapKind UnwrapKind);
 
-    private sealed record RowSourceModel(
+    private readonly record struct RowSourceModel(
         string HintName,
         string Namespace,
         string AccessibilityKeyword,
@@ -207,7 +207,7 @@ public sealed partial class SqlRowSourceGenerator : IIncrementalGenerator
                 bool isDec = sqlTypeName == "decimal";
 
                 int assignedDeclIndex;
-                if (colMap.TryGetValue(member.Name, out ColumnInfo? existing))
+                if (colMap.TryGetValue(member.Name, out ColumnInfo existing))
                 {
                     assignedDeclIndex = existing.DeclIndex;
                 }
@@ -226,7 +226,7 @@ public sealed partial class SqlRowSourceGenerator : IIncrementalGenerator
         var cols = new List<ColumnInfo>(colMap.Count);
         foreach (string key in colOrder)
         {
-            if (colMap.TryGetValue(key, out ColumnInfo? ci))
+            if (colMap.TryGetValue(key, out ColumnInfo ci))
                 cols.Add(ci);
         }
 
@@ -262,9 +262,9 @@ public sealed partial class SqlRowSourceGenerator : IIncrementalGenerator
     private static void EmitAll(SourceProductionContext spc, ImmutableArray<RowSourceModel?> models)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (RowSourceModel? model in models)
+        foreach (RowSourceModel? candidate in models)
         {
-            if (model is null || !seen.Add(model.FullyQualifiedType))
+            if (candidate is not { } model || !seen.Add(model.FullyQualifiedType))
             {
                 continue;
             }
@@ -272,9 +272,8 @@ public sealed partial class SqlRowSourceGenerator : IIncrementalGenerator
         }
     }
 
-    private static void Emit(SourceProductionContext spc, RowSourceModel? model)
+    private static void Emit(SourceProductionContext spc, RowSourceModel model)
     {
-        if (model is null) return;
         if (model.ErrorMessage is not null)
         {
             spc.ReportDiagnostic(Diagnostic.Create(UnsupportedRowSourceDiagnostic, model.DiagnosticLocation.ToLocation(), model.ErrorMessage));

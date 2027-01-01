@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Reflection;
 using System.Reflection.Metadata;
 using System.Text;
@@ -57,7 +58,7 @@ internal static class SourceGenHelpers
             hash ^= value[i];
             hash *= 1099511628211UL;
         }
-        return ((uint)(hash ^ (hash >> 32))).ToString("X8");
+        return ((uint)(hash ^ (hash >> 32))).ToString("X8", System.Globalization.CultureInfo.InvariantCulture);
     }
 
     internal static string GetHintFileName(INamedTypeSymbol typeSymbol, string suffix)
@@ -178,7 +179,64 @@ internal static class SourceGenHelpers
         return null;
     }
 
-    private static bool MatchesMetadataName(INamedTypeSymbol? typeSymbol, string metadataName)
+    internal static bool ImplementsInterface(INamedTypeSymbol? typeSymbol, string interfaceMetadataName)
+        => typeSymbol is not null && ContainsInterface(typeSymbol.AllInterfaces, interfaceMetadataName);
+
+    internal static bool ContainsInterface(ImmutableArray<INamedTypeSymbol> interfaces, string interfaceMetadataName)
+    {
+        if (interfaces.IsDefaultOrEmpty)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < interfaces.Length; i++)
+        {
+            if (MatchesMetadataName(interfaces[i], interfaceMetadataName))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    internal static bool MatchesNamespace(INamespaceSymbol? ns, string expectedNamespace)
+    {
+        if (ns is null || ns.IsGlobalNamespace)
+        {
+            return expectedNamespace.Length == 0;
+        }
+
+        int end = expectedNamespace.Length;
+        for (INamespaceSymbol? cur = ns; cur is not null && !cur.IsGlobalNamespace; cur = cur.ContainingNamespace)
+        {
+            if (!ReferenceEquals(cur, ns))
+            {
+                if (end == 0 || expectedNamespace[end - 1] != '.')
+                {
+                    return false;
+                }
+                end--;
+            }
+
+            string nsPart = cur.Name;
+            if (nsPart.Length == 0 || end < nsPart.Length)
+            {
+                return false;
+            }
+
+            int start = end - nsPart.Length;
+            if (string.CompareOrdinal(expectedNamespace, start, nsPart, 0, nsPart.Length) != 0)
+            {
+                return false;
+            }
+            end = start;
+        }
+
+        return end == 0;
+    }
+
+    internal static bool MatchesMetadataName(INamedTypeSymbol? typeSymbol, string metadataName)
     {
         if (typeSymbol is null)
         {

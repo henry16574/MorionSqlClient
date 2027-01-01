@@ -26,19 +26,19 @@ public sealed partial class SqlUdtGenerator : IIncrementalGenerator
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
-    private sealed record NativeFieldStep(
+    private readonly record struct NativeFieldStep(
         string OwnerTypeFq,
         string FieldName,
         string FieldTypeFq,
         bool NeedsUnsafeAccessor);
 
-    private sealed record NativeFieldInfo(
+    private readonly record struct NativeFieldInfo(
         EquatableArray<NativeFieldStep> Steps,
         string ReaderMethod,
         string WriterCast,
         int ByteSize);
 
-    private sealed record UdtCandidate(
+    private readonly record struct UdtCandidate(
         string FullyQualifiedType,
         string SafeName,
         string SqlName,
@@ -56,9 +56,9 @@ public sealed partial class SqlUdtGenerator : IIncrementalGenerator
         LocationInfo DiagnosticLocation,
         string? ErrorMessage);
 
-    private sealed class OrdinalAccessorKeyComparer : IComparer<(string OwnerTypeFq, string FieldName, string FieldTypeFq)>
+    private readonly struct OrdinalAccessorKeyComparer : IComparer<(string OwnerTypeFq, string FieldName, string FieldTypeFq)>
     {
-        internal static readonly OrdinalAccessorKeyComparer Instance = new();
+        internal static OrdinalAccessorKeyComparer Instance => default;
 
         public int Compare(
             (string OwnerTypeFq, string FieldName, string FieldTypeFq) x,
@@ -153,7 +153,7 @@ public sealed partial class SqlUdtGenerator : IIncrementalGenerator
 
         bool hasNullMember = SourceGenHelpers.HasAccessibleStaticNullMember(typeSymbol, compilation);
         bool hasCtor = SourceGenHelpers.HasAccessibleParameterlessCtor(typeSymbol, compilation);
-        bool implBinary = typeSymbol.AllInterfaces.Any(i => i.ToDisplayString() == BinarySerializeIface);
+        bool implBinary = SourceGenHelpers.ImplementsInterface(typeSymbol, BinarySerializeIface);
 
         var nativeFields = EquatableArray<NativeFieldInfo>.Empty;
         string? error = null;
@@ -293,9 +293,9 @@ public sealed partial class SqlUdtGenerator : IIncrementalGenerator
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var valid = new List<UdtCandidate>();
 
-        foreach (UdtCandidate? item in sqlUdts.Concat(clrUdts))
+        foreach (UdtCandidate? candidate in sqlUdts.Concat(clrUdts))
         {
-            if (item is null || !seen.Add(item.FullyQualifiedType)) continue;
+            if (candidate is not { } item || !seen.Add(item.FullyQualifiedType)) continue;
             if (item.ErrorMessage is not null)
             {
                 spc.ReportDiagnostic(Diagnostic.Create(UnsupportedUdtDiagnostic, item.DiagnosticLocation.ToLocation(), item.ErrorMessage));

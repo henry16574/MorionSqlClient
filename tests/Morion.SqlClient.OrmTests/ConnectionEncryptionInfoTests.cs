@@ -21,7 +21,7 @@ namespace Morion.SqlClient.OrmTests;
 /// 驗證 <see cref="SqlConnectionEncryptionInfo"/>、累加器與憑證驗證判決之單元與整合測試。
 /// </summary>
 [TestClass]
-public class ConnectionEncryptionInfoTests
+public sealed class ConnectionEncryptionInfoTests
 {
     private static X509Certificate2 CreateSelfSignedCert(string subjectName)
     {

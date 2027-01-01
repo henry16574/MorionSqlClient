@@ -21,7 +21,7 @@ namespace Morion.SqlClient.OrmTests;
 /// 驗證同步自上游 dotnet/SqlClient 之安全性、協定防護、UTF-8 JSON 與重試列舉器修正。
 /// </summary>
 [TestClass]
-public class UpstreamSecurityAndProtocolTests
+public sealed class UpstreamSecurityAndProtocolTests
 {
     /// <summary>
     /// 測試協商出 TDS 8.0 ALPN 協定時應通過驗證且不拋出例外。

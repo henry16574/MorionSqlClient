@@ -184,7 +184,7 @@ internal static class BenchDataFactory
                 3 => r.CreatedAt,
                 4 => r.IsPaid,
                 5 => (object?)r.Memo ?? DBNull.Value,
-                _ => throw new IndexOutOfRangeException(),
+                _ => throw new ArgumentOutOfRangeException(nameof(ordinal)),
             };
         }
 
@@ -202,7 +202,7 @@ internal static class BenchDataFactory
             3 => "CreatedAt",
             4 => "IsPaid",
             5 => "Memo",
-            _ => throw new IndexOutOfRangeException(),
+            _ => throw new ArgumentOutOfRangeException(nameof(ordinal)),
         };
 
         public override int GetOrdinal(string name) => name.ToLowerInvariant() switch
@@ -225,7 +225,7 @@ internal static class BenchDataFactory
             3 => typeof(DateTime),
             4 => typeof(bool),
             5 => typeof(string),
-            _ => throw new IndexOutOfRangeException(),
+            _ => throw new ArgumentOutOfRangeException(nameof(ordinal)),
         };
 
         public override string GetDataTypeName(int ordinal) => ordinal switch
@@ -236,7 +236,7 @@ internal static class BenchDataFactory
             3 => "datetime2",
             4 => "bit",
             5 => "nvarchar",
-            _ => throw new IndexOutOfRangeException(),
+            _ => throw new ArgumentOutOfRangeException(nameof(ordinal)),
         };
 
         public override bool GetBoolean(int i) => (bool)GetValue(i);

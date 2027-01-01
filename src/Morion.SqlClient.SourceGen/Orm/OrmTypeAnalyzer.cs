@@ -222,7 +222,7 @@ internal static class OrmTypeAnalyzer
                     error = new OrmDiagnosticItem(errId, location, display, $"tuple element '{elem.Name}' of type '{elem.Type.ToDisplayString()}' is not a supported SQL scalar type");
                     return null;
                 }
-                elems.Add(new ResultMemberModel(elem.Name, elem.Name, true, false, false, elem.Type.ToDisplayString(FqNullableFormat), elemScalar!));
+                elems.Add(new ResultMemberModel(elem.Name, elem.Name, true, false, false, elem.Type.ToDisplayString(FqNullableFormat), elemScalar!.Value));
             }
             return new ResultTypeModel(
                 display, display, MakeSafeTypeKey(display), ResultShapeKind.Tuple, null,
@@ -363,7 +363,7 @@ internal static class OrmTypeAnalyzer
                     exactMembers[member.Name] = member;
                 ignoredRequiredMembers?.Remove(member.Name);
                 exactReadOnlyMembers?.Remove(member.Name);
-                var model = new ResultMemberModel(member.Name, GetColumnName(member, null), isField, isRequired, isInit, memberType.ToDisplayString(FqNullableFormat), scalar!);
+                var model = new ResultMemberModel(member.Name, GetColumnName(member, null), isField, isRequired, isInit, memberType.ToDisplayString(FqNullableFormat), scalar!.Value);
                 if (!writableMap.ContainsKey(member.Name)) writableOrder.Add(member.Name);
                 writableMap[member.Name] = model;
             }
@@ -405,7 +405,7 @@ internal static class OrmTypeAnalyzer
         var settable = new List<ResultMemberModel>();
         foreach (string key in writableOrder)
         {
-            if (!writableMap.TryGetValue(key, out ResultMemberModel? m)) continue;
+            if (!writableMap.TryGetValue(key, out ResultMemberModel m)) continue;
             bool covered = ctorNames.Contains(m.MemberName);
             if (m.IsRequired || m.IsInitOnly)
             {
@@ -606,7 +606,7 @@ internal static class OrmTypeAnalyzer
                 return false;
             }
             string? defExpr = p.HasExplicitDefaultValue ? FormatDefaultValue(p) : null;
-            result.Add(new CtorParamModel(p.Name, GetColumnName(p, pairedMember), p.Type.ToDisplayString(FqNullableFormat), scalar!, p.HasExplicitDefaultValue, defExpr, ignored));
+            result.Add(new CtorParamModel(p.Name, GetColumnName(p, pairedMember), p.Type.ToDisplayString(FqNullableFormat), scalar!.Value, p.HasExplicitDefaultValue, defExpr, ignored));
         }
         return true;
     }

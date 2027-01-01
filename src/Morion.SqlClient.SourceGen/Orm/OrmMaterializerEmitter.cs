@@ -106,11 +106,11 @@ internal static class OrmMaterializerEmitter
         ImmutableArray<MapperRegistrationModel?> sqlRowSources)
     {
         var byKey = new SortedDictionary<string, ResultTypeModel>(StringComparer.Ordinal);
-        foreach (MapperRegistrationModel? m in sqlMaps)
+        foreach (MapperRegistrationModel? candidate in sqlMaps)
         {
-            if (m is null) continue;
-            if (m.Diagnostic is not null) { OrmDiagnostics.Report(spc, m.Diagnostic); continue; }
-            if (m.ResultType is not null) byKey[m.ResultType.DedupKey] = m.ResultType;
+            if (candidate is not { } m) continue;
+            if (m.Diagnostic is { } diag) { OrmDiagnostics.Report(spc, diag); continue; }
+            if (m.ResultType is { } rt) byKey[rt.DedupKey] = rt;
         }
         foreach (MapperRegistrationModel? m in sqlRowSources)
         {
@@ -165,7 +165,7 @@ internal static class OrmMaterializerEmitter
             sb.AppendLine();
             sb.AppendLine($"        {AggressiveInliningAttr}");
             sb.AppendLine($"        private static {model.TypeDisplayFq} Read_R{idx}(in global::Morion.SqlClient.SqlOrmRowAccessor __orm_acc)");
-            sb.AppendLine($"            => {OrmMaterializerFastEmitter.BuildNullableSafeReadExpr(model.Scalar!, "__orm_acc", "0", null, false, enumHelperNames, ref tempIdx)};");
+            sb.AppendLine($"            => {OrmMaterializerFastEmitter.BuildNullableSafeReadExpr(model.Scalar!.Value, "__orm_acc", "0", null, false, enumHelperNames, ref tempIdx)};");
             return;
         }
         if (model.Kind == ResultShapeKind.Tuple)
@@ -178,7 +178,7 @@ internal static class OrmMaterializerEmitter
             for (int i = 0; i < model.TupleElements.Length; i++)
             {
                 if (i > 0) sb.Append(", ");
-                sb.Append(OrmMaterializerFastEmitter.BuildNullableSafeReadExpr(model.TupleElements[i].Scalar, "__orm_acc", i.ToString(), null, false, enumHelperNames, ref tempIdx));
+                sb.Append(OrmMaterializerFastEmitter.BuildNullableSafeReadExpr(model.TupleElements[i].Scalar, "__orm_acc", i.ToString(System.Globalization.CultureInfo.InvariantCulture), null, false, enumHelperNames, ref tempIdx));
             }
             sb.AppendLine(");");
             return;
@@ -208,14 +208,14 @@ internal static class OrmMaterializerEmitter
             sb.AppendLine("            {");
             sb.AppendLine("                var __orm_acc = new global::Morion.SqlClient.SqlOrmRowAccessor(reader);");
             if (model.Kind == ResultShapeKind.Scalar)
-                sb.AppendLine($"                return {OrmMaterializerFastEmitter.BuildNullableSafeReadExpr(model.Scalar!, "__orm_acc", "0", null, false, enumHelperNames, ref tempIdx)};");
+                sb.AppendLine($"                return {OrmMaterializerFastEmitter.BuildNullableSafeReadExpr(model.Scalar!.Value, "__orm_acc", "0", null, false, enumHelperNames, ref tempIdx)};");
             else
             {
                 sb.Append("                return (");
                 for (int i = 0; i < model.TupleElements.Length; i++)
                 {
                     if (i > 0) sb.Append(", ");
-                    sb.Append(OrmMaterializerFastEmitter.BuildNullableSafeReadExpr(model.TupleElements[i].Scalar, "__orm_acc", i.ToString(), null, false, enumHelperNames, ref tempIdx));
+                    sb.Append(OrmMaterializerFastEmitter.BuildNullableSafeReadExpr(model.TupleElements[i].Scalar, "__orm_acc", i.ToString(System.Globalization.CultureInfo.InvariantCulture), null, false, enumHelperNames, ref tempIdx));
                 }
                 sb.AppendLine(");");
             }
@@ -271,7 +271,7 @@ internal static class OrmMaterializerEmitter
     internal static void EmitSyncQueryBody(
         StringBuilder sb, string ind, CallSiteModel cs, int resIdx, string? readBackStmt)
     {
-        ResultTypeModel rt = cs.ResultType!;
+        ResultTypeModel rt = cs.ResultType!.Value;
         bool isObj = rt.Kind == ResultShapeKind.Object;
         string readRow = isObj ? $"Read_R{resIdx}(in __orm_acc, in __orm_ord)" : $"Read_R{resIdx}(in __orm_acc)";
         bool singleRow = cs.Kind is CallKind.QueryFirst or CallKind.QueryFirstOrDefault;
