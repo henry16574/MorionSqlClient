@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Microsoft.Data.SqlClient;
@@ -59,8 +59,8 @@ internal static class Program
                 await CreateDatabaseAsync(localMasterCs, localDb).ConfigureAwait(false);
             }
 
-            await SmokeScenariosPart1.RunAllAsync(expressDbCs, expressDb, localDbCs).ConfigureAwait(false);
-            await SmokeScenariosPart2.RunAllAsync(expressDbCs, localDbCs, memSink).ConfigureAwait(false);
+            await SmokeCoreTransportScenarios.RunAllAsync(expressDbCs, expressDb, localDbCs).ConfigureAwait(false);
+            await SmokeBulkVectorOrmScenarios.RunAllAsync(expressDbCs, localDbCs, memSink).ConfigureAwait(false);
 
             serilogLogger.Information("ALL 16 NATIVEAOT SMOKE SCENARIOS PASSED.");
             return 0;

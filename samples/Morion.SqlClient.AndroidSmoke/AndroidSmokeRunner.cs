@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
@@ -33,7 +33,7 @@ internal static class AndroidSmokeRunner
             $"Framework={RuntimeInformation.FrameworkDescription}, IsAndroid={OperatingSystem.IsAndroid()}",
             false);
 
-        await AndroidSmokeScenariosPart1.RunScenario01PlatformAndAlwaysEncryptedAsync(log).ConfigureAwait(false);
+        await AndroidSmokeCoreTransportScenarios.RunScenario01PlatformAndAlwaysEncryptedAsync(log).ConfigureAwait(false);
 
         if (skipLive || string.IsNullOrWhiteSpace(expressServer))
         {
@@ -66,8 +66,8 @@ internal static class AndroidSmokeRunner
                 localCreated = true;
             }
 
-            await AndroidSmokeScenariosPart1.RunLivePart1Async(expressDbCs, localDbCs, log).ConfigureAwait(false);
-            await AndroidSmokeScenariosPart2.RunLivePart2Async(expressDbCs, localDbCs, memSink, log).ConfigureAwait(false);
+            await AndroidSmokeCoreTransportScenarios.RunLiveCoreTransportAsync(expressDbCs, localDbCs, log).ConfigureAwait(false);
+            await AndroidSmokeBulkVectorOrmScenarios.RunLiveBulkVectorOrmAsync(expressDbCs, localDbCs, memSink, log).ConfigureAwait(false);
 
             sw.Stop();
             log($"ALL 18 ANDROID SMOKE SCENARIOS PASSED in {sw.ElapsedMilliseconds} ms.", false);

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Threading.Tasks;
 using Microsoft.Data.SqlClient;
@@ -70,9 +70,9 @@ internal static class Program
                 await CreateDbAsync(ldbMasterCs, ldbDb).ConfigureAwait(false);
             }
 
-            await SuitesPart1.RunAsync(report, expDbCs, expDb, ldbDbCs, useTcpBridge).ConfigureAwait(false);
-            await SuitesPart2.RunAsync(report, expDbCs).ConfigureAwait(false);
-            await SuitesPart3.RunAsync(report, expDbCs, ldbDbCs).ConfigureAwait(false);
+            await SuitesCoreTransportAndTx.RunAsync(report, expDbCs, expDb, ldbDbCs, useTcpBridge).ConfigureAwait(false);
+            await SuitesBulkTvpAndStreams.RunAsync(report, expDbCs).ConfigureAwait(false);
+            await SuitesSql2025UdtAndOrm.RunAsync(report, expDbCs, ldbDbCs).ConfigureAwait(false);
 
             report.PrintFinalScorecard();
             return (report.FailedComparisons == 0 && report.FailedSuites == 0) ? 0 : 1;

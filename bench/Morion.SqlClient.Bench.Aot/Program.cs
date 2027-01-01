@@ -58,7 +58,7 @@ internal static class Program
 
             using var logger = new LoggerConfiguration()
                 .MinimumLevel.Warning()
-                .WriteTo.Console()
+                .WriteTo.Console(formatProvider: CultureInfo.InvariantCulture)
                 .CreateLogger();
 
             var results = new List<RealWorldResult>(10);
@@ -79,12 +79,12 @@ internal static class Program
 
             using var logger = new LoggerConfiguration()
                 .MinimumLevel.Warning()
-                .WriteTo.Console()
+                .WriteTo.Console(formatProvider: CultureInfo.InvariantCulture)
                 .CreateLogger();
 
             var results = new List<BenchResult>(12);
-            await BenchWorkloadsPart1.RunAllAsync(expCs, results).ConfigureAwait(false);
-            await BenchWorkloadsPart2.RunAllAsync(expCs, ldbCs, results).ConfigureAwait(false);
+            await BenchWorkloadsCoreQueries.RunAllAsync(expCs, results).ConfigureAwait(false);
+            await BenchWorkloadsBulkVectorUdt.RunAllAsync(expCs, ldbCs, results).ConfigureAwait(false);
             await BenchWorkloadsOrm.RunAllAsync(expCs, results).ConfigureAwait(false);
             BenchStats.WriteTsv(tsvOut, results);
 
