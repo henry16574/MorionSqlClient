@@ -207,7 +207,7 @@ namespace Microsoft.Data.SqlClient
                 {
                     FinishDrainAndClose(s_syncNextResultPending, drainTcs: null, dispose: dispose);
                 }
-                catch
+                catch (Exception catchableEx) when (Microsoft.Data.Common.ADP.IsCatchableExceptionType(catchableEx))
                 {
                 }
                 released = true;
@@ -252,7 +252,7 @@ namespace Microsoft.Data.SqlClient
                     {
                         await currentTask.ConfigureAwait(false);
                     }
-                    catch
+                    catch (Exception catchableEx) when (Microsoft.Data.Common.ADP.IsCatchableExceptionType(catchableEx))
                     {
                     }
                     TdsParserStateObject pendingStateObj = _stateObj;
@@ -263,7 +263,7 @@ namespace Microsoft.Data.SqlClient
                         {
                             await networkPacketTaskSource.Task.ConfigureAwait(false);
                         }
-                        catch
+                        catch (Exception catchableEx) when (Microsoft.Data.Common.ADP.IsCatchableExceptionType(catchableEx))
                         {
                         }
                     }

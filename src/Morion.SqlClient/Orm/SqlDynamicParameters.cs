@@ -17,7 +17,7 @@ namespace Morion.SqlClient
     /// </summary>
     public sealed class SqlDynamicParameters
     {
-        private struct ParameterEntry
+        private readonly struct ParameterEntry
         {
             public ParameterEntry(
                 string name,
@@ -39,14 +39,16 @@ namespace Morion.SqlClient
                 TypeName = typeName;
             }
 
-            public string Name;
-            public object? Value;
-            public SqlDbType? DbType;
-            public ParameterDirection Direction;
-            public int? Size;
-            public byte? Precision;
-            public byte? Scale;
-            public string? TypeName;
+            public readonly string Name;
+            public readonly object? Value;
+            public readonly SqlDbType? DbType;
+            public readonly ParameterDirection Direction;
+            public readonly int? Size;
+            public readonly byte? Precision;
+            public readonly byte? Scale;
+            public readonly string? TypeName;
+
+            public ParameterEntry WithValue(object? newValue) => new(Name, newValue, DbType, Direction, Size, Precision, Scale, TypeName);
         }
 
         private const int DefaultCapacity = 4;
@@ -462,8 +464,7 @@ namespace Morion.SqlClient
 
                 if (parameter is not null)
                 {
-                    entry.Value = parameter.Value;
-                    _entries[i] = entry;
+                    _entries[i] = entry.WithValue(parameter.Value);
                 }
             }
         }

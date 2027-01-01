@@ -63,8 +63,17 @@ namespace Morion.SqlClient
             if (tvpReaders is null) return;
             for (int i = 0; i < tvpReaders.Count; i++)
             {
-                try { tvpReaders[i]?.Dispose(); }
-                catch { }
+                try
+                {
+                    tvpReaders[i]?.Dispose();
+                }
+                catch (Exception ex) when (Microsoft.Data.Common.ADP.IsCatchableExceptionType(ex))
+                {
+                    Microsoft.Data.SqlClient.Internal.SqlClientEventSource.Log.TryTraceEvent(
+                        "<Morion.SqlOrmRuntime.DisposeTvpReaders|ERR> Reader[{0}] Dispose threw: {1}",
+                        i,
+                        ex.Message);
+                }
             }
         }
 

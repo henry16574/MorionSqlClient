@@ -112,7 +112,7 @@ namespace Morion.SqlClient
                     {
                         rbw.Flush();
                     }
-                    catch
+                    catch (Exception catchableEx) when (Microsoft.Data.Common.ADP.IsCatchableExceptionType(catchableEx))
                     {
                         // Never mask an original serialization exception with a flush error on a faulted stream.
                         healthy = false;

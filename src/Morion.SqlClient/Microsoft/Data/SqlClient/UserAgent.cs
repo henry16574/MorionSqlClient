@@ -61,6 +61,7 @@ internal static class UserAgent
     ///     The <c>{OS Type}</c> part will be one of the following strings:
     ///     <list type="bullet">
     ///       <item><description>Windows</description></item>
+    ///       <item><description>Android</description></item>
     ///       <item><description>Linux</description></item>
     ///       <item><description>macOS</description></item>
     ///       <item><description>FreeBSD</description></item>
@@ -192,29 +193,21 @@ internal static class UserAgent
     /// </summary>
     static UserAgent()
     {
-        // Determine the OS type.
-        //
-        // This is done outside of Build() to allow tests to inject
-        // specific values.
-        //
-        string osType = Unknown;
-        if (OsConstants.IsWindows)
-        {
-            osType = Windows;
-        }
-        else if (OsConstants.IsLinux)
-        {
-            osType = Linux;
-        }
-        else if (OsConstants.IsMacOS)
-        {
-            osType = macOS;
-        }
+        // Determine the OS type (OperatingSystem.IsAndroid() must precede IsLinux()).
 #if NET
-        else if (OsConstants.IsFreeBSD)
-        {
-            osType = FreeBSD;
-        }
+        string osType = ResolveOsType(
+            OsConstants.IsWindows,
+            OsConstants.IsAndroid,
+            OsConstants.IsLinux,
+            OsConstants.IsMacOS,
+            OsConstants.IsFreeBSD);
+#else
+        string osType = ResolveOsType(
+            OsConstants.IsWindows,
+            OsConstants.IsAndroid,
+            OsConstants.IsLinux,
+            OsConstants.IsMacOS,
+            isFreeBSD: false);
 #endif
 
         // Remember it for agent payloads built later.
@@ -492,6 +485,41 @@ internal static class UserAgent
         return value.Substring(0, maxLength);
     }
 
+    /// <summary>
+    ///   Resolves the OS Type token with Android strictly evaluated before Linux.
+    /// </summary>
+    internal static string ResolveOsType(
+        bool isWindows,
+        bool isAndroid,
+        bool isLinux,
+        bool isMacOS,
+        bool isFreeBSD)
+    {
+        if (isWindows)
+        {
+            return Windows;
+        }
+        if (isAndroid)
+        {
+            return Android;
+        }
+        if (isLinux)
+        {
+            return Linux;
+        }
+        if (isMacOS)
+        {
+            return macOS;
+        }
+#if NET
+        if (isFreeBSD)
+        {
+            return FreeBSD;
+        }
+#endif
+        return Unknown;
+    }
+
     #endregion Helpers
 
     #region Private Fields
@@ -518,6 +546,7 @@ internal static class UserAgent
 
     // The OS Type values we promise in our API.
     private const string Windows = "Windows";
+    private const string Android = "Android";
     private const string Linux = "Linux";
     private const string macOS = "macOS";
     // The FreeBSD platform doesn't exist in .NET Framework at all.

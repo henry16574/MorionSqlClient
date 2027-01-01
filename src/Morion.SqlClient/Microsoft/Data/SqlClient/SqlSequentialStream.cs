@@ -280,7 +280,7 @@ namespace Microsoft.Data.SqlClient
                 {
                     currentTask.GetAwaiter().GetResult();
                 }
-                catch
+                catch (Exception catchableEx) when (Microsoft.Data.Common.ADP.IsCatchableExceptionType(catchableEx))
                 {
                     // Preserve wait-only semantics: caller observes errors via the pending ReadAsync task.
                 }

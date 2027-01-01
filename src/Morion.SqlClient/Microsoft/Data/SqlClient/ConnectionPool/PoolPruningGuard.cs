@@ -112,8 +112,8 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                 }
                 if (IsPruning(state))
                 {
-                    // Wait for the prune decision to either reopen admission or mark the pool pruned.
-                    spinner.SpinOnce();
+                    // Wait for the prune decision to either reopen admission or mark the pool pruned (sleep-free short spin).
+                    spinner.SpinOnce(sleep1Threshold: -1);
                     continue;
                 }
                 if (ActiveCount(state) == CountMask)
@@ -185,8 +185,8 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                 }
                 if (IsPruning(state))
                 {
-                    // Wait for the prune decision to either reopen admission or mark the pool pruned.
-                    spinner.SpinOnce();
+                    // Wait for the prune decision to either reopen admission or mark the pool pruned (sleep-free short spin).
+                    spinner.SpinOnce(sleep1Threshold: -1);
                     continue;
                 }
                 if (Interlocked.CompareExchange(ref _state, state | ClosedFlag, state) == state)
@@ -225,7 +225,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                     }
                     return;
                 }
-                spinner.SpinOnce();
+                spinner.SpinOnce(sleep1Threshold: -1);
             }
         }
 

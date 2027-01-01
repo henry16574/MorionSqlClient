@@ -14,6 +14,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.SqlClient.Internal;
 using Microsoft.Data.SqlClient.Parser;
+using Microsoft.Data.SqlClient.Utilities;
 
 namespace Microsoft.Data.SqlClient.ManagedSni
 {
@@ -30,6 +31,7 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         private int _highWaterLength; // maximum written offset since last Array.Clear so connection-private buffers only clear once on return
         private bool _isActive;
         private bool _isPinnedBuffer;
+        private bool _isHybridLargeBuffer;
         private byte[] _data;
         private SniAsyncCallback _asyncIOCompletionCallback;
         private readonly Action _onReadCompleted;
@@ -189,28 +191,42 @@ namespace Microsoft.Data.SqlClient.ManagedSni
         public void Allocate(int headerLength, int dataLength, bool preferPinned)
         {
             int required = headerLength + dataLength;
-            if (_data == null || _data.Length < required || (preferPinned && !_isPinnedBuffer))
+            bool canPinOnPoh = preferPinned && required < HybridLargeIoBufferPool.LohThresholdBytes;
+            if (_data == null || _data.Length < required || (canPinOnPoh && !_isPinnedBuffer))
             {
                 if (_data != null)
                 {
-                    if (_highWaterLength > 0)
+                    int clearLen = Math.Min(_highWaterLength, _data.Length);
+                    if (clearLen > 0)
                     {
-                        Array.Clear(_data, 0, Math.Min(_highWaterLength, _data.Length));
+                        Array.Clear(_data, 0, clearLen);
                     }
-                    if (!_isPinnedBuffer)
+                    if (_isHybridLargeBuffer)
+                    {
+                        HybridLargeIoBufferPool.ReturnLarge(_data, clearLength: 0);
+                    }
+                    else if (!_isPinnedBuffer)
                     {
                         ArrayPool<byte>.Shared.Return(_data, clearArray: false);
                     }
                 }
-                if (preferPinned)
+                if (required >= HybridLargeIoBufferPool.LohThresholdBytes)
+                {
+                    _data = HybridLargeIoBufferPool.RentLarge(required);
+                    _isPinnedBuffer = false;
+                    _isHybridLargeBuffer = true;
+                }
+                else if (canPinOnPoh)
                 {
                     _data = GC.AllocateUninitializedArray<byte>(Math.Max(required, 8192), pinned: true);
                     _isPinnedBuffer = true;
+                    _isHybridLargeBuffer = false;
                 }
                 else
                 {
                     _data = ArrayPool<byte>.Shared.Rent(required);
                     _isPinnedBuffer = false;
+                    _isHybridLargeBuffer = false;
                 }
                 _highWaterLength = 0;
             }
@@ -359,13 +375,18 @@ namespace Microsoft.Data.SqlClient.ManagedSni
                 {
                     Array.Clear(_data, 0, Math.Min(clearLen, _data.Length));
                 }
-                if (!_isPinnedBuffer)
+                if (_isHybridLargeBuffer)
+                {
+                    HybridLargeIoBufferPool.ReturnLarge(_data, clearLength: 0);
+                }
+                else if (!_isPinnedBuffer)
                 {
                     ArrayPool<byte>.Shared.Return(_data, clearArray: false);
                 }
 
                 _data = null;
                 _isPinnedBuffer = false;
+                _isHybridLargeBuffer = false;
                 _highWaterLength = 0;
             }
 #if DEBUG

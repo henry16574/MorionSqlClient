@@ -7,6 +7,7 @@ using System.Buffers;
 using System.Buffers.Binary;
 using System.Data.SqlTypes;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
@@ -323,88 +324,48 @@ where T : unmanaged
     }
 
     /// <summary>
-    /// Widens a little-endian span of IEEE 754 binary16 values to binary32 using SIMD for normal/zero lanes
+    /// Widens a little-endian span of IEEE 754 binary16 values to binary32 across the 5-tier SIMD ladder
+    /// (Vector512 / AVX-512 → Vector256 / AVX2 → DCE-guarded [NoInlining] Vector128 → Scalar) for normal/zero lanes
     /// and exact scalar conversion whenever a vector contains subnormal, infinite, or NaN lanes.
     /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static void WidenHalfSpanToSingle(ReadOnlySpan<Half> source, Span<float> destination)
     {
-        Debug.Assert(destination.Length >= source.Length);
-
         int length = source.Length;
-        int i = 0;
+        if (destination.Length < length)
+        {
+            ThrowDestinationTooShort();
+        }
 
+        if (length == 0)
+        {
+            return;
+        }
+
+        int i = 0;
         if (BitConverter.IsLittleEndian)
         {
-            ReadOnlySpan<ushort> srcBits = MemoryMarshal.Cast<Half, ushort>(source);
-            ref ushort srcRef = ref MemoryMarshal.GetReference(srcBits);
-            ref float dstRef = ref MemoryMarshal.GetReference(destination);
+            bool useAvx512 = System.Runtime.Intrinsics.X86.Avx512F.IsSupported &&
+                             System.Runtime.Intrinsics.X86.Avx512BW.IsSupported;
+            bool useAvx2 = System.Runtime.Intrinsics.X86.Avx2.IsSupported || Vector256.IsHardwareAccelerated;
 
-            if (Vector256.IsHardwareAccelerated && length >= Vector256<float>.Count)
+            if (useAvx512 && length >= Vector512<float>.Count * 2)
             {
-                Vector256<uint> signMask = Vector256.Create(0x8000u);
-                Vector256<uint> magMask = Vector256.Create(0x7FFFu);
-                Vector256<uint> minNormal = Vector256.Create(0x0400u);
-                Vector256<uint> infNanMin = Vector256.Create(0x7C00u);
-                Vector256<uint> biasAdjust = Vector256.Create(112u << 10);
-
-                int limit = length - Vector256<float>.Count;
-                for (; i <= limit; i += Vector256<float>.Count)
-                {
-                    Vector128<ushort> halfVec = Vector128.LoadUnsafe(ref srcRef, (nuint)i);
-                    (Vector128<uint> lo, Vector128<uint> hi) = Vector128.Widen(halfVec);
-                    Vector256<uint> bits = Vector256.Create(lo, hi);
-                    Vector256<uint> mag = bits & magMask;
-                    Vector256<uint> isZero = Vector256.Equals(mag, Vector256<uint>.Zero);
-                    Vector256<uint> isSpecial = (Vector256.LessThan(mag, minNormal) & ~isZero) | Vector256.GreaterThanOrEqual(mag, infNanMin);
-
-                    if (Vector256.EqualsAll(isSpecial, Vector256<uint>.Zero))
-                    {
-                        Vector256<uint> sign = (bits & signMask) << 16;
-                        Vector256<uint> normal = sign | ((mag + biasAdjust) << 13);
-                        Vector256<float> result = Vector256.AsSingle(Vector256.ConditionalSelect(isZero, sign, normal));
-                        result.StoreUnsafe(ref dstRef, (nuint)i);
-                    }
-                    else
-                    {
-                        for (int lane = 0; lane < Vector256<float>.Count; lane++)
-                        {
-                            destination[i + lane] = (float)source[i + lane];
-                        }
-                    }
-                }
+                i = WidenHalfVector512(source, destination);
             }
-            else if (Vector128.IsHardwareAccelerated && length >= Vector128<float>.Count)
+            else if (useAvx2 && length >= Vector256<float>.Count)
             {
-                Vector128<uint> signMask = Vector128.Create(0x8000u);
-                Vector128<uint> magMask = Vector128.Create(0x7FFFu);
-                Vector128<uint> minNormal = Vector128.Create(0x0400u);
-                Vector128<uint> infNanMin = Vector128.Create(0x7C00u);
-                Vector128<uint> biasAdjust = Vector128.Create(112u << 10);
+                i = WidenHalfVector256From(source, destination, 0);
+            }
+            else if (!useAvx512 && !System.Runtime.Intrinsics.X86.Avx2.IsSupported &&
+                     Vector128.IsHardwareAccelerated && length >= Vector128<float>.Count * 4)
+            {
+                i = WidenHalfPortableVector128(source, destination);
+            }
 
-                int limit = length - Vector128<float>.Count;
-                for (; i <= limit; i += Vector128<float>.Count)
-                {
-                    Vector64<ushort> halfVec = Vector64.LoadUnsafe(ref srcRef, (nuint)i);
-                    Vector128<uint> bits = Vector128.WidenLower(halfVec.ToVector128Unsafe());
-                    Vector128<uint> mag = bits & magMask;
-                    Vector128<uint> isZero = Vector128.Equals(mag, Vector128<uint>.Zero);
-                    Vector128<uint> isSpecial = (Vector128.LessThan(mag, minNormal) & ~isZero) | Vector128.GreaterThanOrEqual(mag, infNanMin);
-
-                    if (Vector128.EqualsAll(isSpecial, Vector128<uint>.Zero))
-                    {
-                        Vector128<uint> sign = (bits & signMask) << 16;
-                        Vector128<uint> normal = sign | ((mag + biasAdjust) << 13);
-                        Vector128<float> result = Vector128.AsSingle(Vector128.ConditionalSelect(isZero, sign, normal));
-                        result.StoreUnsafe(ref dstRef, (nuint)i);
-                    }
-                    else
-                    {
-                        for (int lane = 0; lane < Vector128<float>.Count; lane++)
-                        {
-                            destination[i + lane] = (float)source[i + lane];
-                        }
-                    }
-                }
+            while (Vector128.IsHardwareAccelerated && length - i >= Vector128<float>.Count)
+            {
+                i = WidenHalfSingleVector128Step(source, destination, i);
             }
         }
 
@@ -413,6 +374,183 @@ where T : unmanaged
             destination[i] = (float)source[i];
         }
     }
+
+    internal static void WidenHalfScalar(ReadOnlySpan<Half> source, Span<float> destination)
+    {
+        if (destination.Length < source.Length)
+        {
+            ThrowDestinationTooShort();
+        }
+
+        for (int i = 0; i < source.Length; i++)
+        {
+            destination[i] = (float)source[i];
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static int WidenHalfVector512(ReadOnlySpan<Half> source, Span<float> destination)
+    {
+        ReadOnlySpan<ushort> srcBits = MemoryMarshal.Cast<Half, ushort>(source);
+        ref ushort srcRef = ref MemoryMarshal.GetReference(srcBits);
+        ref float dstRef = ref MemoryMarshal.GetReference(destination);
+
+        Vector512<uint> signMask = Vector512.Create(0x8000u);
+        Vector512<uint> magMask = Vector512.Create(0x7FFFu);
+        Vector512<uint> minNormal = Vector512.Create(0x0400u);
+        Vector512<uint> infNanMin = Vector512.Create(0x7C00u);
+        Vector512<uint> biasAdjust = Vector512.Create(112u << 10);
+
+        int width = Vector512<float>.Count;
+        int limit = source.Length - width;
+        int i = 0;
+        for (; i <= limit; i += width)
+        {
+            Vector256<ushort> halfVec = Vector256.LoadUnsafe(ref srcRef, (nuint)i);
+            (Vector256<uint> lo, Vector256<uint> hi) = Vector256.Widen(halfVec);
+            Vector512<uint> bits = Vector512.Create(lo, hi);
+            Vector512<uint> mag = bits & magMask;
+            Vector512<uint> isZero = Vector512.Equals(mag, Vector512<uint>.Zero);
+            Vector512<uint> isSpecial = (Vector512.LessThan(mag, minNormal) & ~isZero) | Vector512.GreaterThanOrEqual(mag, infNanMin);
+
+            if (Vector512.EqualsAll(isSpecial, Vector512<uint>.Zero))
+            {
+                Vector512<uint> sign = (bits & signMask) << 16;
+                Vector512<uint> normal = sign | ((mag + biasAdjust) << 13);
+                Vector512<float> result = Vector512.AsSingle(Vector512.ConditionalSelect(isZero, sign, normal));
+                result.StoreUnsafe(ref dstRef, (nuint)i);
+            }
+            else
+            {
+                WidenHalfScalarSliceNoInline(source, destination, i, width);
+            }
+        }
+
+        if (source.Length - i >= Vector256<float>.Count && Vector256.IsHardwareAccelerated)
+        {
+            i = WidenHalfVector256From(source, destination, i);
+        }
+
+        return i;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static int WidenHalfVector256From(ReadOnlySpan<Half> source, Span<float> destination, int startIndex)
+    {
+        ReadOnlySpan<ushort> srcBits = MemoryMarshal.Cast<Half, ushort>(source);
+        ref ushort srcRef = ref MemoryMarshal.GetReference(srcBits);
+        ref float dstRef = ref MemoryMarshal.GetReference(destination);
+
+        Vector256<uint> signMask = Vector256.Create(0x8000u);
+        Vector256<uint> magMask = Vector256.Create(0x7FFFu);
+        Vector256<uint> minNormal = Vector256.Create(0x0400u);
+        Vector256<uint> infNanMin = Vector256.Create(0x7C00u);
+        Vector256<uint> biasAdjust = Vector256.Create(112u << 10);
+
+        int width = Vector256<float>.Count;
+        int limit = source.Length - width;
+        int i = startIndex;
+        for (; i <= limit; i += width)
+        {
+            Vector128<ushort> halfVec = Vector128.LoadUnsafe(ref srcRef, (nuint)i);
+            (Vector128<uint> lo, Vector128<uint> hi) = Vector128.Widen(halfVec);
+            Vector256<uint> bits = Vector256.Create(lo, hi);
+            Vector256<uint> mag = bits & magMask;
+            Vector256<uint> isZero = Vector256.Equals(mag, Vector256<uint>.Zero);
+            Vector256<uint> isSpecial = (Vector256.LessThan(mag, minNormal) & ~isZero) | Vector256.GreaterThanOrEqual(mag, infNanMin);
+
+            if (Vector256.EqualsAll(isSpecial, Vector256<uint>.Zero))
+            {
+                Vector256<uint> sign = (bits & signMask) << 16;
+                Vector256<uint> normal = sign | ((mag + biasAdjust) << 13);
+                Vector256<float> result = Vector256.AsSingle(Vector256.ConditionalSelect(isZero, sign, normal));
+                result.StoreUnsafe(ref dstRef, (nuint)i);
+            }
+            else
+            {
+                WidenHalfScalarSliceNoInline(source, destination, i, width);
+            }
+        }
+
+        return i;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static int WidenHalfSingleVector128Step(ReadOnlySpan<Half> source, Span<float> destination, int i)
+    {
+        ReadOnlySpan<ushort> srcBits = MemoryMarshal.Cast<Half, ushort>(source);
+        ref ushort srcRef = ref MemoryMarshal.GetReference(srcBits);
+        ref float dstRef = ref MemoryMarshal.GetReference(destination);
+
+        Vector64<ushort> halfVec = Vector64.LoadUnsafe(ref srcRef, (nuint)i);
+        Vector128<uint> bits = Vector128.WidenLower(halfVec.ToVector128Unsafe());
+        Vector128<uint> mag = bits & Vector128.Create(0x7FFFu);
+        Vector128<uint> isZero = Vector128.Equals(mag, Vector128<uint>.Zero);
+        Vector128<uint> isSpecial = (Vector128.LessThan(mag, Vector128.Create(0x0400u)) & ~isZero) |
+                                    Vector128.GreaterThanOrEqual(mag, Vector128.Create(0x7C00u));
+
+        if (Vector128.EqualsAll(isSpecial, Vector128<uint>.Zero))
+        {
+            Vector128<uint> sign = (bits & Vector128.Create(0x8000u)) << 16;
+            Vector128<uint> normal = sign | ((mag + Vector128.Create(112u << 10)) << 13);
+            Vector128.AsSingle(Vector128.ConditionalSelect(isZero, sign, normal)).StoreUnsafe(ref dstRef, (nuint)i);
+        }
+        else
+        {
+            WidenHalfScalarSliceNoInline(source, destination, i, Vector128<float>.Count);
+        }
+
+        return i + Vector128<float>.Count;
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+    private static int WidenHalfPortableVector128(ReadOnlySpan<Half> source, Span<float> destination)
+    {
+        ReadOnlySpan<ushort> srcBits = MemoryMarshal.Cast<Half, ushort>(source);
+        ref ushort srcRef = ref MemoryMarshal.GetReference(srcBits);
+        ref float dstRef = ref MemoryMarshal.GetReference(destination);
+
+        Vector128<uint> signMask = Vector128.Create(0x8000u);
+        Vector128<uint> magMask = Vector128.Create(0x7FFFu);
+        Vector128<uint> minNormal = Vector128.Create(0x0400u);
+        Vector128<uint> infNanMin = Vector128.Create(0x7C00u);
+        Vector128<uint> biasAdjust = Vector128.Create(112u << 10);
+
+        int width = Vector128<float>.Count;
+        int limit = source.Length - width;
+        int i = 0;
+        for (; i <= limit; i += width)
+        {
+            Vector64<ushort> halfVec = Vector64.LoadUnsafe(ref srcRef, (nuint)i);
+            Vector128<uint> bits = Vector128.WidenLower(halfVec.ToVector128Unsafe());
+            Vector128<uint> mag = bits & magMask;
+            Vector128<uint> isZero = Vector128.Equals(mag, Vector128<uint>.Zero);
+            Vector128<uint> isSpecial = (Vector128.LessThan(mag, minNormal) & ~isZero) | Vector128.GreaterThanOrEqual(mag, infNanMin);
+
+            if (Vector128.EqualsAll(isSpecial, Vector128<uint>.Zero))
+            {
+                Vector128<uint> sign = (bits & signMask) << 16;
+                Vector128<uint> normal = sign | ((mag + biasAdjust) << 13);
+                Vector128<float> result = Vector128.AsSingle(Vector128.ConditionalSelect(isZero, sign, normal));
+                result.StoreUnsafe(ref dstRef, (nuint)i);
+            }
+            else
+            {
+                WidenHalfScalarSliceNoInline(source, destination, i, width);
+            }
+        }
+
+        return i;
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void WidenHalfScalarSliceNoInline(ReadOnlySpan<Half> source, Span<float> destination, int startIndex, int count)
+        => WidenHalfScalar(source.Slice(startIndex, count), destination.Slice(startIndex, count));
+
+    [DoesNotReturn]
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void ThrowDestinationTooShort()
+        => throw new ArgumentException("Destination span must be at least as long as source span.", "destination");
 
     #endregion
 

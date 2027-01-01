@@ -100,7 +100,7 @@ namespace Microsoft.Data.SqlClient
                     {
                         previousConnectionString = _cachedConnectionString ?? BuildConnectionString();
                     }
-                    catch
+                    catch (Exception catchableEx) when (Microsoft.Data.Common.ADP.IsCatchableExceptionType(catchableEx))
                     {
                         previousConnectionString = null;
                     }
@@ -156,7 +156,7 @@ namespace Microsoft.Data.SqlClient
                                 _cachedConnectionString = null;
                             }
                         }
-                        catch
+                        catch (Exception catchableEx) when (Microsoft.Data.Common.ADP.IsCatchableExceptionType(catchableEx))
                         {
                             ResetSpecifiedKeywords();
                             _sourceCs = null;

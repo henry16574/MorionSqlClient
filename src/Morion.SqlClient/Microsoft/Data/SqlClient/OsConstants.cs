@@ -78,6 +78,16 @@ internal static class OsConstants
     internal static bool IsWindows => RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
     #endif
 
+    #if NET
+    /// <summary>
+    /// Gets a value indicating whether the runtime is executing on Android.
+    /// </summary>
+    [SupportedOSPlatformGuard("android")]
+    internal static bool IsAndroid => OperatingSystem.IsAndroid();
+    #else
+    internal static bool IsAndroid => false;
+    #endif
+
     /// <summary>
     /// Gets a value indicating whether the runtime is executing on Linux.
     /// </summary>

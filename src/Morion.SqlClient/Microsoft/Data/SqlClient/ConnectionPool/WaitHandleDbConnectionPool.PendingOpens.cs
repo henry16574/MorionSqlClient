@@ -92,7 +92,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                 {
                     EnsurePendingOpenWorker();
                 }
-                catch
+                catch (Exception catchableEx) when (Microsoft.Data.Common.ADP.IsCatchableExceptionType(catchableEx))
                 {
                     // Best-effort respawn; next request or PoolCreateRequest will retry.
                 }
@@ -310,7 +310,7 @@ namespace Microsoft.Data.SqlClient.ConnectionPool
                         {
                             EnsurePendingOpenWorker();
                         }
-                        catch
+                        catch (Exception catchableEx) when (Microsoft.Data.Common.ADP.IsCatchableExceptionType(catchableEx))
                         {
                             // Best-effort respawn; next request or PoolCreateRequest will retry.
                         }
