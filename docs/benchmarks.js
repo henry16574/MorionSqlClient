@@ -6,7 +6,7 @@
 
   const I18N = {
     en: {
-      pageTitle: "Benchmarks & Verification — Morion SqlClient v1.0.3",
+      pageTitle: "Benchmarks & Verification — Morion SqlClient v1.1.0",
       "nav.overview": "Overview",
       "nav.tutorials": "Tutorials",
       "nav.benchmarks": "Benchmarks",
@@ -56,7 +56,7 @@
       "footer.readmeZh": "README (繁體中文)"
     },
     "zh-TW": {
-      pageTitle: "效能基準與測試驗證 — Morion SqlClient v1.0.3",
+      pageTitle: "效能基準與測試驗證 — Morion SqlClient v1.1.0",
       "nav.overview": "總覽首頁",
       "nav.tutorials": "教學與遷移",
       "nav.benchmarks": "效能基準",

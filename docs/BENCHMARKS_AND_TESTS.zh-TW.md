@@ -1,10 +1,10 @@
-# Morion.SqlClient (`1.0.3`) 基準測試與驗證明細
+# Morion.SqlClient (`1.1.0`) 基準測試與驗證明細
 
 [English](BENCHMARKS_AND_TESTS.md) | **繁體中文** | [README](../README.zh-TW.md) | [互動式官方網站](https://henry16574.github.io/MorionSqlClient/) | [互動式基準](https://henry16574.github.io/MorionSqlClient/benchmarks.html) | [語法與遷移教學](https://henry16574.github.io/MorionSqlClient/tutorials.html) | [API 參考文件](https://henry16574.github.io/MorionSqlClient/api.html)
 
 ![Morion SqlClient 對照官方 Microsoft.Data.SqlClient 7.1.2 加速與記憶體基準比較圖](assets/benchmark_speedup_zh_tw.svg)
 
-本文件記錄最終 `v1.0.3`（`2026-12-30`，程式碼基準 `d457103`：Cycle 1 & 2 輪換深度審計＋`SqlDataReader.WillHaveEnoughData` PLP 快速路徑修復＋Workstream B 引用計數安全連線池銷毀閘門＋Workstream C POH 釘選多工緩衝池與 `Packet` 回收）的建置／測試／基準指令、多輪 Latin-Square 抗偏差方法論、核心微基準（`B1`–`B10b`）、50,000 張 256×256 Mono8 灰階影像壓測（`M1`–`M3`）、10 項真實使用情境壓測（`W1a`–`W9`，含 `P50/P95/P99/P99.9` 與零強制 GC 穩態遙測），以及各驗證測試套件的詳細覆蓋說明。
+本文件記錄 `v1.1.0`（`2027-01-01`：`HybridLargeIoBufferPool` 42.5x 零 LOH 大封包池＋5 階層 AVX-512 `SqlVector<Half>` 11.9x SIMD 展寬＋`109/109` 100% 公開型別測試覆蓋＋`BenchmarkDotNet` 官方對照套件＋`RealWorldShowcase` 實務展示，延續 `v1.0.3` `d457103`：Cycle 1 & 2 輪換深度審計＋`SqlDataReader.WillHaveEnoughData` PLP 快速路徑修復＋Workstream B 引用計數安全連線池銷毀閘門＋Workstream C POH 釘選多工緩衝池與 `Packet` 回收）的建置／測試／基準指令、多輪 Latin-Square 抗偏差方法論、核心微基準（`B1`–`B10b`）、50,000 張 256×256 Mono8 灰階影像壓測（`M1`–`M3`）、10 項真實使用情境壓測（`W1a`–`W9`，含 `P50/P95/P99/P99.9` 與零強制 GC 穩態遙測），以及各驗證測試套件的詳細覆蓋說明。
 
 ---
 
@@ -232,7 +232,7 @@ dotnet pack .\src\Morion.SqlClient\Morion.SqlClient.csproj -c Release -o .\artif
 - **PLP 快速路徑＋Workstream C POH 多工緩衝池**：修正 `SqlDataReader.WillHaveEnoughData` 對已讀完 PLP 欄位之誤判，並結合 POH 釘選多工緩衝池與 `Packet` 回收，使 `M2` 穩定維持 **`0.0 MB` 託管配置（`-100.0%`）**、**`26.85 s`（`1,862 img/s` / `116.4 MiB/s`）**、極窄離散度（`26.47–26.95 s`）與 **`24.54 MB` 峰值工作集（`-76.9%`）**。
 - **Workstream B 引用計數安全連線池銷毀閘門**：徹底封閉 `Shutdown()` 後 handle 遺留與競態，且零穩態額外開銷：`W1a` **`2.40x`**（P99 `295 vs 769 µs`，**`2.61x`**）、`W1b` **`1.91x`**（P99 降 **`5.88x`**）、`W2` TCP+TLS **`2.74x`**（P99 降 **`15.24x`**）、`W3` **`1.46x`**（P99 降 **`5.97x`**），全數維持 `Gen0/1/2 = 0/0/0`。
 - **誠實波動說明**：`W4` NativeAOT 中位數為 `96.72 ms`（`0.91x`），但同版 `AotJit` 達 **`68.72 ms`（`1.28x`）** 且 `B5`（`SqlBatch` 1,000 cmds）達 **`7.57 vs 13.17 ms`（`1.74x`）**，屬單輪伺服器排程尖峰（配置量穩定維持 **`880.0 KB` / `-44.9%`**）。`W7`（`17.59 vs 17.80 ms`，`1.01x`）與 `W6`（`99.75 vs 104.32 ms`，`1.05x`）耗時視為**無顯著差異**，但配置與 Peak WS 降幅（`-46.0%`／`-62.3%`／`-41.1%`）具顯著優勢。
-- **明確結論**：**採用最終 `v1.0.3` 正式版** — 完整整合 Cycle 1 & 2 兩輪審計（50+ 修正）、PLP 快速路徑、Workstream B 安全池銷毀閘門與 Workstream C POH 多工池，Debug／Release／NativeAOT 全數 0 警告、**`1,398 / 1,398`** 自動化測試全過，零配置回歸（`Morion.SqlClient.dll` 較 `v1.0.2` 僅增 `+17.5 KB`）。
+- **明確結論**：**採用 `v1.1.0` 正式版** — 完整整合 Cycle 1 & 2 兩輪審計（50+ 修正）、PLP 快速路徑、Workstream B 安全池銷毀閘門與 Workstream C POH 多工池，Debug／Release／NativeAOT 全數 0 警告、**`1,398 / 1,398`** 自動化測試全過，零配置回歸（`Morion.SqlClient.dll` 較 `v1.0.2` 僅增 `+17.5 KB`）。
 
 ---
 

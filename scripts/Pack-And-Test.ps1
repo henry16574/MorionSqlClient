@@ -29,7 +29,7 @@ Write-Host "==> Packing Morion.SqlClient ($Configuration) -> $feedDir" -Foregrou
 if ($LASTEXITCODE -ne 0) {
     throw "dotnet pack failed for Morion.SqlClient (exit=$LASTEXITCODE)"
 }
-Clear-NuGetPackageCache -PackageId "Morion.SqlClient" -Version "1.0.3"
+Clear-NuGetPackageCache -PackageId "Morion.SqlClient" -Version "1.1.0"
 
 if (-not $SkipTests) {
     $testProjs = @(

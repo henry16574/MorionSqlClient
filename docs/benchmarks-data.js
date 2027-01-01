@@ -7,7 +7,7 @@ window.MORION_SQLCLIENT_BENCHMARKS = {
     "SQL Server 2022 Express (np:/tcp:)",
     "SQL Server 2025 LocalDB (17.0.4025.3)",
     "Baseline: Microsoft.Data.SqlClient 7.1.2",
-    "Measured: 2026-12-30 (v1.0.3 · Audit + Pool Gate + POH Multiplexer)"
+    "Measured: 2027-01-01 (v1.1.0 · Hybrid POH/LOH Pool + 5-Tier AVX-512 SIMD + 100% API Coverage)"
   ],
   micro: [
     {

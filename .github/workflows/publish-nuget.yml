@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Optional package version override (e.g. 1.0.3). Leave empty to use Morion.SqlClient.csproj version.'
+        description: 'Optional package version override (e.g. 1.1.0). Leave empty to use Morion.SqlClient.csproj version.'
         required: false
         default: ''
       dry_run:

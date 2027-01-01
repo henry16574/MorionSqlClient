@@ -92,7 +92,7 @@ internal sealed record ManifestEntry(string Package, string Dll, string Xml, str
 internal sealed class ApiDocument
 {
     [JsonPropertyName("generatedAt")] public string GeneratedAt { get; set; } = "";
-    [JsonPropertyName("version")] public string Version { get; set; } = "1.0.3";
+    [JsonPropertyName("version")] public string Version { get; set; } = "1.1.0";
     [JsonPropertyName("packages")] public List<PackageEntry> Packages { get; set; } = [];
     [JsonPropertyName("namespaces")] public List<string> Namespaces { get; set; } = [];
     [JsonPropertyName("types")] public List<TypeEntry> Types { get; set; } = [];
@@ -265,7 +265,7 @@ internal static class Program
 
         var alc = new MorionLoadContext(entries);
         var loadedAssemblies = new List<(string Pkg, long DllBytes, Assembly Asm, List<Type> Types)>();
-        var coreVersion = "1.0.3";
+        var coreVersion = "1.1.0";
 
         foreach (var entry in entries)
         {

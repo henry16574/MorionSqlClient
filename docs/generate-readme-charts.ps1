@@ -28,7 +28,7 @@ function Escape-Xml {
     return $Text.Replace('&', '&amp;').Replace('<', '&lt;').Replace('>', '&gt;').Replace('"', '&quot;')
 }
 
-# Verified Latin-Square Median measurements (Morion.SqlClient v1.0.3 NativeAOT vs Microsoft.Data.SqlClient 7.1.2, 2026-12-30)
+# Verified Latin-Square Median measurements (Morion.SqlClient v1.1.0 NativeAOT vs Microsoft.Data.SqlClient 7.1.2, 2026-12-30)
 $speedItems = @(
     @{ en = 'ConnStr Parse (20k)';         zh = '連線字串解析 (20k)';      speedup = 7.35; detail = '9.39 ms vs 69.04 ms' }
     @{ en = 'Cold Start (27 runs)';        zh = '冷啟動 Open+SELECT 1';    speedup = 3.94; detail = '71.20 ms vs 280.27 ms' }
@@ -67,9 +67,9 @@ function Build-ChartSvg {
     $H = 810
 
     $title = if ($isZh) {
-        'Morion SqlClient v1.0.3（NativeAOT）對比官方 Microsoft.Data.SqlClient 7.1.2'
+        'Morion SqlClient v1.1.0（NativeAOT）對比官方 Microsoft.Data.SqlClient 7.1.2'
     } else {
-        'Morion SqlClient v1.0.3 (NativeAOT) vs Official Microsoft.Data.SqlClient 7.1.2'
+        'Morion SqlClient v1.1.0 (NativeAOT) vs Official Microsoft.Data.SqlClient 7.1.2'
     }
     $subtitle = if ($isZh) {
         'AMD Ryzen 7 9800X3D · Windows 11 · .NET 10.0.16 · SQL Server 2022 Express / 2025 LocalDB · 拉丁方陣交叉中位數'

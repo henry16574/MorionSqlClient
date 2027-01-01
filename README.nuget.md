@@ -14,16 +14,16 @@ Built with `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`, `<IsAotCompati
 
 ---
 
-## NuGet Package (`v1.0.3`)
+## NuGet Package (`v1.1.0`)
 
-The distributable library uses version **`1.0.3`** under the **MIT + NO CLAUDE License (`MITNC-1.0`)**.
+The distributable library uses version **`1.1.0`** under the **MIT + NO CLAUDE License (`MITNC-1.0`)**.
 
-| Package | TFM | `unsafe` | DLL Size | Description | Install (`v1.0.3`) |
+| Package | TFM | `unsafe` | DLL Size | Description | Install (`v1.1.0`) |
 | :--- | :--- | :--- | ---: | :--- | :--- |
-| **[`Morion.SqlClient`](https://www.nuget.org/packages/Morion.SqlClient/)** | `net10.0` | `true` | `1.70 MB` | Pure-managed SNI ADO.NET SQL Server driver (`Microsoft.Data.SqlClient`), built-in zero-reflection Interceptor Micro-ORM (`Morion.SqlClient`), SQL Server 2025 `JSON`/`VECTOR` (with SIMD `SqlVector<Half>` widening), and `buildTransitive/Morion.SqlClient.props` (`InterceptorsNamespaces` auto-configuration); depends only on `Microsoft.Extensions.Logging.Abstractions` | `dotnet add package Morion.SqlClient --version 1.0.3` |
-| **`Morion.SqlClient.SourceGen`** *(bundled)* | `netstandard2.0` | `false` | `349 KB` | Compile-time Roslyn incremental source generators (`[InterceptsLocation]` Micro-ORM binders/materializers & `QueryInto`/`QueryAggregateAsync` fused paths, `[SqlRowSource]` typed readers, `[SqlUdt]` `[ModuleInitializer]` registry, `FrozenDictionary` connection string keywords, `MSQL001`–`006` diagnostics) | *(Bundled in `Morion.SqlClient`)* |
+| **[`Morion.SqlClient`](https://www.nuget.org/packages/Morion.SqlClient/)** | `net10.0` | `true` | `1.70 MB` | Pure-managed SNI ADO.NET SQL Server driver (`Microsoft.Data.SqlClient`), built-in zero-reflection Interceptor Micro-ORM (`Morion.SqlClient`), SQL Server 2025 `JSON`/`VECTOR` (with SIMD `SqlVector<Half>` widening), and `buildTransitive/Morion.SqlClient.props` (`InterceptorsNamespaces` auto-configuration); depends only on `Microsoft.Extensions.Logging.Abstractions` | `dotnet add package Morion.SqlClient --version 1.1.0` |
+| **`Morion.SqlClient.SourceGen`** *(bundled)* | `netstandard2.0` | `false` | `346 KB` | Compile-time Roslyn incremental source generators (`[InterceptsLocation]` Micro-ORM binders/materializers & `QueryInto`/`QueryAggregateAsync` fused paths, `[SqlRowSource]` typed readers, `[SqlUdt]` `[ModuleInitializer]` registry, `FrozenDictionary` connection string keywords, `MSQL001`–`006` diagnostics) | *(Bundled in `Morion.SqlClient`)* |
 
-> **Release DLL & NativeAOT footprint:** Core `Morion.SqlClient.dll` is **1.70 MB** (`1,779,200 bytes`; `7` namespaces, `109` public types, `1,268` public members) with **0 native SNI binaries**; bundled compile-time analyzer `Morion.SqlClient.SourceGen.dll` is `349 KB` (`357,376 bytes`). Self-contained `win-x64` NativeAOT publish (`TrimMode=full`) outputs a single **14.52 MB** (`15,221,760 bytes`) `.exe` (`Bench.Aot`; `AotSmoke` is `14.56 MB`, `15,268,864 bytes`) including the full .NET 10 runtime.
+> **Release DLL & NativeAOT footprint:** Core `Morion.SqlClient.dll` is **1.70 MB** (`1,785,344 bytes`; `7` namespaces, `109` public types, `1,268` public members) with **0 native SNI binaries**; bundled compile-time analyzer `Morion.SqlClient.SourceGen.dll` is `346 KB` (`354,816 bytes`). Self-contained `win-x64` NativeAOT publish (`TrimMode=full`) outputs a single **14.52 MB** (`15,221,760 bytes`) `.exe` (`Bench.Aot`; `AotSmoke` is `14.56 MB`, `15,268,864 bytes`) including the full .NET 10 runtime.
 
 ---
 
